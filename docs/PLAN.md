@@ -27,6 +27,7 @@ passing.
   Never edit a migration that has been merged.
 - **No paid API calls in tests.** Model replies are recorded and replayed with
   `wiremock`. HTML is checked with `insta` snapshots where it helps.
+- **One look.** Every page follows `docs/DESIGN.md` and uses its CSS tokens.
 - **Secrets only from the environment.** `.env` stays local; `.env.example`
   lists every variable with a fake value.
 - **Anything that sends, pays, deletes or books waits for the user's yes** on

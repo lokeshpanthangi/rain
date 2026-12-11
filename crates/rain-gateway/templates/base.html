@@ -3,20 +3,38 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#08090c">
   <title>{% block title %}rAIn{% endblock %}</title>
   <meta name="description" content="rAIn: Recursive Artificial Intelligence by Nani">
   <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="/" aria-label="rAIn home">r<span class="ai">AI</span>n</a>
-    <nav>
-      <a href="/">Home</a>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <nav class="nav-pill" aria-label="Main">
+      <a class="brand" href="/" aria-label="rAIn home">
+        <svg class="brand-mark" viewBox="0 0 20 20" aria-hidden="true">
+          <path d="M10 2.5c2.9 3.6 4.6 6.3 4.6 8.6a4.6 4.6 0 0 1-9.2 0c0-2.3 1.7-5 4.6-8.6Z"/>
+        </svg>
+        <span>r<span class="ai">AI</span>n</span>
+      </a>
+      <div class="nav-links">
+        <a href="/#how">How it works</a>
+        <a href="/#loop">The loop</a>
+      </div>
+      <a class="btn btn-light btn-sm" href="/#composer">Start a chat</a>
     </nav>
   </header>
-  <main>
+  <main id="main">
     {% block content %}{% endblock %}
   </main>
-  <footer class="footer">rAIn v{{ version }} · Recursive Artificial Intelligence by Nani</footer>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span class="brand brand-quiet">r<span class="ai">AI</span>n</span>
+      <span>Recursive Artificial Intelligence by Nani</span>
+      <span class="footer-version">v{{ version }}</span>
+    </div>
+  </footer>
 </body>
 </html>

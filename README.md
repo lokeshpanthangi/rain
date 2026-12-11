@@ -72,12 +72,18 @@ rain/
     ios/                     SwiftUI app                                                             [later]
   config/                    example config file
   docs/PLAN.md               the web app build plan, task by task
+  docs/DESIGN.md             design tokens, components and rules for new pages
   skills/                    bundled SKILL.md files                                                  [later]
   deploy/                    systemd, Caddy, backups                                                 [later]
 ```
 
 `[stub]` crates compile but are empty; `docs/PLAN.md` says which task fills
 each one.
+
+## Design
+
+The web app's look (colours, type, spacing, motion and components) is written
+down in [`docs/DESIGN.md`](docs/DESIGN.md). Every page uses those tokens.
 
 ## Plan
 

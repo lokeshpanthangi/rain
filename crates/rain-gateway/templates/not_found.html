@@ -1,8 +1,15 @@
 {% extends "base.html" %}
 {% block title %}Not found · rAIn{% endblock %}
 {% block content %}
-<section class="hero">
-  <h1>Page not found</h1>
-  <p><a href="/">Back to rAIn</a></p>
+<section class="hero hero-short">
+  <div class="hero-rain" aria-hidden="true"></div>
+  <div class="hero-glow" aria-hidden="true"></div>
+  <div class="hero-inner">
+    <p class="chip">404</p>
+    <h1 class="display">Page not found</h1>
+    <div class="hero-actions">
+      <a class="btn btn-light" href="/">Back to rAIn</a>
+    </div>
+  </div>
 </section>
 {% endblock %}
