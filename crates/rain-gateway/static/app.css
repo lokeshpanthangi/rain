@@ -297,7 +297,6 @@ h1, h2, h3, p { margin: 0; }
 .value h3 { font-size: 1.25rem; font-weight: 400; letter-spacing: -0.02em; margin: var(--s-6) 0 var(--s-2); }
 .value p { color: var(--c-text-dim); font-size: var(--fs-small); }
 .value .icon { width: 28px; height: 28px; stroke: var(--c-accent); }
-.value-wide { background: linear-gradient(135deg, rgb(91 140 255 / 0.12), rgb(138 107 255 / 0.08)), var(--c-bg-card); }
 .icon { width: 22px; height: 22px; fill: none; stroke: var(--c-text-faint); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
 .loop-split, .brief-split { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-8); align-items: center; }

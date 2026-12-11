@@ -89,3 +89,8 @@ down in [`docs/DESIGN.md`](docs/DESIGN.md). Every page uses those tokens.
 
 See [`docs/PLAN.md`](docs/PLAN.md) for the web app tasks (W0–W12) in build
 order and how each will be handled.
+
+## Author
+
+rAIn is designed and built by Nani. The author is credited here and on
+GitHub only; the web app itself carries no personal name.

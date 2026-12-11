@@ -102,6 +102,18 @@ async fn home_page_works_without_javascript() {
 }
 
 #[tokio::test]
+async fn web_pages_carry_no_author_name() {
+    // The author is credited in the README and on GitHub only.
+    for path in ["/", "/no-such-page"] {
+        let (_, _, body) = get(path).await;
+        assert!(
+            !body.to_lowercase().contains("nani"),
+            "{path} names the author"
+        );
+    }
+}
+
+#[tokio::test]
 async fn unknown_paths_get_the_not_found_page() {
     let (status, _, body) = get("/no-such-page").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
