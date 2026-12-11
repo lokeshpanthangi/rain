@@ -1,0 +1,18 @@
+[package]
+name = "rain-store"
+description = "SQLite storage for Rain: connection pool, migrations and data access."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+sqlx.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+
+[lints]
+workspace = true

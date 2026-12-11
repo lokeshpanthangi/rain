@@ -1,0 +1,59 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "apps/server", "apps/cli"]
+default-members = ["apps/server"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.94"
+publish = false
+repository = "https://github.com/lokeshpanthangi/rain"
+
+# Every dependency version lives here once. Crates opt in with `foo.workspace = true`.
+[workspace.dependencies]
+# Internal crates
+rain-types = { path = "crates/rain-types" }
+rain-config = { path = "crates/rain-config" }
+rain-store = { path = "crates/rain-store" }
+rain-gateway = { path = "crates/rain-gateway" }
+
+# Runtime and web
+tokio = { version = "1.54", features = ["macros", "rt-multi-thread", "signal", "net", "fs"] }
+axum = "0.8.9"
+tower = "0.5.3"
+tower-http = { version = "0.7.1", features = ["trace", "set-header", "timeout"] }
+askama = "0.16.1"
+
+# Storage
+sqlx = { version = "0.9.1", default-features = false, features = ["sqlite", "runtime-tokio", "migrate", "macros"] }
+
+# Config, serialisation, errors
+figment = { version = "0.10.19", features = ["toml", "env"] }
+dotenvy = "0.15.7"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+anyhow = "1.0.105"
+thiserror = "2.0.21"
+
+# Observability
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter", "json"] }
+
+# Tests
+http-body-util = "0.1.5"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+todo = "warn"
+unwrap_used = "warn"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

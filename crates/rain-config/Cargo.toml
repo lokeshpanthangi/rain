@@ -1,0 +1,18 @@
+[package]
+name = "rain-config"
+description = "Layered configuration for Rain: defaults, then rain.toml, then RAIN_* environment variables."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+figment.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+figment = { workspace = true, features = ["test"] }
+
+[lints]
+workspace = true

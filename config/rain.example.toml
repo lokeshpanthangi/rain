@@ -1,0 +1,15 @@
+# Example rAIn config. Copy to ./rain.toml (git-ignored) or point RAIN_CONFIG at it.
+# Any value can also be set from the environment, e.g. RAIN_SERVER__PORT=8080.
+# Keep secrets out of this file; put them in .env instead.
+
+[server]
+host = "127.0.0.1"
+port = 3000
+
+[database]
+url = "sqlite://data/rain.db"
+max_connections = 8
+
+[log]
+filter = "info"
+json = false
