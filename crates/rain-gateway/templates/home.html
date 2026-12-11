@@ -1,99 +1,169 @@
 {% extends "base.html" %}
 {% block title %}rAIn · Recursive Artificial Intelligence by Nani{% endblock %}
 {% block content %}
-<section class="hero">
-  <div class="hero-rain" aria-hidden="true"></div>
+
+{#- 1. Hero: rain that parts around your pointer and splashes on the chat box -#}
+<section class="hero" data-hero>
+  <canvas class="rain-canvas" aria-hidden="true"></canvas>
   <div class="hero-glow" aria-hidden="true"></div>
 
   <div class="hero-inner">
-    <p class="chip rise">Remembers · Plans · Acts</p>
+    <p class="chip rise"><span class="pulse-dot"></span> Recursive Artificial Intelligence · by Nani</p>
     <h1 class="display rise rise-2">
-      <span class="sr-only">rAIn. </span>An assistant that learns<br> how you work.
+      <span class="sr-only">rAIn. </span>Ask once.<br><span class="dim">It learns from every drop.</span>
     </h1>
     <p class="lede rise rise-3">
-      <strong>R</strong>ecursive <strong>A</strong>rtificial <strong>I</strong>ntelligence by <strong>N</strong>ani.
-      It keeps your notes, runs your routines and asks before it acts.
+      rAIn is a personal assistant that remembers what matters, runs your routines,
+      and asks before it acts. One small Rust server, a light app on your phone.
     </p>
     <div class="hero-actions rise rise-3">
-      <a class="btn btn-light" href="#composer">Start a chat</a>
-      <a class="btn btn-ghost" href="#how">How it works</a>
+      <a class="btn btn-light" href="#demo">Watch it work</a>
+      <a class="btn btn-ghost" href="#values">What rAIn stands for</a>
     </div>
-
-    <form id="composer" class="composer rise rise-4" action="/" method="get" aria-describedby="composer-note">
-      <label class="sr-only" for="composer-input">Ask rAIn</label>
-      <div class="composer-field">
-        <input id="composer-input" name="q" type="text" autocomplete="off" disabled>
-        <span class="composer-examples" aria-hidden="true">
-          <span>Plan my week around the gym</span>
-          <span>Summarise today's mail</span>
-          <span>Remind me when the power bill is due</span>
-        </span>
-        <span class="composer-caret" aria-hidden="true"></span>
-      </div>
-      <div class="composer-bar">
-        <div class="segmented" role="group" aria-label="Mode">
-          <span class="segment is-active">Chat</span>
-          <span class="segment">Routine</span>
-        </div>
-        <span class="composer-model">Fast model</span>
-        <button class="send" type="submit" disabled aria-label="Send">
-          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 15.5V4.5M5 9.5l5-5 5 5"/></svg>
-        </button>
-      </div>
-    </form>
-    <p id="composer-note" class="composer-note rise rise-4">Chat opens in the next build step.</p>
+    <p class="hint rise rise-4">Move your pointer through the rain.</p>
   </div>
 </section>
 
-<section id="how" class="section">
-  <div class="section-inner split">
-    <div>
-      <p class="eyebrow">How it works</p>
-      <h2 class="display-2">You say what you need. <span class="dim">rAIn remembers, plans, and does the routine parts for you.</span></h2>
+{#- 2. Live demo: the chat box types a request, rAIn plans, uses tools and asks for a yes -#}
+<section id="demo" class="section demo-section">
+  <div class="section-inner demo-grid">
+    <div class="reveal">
+      <p class="eyebrow">See it work</p>
+      <h2 class="display-2">One request. <span class="dim">A plan, the tools, and your yes before anything goes out.</span></h2>
+      <ul class="demo-legend">
+        <li><span class="tag tag-plan">Plan</span> rAIn breaks the request into steps.</li>
+        <li><span class="tag tag-tool">Tool</span> It reads your mail, calendar and notes.</li>
+        <li><span class="tag tag-ask">Your yes</span> Anything that sends, pays or deletes waits for you.</li>
+        <li><span class="tag tag-learn">Learn</span> What it learned goes into memory.</li>
+      </ul>
     </div>
-    <ul class="feature-list">
-      <li>
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h9l3 3v13H6z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg>
-        <div>
-          <h3>Remembers you</h3>
-          <p>Plain-text memory you can read and edit, with search across past chats.</p>
+
+    <div class="demo reveal" data-demo aria-live="off">
+      <div class="composer" data-splash>
+        <div class="composer-field">
+          <span class="typed" data-typed>Move my gym to the evening and tell me what's due this week</span><span class="composer-caret" aria-hidden="true"></span>
         </div>
-      </li>
-      <li>
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg>
-        <div>
-          <h3>Runs your routines</h3>
-          <p>Checks run as plain code first, so a quiet morning costs nothing.</p>
+        <div class="composer-bar">
+          <div class="segmented" role="group" aria-label="Mode">
+            <span class="segment is-active">Chat</span>
+            <span class="segment">Routine</span>
+          </div>
+          <span class="composer-model" data-model>Fast model</span>
+          <span class="send" aria-hidden="true">
+            <svg viewBox="0 0 20 20"><path d="M10 15.5V4.5M5 9.5l5-5 5 5"/></svg>
+          </span>
         </div>
+      </div>
+
+      <ol class="run" data-run>
+        <li class="run-step is-done"><span class="tag tag-plan">Plan</span><span>Find the gym booking, then check this week's bills and deadlines</span><span class="status">done</span></li>
+        <li class="run-step is-done"><span class="tag tag-tool">Tool</span><span>Calendar: gym moved from 6:00 AM to 6:30 PM on Saturday</span><span class="status">done</span></li>
+        <li class="run-step is-done"><span class="tag tag-tool">Tool</span><span>Mail: power bill due Friday, rent due Monday</span><span class="status">done</span></li>
+        <li class="run-step is-wait"><span class="tag tag-ask">Your yes</span><span>Tell the gym about the new time?</span><span class="approve">Approve</span></li>
+      </ol>
+      <p class="answer" data-answer>Your gym is now 6:30 PM on Saturday. Due this week: the power bill on Friday and rent on Monday.</p>
+      <p class="sample-note">Example run with made-up data. The real chat arrives in the next build step.</p>
+    </div>
+  </div>
+</section>
+
+{#- 3. Values -#}
+<section id="values" class="section">
+  <div class="section-inner">
+    <p class="eyebrow reveal">What rAIn stands for</p>
+    <h2 class="display-2 narrow reveal">Yours, quietly. <span class="dim">Five promises the code is built around.</span></h2>
+    <ul class="values">
+      <li class="value reveal">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        <h3>Private by default</h3>
+        <p>Your memory is plain text you can read and edit. Short, private requests stay on your phone.</p>
       </li>
-      <li>
+      <li class="value reveal">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg>
+        <h3>Runs on your phone</h3>
+        <p>A small model on the device handles quick tasks, even offline. The cloud takes the hard ones.</p>
+      </li>
+      <li class="value reveal">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.4 0-2.5.8-2.5 2s1 1.6 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6.5v1.5M12 16v1.5"/></svg>
+        <h3>Cheap to run</h3>
+        <p>A fast, low-cost model by default and routines that skip the model when nothing changed.</p>
+      </li>
+      <li class="value reveal">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>
-        <div>
-          <h3>Asks before it acts</h3>
-          <p>Anything that sends, pays or deletes waits for your yes.</p>
-        </div>
+        <h3>You approve every action</h3>
+        <p>Nothing is sent, paid, booked or deleted until you say yes.</p>
       </li>
-      <li>
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h16"/><path d="M7 15V9M12 15V5M17 15v-3"/></svg>
-        <div>
-          <h3>Costs cents</h3>
-          <p>A fast, cheap model by default and a stronger one only when the task needs it.</p>
-        </div>
+      <li class="value value-wide reveal">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>
+        <h3>Built in Rust, by Nani</h3>
+        <p>One small, fast binary that a single cheap server can run. Open to read, easy to host yourself.</p>
       </li>
     </ul>
   </div>
 </section>
 
+{#- 4. The recursive loop, drawn as a ring a drop travels around -#}
 <section id="loop" class="section">
-  <div class="section-inner">
-    <p class="eyebrow">The loop</p>
-    <h2 class="display-2 narrow">Recursive by design. <span class="dim">Every turn makes the next one better.</span></h2>
-    <ol class="loop-grid">
-      <li class="card"><span class="step">01</span><h3>Ask</h3><p>From the web, the phone app or a chat app you already use.</p></li>
-      <li class="card"><span class="step">02</span><h3>Plan</h3><p>rAIn picks the right model and the tools it needs.</p></li>
-      <li class="card"><span class="step">03</span><h3>Act</h3><p>It does the work, and stops for your yes on anything risky.</p></li>
-      <li class="card"><span class="step">04</span><h3>Learn</h3><p>What it learned goes into memory for next time.</p></li>
-    </ol>
+  <div class="section-inner loop-split">
+    <div class="loop-ring reveal" aria-hidden="true">
+      <svg viewBox="0 0 320 320">
+        <defs>
+          <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#5b8cff"/><stop offset="1" stop-color="#8a6bff"/>
+          </linearGradient>
+        </defs>
+        <circle class="ring-track" cx="160" cy="160" r="120"/>
+        <circle class="ring-arc" cx="160" cy="160" r="120"/>
+        <g class="ring-drop"><circle cx="160" cy="40" r="7"/></g>
+      </svg>
+      <span class="ring-label rl-1">Ask</span>
+      <span class="ring-label rl-2">Plan</span>
+      <span class="ring-label rl-3">Act</span>
+      <span class="ring-label rl-4">Learn</span>
+      <span class="ring-core">r<span class="ai">AI</span>n</span>
+    </div>
+    <div class="reveal">
+      <p class="eyebrow">The loop</p>
+      <h2 class="display-2">Recursive by design. <span class="dim">Every turn feeds the next one.</span></h2>
+      <p class="lede loop-lede">
+        What rAIn learns while it works becomes memory and new skills,
+        so the next request starts smarter, and cheaper, than the last.
+      </p>
+    </div>
+  </div>
+</section>
+
+{#- 5. A morning brief, filling in as you scroll to it -#}
+<section class="section">
+  <div class="section-inner brief-split">
+    <div class="reveal">
+      <p class="eyebrow">Routines</p>
+      <h2 class="display-2">Your morning, <span class="dim">already sorted.</span></h2>
+      <p class="lede">Routines run as plain checks first. rAIn only wakes a model when something changed, then sends you one short brief.</p>
+    </div>
+    <div class="brief reveal" data-brief>
+      <div class="brief-head">
+        <span class="brief-drop"></span>
+        <div>
+          <p class="brief-title">Good morning, Nani</p>
+          <p class="brief-sub">Morning brief · <span data-clock>7:30 AM</span></p>
+        </div>
+      </div>
+      <ul class="brief-items">
+        <li><span class="dot dot-warn"></span>Power bill due Friday</li>
+        <li><span class="dot"></span>Gym at 6:30 PM, moved from this morning</li>
+        <li><span class="dot"></span>2 mails wait for a reply</li>
+        <li><span class="dot dot-ok"></span>No changes to your rent or plans</li>
+      </ul>
+      <p class="sample-note">Example brief with made-up data.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section cta">
+  <div class="section-inner cta-inner reveal">
+    <h2 class="display-2">rAIn is being built, <span class="dim">one Rust crate at a time.</span></h2>
+    <a class="btn btn-light" href="#demo">Watch the demo again</a>
   </div>
 </section>
 {% endblock %}

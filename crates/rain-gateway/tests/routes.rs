@@ -82,6 +82,26 @@ async fn stylesheet_is_served() {
 }
 
 #[tokio::test]
+async fn script_is_served() {
+    let (status, content_type, body) = get("/static/app.js").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        content_type.as_deref(),
+        Some("text/javascript; charset=utf-8")
+    );
+    assert!(body.contains("prefers-reduced-motion"));
+}
+
+#[tokio::test]
+async fn home_page_works_without_javascript() {
+    let (_, _, body) = get("/").await;
+    // The demo's finished run is in the HTML itself; JS only animates it.
+    assert!(body.contains("data-demo"));
+    assert!(body.contains("Approve"));
+    assert!(body.contains("Private by default"));
+}
+
+#[tokio::test]
 async fn unknown_paths_get_the_not_found_page() {
     let (status, _, body) = get("/no-such-page").await;
     assert_eq!(status, StatusCode::NOT_FOUND);

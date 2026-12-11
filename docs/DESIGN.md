@@ -8,8 +8,10 @@ Every value lives once, as a CSS custom property at the top of
 `crates/rain-gateway/static/app.css`. New pages use the tokens and the
 components below; they never hard-code a colour, size or radius.
 
-No JavaScript build step and no web fonts are downloaded. Motion is CSS only
-and switches off under `prefers-reduced-motion`.
+No JavaScript build step and no web fonts are downloaded. Motion comes from
+CSS plus one small plain script, `static/app.js`. Every page must read fully
+without that script, and all motion switches off under
+`prefers-reduced-motion`.
 
 ## Colour
 
@@ -30,6 +32,8 @@ and switches off under `prefers-reduced-motion`.
 | `--c-rain-3`       | `#2fd3c5`                  | teal, used only inside the glow       |
 | `--c-accent`       | `#7aa2ff`                  | links, focus ring, step numbers       |
 | `--c-light`        | `#f6f7fb`                  | light buttons and the composer        |
+| `--c-ok`           | `#4fd1a5`                  | finished steps, "Approved"            |
+| `--c-warn`         | `#ffb86b`                  | a step waiting for your yes           |
 
 The "AI" in the rAIn wordmark is always the blue-to-violet gradient
 (`.ai`).
@@ -63,8 +67,15 @@ The "AI" in the rAIn wordmark is always the blue-to-violet gradient
 - `--ease-out` for everything; `--t-fast` (160ms) for hovers and presses,
   `--t-slow` (700ms) for entrances.
 - Entrances: add `.rise`, and `.rise-2`, `.rise-3`, `.rise-4` to stagger.
-- The hero's rain streaks drift down with a `transform` animation on one
-  layer, which stays cheap on phones.
+- Scroll entrances: add `.reveal`; `app.js` adds `.in` when it scrolls into
+  view. Without JS (no `.js` class on `<html>`) everything is shown at once.
+- The hero rain is a `<canvas class="rain-canvas">` inside `[data-hero]`. Drops
+  part around the pointer and ripple where they land. It runs only while the
+  hero is on screen and the tab is visible, at most 2x pixel density.
+- The demo (`[data-demo]`) types a request, then shows each step running and
+  finishing, waits for a yes, and shows the answer. Its examples use made-up
+  data and are labelled as samples. The finished run is in the HTML, so the
+  page makes sense with JS off or reduced motion on.
 
 ## Components
 
@@ -78,12 +89,16 @@ The "AI" in the rAIn wordmark is always the blue-to-violet gradient
 | `.eyebrow`               | mono capitals label with a glowing blue dot        |
 | `.display`, `.display-2` | headlines                                          |
 | `.lede`                  | the paragraph under a hero headline                |
-| `.hero`, `.hero-rain`, `.hero-glow` | hero band with rain streaks and glow    |
-| `.composer`              | the white message box with mode switch and send button |
+| `.hero`, `.rain-canvas`, `.hero-glow` | hero band with live rain and a breathing glow |
+| `.composer`              | the white message box with model badge and send button |
 | `.segmented`, `.segment` | two or three option switch                         |
-| `.split`                 | two-column section that stacks below 880px         |
-| `.feature-list`          | icon + title + text rows with hairlines            |
-| `.card`, `.loop-grid`    | cards in a 4, 2 or 1 column grid                   |
+| `.run`, `.run-step`      | a list of agent steps; states `is-active`, `is-done`, `is-wait`, `is-approved` |
+| `.tag-plan`, `.tag-tool`, `.tag-ask`, `.tag-learn` | coloured labels for kinds of step |
+| `.answer`                | rAIn's reply under a run                           |
+| `.values`, `.value`      | value cards with a light that follows the pointer  |
+| `.loop-split`, `.ring-*` | the Ask, Plan, Act, Learn ring                     |
+| `.brief`                 | the morning brief card; items appear one by one    |
+| `.sample-note`           | the "example with made-up data" label              |
 
 ## Rules for new pages
 
