@@ -1,0 +1,33 @@
+{% extends "app.html" %}
+{% block title %}Chat: rAIn{% endblock %}
+{% block page %}
+<div class="chat">
+  <section class="chat-thread" aria-labelledby="chat-title">
+    <header class="page-head">
+      <h1 id="chat-title" class="page-title">Chat</h1>
+      <p class="page-desc">Ask rAIn for something. It shows each step, and anything that sends, pays or deletes waits for your yes.</p>
+    </header>
+
+    <div class="empty">
+      <h2 class="empty-title">No conversations yet</h2>
+      <p>Chatting with rAIn arrives in the next build. Until then, you can try a sample run on the home page.</p>
+      <a class="btn btn-quiet" href="/#run">Try a sample run</a>
+    </div>
+
+    <form class="composer" aria-label="New message" onsubmit="return false">
+      <label class="label" for="message">Message</label>
+      <div class="composer-row">
+        <textarea id="message" class="input composer-input" rows="2" disabled aria-describedby="composer-note"></textarea>
+        <button type="submit" class="btn btn-primary" disabled>Send</button>
+      </div>
+      <p id="composer-note" class="field-note">Sending turns on when chat is ready.</p>
+    </form>
+  </section>
+
+  {#- After the thread in the page, so the h1 comes first; CSS puts it on the left. -#}
+  <section class="chat-list" aria-labelledby="chat-list-title">
+    <h2 id="chat-list-title" class="list-title">Conversations</h2>
+    <p class="list-empty">Your conversations will be listed here.</p>
+  </section>
+</div>
+{% endblock %}

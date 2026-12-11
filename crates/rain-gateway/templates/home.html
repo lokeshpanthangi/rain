@@ -1,164 +1,167 @@
 {% extends "base.html" %}
-{% block title %}rAIn · Recursive Artificial Intelligence{% endblock %}
+{% block title %}rAIn: a private assistant that asks before it acts{% endblock %}
+{% block head %}<script type="module" src="/static/water.js?v={{ version }}"></script>{% endblock %}
+{% block body_class %}site home{% endblock %}
 {% block content %}
 
-{#- 1. Hero: rain that parts around your pointer and splashes on the chat box -#}
+{#- 1. Hero. The water is drawn by water.js with Three.js; the SVG ripples
+       stand in when WebGL, JavaScript or motion is not available. -#}
 <section class="hero" data-hero>
-  <canvas class="rain-canvas" aria-hidden="true"></canvas>
-  <div class="hero-glow" aria-hidden="true"></div>
-
-  <div class="hero-inner">
-    <p class="chip rise"><span class="pulse-dot"></span> Recursive Artificial Intelligence</p>
-    <h1 class="display rise rise-2">
-      <span class="sr-only">rAIn. </span>Ask once.<br><span class="dim">It learns from every drop.</span>
-    </h1>
-    <p class="lede rise rise-3">
-      rAIn is a personal assistant that remembers what matters, runs your routines,
-      and asks before it acts. One small Rust server, a light app on your phone.
-    </p>
-    <div class="hero-actions rise rise-3">
-      <a class="btn btn-light" href="#demo">Watch it work</a>
-      <a class="btn btn-ghost" href="#values">What rAIn stands for</a>
-    </div>
-    <p class="hint rise rise-4">Move your pointer through the rain.</p>
+  <div class="water" data-water aria-hidden="true">
+    <svg class="water-still" viewBox="0 0 1200 520" preserveAspectRatio="xMidYMax slice">
+      <g fill="none" stroke="currentColor">
+        <ellipse cx="780" cy="360" rx="40"  ry="9"   stroke-opacity=".5"/>
+        <ellipse cx="780" cy="360" rx="110" ry="25"  stroke-opacity=".34"/>
+        <ellipse cx="780" cy="360" rx="200" ry="45"  stroke-opacity=".24"/>
+        <ellipse cx="780" cy="360" rx="310" ry="70"  stroke-opacity=".16"/>
+        <ellipse cx="780" cy="360" rx="440" ry="99"  stroke-opacity=".1"/>
+        <ellipse cx="780" cy="360" rx="600" ry="135" stroke-opacity=".06"/>
+        <ellipse cx="300" cy="450" rx="30"  ry="7"   stroke-opacity=".4"/>
+        <ellipse cx="300" cy="450" rx="90"  ry="20"  stroke-opacity=".22"/>
+        <ellipse cx="300" cy="450" rx="170" ry="38"  stroke-opacity=".12"/>
+        <ellipse cx="1010" cy="300" rx="22" ry="5"   stroke-opacity=".3"/>
+        <ellipse cx="1010" cy="300" rx="64" ry="14"  stroke-opacity=".15"/>
+      </g>
+    </svg>
   </div>
-</section>
 
-{#- 2. Live demo: the chat box types a request, rAIn plans, uses tools and asks for a yes -#}
-<section id="demo" class="section demo-section">
-  <div class="section-inner demo-grid">
-    <div class="reveal">
-      <p class="eyebrow">See it work</p>
-      <h2 class="display-2">One request. <span class="dim">A plan, the tools, and your yes before anything goes out.</span></h2>
-      <ul class="demo-legend">
-        <li><span class="tag tag-plan">Plan</span> rAIn breaks the request into steps.</li>
-        <li><span class="tag tag-tool">Tool</span> It reads your mail, calendar and notes.</li>
-        <li><span class="tag tag-ask">Your yes</span> Anything that sends, pays or deletes waits for you.</li>
-        <li><span class="tag tag-learn">Learn</span> What it learned goes into memory.</li>
-      </ul>
-    </div>
-
-    <div class="demo reveal" data-demo aria-live="off">
-      <div class="composer" data-splash>
-        <div class="composer-field">
-          <span class="typed" data-typed>Move my gym to the evening and tell me what's due this week</span><span class="composer-caret" aria-hidden="true"></span>
-        </div>
-        <div class="composer-bar">
-          <div class="segmented" role="group" aria-label="Mode">
-            <span class="segment is-active">Chat</span>
-            <span class="segment">Routine</span>
-          </div>
-          <span class="composer-model" data-model>Fast model</span>
-          <span class="send" aria-hidden="true">
-            <svg viewBox="0 0 20 20"><path d="M10 15.5V4.5M5 9.5l5-5 5 5"/></svg>
-          </span>
-        </div>
-      </div>
-
-      <ol class="run" data-run>
-        <li class="run-step is-done"><span class="tag tag-plan">Plan</span><span>Find the gym booking, then check this week's bills and deadlines</span><span class="status">done</span></li>
-        <li class="run-step is-done"><span class="tag tag-tool">Tool</span><span>Calendar: gym moved from 6:00 AM to 6:30 PM on Saturday</span><span class="status">done</span></li>
-        <li class="run-step is-done"><span class="tag tag-tool">Tool</span><span>Mail: power bill due Friday, rent due Monday</span><span class="status">done</span></li>
-        <li class="run-step is-wait"><span class="tag tag-ask">Your yes</span><span>Tell the gym about the new time?</span><span class="approve">Approve</span></li>
-      </ol>
-      <p class="answer" data-answer>Your gym is now 6:30 PM on Saturday. Due this week: the power bill on Friday and rent on Monday.</p>
-      <p class="sample-note">Example run with made-up data. The real chat arrives in the next build step.</p>
-    </div>
-  </div>
-</section>
-
-{#- 3. Values -#}
-<section id="values" class="section">
-  <div class="section-inner">
-    <p class="eyebrow reveal">What rAIn stands for</p>
-    <h2 class="display-2 narrow reveal">Yours, quietly. <span class="dim">Four promises the code is built around.</span></h2>
-    <ul class="values">
-      <li class="value reveal">
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-        <h3>Private by default</h3>
-        <p>Your memory is plain text you can read and edit. Short, private requests stay on your phone.</p>
-      </li>
-      <li class="value reveal">
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg>
-        <h3>Runs on your phone</h3>
-        <p>A small model on the device handles quick tasks, even offline. The cloud takes the hard ones.</p>
-      </li>
-      <li class="value reveal">
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.4 0-2.5.8-2.5 2s1 1.6 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6.5v1.5M12 16v1.5"/></svg>
-        <h3>Cheap to run</h3>
-        <p>A fast, low-cost model by default and routines that skip the model when nothing changed.</p>
-      </li>
-      <li class="value reveal">
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>
-        <h3>You approve every action</h3>
-        <p>Nothing is sent, paid, booked or deleted until you say yes.</p>
-      </li>
-    </ul>
-  </div>
-</section>
-
-{#- 4. The recursive loop, drawn as a ring a drop travels around -#}
-<section id="loop" class="section">
-  <div class="section-inner loop-split">
-    <div class="loop-ring reveal" aria-hidden="true">
-      <svg viewBox="0 0 320 320">
-        <defs>
-          <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#5b8cff"/><stop offset="1" stop-color="#8a6bff"/>
-          </linearGradient>
-        </defs>
-        <circle class="ring-track" cx="160" cy="160" r="120"/>
-        <circle class="ring-arc" cx="160" cy="160" r="120"/>
-        <g class="ring-drop"><circle cx="160" cy="40" r="7"/></g>
-      </svg>
-      <span class="ring-label rl-1">Ask</span>
-      <span class="ring-label rl-2">Plan</span>
-      <span class="ring-label rl-3">Act</span>
-      <span class="ring-label rl-4">Learn</span>
-      <span class="ring-core">r<span class="ai">AI</span>n</span>
-    </div>
-    <div class="reveal">
-      <p class="eyebrow">The loop</p>
-      <h2 class="display-2">Recursive by design. <span class="dim">Every turn feeds the next one.</span></h2>
-      <p class="lede loop-lede">
-        What rAIn learns while it works becomes memory and new skills,
-        so the next request starts smarter, and cheaper, than the last.
+  <div class="hero-text">
+    <h1 class="hero-title">A private assistant that asks before it acts.</h1>
+    <div class="hero-side">
+      <p class="lede">
+        rAIn plans each task, does the small steps itself, and stops for your
+        yes before anything is sent, paid or deleted. It runs on your own
+        phone and gets better with every run.
       </p>
-    </div>
-  </div>
-</section>
-
-{#- 5. A morning brief, filling in as you scroll to it -#}
-<section class="section">
-  <div class="section-inner brief-split">
-    <div class="reveal">
-      <p class="eyebrow">Routines</p>
-      <h2 class="display-2">Your morning, <span class="dim">already sorted.</span></h2>
-      <p class="lede">Routines run as plain checks first. rAIn only wakes a model when something changed, then sends you one short brief.</p>
-    </div>
-    <div class="brief reveal" data-brief>
-      <div class="brief-head">
-        <span class="brief-drop"></span>
-        <div>
-          <p class="brief-title">Good morning</p>
-          <p class="brief-sub">Morning brief · <span data-clock>7:30 AM</span></p>
-        </div>
+      <div class="actions">
+        <a class="btn btn-primary" href="#run">Try a run</a>
+        <a class="btn btn-quiet" href="/chat">Open the app</a>
       </div>
-      <ul class="brief-items">
-        <li><span class="dot dot-warn"></span>Power bill due Friday</li>
-        <li><span class="dot"></span>Gym at 6:30 PM, moved from this morning</li>
-        <li><span class="dot"></span>2 mails wait for a reply</li>
-        <li><span class="dot dot-ok"></span>No changes to your rent or plans</li>
-      </ul>
-      <p class="sample-note">Example brief with made-up data.</p>
+    </div>
+  </div>
+  <p class="water-hint" data-water-hint hidden>Tap the water to make it rain.</p>
+</section>
+
+{#- 2. A run you can finish yourself. With JS the steps play in when the panel
+       comes into view and the visitor presses Approve; without JS the whole
+       run is shown, already approved. -#}
+<section id="run" class="section run-section">
+  <div class="run-intro">
+    <h2 class="h1">Try a run.</h2>
+    <p class="lede">
+      This is how rAIn handles a request. It makes a plan, reads only what it
+      needs, and stops before anything leaves your phone. Finish the run
+      yourself: approve it, or say not now.
+    </p>
+  </div>
+
+  <div class="run-panel" data-demo>
+    <p class="request"><span class="who">You</span> Move my gym to the evening and let the trainer know.</p>
+    <ol class="run" data-run>
+      <li class="step is-done"><span class="tag">Plan</span><span class="step-text">Find Saturday's gym booking, pick an evening slot, write a note to the trainer</span></li>
+      <li class="step is-done"><span class="tag">Read</span><span class="step-text">Calendar: gym at 6:00 AM on Saturday, and 6:30 PM is free</span></li>
+      <li class="step is-done"><span class="tag">Read</span><span class="step-text">Mail: Arjun said the 6:30 PM class still has space</span></li>
+      <li class="step is-done"><span class="tag">Draft</span><span class="step-text">To Arjun: "Can we move Saturday to 6:30 PM? Thanks!"</span></li>
+      <li class="step is-wait" data-ask>
+        <span class="tag tag-yes">Your yes</span>
+        <span class="step-text">Move the booking and send the note to Arjun?</span>
+        <span class="ask-actions" data-ask-actions>
+          <button type="button" class="btn btn-primary btn-sm" data-approve>Approve and send</button>
+          <button type="button" class="btn btn-quiet btn-sm" data-hold>Not now</button>
+        </span>
+        <span class="step-state" data-ask-state></span>
+      </li>
+    </ol>
+    <p class="answer" data-answer="approved">Done. Saturday's gym is now at 6:30 PM, and Arjun has your note.</p>
+    <p class="answer" data-answer="held" hidden>Nothing was sent. The draft stays in your chat if you change your mind.</p>
+    <p class="sr-only" role="status" data-status></p>
+    <div class="run-foot">
+      <p class="sample-note">Example run with made-up names and times.</p>
+      <button type="button" class="btn btn-quiet btn-sm" data-replay hidden>Run it again</button>
     </div>
   </div>
 </section>
 
-<section class="section cta">
-  <div class="section-inner cta-inner reveal">
-    <h2 class="display-2">rAIn is being built, <span class="dim">one Rust crate at a time.</span></h2>
-    <a class="btn btn-light" href="#demo">Watch the demo again</a>
+{#- 3. The four values, as plain rows. Only the approval row is yellow,
+       because yellow means "waits for you". -#}
+<section id="values" class="section">
+  <h2 class="h1 section-title">Four promises the code is built around.</h2>
+  <ul class="values">
+    <li class="value">
+      <h3 class="h2">Private by default.</h3>
+      <p>Your chats, notes and keys live in one database on your own device. Nothing is shared unless a task needs it and you said yes.</p>
+    </li>
+    <li class="value">
+      <h3 class="h2">Runs on your phone.</h3>
+      <p>rAIn is one small Rust program. A model on the device handles quick tasks, even offline; bigger tasks go to a cloud model you choose.</p>
+    </li>
+    <li class="value">
+      <h3 class="h2">Cheap to run.</h3>
+      <p>Each step goes to the smallest model that can do it, and routines check for changes before they wake a model at all.</p>
+    </li>
+    <li class="value value-yes">
+      <h3 class="h2">You approve every action.</h3>
+      <p>Anything that sends, pays, books or deletes stops and waits for your yes. You can see every step it took to get there.</p>
+    </li>
+  </ul>
+</section>
+
+{#- 4. Why "recursive": the same request three times, getting shorter. -#}
+<section id="recursive" class="section">
+  <div class="recursive-intro">
+    <h2 class="h1">Each run leaves a note for the next one.</h2>
+    <p class="lede">
+      That is the recursive part of the name. When a task ends, rAIn writes
+      down what it learned, like which booking you mean or how you word a
+      message. The next run reads those notes first, so it asks less and
+      uses fewer steps. It still asks for your yes every time.
+    </p>
+  </div>
+
+  <ol class="runs-compare">
+    <li class="mini-run">
+      <h3 class="mini-title">First time</h3>
+      <ul class="mini-steps">
+        <li><span class="tag">Plan</span> Work out what "gym" means</li>
+        <li><span class="tag">Ask</span> Saturday's class or Sunday's?</li>
+        <li><span class="tag">Read</span> Calendar</li>
+        <li><span class="tag">Read</span> Mail, to find the trainer</li>
+        <li><span class="tag">Draft</span> Note to Arjun</li>
+        <li><span class="tag tag-yes">Your yes</span> Move and send</li>
+      </ul>
+      <p class="mini-learned">Learns: gym means Saturday, the trainer is Arjun.</p>
+    </li>
+    <li class="mini-run">
+      <h3 class="mini-title">Second time</h3>
+      <ul class="mini-steps">
+        <li><span class="tag">Plan</span> Saturday's class</li>
+        <li><span class="tag">Read</span> Calendar</li>
+        <li><span class="tag">Draft</span> Note to Arjun</li>
+        <li><span class="tag tag-yes">Your yes</span> Move and send</li>
+      </ul>
+      <p class="mini-learned">Learns: you always pick 6:30 PM.</p>
+    </li>
+    <li class="mini-run">
+      <h3 class="mini-title">Tenth time</h3>
+      <ul class="mini-steps">
+        <li><span class="tag">Read</span> Calendar: 6:30 PM is free</li>
+        <li><span class="tag tag-yes">Your yes</span> Move and send</li>
+      </ul>
+      <p class="mini-learned">Two steps, no questions.</p>
+    </li>
+  </ol>
+  <p class="sample-note">Example with made-up names. You can read and edit every note rAIn keeps.</p>
+</section>
+
+{#- 5. Where the build stands. -#}
+<section class="section closing">
+  <h2 class="h1">rAIn is an early build.</h2>
+  <p class="lede">
+    The web app comes first: chat, memory, routines and settings. The phone
+    app follows, built on the same Rust core.
+  </p>
+  <div class="actions">
+    <a class="btn btn-primary" href="/chat">Open the app</a>
   </div>
 </section>
 {% endblock %}

@@ -1,0 +1,22 @@
+{% extends "app.html" %}
+{% block title %}Memory: rAIn{% endblock %}
+{% block page %}
+<header class="page-head">
+  <h1 class="page-title">Memory</h1>
+  <p class="page-desc">The notes rAIn keeps about you and your tasks. You can read, edit or delete every one.</p>
+</header>
+
+<form class="search" role="search" onsubmit="return false">
+  <label class="label" for="memory-search">Search notes</label>
+  <div class="search-row">
+    <svg class="icon search-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="m13 13 4 4"/></svg>
+    <input id="memory-search" class="input search-input" type="search" disabled>
+  </div>
+</form>
+
+<div class="empty">
+  <h2 class="empty-title">No notes yet</h2>
+  <p>After each run, rAIn writes down what it learned, like which calendar you mean. Those notes will show up here.</p>
+  <a class="btn btn-quiet" href="/chat">Go to chat</a>
+</div>
+{% endblock %}

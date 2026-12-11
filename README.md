@@ -85,6 +85,11 @@ each one.
 The web app's look (colours, type, spacing, motion and components) is written
 down in [`docs/DESIGN.md`](docs/DESIGN.md). Every page uses those tokens.
 
+Two third-party files ship inside the binary, each with its licence beside it:
+Three.js 0.187.0 (MIT) under `crates/rain-gateway/static/vendor/`, used only by
+the home page's water, and the Atkinson Hyperlegible Next font (SIL OFL) under
+`crates/rain-gateway/static/fonts/`.
+
 ## Plan
 
 See [`docs/PLAN.md`](docs/PLAN.md) for the web app tasks (W0–W12) in build

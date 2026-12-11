@@ -3,41 +3,40 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#08090c">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#e9ebe6">
   <title>{% block title %}rAIn{% endblock %}</title>
-  <meta name="description" content="rAIn: Recursive Artificial Intelligence, a personal assistant written in Rust">
-  <link rel="stylesheet" href="/static/app.css">
+  <meta name="description" content="rAIn is a private personal assistant that runs on your own phone, costs little to run, and asks before it acts.">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/static/fonts/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/app.css?v={{ version }}">
   <script>document.documentElement.classList.add("js")</script>
-  <script src="/static/app.js" defer></script>
+  <script src="/static/app.js?v={{ version }}" defer></script>
+  {% block head %}{% endblock %}
 </head>
-<body>
+<body class="{% block body_class %}site{% endblock %}">
   <a class="skip-link" href="#main">Skip to content</a>
-  <header class="site-header">
-    <nav class="nav-pill" aria-label="Main">
-      <a class="brand" href="/" aria-label="rAIn home">
-        <svg class="brand-mark" viewBox="0 0 20 20" aria-hidden="true">
-          <path d="M10 2.5c2.9 3.6 4.6 6.3 4.6 8.6a4.6 4.6 0 0 1-9.2 0c0-2.3 1.7-5 4.6-8.6Z"/>
-        </svg>
-        <span>r<span class="ai">AI</span>n</span>
-      </a>
-      <div class="nav-links">
-        <a href="/#demo">See it work</a>
-        <a href="/#values">Values</a>
-        <a href="/#loop">The loop</a>
-      </div>
-      <a class="btn btn-light btn-sm" href="/#demo">Try the demo</a>
+  {% block chrome %}
+  <header class="site-bar">
+    <a class="wordmark" href="/" aria-label="rAIn home">
+      <svg class="wordmark-drop" viewBox="0 0 20 24" aria-hidden="true"><path d="M10 1.5c3.6 4.6 6.6 8.7 6.6 12.6a6.6 6.6 0 0 1-13.2 0c0-3.9 3-8 6.6-12.6Z"/></svg>
+      <span>r<span class="ai">AI</span>n</span>
+    </a>
+    <nav class="site-links" aria-label="Main">
+      <a href="/#run">Try a run</a>
+      <a href="/#values">What it promises</a>
+      <a href="/#recursive">Why recursive</a>
     </nav>
+    <a class="btn btn-quiet btn-sm" href="/chat">Open the app</a>
   </header>
   <main id="main">
     {% block content %}{% endblock %}
   </main>
   <footer class="site-footer">
-    <div class="footer-inner">
-      <span class="brand brand-quiet">r<span class="ai">AI</span>n</span>
-      <span>Recursive Artificial Intelligence</span>
-      <span class="footer-version">v{{ version }}</span>
-    </div>
+    <span class="wordmark wordmark-quiet">r<span class="ai">AI</span>n</span>
+    <span>Recursive Artificial Intelligence</span>
+    <span class="footer-version">Version {{ version }}</span>
   </footer>
+  {% endblock %}
 </body>
 </html>

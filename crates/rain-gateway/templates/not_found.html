@@ -1,15 +1,12 @@
 {% extends "base.html" %}
-{% block title %}Not found · rAIn{% endblock %}
+{% block title %}Page not found: rAIn{% endblock %}
 {% block content %}
-<section class="hero hero-short" data-hero>
-  <canvas class="rain-canvas" aria-hidden="true"></canvas>
-  <div class="hero-glow" aria-hidden="true"></div>
-  <div class="hero-inner">
-    <p class="chip">404</p>
-    <h1 class="display">Page not found</h1>
-    <div class="hero-actions">
-      <a class="btn btn-light" href="/">Back to rAIn</a>
-    </div>
+<section class="section not-found">
+  <h1 class="h1">Page not found</h1>
+  <p class="lede">There's nothing at this address. Check the link, or start from the home page.</p>
+  <div class="actions">
+    <a class="btn btn-primary" href="/">Go to the home page</a>
+    <a class="btn btn-quiet" href="/chat">Open the app</a>
   </div>
 </section>
 {% endblock %}

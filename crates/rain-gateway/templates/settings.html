@@ -1,0 +1,40 @@
+{% extends "app.html" %}
+{% block title %}Settings: rAIn{% endblock %}
+{% block page %}
+<header class="page-head">
+  <h1 class="page-title">Settings</h1>
+  <p class="page-desc">Your account, the models rAIn uses, the apps it can reach, and how much it may spend.</p>
+</header>
+
+<ul class="settings-list">
+  <li class="setting">
+    <div>
+      <h2 class="setting-title">Account</h2>
+      <p class="setting-desc">Who can sign in to this rAIn.</p>
+    </div>
+    <p class="setting-state">Not set up yet</p>
+  </li>
+  <li class="setting">
+    <div>
+      <h2 class="setting-title">Models</h2>
+      <p class="setting-desc">Which model handles quick steps, and which one rAIn may call for harder ones.</p>
+    </div>
+    <p class="setting-state">Not set up yet</p>
+  </li>
+  <li class="setting">
+    <div>
+      <h2 class="setting-title">Connected apps</h2>
+      <p class="setting-desc">Mail and calendar accounts rAIn may read. Sending always waits for your yes.</p>
+    </div>
+    <p class="setting-state">None connected</p>
+  </li>
+  <li class="setting">
+    <div>
+      <h2 class="setting-title">Spending limit</h2>
+      <p class="setting-desc">The most rAIn may spend on cloud models each month.</p>
+    </div>
+    <p class="setting-state">No limit set</p>
+  </li>
+</ul>
+<p class="field-note">These settings become editable as each part of the app is built.</p>
+{% endblock %}

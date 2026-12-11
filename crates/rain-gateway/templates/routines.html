@@ -1,0 +1,14 @@
+{% extends "app.html" %}
+{% block title %}Routines: rAIn{% endblock %}
+{% block page %}
+<header class="page-head">
+  <h1 class="page-title">Routines</h1>
+  <p class="page-desc">Tasks rAIn runs on a schedule, like a morning brief. Each one checks for changes first and only wakes a model when something changed.</p>
+</header>
+
+<div class="empty">
+  <h2 class="empty-title">No routines yet</h2>
+  <p>Routines arrive after chat. You'll be able to turn any request into one, for example "every morning at 7:30, tell me what's due today".</p>
+  <a class="btn btn-quiet" href="/chat">Go to chat</a>
+</div>
+{% endblock %}

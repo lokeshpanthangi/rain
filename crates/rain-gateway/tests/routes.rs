@@ -104,7 +104,14 @@ async fn home_page_works_without_javascript() {
 #[tokio::test]
 async fn web_pages_carry_no_author_name() {
     // The author is credited in the README and on GitHub only.
-    for path in ["/", "/no-such-page"] {
+    for path in [
+        "/",
+        "/chat",
+        "/memory",
+        "/routines",
+        "/settings",
+        "/no-such-page",
+    ] {
         let (_, _, body) = get(path).await;
         assert!(
             !body.to_lowercase().contains("nani"),
@@ -118,4 +125,221 @@ async fn unknown_paths_get_the_not_found_page() {
     let (status, _, body) = get("/no-such-page").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert!(body.contains("Page not found"));
+}
+
+#[tokio::test]
+async fn app_pages_render_with_the_app_nav() {
+    for (path, title) in [
+        ("/chat", "Chat"),
+        ("/memory", "Memory"),
+        ("/routines", "Routines"),
+        ("/settings", "Settings"),
+    ] {
+        let (status, _, body) = get(path).await;
+        assert_eq!(status, StatusCode::OK, "{path}");
+        assert!(body.contains("aria-label=\"App\""), "{path} has no app nav");
+        assert!(
+            body.contains(&format!("href=\"{path}\" aria-current=\"page\"")),
+            "{path} does not mark itself as the current page"
+        );
+        assert!(
+            body.contains(&format!(">{title}</h1>")),
+            "{path} has no title"
+        );
+    }
+}
+
+#[tokio::test]
+async fn home_page_loads_the_water_only_there() {
+    let (_, _, home) = get("/").await;
+    assert!(home.contains("/static/water.js"));
+    assert!(home.contains("data-water"));
+    let (_, _, chat) = get("/chat").await;
+    assert!(!chat.contains("water.js"), "app pages must stay light");
+}
+
+#[tokio::test]
+async fn fonts_and_three_are_served() {
+    let (status, content_type, _) = get("/static/fonts/atkinson-hyperlegible-next.woff2").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(content_type.as_deref(), Some("font/woff2"));
+
+    let (status, content_type, body) = get("/static/vendor/three-0.187.0/three.module.js").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        content_type.as_deref(),
+        Some("text/javascript; charset=utf-8")
+    );
+    assert!(body.contains("WebGLRenderer"));
+
+    let (status, content_type, _) = get("/static/favicon.svg").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(content_type.as_deref(), Some("image/svg+xml"));
+
+    let (status, _, _) = get("/static/nope.js").await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn three_is_sent_gzipped_when_the_browser_accepts_it() {
+    let response = app()
+        .await
+        .oneshot(
+            Request::get("/static/vendor/three-0.187.0/three.core.js")
+                .header(header::ACCEPT_ENCODING, "br, gzip, deflate")
+                .body(Body::empty())
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(
+        response
+            .headers()
+            .get(header::CONTENT_ENCODING)
+            .expect("content-encoding"),
+        "gzip"
+    );
+    assert!(
+        response
+            .headers()
+            .get(header::CACHE_CONTROL)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or_default()
+            .contains("immutable")
+    );
+}
+
+/// Nani's rule: no blue, violet or purple anywhere in the design, in any
+/// shade. Reads every colour in the stylesheet and the water script and
+/// fails on any whose hue falls between cyan-blue and magenta-purple.
+#[test]
+fn no_blue_or_violet_in_the_design() {
+    let sources = [
+        ("app.css", include_str!("../static/app.css")),
+        ("water.js", include_str!("../static/water.js")),
+        ("app.js", include_str!("../static/app.js")),
+        ("base.html", include_str!("../templates/base.html")),
+        ("favicon.svg", include_str!("../static/favicon.svg")),
+    ];
+    let mut found = Vec::new();
+    let mut checked = 0;
+    for (file, text) in sources {
+        for (colour, (r, g, b)) in colours_in(text) {
+            checked += 1;
+            if is_blue_or_violet(r, g, b) {
+                found.push(format!("{file}: {colour}"));
+            }
+        }
+    }
+    assert!(
+        checked >= 15,
+        "only {checked} colours found; is the parser broken?"
+    );
+    assert!(found.is_empty(), "blue or violet colours: {found:?}");
+}
+
+#[test]
+fn the_hue_check_catches_blue_and_violet() {
+    for (r, g, b) in [
+        (91, 140, 255),
+        (138, 107, 255),
+        (47, 211, 197),
+        (120, 130, 150),
+    ] {
+        assert!(is_blue_or_violet(r, g, b), "{r} {g} {b}");
+    }
+    for (r, g, b) in [
+        (255, 206, 31),
+        (22, 24, 20),
+        (233, 235, 230),
+        (31, 122, 77),
+        (179, 38, 30),
+    ] {
+        assert!(!is_blue_or_violet(r, g, b), "{r} {g} {b}");
+    }
+}
+
+/// Finds `#rgb`, `#rrggbb` and `rgb(r g b ...)` / `rgb(r, g, b ...)` colours.
+fn colours_in(text: &str) -> Vec<(String, (u8, u8, u8))> {
+    let mut out = Vec::new();
+    let bytes = text.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'#' {
+            let hex: String = text[i + 1..]
+                .chars()
+                .take_while(char::is_ascii_hexdigit)
+                .collect();
+            let digit = |s: &str| u8::from_str_radix(s, 16).ok();
+            let rgb = match hex.len() {
+                3 | 4 => {
+                    let d: Vec<u8> = hex
+                        .chars()
+                        .take(3)
+                        .filter_map(|c| digit(&c.to_string()))
+                        .map(|v| v * 17)
+                        .collect();
+                    (d.len() == 3).then(|| (d[0], d[1], d[2]))
+                }
+                6 | 8 => match (digit(&hex[0..2]), digit(&hex[2..4]), digit(&hex[4..6])) {
+                    (Some(r), Some(g), Some(b)) => Some((r, g, b)),
+                    _ => None,
+                },
+                _ => None,
+            };
+            if let Some(rgb) = rgb {
+                out.push((format!("#{hex}"), rgb));
+            }
+            i += 1 + hex.len();
+            continue;
+        }
+        let rest = text.get(i..).unwrap_or_default();
+        if rest.starts_with("rgb(") || rest.starts_with("rgba(") {
+            let start = rest.find('(').map_or(i, |p| p + i + 1);
+            let end = text[start..].find(')').map_or(text.len(), |e| e + start);
+            let nums: Vec<u8> = text[start..end]
+                .split([',', ' ', '/'])
+                .filter(|s| !s.is_empty())
+                .take(3)
+                .filter_map(|s| s.parse().ok())
+                .collect();
+            if nums.len() == 3 {
+                out.push((
+                    text[i..=end.min(text.len() - 1)].to_owned(),
+                    (nums[0], nums[1], nums[2]),
+                ));
+            }
+            i = end;
+            continue;
+        }
+        i += 1;
+    }
+    out
+}
+
+/// Blue, violet or purple: a hue from 170° (cyan-blue) to 330° (magenta)
+/// with enough saturation to read as a colour rather than a grey.
+fn is_blue_or_violet(r: u8, g: u8, b: u8) -> bool {
+    let (r, g, b) = (
+        f64::from(r) / 255.0,
+        f64::from(g) / 255.0,
+        f64::from(b) / 255.0,
+    );
+    let max = r.max(g).max(b);
+    let min = r.min(g).min(b);
+    let delta = max - min;
+    let lightness = (max + min) / 2.0;
+    if delta < f64::EPSILON {
+        return false;
+    }
+    let saturation = delta / (1.0 - (2.0 * lightness - 1.0).abs());
+    let hue = if (max - r).abs() < f64::EPSILON {
+        60.0 * (((g - b) / delta).rem_euclid(6.0))
+    } else if (max - g).abs() < f64::EPSILON {
+        60.0 * ((b - r) / delta + 2.0)
+    } else {
+        60.0 * ((r - g) / delta + 4.0)
+    };
+    (170.0..=330.0).contains(&hue) && saturation >= 0.08
 }

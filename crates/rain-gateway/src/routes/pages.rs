@@ -1,4 +1,9 @@
 //! Server-rendered HTML pages.
+//!
+//! The home page is the public face of rAIn. The app pages (chat, memory,
+//! routines, settings) share `app.html`, the layout with the side rail on
+//! wide screens and the tab bar on phones. For now they are shells: each shows
+//! where its feature will live and what to do first.
 
 use askama::Template;
 use axum::{
@@ -12,7 +17,12 @@ use axum::{
 use crate::{AppError, AppState};
 
 pub fn router() -> Router<AppState> {
-    Router::new().route("/", get(home))
+    Router::new()
+        .route("/", get(home))
+        .route("/chat", get(chat))
+        .route("/memory", get(memory))
+        .route("/routines", get(routines))
+        .route("/settings", get(settings))
 }
 
 #[derive(Template)]
@@ -27,6 +37,32 @@ async fn home(State(state): State<AppState>) -> Result<Html<String>, AppError> {
     };
     Ok(Html(page.render()?))
 }
+
+/// Fields every app page needs: the version for the footer and asset URLs,
+/// and which rail item to mark as the current page.
+macro_rules! app_page {
+    ($name:ident, $path:literal, $handler:ident, $active:literal) => {
+        #[derive(Template)]
+        #[template(path = $path)]
+        struct $name {
+            version: &'static str,
+            active: &'static str,
+        }
+
+        async fn $handler(State(state): State<AppState>) -> Result<Html<String>, AppError> {
+            let page = $name {
+                version: state.version,
+                active: $active,
+            };
+            Ok(Html(page.render()?))
+        }
+    };
+}
+
+app_page!(ChatPage, "chat.html", chat, "chat");
+app_page!(MemoryPage, "memory.html", memory, "memory");
+app_page!(RoutinesPage, "routines.html", routines, "routines");
+app_page!(SettingsPage, "settings.html", settings, "settings");
 
 #[derive(Template)]
 #[template(path = "not_found.html")]
