@@ -559,6 +559,19 @@
   animation: k-slide 60s linear infinite;
 }
 
+.k-marquee-row li {
+  display: inline-flex;
+  align-items: center;
+  gap: .45em;
+}
+
+/* Each model's mark: one colour, the same tone as its name, no brand colours. */
+.k-mlogo {
+  flex: none;
+  width: 1em;
+  height: 1em;
+}
+
 @keyframes k-slide {
   to {
     transform: translateX(-100%);

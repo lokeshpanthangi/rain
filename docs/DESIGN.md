@@ -185,8 +185,9 @@ Rules:
 > - **Accent:** new-leaf green `#9fd36a`, meaning only "waits for your yes".
 >   No yellow anywhere. Finished steps are grey.
 > - **Under the hero:** "Connect with the AI you already use" over a sliding
->   line of AI model names, hosted and open, as plain text (changed at Nani's
->   ask on 13 Dec, after the lock).
+>   line of AI model names, hosted and open, each with its mark in one colour,
+>   the same tone as the name (changed at Nani's ask on 13 Dec, after the
+>   lock).
 > - **Footer:** ends with a page-wide SANE in grey shades, never white.
 > - **Marks:** RAIN is written in capitals, with a green shimmer on AI only.
 >   sane.ai is the plain wordmark. Neither has an icon.
@@ -206,7 +207,8 @@ footer links, and `site/static/company.css` plus `company.js` for the rest.
 - **Home, in order.** Floating pill bar (How it works, Products, Results, Talk
   to us). Hero: pill eyebrow, a huge thin headline, one line, a light pill,
   then RAIN's ask box typing sample asks, then a slow line of AI model names under "Connect with the AI you already
-  use" (hosted and open models, names only, no logos). How it
+  use" (hosted and open models, each with a one-colour mark from the MIT-licensed
+  LobeHub icon set, drawn in the name's tone; no brand colours). How it
   works: a two-tone heading beside three points on hairlines. Inside a run: a
   rounded panel, three steps on the left (one open at a time, green rule) and
   misty hills on the right with a card for each step. Products (light band):
