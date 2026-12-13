@@ -132,7 +132,7 @@ fn site_pages_carry_no_author_name() {
 }
 
 /// Every hand-written file of the static sane.ai site in `site/`.
-const SITE_FILES: [(&str, &str); 7] = [
+const SITE_FILES: [(&str, &str); 8] = [
     ("index.html", include_str!("../../../site/index.html")),
     (
         "rain/index.html",
@@ -144,8 +144,12 @@ const SITE_FILES: [(&str, &str); 7] = [
         include_str!("../../../site/static/site.css"),
     ),
     (
-        "static/level.js",
-        include_str!("../../../site/static/level.js"),
+        "static/company.css",
+        include_str!("../../../site/static/company.css"),
+    ),
+    (
+        "static/company.js",
+        include_str!("../../../site/static/company.js"),
     ),
     (
         "static/sane-favicon.svg",

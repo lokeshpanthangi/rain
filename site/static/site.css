@@ -1,7 +1,7 @@
-/* sane.ai company page. Loaded after /static/app.css, which holds every
-   token, the type scale, buttons, the site bar and the rAIn sections.
-   This file only adds what the company page needs: the spirit level in
-   the hero, the product showcase, how we build, and contact.
+/* Shared pieces of the sane.ai site: the company mark, the rAIn product
+   card with its phone, the footer links and the credit on rAIn's page.
+   Loaded after /static/app.css, which holds every token, the type scale,
+   buttons and the site bar. The company page adds company.css on top.
    Same rules as docs/DESIGN.md: no blue, violet or purple, a test checks. */
 
 /* ---------- Wordmark ---------- */
@@ -26,88 +26,6 @@
   width: 30px;
   height: 14px;
   flex: none;
-}
-
-/* ---------- Hero ---------- */
-
-.sane-hero {
-  position: relative;
-  overflow: hidden;
-  padding-bottom: var(--s-8);
-}
-
-.sane-hero-text {
-  max-width: var(--wide);
-  margin: 0 auto;
-  padding: var(--s-8) var(--gutter) 0;
-}
-
-.sane-hero .hero-title {
-  max-width: 9.5em;
-}
-
-.sane-hero .hero-side {
-  margin-top: var(--s-6);
-}
-
-@media (min-width: 1000px) {
-  .sane-hero-text {
-    display: grid;
-    grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
-    gap: var(--s-7);
-    align-items: end;
-  }
-
-  .sane-hero .hero-side {
-    margin-top: 0;
-  }
-}
-
-/* The level is wider than a phone on purpose: on small screens its ends run
-   off the sides and the vial in the middle stays large. */
-.level {
-  position: relative;
-  margin-top: var(--s-9);
-  touch-action: pan-y;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.level svg {
-  position: relative;
-  left: 50%;
-  width: max(100%, 860px);
-  max-width: 1320px;
-  height: auto;
-  transform: translateX(-50%);
-  overflow: visible;
-}
-
-.level-hint {
-  max-width: var(--wide);
-  margin: var(--s-4) auto 0;
-  padding: 0 var(--gutter);
-  font-size: var(--fs-small);
-  color: var(--c-ink-soft);
-  text-align: right;
-}
-
-.level.is-live {
-  cursor: ew-resize;
-}
-
-@media (max-width: 760px) {
-  .sane-hero-text {
-    padding-top: var(--s-6);
-  }
-
-  .level {
-    margin-top: var(--s-8);
-  }
-
-  .level-hint {
-    text-align: left;
-  }
 }
 
 /* ---------- Products ---------- */
@@ -318,88 +236,6 @@
   font-size: var(--fs-small);
   color: var(--c-ink-soft);
   text-align: center;
-}
-
-/* ---------- How we build ---------- */
-
-.rules {
-  display: grid;
-  gap: 0 var(--s-8);
-  margin-top: var(--s-7);
-  border-top: 1px solid var(--c-ink);
-}
-
-@media (min-width: 860px) {
-  .rules {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
-.rule {
-  display: grid;
-  grid-template-columns: 40px 1fr;
-  gap: var(--s-2) var(--s-4);
-  padding: var(--s-6) 0;
-  border-bottom: 1px solid var(--c-rule);
-}
-
-.rule-mark {
-  width: 40px;
-  height: 18px;
-  margin-top: .45em;
-}
-
-.rule p {
-  grid-column: 2;
-  color: var(--c-ink-soft);
-  max-width: 34em;
-}
-
-/* ---------- Why the name ---------- */
-
-.name-section {
-  display: grid;
-  gap: var(--s-5);
-}
-
-.name-statement {
-  max-width: 22em;
-  font-size: var(--fs-h1);
-  font-weight: var(--fw-heading);
-  line-height: 1.08;
-  letter-spacing: -.03em;
-  text-wrap: balance;
-}
-
-.name-section .lede {
-  max-width: 38em;
-}
-
-/* ---------- Contact ---------- */
-
-.contact {
-  display: grid;
-  gap: var(--s-5);
-  justify-items: start;
-}
-
-.contact-mail {
-  font-size: var(--fs-h1);
-  font-weight: var(--fw-heading);
-  line-height: 1.1;
-  letter-spacing: -.03em;
-  color: var(--c-ink);
-  text-decoration: underline;
-  text-decoration-color: var(--c-yellow);
-  text-decoration-thickness: .14em;
-  text-underline-offset: .14em;
-  overflow-wrap: anywhere;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .contact-mail:hover {
-    text-decoration-color: var(--c-ink);
-  }
 }
 
 .site-footer .sane-mark {

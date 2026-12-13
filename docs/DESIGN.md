@@ -171,22 +171,35 @@ Rules:
 ## The sane.ai site
 
 rAIn is sane.ai's first product. The company's own site lives in `site/`
-(static HTML, built for saneai.in with `sh site/build.sh`) and uses this same
-system: the tokens, type, buttons and site bar all come from `app.css`, and
-`site/static/site.css` only adds the company sections.
+(static HTML, built for saneai.in with `sh site/build.sh`). It loads `app.css`
+for the font, tokens and reset, `site/static/site.css` for the shared pieces
+(company mark, rAIn product card and phone, footer links), and the company page
+adds `site/static/company.css` and `company.js`.
 
-- **The idea.** Sane means sound judgement. The hero is a spirit level: it tips
-  toward the pointer (or a drag on touch screens) and always settles back to
-  level, with a live angle readout on its side. That is the one moving thing on
-  the page. With reduced motion or without JavaScript it sits still at 0.0°.
-- **Yellow on the company site** is the level's vial, used as the company mark
-  and as the small level glyph beside each rule in "How we build". Inside a
-  product, yellow still means "waits for your yes".
-- **Products** are shown one per raised panel with a real sample of the product
-  beside them (rAIn's is a phone showing a run that waits for a yes). An
+- **The look.** Dark, quiet bands with one light band in the middle. The dark
+  ground is `#11120f` with fine grain; text is `#f1f2ed`, secondary `#a3a79b`,
+  quiet `#6c7066`, hairlines are light at 11% to 22%. All greys lean green,
+  never blue. The light band (products, why the name) is the usual mist.
+- **Hills, not stock photos.** `company.js` draws grey monsoon hills on a
+  canvas (seeded, so they look the same every visit): ridges fading into mist,
+  slow drifting cloud and light rain. Three scenes: dusk (hero), day (inside a
+  run), night (closing). No rain with reduced motion; a CSS gradient stands in
+  without JavaScript.
+- **The product is the picture.** The hero shows a live sample rAIn run: the
+  request types itself, the steps appear, and the run stops at a yellow "your
+  yes" block with real buttons. "Inside a run" is a four-step tab list beside a
+  misty scene with the matching screen. Sample data is labelled as sample.
+- **Type.** Still one family. Big headings at weight 300 with tight tracking;
+  split headings put a quieter second sentence after the first.
+- **Buttons on the company page** are pills (`.pill-light`, `.pill-line`,
+  `.pill-dark`), 44px tall at least. `.pill-yes` (yellow) only appears where a
+  sample asks for a yes.
+- **Products** get one large panel each with a real sample beside them. An
   unannounced product gets one dashed line, never a made-up name.
 - **rAIn's product page** (`site/rain/`) is the app's home page with links
   pointed at the company site instead of the app. Keep the two in step.
+- Class names on the company page must not reuse `app.css` names (`.hero`,
+  `.closing`, `.run-panel` belong to the app's home page).
 - The same rules hold: no blue, violet or purple (the colour test reads the
   site's files too), and no page names the author.
 
