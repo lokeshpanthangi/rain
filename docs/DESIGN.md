@@ -8,11 +8,13 @@ smaller drops, which set off smaller ones again. That is how RAIN works:
 each run leaves a note that shapes the next one.
 
 The look is a grey monsoon afternoon, not a night sky: pale wet-stone
-ground, dark charcoal ink, and one bright raincoat yellow. Yellow has exactly
-one meaning everywhere in the product: **this waits for you**. The
-Approve button is yellow, a step that needs your yes is yellow, and the
-main button on a page is yellow because pressing it is your decision.
-Nothing else is yellow, so it never stops meaning that.
+ground, dark charcoal ink, and one new-leaf green, the colour of the first
+leaves after the monsoon breaks. Green has exactly one meaning everywhere in
+the product: **this waits for you**. The Approve button is green, a step that
+needs your yes is green, and the main button on a page is green because
+pressing it is your decision. Nothing else is green, so it never stops
+meaning that; finished steps are quiet grey. (Yellow was the first accent
+and was dropped on Dec 13. Do not bring it back.)
 
 The memorable thing lives in one place: the water in the home page hero,
 drawn with Three.js as a field of ink dots that you can drop rain into.
@@ -40,8 +42,9 @@ All values live once, as CSS custom properties at the top of
 | `--c-ink-soft`   | `#4f544b`                 | secondary text (6.4:1 on mist)                          |
 | `--c-rule`       | `rgb(22 24 20 / .14)`     | hairlines between rows and around panels                |
 | `--c-rule-strong`| `rgb(22 24 20 / .36)`     | input and quiet-button borders (3:1 or better)          |
-| `--c-yellow`     | `#ffce1f`                 | waits for you: primary buttons, Approve, steps that need a yes |
-| `--c-yellow-wash`| `#fff3c4`                 | the background of a step or row that waits for you      |
+| `--c-accent`     | `#9fd36a`                 | waits for you: primary buttons, Approve, steps that need a yes |
+| `--c-accent-wash`| `#e8f5d8`                 | the background of a step or row that waits for you      |
+| `--c-accent-deep`| `#44701c`                 | the accent as text on a light ground                    |
 | `--c-ok`         | `#1f7a4d`                 | done, approved                                          |
 | `--c-danger`     | `#b3261e`                 | errors and destructive actions                          |
 
@@ -52,11 +55,11 @@ never cool. A test (`no_blue_or_violet_in_the_design` in
 `crates/rain-gateway/tests/routes.rs`) reads every colour in `app.css` and
 `water.js` and fails if one has a blue, violet or purple hue.
 
-Text on yellow is always `--c-ink` (11.9:1). Yellow fills always carry a
-1.5px ink border, because yellow on mist alone is too faint to mark a
+Text on green is always `--c-ink` (about 10:1). Green fills always carry a
+1.5px ink border, because green on mist alone is too faint to mark a
 button's edge.
 
-There is no dark mode yet. When it comes, mist and ink swap and yellow
+There is no dark mode yet. When it comes, mist and ink swap and green
 stays.
 
 ## Type
@@ -148,8 +151,8 @@ Rules:
 
 | Class                         | What it is                                              |
 | ----------------------------- | ------------------------------------------------------- |
-| `.wordmark`                   | R**AI**N in capitals, no icon; only the AI glows, with a slow yellow shimmer |
-| `.btn.btn-primary`            | yellow, ink border: the action that is your decision    |
+| `.wordmark`                   | R**AI**N in capitals, no icon; only the AI glows, with a slow leaf-green shimmer |
+| `.btn.btn-primary`            | green, ink border: the action that is your decision    |
 | `.btn.btn-quiet`              | paper fill, strong rule border: the other choice        |
 | `.btn-sm`                     | smaller button (44px tall, still a full touch target)   |
 | `.link`                       | ink, underlined, underline thickens on hover            |
@@ -184,13 +187,15 @@ footer links, and `site/static/company.css` plus `company.js` for the rest.
   to us). Hero: pill eyebrow, a huge thin headline, one line, a light pill,
   then RAIN's ask box typing sample asks, then a slow line of app names. How it
   works: a two-tone heading beside three points on hairlines. Inside a run: a
-  rounded panel, three steps on the left (one open at a time, yellow rule) and
+  rounded panel, three steps on the left (one open at a time, green rule) and
   misty hills on the right with a card for each step. Products (light band):
   RAIN as one card next to two dashed "Not announced" cards, then one wide card
   for the four rules. Notes: three columns, each a short text over a tinted
   panel holding a small UI card (sage, stone, wheat). Results (dark): a sample
   case with a comparison bar and three figures. A quote over dawn hills. The
-  closing call over a giant faint "sane.ai". A footer with every link.
+  closing call. A footer with every link that ends in the name SANE set as
+  wide as the page, light fading into the dark, so the site closes on the
+  company's name.
 - **Subpages** share one layout: the mark and "Back to site" on top, a narrow
   column, a faint warm glow at the top, and Imprint and Privacy at the foot.
   The contact form hands the note to the visitor's own mail app (the site is
@@ -201,7 +206,7 @@ footer links, and `site/static/company.css` plus `company.js` for the rest.
 - **The look.** The dark ground is `#11120f` with fine grain; text `#f1f2ed`,
   secondary `#a3a79b`, quiet `#6c7066`, hairlines light at 11% to 22%. All
   greys lean green, never blue. The light band is paper into mist with a soft
-  yellow wash in one corner.
+  green wash in one corner.
 - **Hills, not stock photos.** `company.js` draws seeded grey monsoon hills on
   canvases: mist (light layered ridges inside a run) and dawn (a warm break in
   the cloud behind the quote), with dusk and night kept for later use. Rain and
@@ -215,7 +220,7 @@ footer links, and `site/static/company.css` plus `company.js` for the rest.
 - **Buttons** are pills (`.pill-light`, `.pill-line`, `.pill-dark`,
   `.pill-yes`), 44px tall at least.
 - **No icons for marks.** sane.ai is the plain wordmark; RAIN is written in
-  capitals with no drop. The one exception to "yellow means waits for your
+  capitals with no drop. The one exception to "green means waits for your
   yes" is the soft shimmer on the AI in RAIN.
 - **RAIN's product page** (`site/rain/`) is the app's home page with links
   pointed at the company site instead of the app. Keep the two in step.
@@ -228,8 +233,8 @@ footer links, and `site/static/company.css` plus `company.js` for the rest.
 
 1. App pages extend `app.html`; public pages extend `base.html`.
 2. Use tokens only. A new value gets a token first.
-3. Yellow means "waits for you". Do not use it for decoration or emphasis.
-4. One primary (yellow) button per view at most.
+3. Green means "waits for you". Do not use it for decoration or emphasis.
+4. One primary (green) button per view at most.
 5. Buttons start with a verb and say what happens ("Approve and send",
    not "OK").
 6. Every input has a visible label; placeholders only show a format.

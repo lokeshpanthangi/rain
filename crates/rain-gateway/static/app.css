@@ -20,8 +20,9 @@
   --c-ink-soft: #4f544b;
   --c-rule: rgb(22 24 20 / .14);
   --c-rule-strong: rgb(22 24 20 / .36);
-  --c-yellow: #ffce1f;
-  --c-yellow-wash: #fff3c4;
+  --c-accent: #9fd36a;
+  --c-accent-wash: #e8f5d8;
+  --c-accent-deep: #44701c;
   --c-ok: #1f7a4d;
   --c-danger: #b3261e;
 
@@ -210,7 +211,7 @@ canvas {
 
 /* ---------- Wordmark ---------- */
 
-/* RAIN, all capitals, no icon. Only the AI glows: a soft yellow light that
+/* RAIN, all capitals, no icon. Only the AI glows: a soft leaf-green light that
    sweeps across the two letters. --ai-base is the letters' resting colour,
    set to the light text colour on dark grounds. */
 .wordmark {
@@ -226,13 +227,13 @@ canvas {
 }
 
 .wordmark .ai {
-  background: linear-gradient(100deg, var(--ai-base) 0%, var(--ai-base) 30%, #e5b000 42%, #ffe27a 50%, #e5b000 58%, var(--ai-base) 70%, var(--ai-base) 100%);
+  background: linear-gradient(100deg, var(--ai-base) 0%, var(--ai-base) 30%, #6fae3a 42%, #d4f5a8 50%, #6fae3a 58%, var(--ai-base) 70%, var(--ai-base) 100%);
   background-size: 300% 100%;
   background-position: 100% 0;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 0 .22em rgb(255 206 31 / .55));
+  filter: drop-shadow(0 0 .22em rgb(159 211 106 / .55));
   animation: ai-shimmer 3.6s var(--ease-in-out) infinite;
 }
 
@@ -287,7 +288,7 @@ canvas {
 }
 
 .btn-primary {
-  background: var(--c-yellow);
+  background: var(--c-accent);
   border-color: var(--c-ink);
 }
 
@@ -312,7 +313,7 @@ canvas {
   }
 
   .btn-primary:hover {
-    background: var(--c-yellow-wash);
+    background: var(--c-accent-wash);
   }
 
   .btn:disabled:hover {
@@ -320,7 +321,7 @@ canvas {
   }
 
   .btn-primary:disabled:hover {
-    background: var(--c-yellow);
+    background: var(--c-accent);
   }
 }
 
@@ -640,7 +641,7 @@ canvas {
 }
 
 .step.is-wait {
-  background: var(--c-yellow-wash);
+  background: var(--c-accent-wash);
   outline: var(--border-strong) solid var(--c-ink);
   outline-offset: -1.5px;
 }
@@ -692,7 +693,7 @@ canvas {
 }
 
 .tag-yes {
-  background: var(--c-yellow);
+  background: var(--c-accent);
   border-color: var(--c-ink);
 }
 
@@ -779,7 +780,7 @@ html:not(.js) .ask-actions {
 
 .value-yes .h2 {
   display: inline;
-  background: linear-gradient(transparent 62%, var(--c-yellow) 62%, var(--c-yellow) 92%, transparent 92%);
+  background: linear-gradient(transparent 62%, var(--c-accent) 62%, var(--c-accent) 92%, transparent 92%);
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
