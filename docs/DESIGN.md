@@ -173,8 +173,8 @@ Rules:
 
 ## The sane.ai site
 
-> **Locked on 13 December 2026 (tag `site-v1-locked`).** This version was
-> approved as the baseline. Change it only when asked, one section at a time,
+> **Locked on 13 December 2026.** The commit that added this note is the
+> approved baseline. Change the site only when asked, one section at a time,
 > and keep everything below as it is unless that ask says otherwise:
 >
 > - **Pages:** home, Talk to us, Imprint, Privacy, RAIN's page and a 404, in
