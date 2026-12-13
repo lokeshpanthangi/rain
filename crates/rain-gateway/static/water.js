@@ -28,7 +28,7 @@ const host = document.querySelector("[data-water]");
 const hint = document.querySelector("[data-water-hint]");
 
 if (host && canRun()) {
-  const begin = () => start().catch((error) => console.warn("rAIn water could not start", error));
+  const begin = () => start().catch((error) => console.warn("RAIN water could not start", error));
   if (document.readyState === "complete") idle(begin);
   else window.addEventListener("load", () => idle(begin), { once: true });
 }

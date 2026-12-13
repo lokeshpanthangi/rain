@@ -43,7 +43,7 @@ async fn home_page_renders() {
     let (status, content_type, body) = get("/").await;
     assert_eq!(status, StatusCode::OK);
     assert!(content_type.unwrap_or_default().starts_with("text/html"));
-    assert!(body.contains("r<span class=\"ai\">AI</span>n"));
+    assert!(body.contains("R<span class=\"ai\">AI</span>N"));
     assert!(body.contains("Recursive"));
     assert!(body.contains("/static/app.css"));
 }

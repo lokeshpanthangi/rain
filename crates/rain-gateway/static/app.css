@@ -1,4 +1,4 @@
-/* rAIn web styles. Plain CSS, no build step.
+/* RAIN web styles. Plain CSS, no build step.
    Tokens come first; every rule below uses them.
    docs/DESIGN.md explains each token and the rules for new pages.
    No blue, violet or purple anywhere: a test checks every colour here. */
@@ -210,30 +210,53 @@ canvas {
 
 /* ---------- Wordmark ---------- */
 
+/* RAIN, all capitals, no icon. Only the AI glows: a soft yellow light that
+   sweeps across the two letters. --ai-base is the letters' resting colour,
+   set to the light text colour on dark grounds. */
 .wordmark {
+  --ai-base: var(--c-ink);
   display: inline-flex;
-  align-items: center;
-  gap: var(--s-2);
+  align-items: baseline;
   font-family: var(--font-display);
   font-size: 1.375rem;
-  font-weight: 450;
-  letter-spacing: -.02em;
+  font-weight: 760;
+  letter-spacing: .04em;
   text-decoration: none;
   color: var(--c-ink);
 }
 
 .wordmark .ai {
-  font-weight: 760;
+  background: linear-gradient(100deg, var(--ai-base) 0%, var(--ai-base) 30%, #e5b000 42%, #ffe27a 50%, #e5b000 58%, var(--ai-base) 70%, var(--ai-base) 100%);
+  background-size: 300% 100%;
+  background-position: 100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 .22em rgb(255 206 31 / .55));
+  animation: ai-shimmer 3.6s var(--ease-in-out) infinite;
 }
 
-.wordmark-drop {
-  width: 16px;
-  height: 20px;
-  fill: var(--c-ink);
+@keyframes ai-shimmer {
+  0%,
+  15% {
+    background-position: 100% 0;
+  }
+
+  70%,
+  100% {
+    background-position: 0 0;
+  }
 }
 
 .wordmark-quiet {
   font-size: 1.125rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wordmark .ai {
+    animation: none;
+    background-position: 50% 0;
+  }
 }
 
 /* ---------- Buttons and links ---------- */

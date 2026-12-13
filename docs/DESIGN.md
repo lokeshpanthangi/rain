@@ -1,10 +1,10 @@
-# rAIn design system
+# RAIN design system
 
 ## The idea
 
-rAIn is named for rain and for recursion, and the design takes both
+RAIN is named for rain and for recursion, and the design takes both
 literally. A single drop lands on still water and its ripples set off
-smaller drops, which set off smaller ones again. That is how rAIn works:
+smaller drops, which set off smaller ones again. That is how RAIN works:
 each run leaves a note that shapes the next one.
 
 The look is a grey monsoon afternoon, not a night sky: pale wet-stone
@@ -62,7 +62,7 @@ stays.
 ## Type
 
 One family, self-hosted from `static/fonts/` (OFL; the licence sits next
-to the file). Nothing is fetched from a font service, because rAIn is
+to the file). Nothing is fetched from a font service, because RAIN is
 private by default.
 
 **Atkinson Hyperlegible Next** (`--font-text`, and `--font-display`
@@ -148,7 +148,7 @@ Rules:
 
 | Class                         | What it is                                              |
 | ----------------------------- | ------------------------------------------------------- |
-| `.wordmark`                   | the drop mark plus r**AI**n; the AI is heavier, never a gradient |
+| `.wordmark`                   | R**AI**N in capitals, no icon; only the AI glows, with a slow yellow shimmer |
 | `.btn.btn-primary`            | yellow, ink border: the action that is your decision    |
 | `.btn.btn-quiet`              | paper fill, strong rule border: the other choice        |
 | `.btn-sm`                     | smaller button (44px tall, still a full touch target)   |
@@ -157,7 +157,7 @@ Rules:
 | `.hero`, `.water`             | the hero and its Three.js canvas and SVG fallback       |
 | `.run`, `.step`               | a list of agent steps; states `is-done`, `is-wait`, `is-approved`, `is-held` |
 | `.tag`                        | small plain label for a kind of step (Plan, Read, Your yes) |
-| `.answer`                     | rAIn's reply under a run                                |
+| `.answer`                     | RAIN's reply under a run                                |
 | `.values`, `.value`           | the four values as rows: statement left, the detail right |
 | `.runs-compare`               | three runs of the same request side by side, shrinking  |
 | `.sample-note`                | "Example with made-up data" note under any sample       |
@@ -170,10 +170,10 @@ Rules:
 
 ## The sane.ai site
 
-rAIn is sane.ai's first product. The company's own site lives in `site/`
+RAIN is sane.ai's first product. The company's own site lives in `site/`
 (static HTML, built for saneai.in with `sh site/build.sh`). It loads `app.css`
 for the font, tokens and reset, `site/static/site.css` for the shared pieces
-(company mark, rAIn product card and phone, footer links), and the company page
+(company mark, RAIN product card and phone, footer links), and the company page
 adds `site/static/company.css` and `company.js`.
 
 - **The look.** Dark, quiet bands with one light band in the middle. The dark
@@ -182,21 +182,25 @@ adds `site/static/company.css` and `company.js`.
   never blue. The light band (products, why the name) is the usual mist.
 - **Hills, not stock photos.** `company.js` draws grey monsoon hills on a
   canvas (seeded, so they look the same every visit): ridges fading into mist,
-  slow drifting cloud and light rain. Three scenes: dusk (hero), day (inside a
-  run), night (closing). No rain with reduced motion; a CSS gradient stands in
-  without JavaScript.
-- **The product is the picture.** The hero shows a live sample rAIn run: the
-  request types itself, the steps appear, and the run stops at a yellow "your
-  yes" block with real buttons. "Inside a run" is a four-step tab list beside a
-  misty scene with the matching screen. Sample data is labelled as sample.
+  slow drifting cloud and light rain. Two scenes: dusk (hero) and night
+  (closing). No rain with reduced motion; a CSS gradient stands in without
+  JavaScript.
+- **The company comes first, told as a story.** The hero says what sane.ai is.
+  Then four numbered chapters: AI learned to act before it learned to ask,
+  judgement is the feature, the four rules, one careful product at a time. The
+  chapter being read brightens and a rail on wide screens points at it.
+  Products come after the story, and RAIN is one card in the grid, not the
+  centrepiece; its own page carries the sample run.
 - **Type.** Still one family. Big headings at weight 300 with tight tracking;
   split headings put a quieter second sentence after the first.
 - **Buttons on the company page** are pills (`.pill-light`, `.pill-line`,
-  `.pill-dark`), 44px tall at least. `.pill-yes` (yellow) only appears where a
-  sample asks for a yes.
-- **Products** get one large panel each with a real sample beside them. An
-  unannounced product gets one dashed line, never a made-up name.
-- **rAIn's product page** (`site/rain/`) is the app's home page with links
+  `.pill-dark`), 44px tall at least.
+- **No icons for marks.** sane.ai is the plain wordmark; RAIN is written in
+  capitals with no drop. The one exception to "yellow means waits for your
+  yes" is the soft shimmer on the AI in RAIN.
+- **Products** get one card each. An unannounced product gets a dashed card
+  that says so, never a made-up name.
+- **RAIN's product page** (`site/rain/`) is the app's home page with links
   pointed at the company site instead of the app. Keep the two in step.
 - Class names on the company page must not reuse `app.css` names (`.hero`,
   `.closing`, `.run-panel` belong to the app's home page).

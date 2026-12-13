@@ -1,4 +1,4 @@
-// rAIn page behaviour. Plain JavaScript, no build step, no libraries.
+// RAIN page behaviour. Plain JavaScript, no build step, no libraries.
 // The page reads fine without this file: the sample run is in the HTML,
 // finished and approved. With it, the run plays in step by step when it
 // comes into view and waits for the visitor to press Approve or Not now.
@@ -51,7 +51,7 @@
     ask.classList.remove("is-pending");
     ask.classList.add("is-wait");
     if (!reduceMotion.matches) ask.classList.add("is-entering");
-    status.textContent = "rAIn is waiting for your yes: move the booking and send the note to Arjun?";
+    status.textContent = "RAIN is waiting for your yes: move the booking and send the note to Arjun?";
     if (focusApprove) approveBtn.focus({ preventScroll: true });
   }
 

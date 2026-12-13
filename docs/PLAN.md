@@ -1,8 +1,8 @@
-# rAIn web app: build plan
+# RAIN web app: build plan
 
-**rAIn** — **R**ecursive **A**rtificial **I**ntelligence by **N**ani.
+**RAIN** — **R**ecursive **A**rtificial **I**ntelligence by **N**ani.
 
-This is the task-by-task plan for rAIn's web app, in build order. The web app
+This is the task-by-task plan for RAIN's web app, in build order. The web app
 is the first front door to the assistant: one Rust server (Tokio + Axum +
 SQLite) that renders its own pages with Askama templates and htmx. There is no
 JavaScript build step and no frontend framework.
@@ -194,7 +194,7 @@ the model.
 
 ### W7 — Memory pages and search
 
-**What:** see and edit what rAIn remembers, and search past chats.
+**What:** see and edit what RAIN remembers, and search past chats.
 
 **How:**
 - `rain-memory`: `MEMORY.md`, `USER.md` and `SOUL.md` stored as rows of

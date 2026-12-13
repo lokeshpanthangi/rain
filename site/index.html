@@ -6,9 +6,9 @@
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#11120f">
   <title>sane.ai: AI with a level head</title>
-  <meta name="description" content="sane.ai builds personal AI that keeps your data on your own device, costs little to run, and asks before it acts. Our first product is rAIn.">
+  <meta name="description" content="sane.ai builds personal AI that keeps your data on your own device, costs little to run, and asks before it acts. Our first product is RAIN.">
   <meta property="og:title" content="sane.ai: AI with a level head">
-  <meta property="og:description" content="Personal AI that keeps your data on your own device and asks before it acts. Our first product is rAIn.">
+  <meta property="og:description" content="Personal AI that keeps your data on your own device and asks before it acts. Our first product is RAIN.">
   <meta property="og:type" content="website">
   <link rel="icon" href="/static/sane-favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/static/fonts/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin>
@@ -26,249 +26,137 @@
       <span>sane<span class="dot-ai">.ai</span></span>
     </a>
     <nav class="float-links" aria-label="Main">
-      <a href="#how">How we build</a>
-      <a href="#inside">Inside a run</a>
+      <a href="#story">Our story</a>
       <a href="#products">Products</a>
     </nav>
     <a class="pill pill-light" href="#contact">Write to us</a>
   </header>
 
   <main id="main">
-    <!-- Hero: grey monsoon hills at dusk, drawn on a canvas, with a live
-         sample of rAIn at work as the main picture. -->
+    <!-- Hero: grey monsoon hills at dusk, drawn on a canvas. -->
     <section class="night top" aria-labelledby="hero-title">
       <canvas class="ridges" data-ridges="dusk" aria-hidden="true"></canvas>
       <div class="hero-inner">
-        <a class="pill pill-line hero-pill" href="#products">Our first product, rAIn, is in early build</a>
         <h1 id="hero-title" class="hero-head">AI with a level head.</h1>
         <p class="hero-sub">
-          We build personal AI that keeps your data on your own device, costs
-          little to run, and stops to ask before anything that matters.
+          sane.ai is an AI company built on one idea: the most useful AI is the
+          one that knows when to stop and ask.
         </p>
         <div class="hero-actions">
-          <a class="pill pill-light pill-lg" href="/rain/">Meet rAIn</a>
-          <a class="pill pill-line pill-lg" href="#inside">See a run</a>
+          <a class="pill pill-light pill-lg" href="#story">Read our story</a>
+          <a class="pill pill-line pill-lg" href="#contact">Write to us</a>
         </div>
+      </div>
+    </section>
 
-        <figure class="console" data-console tabindex="-1">
-          <div class="console-bar">
-            <span class="wordmark console-mark"><svg class="wordmark-drop" viewBox="0 0 20 24" aria-hidden="true"><path d="M10 1.5c3.6 4.6 6.6 8.7 6.6 12.6a6.6 6.6 0 0 1-13.2 0c0-3.9 3-8 6.6-12.6Z"/></svg><span>r<span class="ai">AI</span>n</span></span>
-            <span class="console-label">Sample run</span>
-            <span class="console-state" data-console-state>Waits for you</span>
-          </div>
-
-          <div class="console-ask">
-            <span class="console-you">You</span>
-            <p class="console-typed">
-              <span class="sr-only">Pay the electricity bill if it's the usual amount.</span>
-              <span aria-hidden="true" data-type="Pay the electricity bill if it's the usual amount.">Pay the electricity bill if it's the usual amount.</span>
-            </p>
-          </div>
-
-          <ol class="console-steps">
-            <li class="cstep" data-cstep>
-              <span class="cstep-dot" aria-hidden="true"></span>
-              <span class="cstep-what">Read mail</span>
-              <span class="cstep-said">This month's bill is ₹1,240, due Friday.</span>
-              <span class="cstep-model">Small model, on device</span>
-            </li>
-            <li class="cstep" data-cstep>
-              <span class="cstep-dot" aria-hidden="true"></span>
-              <span class="cstep-what">Check notes</span>
-              <span class="cstep-said">Your last six bills were ₹1,180 to ₹1,300. This one fits.</span>
-              <span class="cstep-model">Small model, on device</span>
-            </li>
-            <li class="cstep cstep-ask" data-cstep>
-              <span class="cstep-dot" aria-hidden="true"></span>
-              <span class="cstep-what">Your yes</span>
-              <span class="cstep-said">Pay ₹1,240 to the electricity board from your UPI account?</span>
-              <span class="console-buttons" data-console-buttons hidden>
-                <button class="pill pill-yes" type="button" data-console-yes>Approve and pay</button>
-                <button class="pill pill-line" type="button" data-console-no>Not now</button>
-              </span>
-            </li>
+    <!-- The story, in four chapters. A rail on wide screens shows where you are. -->
+    <section id="story" class="night story" aria-labelledby="story-title">
+      <div class="story-inner">
+        <div class="story-rail">
+          <h2 id="story-title" class="story-label">Our story</h2>
+          <ol class="story-index" data-story-index>
+            <li><a href="#chapter-1">AI learned to act</a></li>
+            <li><a href="#chapter-2">Judgement is the feature</a></li>
+            <li><a href="#chapter-3">Four rules</a></li>
+            <li><a href="#chapter-4">One careful product at a time</a></li>
           </ol>
-
-          <p class="console-result" data-console-result aria-live="polite"></p>
-          <button class="console-replay" type="button" data-console-replay hidden>Play the run again</button>
-          <figcaption class="sr-only">A sample rAIn run. It reads and checks on its own, then stops and asks before it pays. The amounts are made up.</figcaption>
-        </figure>
-        <p class="console-note">A sample run with made-up amounts. Nothing here is real or paid.</p>
-      </div>
-    </section>
-
-    <!-- What we believe, with the four rules beside it. -->
-    <section id="how" class="night how" aria-labelledby="how-title">
-      <div class="how-inner">
-        <h2 id="how-title" class="split-head">
-          We make AI you can hand real errands to.
-          <span class="split-quiet">It reads what you allow, shows its plan, and waits for your yes before it acts for you.</span>
-        </h2>
-        <ul class="how-list">
-          <li>
-            <svg class="how-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>
-            <div>
-              <h3>Your data stays with you</h3>
-              <p>Chats, notes and keys live on your own device. Nothing leaves it unless a task needs it and you agreed.</p>
-            </div>
-          </li>
-          <li>
-            <svg class="how-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>
-            <div>
-              <h3>It asks before it acts</h3>
-              <p>Anything that sends, pays, books or deletes waits for your yes, with every step that led there in plain view.</p>
-            </div>
-          </li>
-          <li>
-            <svg class="how-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2.5v3.5M15 2.5v3.5M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/></svg>
-            <div>
-              <h3>Small models first</h3>
-              <p>Each step goes to the smallest model that can do it, so answers come quickly and running costs stay low.</p>
-            </div>
-          </li>
-          <li>
-            <svg class="how-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h9l3 3v14H6z"/><path d="M9 11h6M9 14.5h6M9 18h3.5"/></svg>
-            <div>
-              <h3>Built to be checked</h3>
-              <p>Every run leaves a record you can read: what it planned, what it looked at and what it did.</p>
-            </div>
-          </li>
-        </ul>
-      </div>
-    </section>
-
-    <!-- Inside a run: four steps on the left, a misty scene with the matching
-         screen on the right. Without JavaScript every step shows at once. -->
-    <section id="inside" class="night inside" aria-labelledby="inside-title">
-      <div class="inside-head">
-        <h2 id="inside-title" class="split-head">
-          Inside a run.
-          <span class="split-quiet">Four things happen every time, in the same order.</span>
-        </h2>
-      </div>
-
-      <div class="walk" data-run>
-        <div class="run-steps" role="tablist" aria-label="Steps of a run" data-run-tabs>
-          <button class="run-step" type="button" role="tab" id="run-tab-1" aria-controls="run-card-1" aria-selected="true">
-            <span class="run-num">1</span>
-            <span class="run-title">Reads only what you allowed</span>
-            <span class="run-text">You choose which apps rAIn may look at, and whether it may only read or also draft.</span>
-            <span class="run-bar" aria-hidden="true"></span>
-          </button>
-          <button class="run-step" type="button" role="tab" id="run-tab-2" aria-controls="run-card-2" aria-selected="false" tabindex="-1">
-            <span class="run-num">2</span>
-            <span class="run-title">Plans with the smallest model that can</span>
-            <span class="run-text">Quick reading runs on your device. A larger model joins only for the hard part, like a careful draft.</span>
-            <span class="run-bar" aria-hidden="true"></span>
-          </button>
-          <button class="run-step" type="button" role="tab" id="run-tab-3" aria-controls="run-card-3" aria-selected="false" tabindex="-1">
-            <span class="run-num">3</span>
-            <span class="run-title">Stops at your yes</span>
-            <span class="run-text">Before anything is sent, paid, booked or deleted, you see exactly what will happen and decide.</span>
-            <span class="run-bar" aria-hidden="true"></span>
-          </button>
-          <button class="run-step" type="button" role="tab" id="run-tab-4" aria-controls="run-card-4" aria-selected="false" tabindex="-1">
-            <span class="run-num">4</span>
-            <span class="run-title">Keeps a note for next time</span>
-            <span class="run-text">What it learned goes into notes you can read and edit, so the same errand takes fewer steps next time.</span>
-            <span class="run-bar" aria-hidden="true"></span>
-          </button>
         </div>
 
-        <div class="run-scene">
-          <canvas class="ridges" data-ridges="day" aria-hidden="true"></canvas>
-          <div class="run-cards">
-            <div class="run-card" role="tabpanel" id="run-card-1" aria-labelledby="run-tab-1">
-              <p class="card-title">What rAIn may use</p>
-              <ul class="card-rows">
-                <li><span>Calendar</span><span class="chip chip-ok">Read and draft</span></li>
-                <li><span>Mail</span><span class="chip chip-ok">Read only</span></li>
-                <li><span>Files</span><span class="chip">Not allowed</span></li>
-                <li><span>Payments</span><span class="chip chip-ask">Asks every time</span></li>
-              </ul>
-            </div>
-            <div class="run-card" role="tabpanel" id="run-card-2" aria-labelledby="run-tab-2">
-              <p class="card-title">Plan for this errand</p>
-              <ul class="card-rows">
-                <li><span>Find the bill in mail</span><span class="chip">On device</span></li>
-                <li><span>Compare with past bills</span><span class="chip">On device</span></li>
-                <li><span>Write the payment request</span><span class="chip">On device</span></li>
-                <li><span>Pay</span><span class="chip chip-ask">Needs your yes</span></li>
-              </ul>
-            </div>
-            <div class="run-card run-card-ask" role="tabpanel" id="run-card-3" aria-labelledby="run-tab-3">
-              <p class="card-title">Waits for your yes</p>
-              <p class="card-q">Pay ₹1,240 to the electricity board from your UPI account?</p>
-              <div class="card-buttons" aria-hidden="true">
-                <span class="pill pill-yes">Approve and pay</span>
-                <span class="pill pill-line">Not now</span>
-              </div>
-            </div>
-            <div class="run-card" role="tabpanel" id="run-card-4" aria-labelledby="run-tab-4">
-              <p class="card-title">Notes kept from this run</p>
-              <ul class="card-notes">
-                <li>Electricity bills run ₹1,180 to ₹1,300. Pay inside that range after a yes.</li>
-                <li>The bill arrives by mail around the 5th.</li>
-              </ul>
-              <p class="card-foot">Next month: two steps instead of four.</p>
-            </div>
-          </div>
+        <div class="chapters">
+          <article id="chapter-1" class="chapter" data-chapter>
+            <p class="chapter-num">1</p>
+            <h3 class="chapter-head">AI learned to act before it learned to ask.</h3>
+            <p class="chapter-body">
+              In a few short years AI went from answering questions to booking,
+              buying and writing on our behalf. Most of it is built to do more on
+              its own, to send what it reads far away, and to cost more every
+              month. That's a lot of trust to hand to something that rarely
+              checks with you.
+            </p>
+          </article>
+
+          <article id="chapter-2" class="chapter" data-chapter>
+            <p class="chapter-num">2</p>
+            <h3 class="chapter-head">We think judgement is the feature.</h3>
+            <p class="chapter-body">
+              The best people we've worked with weren't the fastest. They did the
+              legwork, kept our secrets, and checked with us before they spent
+              our money or spoke for us. sane.ai exists to build AI that behaves
+              like that.
+            </p>
+          </article>
+
+          <article id="chapter-3" class="chapter" data-chapter>
+            <p class="chapter-num">3</p>
+            <h3 class="chapter-head">So every product we make keeps four rules.</h3>
+            <ul class="how-list">
+              <li>
+                <svg class="how-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>
+                <div>
+                  <h4>Your data stays with you</h4>
+                  <p>Chats, notes and keys live on your own device. Nothing leaves it unless a task needs it and you agreed.</p>
+                </div>
+              </li>
+              <li>
+                <svg class="how-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>
+                <div>
+                  <h4>It asks before it acts</h4>
+                  <p>Anything that sends, pays, books or deletes waits for your yes, with every step that led there in plain view.</p>
+                </div>
+              </li>
+              <li>
+                <svg class="how-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2.5v3.5M15 2.5v3.5M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/></svg>
+                <div>
+                  <h4>Small models first</h4>
+                  <p>Each step goes to the smallest model that can do it, so answers come quickly and running costs stay low.</p>
+                </div>
+              </li>
+              <li>
+                <svg class="how-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h9l3 3v14H6z"/><path d="M9 11h6M9 14.5h6M9 18h3.5"/></svg>
+                <div>
+                  <h4>Built to be checked</h4>
+                  <p>Every run leaves a record you can read: what it planned, what it looked at and what it did.</p>
+                </div>
+              </li>
+            </ul>
+          </article>
+
+          <article id="chapter-4" class="chapter" data-chapter>
+            <p class="chapter-num">4</p>
+            <h3 class="chapter-head">And we ship one careful product at a time.</h3>
+            <p class="chapter-body">
+              Each product starts from the same foundation and has to hold the
+              same line before it reaches anyone. The first one is RAIN, a
+              private assistant that's in early build now.
+            </p>
+            <a class="pill pill-line" href="#products">See our products</a>
+          </article>
         </div>
       </div>
     </section>
 
-    <!-- Products, on a light band. -->
+    <!-- Products, on a light band. RAIN is one card among them. -->
     <section id="products" class="day products" aria-labelledby="products-title">
       <div class="products-inner">
         <h2 id="products-title" class="split-head split-head-day">
-          Our products.
-          <span class="split-quiet">One so far, built carefully before we build the next.</span>
+          Products.
+          <span class="split-quiet">What we've built on that foundation so far.</span>
         </h2>
 
-        <article class="product product-card" aria-labelledby="rain-title">
-          <div class="product-text">
-            <div class="product-name">
-              <span class="wordmark" aria-hidden="true"><svg class="wordmark-drop" viewBox="0 0 20 24" aria-hidden="true"><path d="M10 1.5c3.6 4.6 6.6 8.7 6.6 12.6a6.6 6.6 0 0 1-13.2 0c0-3.9 3-8 6.6-12.6Z"/></svg><span>r<span class="ai">AI</span>n</span></span>
-              <span class="product-status">Recursive Artificial Intelligence. Early build.</span>
-            </div>
-            <h3 id="rain-title" class="h2">rAIn is a private assistant that asks before it acts.</h3>
-            <ul class="product-points">
-              <li>Plans each task and does the small steps itself.</li>
-              <li>Stops for your yes before anything is sent, paid or deleted.</li>
-              <li>Runs on your own phone, with a small model on the device for quick tasks.</li>
-              <li>Leaves itself a note after each run, so the next one takes fewer steps.</li>
-            </ul>
-            <a class="pill pill-dark pill-lg" href="/rain/">See how rAIn works</a>
-          </div>
-
-          <figure class="phone">
-            <div class="phone-body" aria-hidden="true">
-              <div class="phone-screen">
-                <div class="phone-top">
-                  <span class="wordmark"><svg class="wordmark-drop" viewBox="0 0 20 24" aria-hidden="true"><path d="M10 1.5c3.6 4.6 6.6 8.7 6.6 12.6a6.6 6.6 0 0 1-13.2 0c0-3.9 3-8 6.6-12.6Z"/></svg><span>r<span class="ai">AI</span>n</span></span>
-                  <span class="phone-time">6:02 PM</span>
-                </div>
-                <p class="bubble-you">Move my gym to the evening and let the trainer know.</p>
-                <ol class="phone-steps">
-                  <li><span class="tag">Read</span><span>Calendar: 6:30 PM is free</span></li>
-                  <li><span class="tag">Read</span><span>Mail: the class has space</span></li>
-                  <li><span class="tag">Draft</span><span>Note to Arjun</span></li>
-                </ol>
-                <div class="phone-ask">
-                  <span class="tag tag-yes">Your yes</span>
-                  <p class="phone-ask-q">Move the booking and send the note to Arjun?</p>
-                  <div class="phone-buttons">
-                    <span class="phone-btn phone-btn-yes">Approve and send</span>
-                    <span class="phone-btn">Not now</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <figcaption>A sample rAIn run on a phone. Names are made up.</figcaption>
-          </figure>
-        </article>
-
-        <p class="product-next"><strong>More to come.</strong> We'll name the next product when there's something real to show.</p>
+        <ul class="product-grid">
+          <li class="pcard">
+            <p class="pcard-status">Early build</p>
+            <h3 class="pcard-name"><span class="wordmark">R<span class="ai">AI</span>N</span></h3>
+            <p class="pcard-line">A private personal assistant that plans each errand, does the small steps itself, and waits for your yes before it sends, pays or deletes anything.</p>
+            <p class="pcard-meta">Recursive Artificial Intelligence</p>
+            <a class="pill pill-dark" href="/rain/">Visit RAIN</a>
+          </li>
+          <li class="pcard pcard-next">
+            <p class="pcard-status">Next</p>
+            <h3 class="pcard-name pcard-name-quiet">Not announced</h3>
+            <p class="pcard-line">We'll name the next product when there's something real to show. It will keep the same four rules.</p>
+          </li>
+        </ul>
       </div>
     </section>
 
@@ -290,7 +178,7 @@
       <canvas class="ridges" data-ridges="night" aria-hidden="true"></canvas>
       <div class="hello-inner">
         <h2 id="contact-title" class="hello-head">Say hello.</h2>
-        <p class="hello-sub">Write to us if you'd like to hear when rAIn is ready, or about anything else.</p>
+        <p class="hello-sub">Write to us about what we're building, about working together, or to hear when RAIN is ready.</p>
         <a class="hello-mail" href="mailto:hello@saneai.in">hello@saneai.in</a>
       </div>
     </section>
@@ -299,9 +187,9 @@
   <footer class="night big-footer">
     <div class="big-footer-row">
       <span class="sane-mark"><span>sane<span class="dot-ai">.ai</span></span></span>
-      <span class="big-footer-note">Makers of rAIn</span>
+      <span class="big-footer-note">Personal AI with a level head</span>
       <span class="footer-links">
-        <a href="/rain/">rAIn</a>
+        <a href="/rain/">RAIN</a>
         <a href="mailto:hello@saneai.in">hello@saneai.in</a>
       </span>
     </div>

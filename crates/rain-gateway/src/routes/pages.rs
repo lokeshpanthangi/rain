@@ -1,6 +1,6 @@
 //! Server-rendered HTML pages.
 //!
-//! The home page is the public face of rAIn. The app pages (chat, memory,
+//! The home page is the public face of RAIN. The app pages (chat, memory,
 //! routines, settings) share `app.html`, the layout with the side rail on
 //! wide screens and the tab bar on phones. For now they are shells: each shows
 //! where its feature will live and what to do first.

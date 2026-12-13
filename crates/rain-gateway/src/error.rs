@@ -18,7 +18,7 @@ impl IntoResponse for AppError {
         tracing::error!(error = %self, "request failed");
         (
             StatusCode::INTERNAL_SERVER_ERROR,
-            Html("<h1>Something went wrong</h1><p>rAIn hit an error. It has been logged.</p>"),
+            Html("<h1>Something went wrong</h1><p>RAIN hit an error. It has been logged.</p>"),
         )
             .into_response()
     }

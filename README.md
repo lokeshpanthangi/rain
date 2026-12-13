@@ -1,15 +1,15 @@
-# rAIn
+# RAIN
 
 **R**ecursive **A**rtificial **I**ntelligence by **N**ani — a personal
 assistant written entirely in Rust.
 
-rAIn is one Rust server (Tokio + Axum + SQLite) that holds the agent, memory,
+RAIN is one Rust server (Tokio + Axum + SQLite) that holds the agent, memory,
 routines and channels. The web app is rendered by that same server with
 Askama templates and htmx, so there is no JavaScript build step. Phone apps
 come later as thin native UIs over a shared Rust core.
 
 > Crate and binary names stay lowercase (`rain-*`) because Cargo needs that.
-> The product name is **rAIn**.
+> The product name is **RAIN**.
 
 ## Run it
 
@@ -92,8 +92,8 @@ the home page's water, and the Atkinson Hyperlegible Next font (SIL OFL) under
 
 ## The sane.ai site
 
-`site/` holds the static website for sane.ai, the company behind rAIn: the
-company page (`site/index.html`), rAIn's product page (`site/rain/`) and a
+`site/` holds the static website for sane.ai, the company behind RAIN: the
+company page (`site/index.html`), RAIN's product page (`site/rain/`) and a
 404 page. Build it with:
 
 ```sh
@@ -112,5 +112,5 @@ order and how each will be handled.
 
 ## Author
 
-rAIn is designed and built by Nani. The author is credited here and on
+RAIN is designed and built by Nani. The author is credited here and on
 GitHub only; the web app itself carries no personal name.

@@ -1,7 +1,6 @@
-// sane.ai company page: the grey monsoon hills, the sample run in the hero
-// and the "inside a run" steps. Plain script, no build step. The page reads
-// fine without it: the hills fall back to a CSS gradient, the sample run
-// shows its waiting state, and every step of a run shows at once.
+// sane.ai company page: the grey monsoon hills and the story's reading
+// rail. Plain script, no build step. The page reads fine without it: the
+// hills fall back to a CSS gradient and every chapter shows at full strength.
 (() => {
   "use strict";
 
@@ -23,18 +22,6 @@
       horizon: 0.6,
       layers: 6,
       rain: [222, 224, 214, 0.09],
-    },
-    day: {
-      skyTop: [201, 204, 195],
-      skyLow: [232, 234, 228],
-      glow: [255, 252, 238, 0.35],
-      far: [176, 180, 169],
-      near: [52, 56, 48],
-      mist: [233, 235, 230],
-      mistAlpha: 0.38,
-      horizon: 0.42,
-      layers: 6,
-      rain: [70, 74, 64, 0.1],
     },
     night: {
       skyTop: [17, 18, 15],
@@ -142,7 +129,7 @@
 
   function makeHills(canvas) {
     const scene = SCENES[canvas.dataset.ridges] || SCENES.dusk;
-    const seed = canvas.dataset.ridges === "day" ? 7 : canvas.dataset.ridges === "night" ? 23 : 3;
+    const seed = canvas.dataset.ridges === "night" ? 23 : 3;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
@@ -252,164 +239,31 @@
 
   document.querySelectorAll("[data-ridges]").forEach(makeHills);
 
-  /* ---------- The sample run in the hero ---------- */
+  /* ---------- Story ---------- */
 
-  function makeConsole(el) {
-    const typed = el.querySelector("[data-type]");
-    const steps = [...el.querySelectorAll("[data-cstep]")];
-    const buttons = el.querySelector("[data-console-buttons]");
-    const yes = el.querySelector("[data-console-yes]");
-    const no = el.querySelector("[data-console-no]");
-    const state = el.querySelector("[data-console-state]");
-    const result = el.querySelector("[data-console-result]");
-    const replay = el.querySelector("[data-console-replay]");
-    const text = typed.dataset.type;
-    let timers = [];
+  // The chapter nearest the middle of the screen is the one being read: it
+  // brightens, and the rail beside the story points at it.
+  function makeStory() {
+    const chapters = [...document.querySelectorAll("[data-chapter]")];
+    const links = [...document.querySelectorAll("[data-story-index] a")];
+    if (!chapters.length) return;
 
-    const later = (ms, fn) => timers.push(setTimeout(fn, ms));
-    const clear = () => {
-      timers.forEach(clearTimeout);
-      timers = [];
-    };
-
-    function setState(name, label) {
-      el.dataset.state = name;
-      state.textContent = label;
-    }
-
-    function waiting() {
-      steps.forEach((s) => s.classList.add("is-shown"));
-      typed.classList.remove("is-typing");
-      typed.textContent = text;
-      setState("waiting", "Waits for you");
-      buttons.hidden = false;
-    }
-
-    function play() {
-      clear();
-      result.textContent = "";
-      replay.hidden = true;
-      buttons.hidden = true;
-      if (still()) {
-        el.classList.remove("is-playing");
-        waiting();
-        return;
-      }
-      el.classList.add("is-playing");
-      steps.forEach((s) => s.classList.remove("is-shown"));
-      setState("working", "Working");
-      typed.textContent = "";
-      typed.classList.add("is-typing");
-      let t = 300;
-      for (let i = 1; i <= text.length; i++) {
-        later(t, () => (typed.textContent = text.slice(0, i)));
-        t += 26 + (text[i - 1] === " " ? 30 : 0);
-      }
-      later(t + 200, () => typed.classList.remove("is-typing"));
-      t += 700;
-      steps.forEach((s, i) => {
-        later(t, () => s.classList.add("is-shown"));
-        t += i === steps.length - 2 ? 1100 : 900;
+    function show(chapter) {
+      chapters.forEach((c) => c.classList.toggle("is-active", c === chapter));
+      links.forEach((a) => {
+        if (a.getAttribute("href") === `#${chapter.id}`) a.setAttribute("aria-current", "true");
+        else a.removeAttribute("aria-current");
       });
-      later(t - 600, waiting);
     }
 
-    function finish(name, label, message) {
-      clear();
-      setState(name, label);
-      buttons.hidden = true;
-      result.textContent = message;
-      replay.hidden = false;
-      replay.focus();
-    }
-
-    yes.addEventListener("click", () =>
-      finish("done", "Done", "Paid ₹1,240. rAIn noted that this amount is normal for you, so next month takes fewer steps."),
-    );
-    no.addEventListener("click", () => finish("held", "Held", "Held. Nothing was paid, and the bill stays on your list."));
-    replay.addEventListener("click", () => {
-      play();
-      (still() ? yes : el).focus();
-    });
-
-    // Show the waiting state at once, then play the run when it comes into view.
-    waiting();
-    const seen = new IntersectionObserver((entries) => {
-      if (entries[0].isIntersecting) {
-        seen.disconnect();
-        if (!still()) play();
-      }
-    }, { threshold: 0.4 });
-    seen.observe(el);
+    const watch = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (e.isIntersecting) show(e.target);
+      });
+    }, { rootMargin: "-45% 0px -45% 0px" });
+    chapters.forEach((c) => watch.observe(c));
+    show(chapters[0]);
   }
 
-  document.querySelectorAll("[data-console]").forEach(makeConsole);
-
-  /* ---------- Inside a run ---------- */
-
-  function makeRun(panel) {
-    const tabs = [...panel.querySelectorAll('[role="tab"]')];
-    const cards = tabs.map((t) => document.getElementById(t.getAttribute("aria-controls")));
-    const STEP_MS = 6000;
-    let current = 0;
-    let timer = 0;
-    let auto = !still();
-    let visible = false;
-
-    panel.style.setProperty("--run-step-ms", `${STEP_MS}ms`);
-
-    function select(i, focus) {
-      current = (i + tabs.length) % tabs.length;
-      tabs.forEach((t, n) => {
-        const on = n === current;
-        t.setAttribute("aria-selected", String(on));
-        t.tabIndex = on ? 0 : -1;
-        cards[n].hidden = !on;
-      });
-      if (focus) tabs[current].focus();
-      schedule();
-    }
-
-    function schedule() {
-      clearTimeout(timer);
-      panel.classList.remove("is-auto");
-      if (!auto || !visible || still()) return;
-      void panel.offsetWidth; // restart the progress bar
-      panel.classList.add("is-auto");
-      timer = setTimeout(() => select(current + 1, false), STEP_MS);
-    }
-
-    function stopAuto() {
-      auto = false;
-      schedule();
-    }
-
-    tabs.forEach((t, i) => {
-      t.addEventListener("click", () => {
-        stopAuto();
-        select(i, false);
-      });
-      t.addEventListener("keydown", (e) => {
-        const moves = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
-        let next = null;
-        if (e.key in moves) next = current + moves[e.key];
-        else if (e.key === "Home") next = 0;
-        else if (e.key === "End") next = tabs.length - 1;
-        if (next === null) return;
-        e.preventDefault();
-        stopAuto();
-        select(next, true);
-      });
-    });
-    panel.addEventListener("focusin", stopAuto);
-
-    new IntersectionObserver((entries) => {
-      visible = entries[0].isIntersecting;
-      schedule();
-    }, { threshold: 0.35 }).observe(panel);
-
-    select(0, false);
-  }
-
-  document.querySelectorAll("[data-run]").forEach(makeRun);
+  makeStory();
 })();

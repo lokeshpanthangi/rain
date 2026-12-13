@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}rAIn: a private assistant that asks before it acts{% endblock %}
+{% block title %}RAIN: a private assistant that asks before it acts{% endblock %}
 {% block head %}<script type="module" src="/static/water.js?v={{ version }}"></script>{% endblock %}
 {% block body_class %}site home{% endblock %}
 {% block content %}
@@ -29,7 +29,7 @@
     <h1 class="hero-title">A private assistant that asks before it acts.</h1>
     <div class="hero-side">
       <p class="lede">
-        rAIn plans each task, does the small steps itself, and stops for your
+        RAIN plans each task, does the small steps itself, and stops for your
         yes before anything is sent, paid or deleted. It runs on your own
         phone and gets better with every run.
       </p>
@@ -49,7 +49,7 @@
   <div class="run-intro">
     <h2 class="h1">Try a run.</h2>
     <p class="lede">
-      This is how rAIn handles a request. It makes a plan, reads only what it
+      This is how RAIN handles a request. It makes a plan, reads only what it
       needs, and stops before anything leaves your phone. Finish the run
       yourself: approve it, or say not now.
     </p>
@@ -93,7 +93,7 @@
     </li>
     <li class="value">
       <h3 class="h2">Runs on your phone.</h3>
-      <p>rAIn is one small Rust program. A model on the device handles quick tasks, even offline; bigger tasks go to a cloud model you choose.</p>
+      <p>RAIN is one small Rust program. A model on the device handles quick tasks, even offline; bigger tasks go to a cloud model you choose.</p>
     </li>
     <li class="value">
       <h3 class="h2">Cheap to run.</h3>
@@ -111,7 +111,7 @@
   <div class="recursive-intro">
     <h2 class="h1">Each run leaves a note for the next one.</h2>
     <p class="lede">
-      That is the recursive part of the name. When a task ends, rAIn writes
+      That is the recursive part of the name. When a task ends, RAIN writes
       down what it learned, like which booking you mean or how you word a
       message. The next run reads those notes first, so it asks less and
       uses fewer steps. It still asks for your yes every time.
@@ -150,12 +150,12 @@
       <p class="mini-learned">Two steps, no questions.</p>
     </li>
   </ol>
-  <p class="sample-note">Example with made-up names. You can read and edit every note rAIn keeps.</p>
+  <p class="sample-note">Example with made-up names. You can read and edit every note RAIN keeps.</p>
 </section>
 
 {#- 5. Where the build stands. -#}
 <section class="section closing">
-  <h2 class="h1">rAIn is an early build.</h2>
+  <h2 class="h1">RAIN is an early build.</h2>
   <p class="lede">
     The web app comes first: chat, memory, routines and settings. The phone
     app follows, built on the same Rust core.
