@@ -1,0 +1,194 @@
+<!doctype html>
+<!-- rAIn's product page on the sane.ai site. Kept in step with the app's
+     home page (crates/rain-gateway/templates/home.html) by hand. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#e9ebe6">
+  <title>rAIn by sane.ai: a private assistant that asks before it acts</title>
+  <meta name="description" content="rAIn is a private personal assistant that runs on your own phone, costs little to run, and asks before it acts.">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <meta property="og:title" content="rAIn by sane.ai">
+  <meta property="og:description" content="A private assistant that runs on your own phone, costs little to run, and asks before it acts.">
+  <link rel="preload" href="/static/fonts/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="/static/site.css">
+  <script>document.documentElement.classList.add("js")</script>
+  <script src="/static/app.js" defer></script>
+  <script type="module" src="/static/water.js"></script>
+</head>
+<body class="site home">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-bar">
+    <a class="wordmark" href="/rain/" aria-label="rAIn home">
+      <svg class="wordmark-drop" viewBox="0 0 20 24" aria-hidden="true"><path d="M10 1.5c3.6 4.6 6.6 8.7 6.6 12.6a6.6 6.6 0 0 1-13.2 0c0-3.9 3-8 6.6-12.6Z"/></svg>
+      <span>r<span class="ai">AI</span>n</span>
+    </a>
+    <a class="from-sane" href="/">by sane.ai</a>
+    <nav class="site-links" aria-label="Main">
+      <a href="#run">Try a run</a>
+      <a href="#values">What it promises</a>
+      <a href="#recursive">Why recursive</a>
+    </nav>
+    <a class="btn btn-quiet btn-sm" href="#contact">Write to us</a>
+  </header>
+  <main id="main">
+    <section class="hero" data-hero>
+  <div class="water" data-water aria-hidden="true">
+    <svg class="water-still" viewBox="0 0 1200 520" preserveAspectRatio="xMidYMax slice">
+      <g fill="none" stroke="currentColor">
+        <ellipse cx="780" cy="360" rx="40"  ry="9"   stroke-opacity=".5"/>
+        <ellipse cx="780" cy="360" rx="110" ry="25"  stroke-opacity=".34"/>
+        <ellipse cx="780" cy="360" rx="200" ry="45"  stroke-opacity=".24"/>
+        <ellipse cx="780" cy="360" rx="310" ry="70"  stroke-opacity=".16"/>
+        <ellipse cx="780" cy="360" rx="440" ry="99"  stroke-opacity=".1"/>
+        <ellipse cx="780" cy="360" rx="600" ry="135" stroke-opacity=".06"/>
+        <ellipse cx="300" cy="450" rx="30"  ry="7"   stroke-opacity=".4"/>
+        <ellipse cx="300" cy="450" rx="90"  ry="20"  stroke-opacity=".22"/>
+        <ellipse cx="300" cy="450" rx="170" ry="38"  stroke-opacity=".12"/>
+        <ellipse cx="1010" cy="300" rx="22" ry="5"   stroke-opacity=".3"/>
+        <ellipse cx="1010" cy="300" rx="64" ry="14"  stroke-opacity=".15"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="hero-text">
+    <h1 class="hero-title">A private assistant that asks before it acts.</h1>
+    <div class="hero-side">
+      <p class="lede">
+        rAIn plans each task, does the small steps itself, and stops for your
+        yes before anything is sent, paid or deleted. It runs on your own
+        phone and gets better with every run.
+      </p>
+      <div class="actions">
+        <a class="btn btn-primary" href="#run">Try a run</a>
+        <a class="btn btn-quiet" href="#contact">Write to us</a>
+      </div>
+    </div>
+  </div>
+  <p class="water-hint" data-water-hint hidden>Tap the water to make it rain.</p>
+</section><section id="run" class="section run-section">
+  <div class="run-intro">
+    <h2 class="h1">Try a run.</h2>
+    <p class="lede">
+      This is how rAIn handles a request. It makes a plan, reads only what it
+      needs, and stops before anything leaves your phone. Finish the run
+      yourself: approve it, or say not now.
+    </p>
+  </div>
+
+  <div class="run-panel" data-demo>
+    <p class="request"><span class="who">You</span> Move my gym to the evening and let the trainer know.</p>
+    <ol class="run" data-run>
+      <li class="step is-done"><span class="tag">Plan</span><span class="step-text">Find Saturday's gym booking, pick an evening slot, write a note to the trainer</span></li>
+      <li class="step is-done"><span class="tag">Read</span><span class="step-text">Calendar: gym at 6:00 AM on Saturday, and 6:30 PM is free</span></li>
+      <li class="step is-done"><span class="tag">Read</span><span class="step-text">Mail: Arjun said the 6:30 PM class still has space</span></li>
+      <li class="step is-done"><span class="tag">Draft</span><span class="step-text">To Arjun: "Can we move Saturday to 6:30 PM? Thanks!"</span></li>
+      <li class="step is-wait" data-ask>
+        <span class="tag tag-yes">Your yes</span>
+        <span class="step-text">Move the booking and send the note to Arjun?</span>
+        <span class="ask-actions" data-ask-actions>
+          <button type="button" class="btn btn-primary btn-sm" data-approve>Approve and send</button>
+          <button type="button" class="btn btn-quiet btn-sm" data-hold>Not now</button>
+        </span>
+        <span class="step-state" data-ask-state></span>
+      </li>
+    </ol>
+    <p class="answer" data-answer="approved">Done. Saturday's gym is now at 6:30 PM, and Arjun has your note.</p>
+    <p class="answer" data-answer="held" hidden>Nothing was sent. The draft stays in your chat if you change your mind.</p>
+    <p class="sr-only" role="status" data-status></p>
+    <div class="run-foot">
+      <p class="sample-note">Example run with made-up names and times.</p>
+      <button type="button" class="btn btn-quiet btn-sm" data-replay hidden>Run it again</button>
+    </div>
+  </div>
+</section><section id="values" class="section">
+  <h2 class="h1 section-title">Four promises the code is built around.</h2>
+  <ul class="values">
+    <li class="value">
+      <h3 class="h2">Private by default.</h3>
+      <p>Your chats, notes and keys live in one database on your own device. Nothing is shared unless a task needs it and you said yes.</p>
+    </li>
+    <li class="value">
+      <h3 class="h2">Runs on your phone.</h3>
+      <p>rAIn is one small Rust program. A model on the device handles quick tasks, even offline; bigger tasks go to a cloud model you choose.</p>
+    </li>
+    <li class="value">
+      <h3 class="h2">Cheap to run.</h3>
+      <p>Each step goes to the smallest model that can do it, and routines check for changes before they wake a model at all.</p>
+    </li>
+    <li class="value value-yes">
+      <h3 class="h2">You approve every action.</h3>
+      <p>Anything that sends, pays, books or deletes stops and waits for your yes. You can see every step it took to get there.</p>
+    </li>
+  </ul>
+</section><section id="recursive" class="section">
+  <div class="recursive-intro">
+    <h2 class="h1">Each run leaves a note for the next one.</h2>
+    <p class="lede">
+      That is the recursive part of the name. When a task ends, rAIn writes
+      down what it learned, like which booking you mean or how you word a
+      message. The next run reads those notes first, so it asks less and
+      uses fewer steps. It still asks for your yes every time.
+    </p>
+  </div>
+
+  <ol class="runs-compare">
+    <li class="mini-run">
+      <h3 class="mini-title">First time</h3>
+      <ul class="mini-steps">
+        <li><span class="tag">Plan</span> Work out what "gym" means</li>
+        <li><span class="tag">Ask</span> Saturday's class or Sunday's?</li>
+        <li><span class="tag">Read</span> Calendar</li>
+        <li><span class="tag">Read</span> Mail, to find the trainer</li>
+        <li><span class="tag">Draft</span> Note to Arjun</li>
+        <li><span class="tag tag-yes">Your yes</span> Move and send</li>
+      </ul>
+      <p class="mini-learned">Learns: gym means Saturday, the trainer is Arjun.</p>
+    </li>
+    <li class="mini-run">
+      <h3 class="mini-title">Second time</h3>
+      <ul class="mini-steps">
+        <li><span class="tag">Plan</span> Saturday's class</li>
+        <li><span class="tag">Read</span> Calendar</li>
+        <li><span class="tag">Draft</span> Note to Arjun</li>
+        <li><span class="tag tag-yes">Your yes</span> Move and send</li>
+      </ul>
+      <p class="mini-learned">Learns: you always pick 6:30 PM.</p>
+    </li>
+    <li class="mini-run">
+      <h3 class="mini-title">Tenth time</h3>
+      <ul class="mini-steps">
+        <li><span class="tag">Read</span> Calendar: 6:30 PM is free</li>
+        <li><span class="tag tag-yes">Your yes</span> Move and send</li>
+      </ul>
+      <p class="mini-learned">Two steps, no questions.</p>
+    </li>
+  </ol>
+  <p class="sample-note">Example with made-up names. You can read and edit every note rAIn keeps.</p>
+</section><section id="contact" class="section closing">
+  <h2 class="h1">rAIn is an early build.</h2>
+  <p class="lede">
+    The web app comes first: chat, memory, routines and settings. The phone
+    app follows, built on the same Rust core. Write to us if you'd like to
+    hear when it's ready.
+  </p>
+  <div class="actions">
+    <a class="btn btn-primary" href="mailto:hello@saneai.in">Write to hello@saneai.in</a>
+    <a class="btn btn-quiet" href="/">Back to sane.ai</a>
+  </div>
+</section>
+
+  </main>
+  <footer class="site-footer">
+    <span class="wordmark wordmark-quiet">r<span class="ai">AI</span>n</span>
+    <span>Recursive Artificial Intelligence</span>
+    <span class="footer-links">
+      <a href="/">sane.ai</a>
+      <a href="mailto:hello@saneai.in">hello@saneai.in</a>
+    </span>
+  </footer>
+</body>
+</html>

@@ -120,6 +120,40 @@ async fn web_pages_carry_no_author_name() {
     }
 }
 
+/// The static sane.ai site in `site/` follows the same rule.
+#[test]
+fn site_pages_carry_no_author_name() {
+    for (name, text) in SITE_FILES {
+        assert!(
+            !text.to_lowercase().contains("nani"),
+            "site/{name} names the author"
+        );
+    }
+}
+
+/// Every hand-written file of the static sane.ai site in `site/`.
+const SITE_FILES: [(&str, &str); 7] = [
+    ("index.html", include_str!("../../../site/index.html")),
+    (
+        "rain/index.html",
+        include_str!("../../../site/rain/index.html"),
+    ),
+    ("404.html", include_str!("../../../site/404.html")),
+    (
+        "static/site.css",
+        include_str!("../../../site/static/site.css"),
+    ),
+    (
+        "static/level.js",
+        include_str!("../../../site/static/level.js"),
+    ),
+    (
+        "static/sane-favicon.svg",
+        include_str!("../../../site/static/sane-favicon.svg"),
+    ),
+    ("build.sh", include_str!("../../../site/build.sh")),
+];
+
 #[tokio::test]
 async fn unknown_paths_get_the_not_found_page() {
     let (status, _, body) = get("/no-such-page").await;
@@ -222,6 +256,7 @@ fn no_blue_or_violet_in_the_design() {
         ("base.html", include_str!("../templates/base.html")),
         ("favicon.svg", include_str!("../static/favicon.svg")),
     ];
+    let sources = sources.iter().chain(SITE_FILES.iter());
     let mut found = Vec::new();
     let mut checked = 0;
     for (file, text) in sources {

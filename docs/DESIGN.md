@@ -168,6 +168,28 @@ Rules:
 | `.composer`                   | the message box at the bottom of chat                   |
 | `.settings-list`              | rows of settings with their current state               |
 
+## The sane.ai site
+
+rAIn is sane.ai's first product. The company's own site lives in `site/`
+(static HTML, built for saneai.in with `sh site/build.sh`) and uses this same
+system: the tokens, type, buttons and site bar all come from `app.css`, and
+`site/static/site.css` only adds the company sections.
+
+- **The idea.** Sane means sound judgement. The hero is a spirit level: it tips
+  toward the pointer (or a drag on touch screens) and always settles back to
+  level, with a live angle readout on its side. That is the one moving thing on
+  the page. With reduced motion or without JavaScript it sits still at 0.0°.
+- **Yellow on the company site** is the level's vial, used as the company mark
+  and as the small level glyph beside each rule in "How we build". Inside a
+  product, yellow still means "waits for your yes".
+- **Products** are shown one per raised panel with a real sample of the product
+  beside them (rAIn's is a phone showing a run that waits for a yes). An
+  unannounced product gets one dashed line, never a made-up name.
+- **rAIn's product page** (`site/rain/`) is the app's home page with links
+  pointed at the company site instead of the app. Keep the two in step.
+- The same rules hold: no blue, violet or purple (the colour test reads the
+  site's files too), and no page names the author.
+
 ## Rules for new pages
 
 1. App pages extend `app.html`; public pages extend `base.html`.

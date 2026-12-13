@@ -90,6 +90,21 @@ Three.js 0.187.0 (MIT) under `crates/rain-gateway/static/vendor/`, used only by
 the home page's water, and the Atkinson Hyperlegible Next font (SIL OFL) under
 `crates/rain-gateway/static/fonts/`.
 
+## The sane.ai site
+
+`site/` holds the static website for sane.ai, the company behind rAIn: the
+company page (`site/index.html`), rAIn's product page (`site/rain/`) and a
+404 page. Build it with:
+
+```sh
+sh site/build.sh
+```
+
+That copies the pages and the shared styles, scripts, font and Three.js into
+`site/dist/`, which any static host can serve (for Cloudflare Pages: build
+command `sh site/build.sh`, output directory `site/dist`). Nothing is deployed
+from this repository yet.
+
 ## Plan
 
 See [`docs/PLAN.md`](docs/PLAN.md) for the web app tasks (W0–W12) in build

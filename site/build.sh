@@ -1,0 +1,25 @@
+#!/bin/sh
+# Builds the static sane.ai site into site/dist, ready for any static host
+# (for example Cloudflare Pages: build command "sh site/build.sh", output
+# directory "site/dist"). It only copies files: the shared styles, scripts,
+# font and Three.js come from the app's own static folder so there is one
+# copy of each in the repository.
+set -eu
+
+here=$(cd "$(dirname "$0")" && pwd)
+app="$here/../crates/rain-gateway/static"
+out="$here/dist"
+
+rm -rf "$out"
+mkdir -p "$out/static/fonts" "$out/static/vendor/three-0.187.0" "$out/rain"
+
+cp "$here/index.html" "$here/404.html" "$out/"
+cp "$here/rain/index.html" "$out/rain/"
+cp "$here/static/"* "$out/static/"
+cp "$app/app.css" "$app/app.js" "$app/water.js" "$app/favicon.svg" "$out/static/"
+cp "$app/fonts/"* "$out/static/fonts/"
+cp "$app/vendor/three-0.187.0/three.module.js" \
+   "$app/vendor/three-0.187.0/three.core.js" \
+   "$app/vendor/three-0.187.0/LICENSE" "$out/static/vendor/three-0.187.0/"
+
+echo "Built $out"

@@ -1,0 +1,436 @@
+/* sane.ai company page. Loaded after /static/app.css, which holds every
+   token, the type scale, buttons, the site bar and the rAIn sections.
+   This file only adds what the company page needs: the spirit level in
+   the hero, the product showcase, how we build, and contact.
+   Same rules as docs/DESIGN.md: no blue, violet or purple, a test checks. */
+
+/* ---------- Wordmark ---------- */
+
+.sane-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -.03em;
+  text-decoration: none;
+  color: var(--c-ink);
+}
+
+.sane-mark .dot-ai {
+  font-weight: 400;
+  color: var(--c-ink-soft);
+}
+
+.sane-glyph {
+  width: 30px;
+  height: 14px;
+  flex: none;
+}
+
+/* ---------- Hero ---------- */
+
+.sane-hero {
+  position: relative;
+  overflow: hidden;
+  padding-bottom: var(--s-8);
+}
+
+.sane-hero-text {
+  max-width: var(--wide);
+  margin: 0 auto;
+  padding: var(--s-8) var(--gutter) 0;
+}
+
+.sane-hero .hero-title {
+  max-width: 9.5em;
+}
+
+.sane-hero .hero-side {
+  margin-top: var(--s-6);
+}
+
+@media (min-width: 1000px) {
+  .sane-hero-text {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+    gap: var(--s-7);
+    align-items: end;
+  }
+
+  .sane-hero .hero-side {
+    margin-top: 0;
+  }
+}
+
+/* The level is wider than a phone on purpose: on small screens its ends run
+   off the sides and the vial in the middle stays large. */
+.level {
+  position: relative;
+  margin-top: var(--s-9);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.level svg {
+  position: relative;
+  left: 50%;
+  width: max(100%, 860px);
+  max-width: 1320px;
+  height: auto;
+  transform: translateX(-50%);
+  overflow: visible;
+}
+
+.level-hint {
+  max-width: var(--wide);
+  margin: var(--s-4) auto 0;
+  padding: 0 var(--gutter);
+  font-size: var(--fs-small);
+  color: var(--c-ink-soft);
+  text-align: right;
+}
+
+.level.is-live {
+  cursor: ew-resize;
+}
+
+@media (max-width: 760px) {
+  .sane-hero-text {
+    padding-top: var(--s-6);
+  }
+
+  .level {
+    margin-top: var(--s-8);
+  }
+
+  .level-hint {
+    text-align: left;
+  }
+}
+
+/* ---------- Products ---------- */
+
+.product {
+  display: grid;
+  gap: var(--s-7);
+  margin-top: var(--s-7);
+  padding: var(--s-7) var(--s-6);
+  background: var(--c-paper);
+  border: 1px solid var(--c-rule);
+  border-radius: var(--r-l);
+  box-shadow: var(--shadow-raised);
+}
+
+@media (min-width: 960px) {
+  .product {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: center;
+    padding: var(--s-8);
+  }
+}
+
+@media (max-width: 520px) {
+  .product {
+    padding: var(--s-6) var(--s-4);
+  }
+}
+
+.product-text {
+  display: grid;
+  gap: var(--s-5);
+  justify-items: start;
+}
+
+.product-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s-2) var(--s-4);
+}
+
+.product-name .wordmark {
+  font-size: 2.25rem;
+}
+
+.product-name .wordmark-drop {
+  width: 22px;
+  height: 28px;
+}
+
+.product-status {
+  font-size: var(--fs-small);
+  color: var(--c-ink-soft);
+}
+
+.product-points {
+  display: grid;
+  gap: var(--s-3);
+  max-width: 36em;
+}
+
+.product-points li {
+  position: relative;
+  padding-left: var(--s-6);
+  color: var(--c-ink-soft);
+}
+
+.product-points li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: .55em;
+  width: 14px;
+  height: 7px;
+  border-left: 2px solid var(--c-ok);
+  border-bottom: 2px solid var(--c-ok);
+  transform: rotate(-45deg);
+}
+
+.product-next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-5);
+  align-items: baseline;
+  margin-top: var(--s-5);
+  padding: var(--s-5) var(--s-6);
+  border: 1px dashed var(--c-rule-strong);
+  border-radius: var(--r-l);
+  color: var(--c-ink-soft);
+}
+
+.product-next strong {
+  color: var(--c-ink);
+}
+
+/* A phone showing a sample run. Drawn with CSS so it stays sharp and light. */
+.phone {
+  justify-self: center;
+  width: min(100%, 340px);
+  margin: 0;
+}
+
+.phone-body {
+  padding: 14px;
+  background: var(--c-ink);
+  border-radius: 40px;
+  box-shadow: 0 30px 60px -30px rgb(22 24 20 / .6);
+}
+
+.phone-screen {
+  display: grid;
+  gap: var(--s-3);
+  min-height: 480px;
+  align-content: start;
+  padding: var(--s-5) var(--s-4) var(--s-5);
+  background: var(--c-mist);
+  border-radius: 28px;
+  font-size: var(--fs-small);
+  line-height: 1.4;
+}
+
+.phone-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 var(--s-1) var(--s-2);
+  border-bottom: 1px solid var(--c-rule);
+}
+
+.phone-top .wordmark {
+  font-size: 1.125rem;
+}
+
+.phone-top .wordmark-drop {
+  width: 12px;
+  height: 15px;
+}
+
+.phone-time {
+  font-size: var(--fs-tiny);
+  color: var(--c-ink-soft);
+}
+
+.bubble-you {
+  justify-self: end;
+  max-width: 85%;
+  padding: var(--s-3) var(--s-4);
+  background: var(--c-ink);
+  color: var(--c-paper);
+  border-radius: 18px 18px 4px 18px;
+}
+
+.phone-steps {
+  display: grid;
+  gap: var(--s-2);
+}
+
+.phone-steps li {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: var(--s-2);
+  align-items: baseline;
+}
+
+.phone-steps .tag {
+  justify-self: stretch;
+  text-align: center;
+}
+
+.phone-ask {
+  display: grid;
+  gap: var(--s-3);
+  padding: var(--s-4);
+  background: var(--c-yellow-wash);
+  border: var(--border-strong) solid var(--c-ink);
+  border-radius: var(--r-m);
+}
+
+.phone-ask-q {
+  font-weight: 700;
+}
+
+.phone-buttons {
+  display: flex;
+  gap: var(--s-2);
+}
+
+.phone-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 var(--s-3);
+  border: var(--border-strong) solid var(--c-rule-strong);
+  border-radius: var(--r-s);
+  background: var(--c-paper);
+  font-size: var(--fs-tiny);
+  font-weight: 700;
+}
+
+.phone-btn-yes {
+  background: var(--c-yellow);
+  border-color: var(--c-ink);
+}
+
+.phone figcaption {
+  margin-top: var(--s-4);
+  font-size: var(--fs-small);
+  color: var(--c-ink-soft);
+  text-align: center;
+}
+
+/* ---------- How we build ---------- */
+
+.rules {
+  display: grid;
+  gap: 0 var(--s-8);
+  margin-top: var(--s-7);
+  border-top: 1px solid var(--c-ink);
+}
+
+@media (min-width: 860px) {
+  .rules {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.rule {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  gap: var(--s-2) var(--s-4);
+  padding: var(--s-6) 0;
+  border-bottom: 1px solid var(--c-rule);
+}
+
+.rule-mark {
+  width: 40px;
+  height: 18px;
+  margin-top: .45em;
+}
+
+.rule p {
+  grid-column: 2;
+  color: var(--c-ink-soft);
+  max-width: 34em;
+}
+
+/* ---------- Why the name ---------- */
+
+.name-section {
+  display: grid;
+  gap: var(--s-5);
+}
+
+.name-statement {
+  max-width: 22em;
+  font-size: var(--fs-h1);
+  font-weight: var(--fw-heading);
+  line-height: 1.08;
+  letter-spacing: -.03em;
+  text-wrap: balance;
+}
+
+.name-section .lede {
+  max-width: 38em;
+}
+
+/* ---------- Contact ---------- */
+
+.contact {
+  display: grid;
+  gap: var(--s-5);
+  justify-items: start;
+}
+
+.contact-mail {
+  font-size: var(--fs-h1);
+  font-weight: var(--fw-heading);
+  line-height: 1.1;
+  letter-spacing: -.03em;
+  color: var(--c-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--c-yellow);
+  text-decoration-thickness: .14em;
+  text-underline-offset: .14em;
+  overflow-wrap: anywhere;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .contact-mail:hover {
+    text-decoration-color: var(--c-ink);
+  }
+}
+
+.site-footer .sane-mark {
+  font-size: 1.125rem;
+}
+
+.footer-links {
+  display: flex;
+  gap: var(--s-5);
+  margin-left: auto;
+}
+
+.footer-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--c-ink-soft);
+}
+
+/* rAIn's own page credits the company in its top bar. */
+.from-sane {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: var(--fs-small);
+  color: var(--c-ink-soft);
+  text-decoration: none;
+}
+
+.from-sane:hover {
+  color: var(--c-ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
