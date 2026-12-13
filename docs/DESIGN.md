@@ -173,6 +173,23 @@ Rules:
 
 ## The sane.ai site
 
+> **Locked on 13 December 2026 (tag `site-v1-locked`).** This version was
+> approved as the baseline. Change it only when asked, one section at a time,
+> and keep everything below as it is unless that ask says otherwise:
+>
+> - **Pages:** home, Talk to us, Imprint, Privacy, RAIN's page and a 404, in
+>   the reference site's page set and section order, in sane.ai's own words.
+> - **Hero:** a still gradient with no rain, hills or motion behind it. It is
+>   night at the top, with a warm dusty rose glow behind the ask box. The rose
+>   fades into the How it works band over about 960px, with no visible edge.
+> - **Accent:** new-leaf green `#9fd36a`, meaning only "waits for your yes".
+>   No yellow anywhere. Finished steps are grey.
+> - **Footer:** ends with a page-wide SANE in grey shades, never white.
+> - **Marks:** RAIN is written in capitals, with a green shimmer on AI only.
+>   sane.ai is the plain wordmark. Neither has an icon.
+> - **Rules that still apply:** no blue, violet, purple or indigo, and no page
+>   names the author.
+
 RAIN is sane.ai's first product. The company's own site lives in `site/`
 (static HTML, built for saneai.in with `sh site/build.sh`). It loads `app.css`
 for the font, tokens and reset, `site/static/site.css` for the company mark and
