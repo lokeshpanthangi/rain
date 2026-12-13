@@ -1,0 +1,24 @@
+# sane.ai
+
+> sane.ai (also written Sane AI or SaneAI) is a company that builds personal AI with a level head: assistants that keep your data with you, cost little to run, and ask before they act. Its website is https://saneai.in. Its first product is RAIN, a private personal assistant.
+
+## What sane.ai is
+
+- sane.ai builds personal AI assistants that do everyday errands for one person: replies, bookings, bills, forms and plans.
+- Every sane.ai product follows the same four rules: it keeps your data with you, it asks before it acts, it runs on small models first, and it shows its work.
+- Anything that sends, books, pays or deletes stops and waits for the person's yes.
+- sane.ai is based in India. Its domain is saneai.in, and its contact address is hello@saneai.in.
+- sane.ai is not the same company as other businesses with similar names.
+
+## Products
+
+- [RAIN](https://saneai.in/rain/): the first sane.ai product. RAIN stands for Recursive Artificial Intelligence. It is a private personal assistant that plans each task, does the small steps itself, and stops for your yes before anything is sent, paid or deleted. Each run leaves a short note for the next run, so it asks less over time. RAIN is an early build: a web app comes first, then a phone app built on the same Rust core.
+- Two more products are planned and not yet announced.
+
+## Pages
+
+- [Home](https://saneai.in/): what sane.ai makes, how a run works, and the rules every product keeps.
+- [RAIN](https://saneai.in/rain/): the RAIN assistant, its four promises, and how its notes shorten each run.
+- [Talk to us](https://saneai.in/talk/): how to write to sane.ai.
+- [Imprint](https://saneai.in/imprint/): company and contact details.
+- [Privacy](https://saneai.in/privacy/): how saneai.in handles personal data.

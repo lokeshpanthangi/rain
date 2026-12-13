@@ -132,8 +132,9 @@ fn site_pages_carry_no_author_name() {
 }
 
 /// Every hand-written file of the static sane.ai site in `site/`.
-const SITE_FILES: [(&str, &str); 13] = [
+const SITE_FILES: [(&str, &str); 14] = [
     ("robots.txt", include_str!("../../../site/robots.txt")),
+    ("llms.txt", include_str!("../../../site/llms.txt")),
     ("sitemap.xml", include_str!("../../../site/sitemap.xml")),
     ("index.html", include_str!("../../../site/index.html")),
     (
@@ -442,4 +443,52 @@ fn site_pages_are_ready_for_search() {
         .unwrap_or_default();
     assert!(robots.contains("Allow: /"));
     assert!(robots.contains("Sitemap: https://saneai.in/sitemap.xml"));
+    assert!(!robots.contains("Disallow"), "robots.txt shuts a crawler out");
+    for bot in [
+        "Googlebot",
+        "Bingbot",
+        "GPTBot",
+        "OAI-SearchBot",
+        "ClaudeBot",
+        "PerplexityBot",
+    ] {
+        assert!(robots.contains(bot), "robots.txt names {bot}");
+    }
+}
+
+/// AI assistants can read and cite sane.ai: llms.txt says what the company
+/// and RAIN are in plain words, and every public page carries structured
+/// data naming the company, with RAIN described as its software.
+#[test]
+fn site_is_ready_for_ai_assistants() {
+    let file = |wanted: &str| {
+        SITE_FILES
+            .iter()
+            .find(|(name, _)| *name == wanted)
+            .map(|(_, text)| *text)
+            .unwrap_or_default()
+    };
+    let llms = file("llms.txt");
+    assert!(llms.starts_with("# sane.ai"));
+    assert!(llms.contains("Sane AI"));
+    assert!(llms.contains("https://saneai.in/rain/"));
+    for page in [
+        "index.html",
+        "rain/index.html",
+        "talk/index.html",
+        "imprint/index.html",
+        "privacy/index.html",
+    ] {
+        let text = file(page);
+        assert!(
+            text.contains("application/ld+json"),
+            "{page} structured data"
+        );
+        assert!(
+            text.contains("\"@id\":\"https://saneai.in/#organization\""),
+            "{page} names the company"
+        );
+    }
+    assert!(file("index.html").contains("\"@type\":\"SoftwareApplication\""));
+    assert!(file("rain/index.html").contains("\"@type\":\"SoftwareApplication\""));
 }

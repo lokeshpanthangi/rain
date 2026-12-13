@@ -13,7 +13,9 @@ out="$here/dist"
 rm -rf "$out"
 mkdir -p "$out/static/fonts" "$out/static/vendor/three-0.187.0"
 
-cp "$here/index.html" "$here/404.html" "$here/robots.txt" "$here/sitemap.xml" "$out/"
+# robots.txt, llms.txt (a plain summary for AI assistants) and the IndexNow
+# key file that lets Bing and others hear about new pages straight away.
+cp "$here/index.html" "$here/404.html" "$here/sitemap.xml" "$here/"*.txt "$out/"
 for page in rain talk imprint privacy; do
   mkdir -p "$out/$page"
   cp "$here/$page/index.html" "$out/$page/"
