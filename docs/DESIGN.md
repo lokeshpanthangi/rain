@@ -194,7 +194,7 @@ footer links, and `site/static/company.css` plus `company.js` for the rest.
   panel holding a small UI card (sage, stone, wheat). Results (dark): a sample
   case with a comparison bar and three figures. A quote over dawn hills. The
   closing call. A footer with every link that ends in the name SANE set as
-  wide as the page, light fading into the dark, so the site closes on the
+  wide as the page, in grey shades darkening into the night, so the site closes on the
   company's name.
 - **Subpages** share one layout: the mark and "Back to site" on top, a narrow
   column, a faint warm glow at the top, and Imprint and Privacy at the foot.
@@ -203,6 +203,11 @@ footer links, and `site/static/company.css` plus `company.js` for the rest.
 - **Placeholders.** Anything made up for now (sample case, figures, quote,
   company details, the privacy draft, the unannounced products) says so on the
   page or in a comment beside it. Replace them one section at a time.
+- **The hero sky** is a still gradient, no rain and no hills: night at the
+  top, a dusty rose glow (`#e8b4a8` into `#c98576`, over `#3e2522`) behind the
+  ask box, then night again at the bottom edge. Keep the rose warm, never
+  toward magenta. It is a backdrop only and never marks an action; green
+  still means "waits for your yes".
 - **The look.** The dark ground is `#11120f` with fine grain; text `#f1f2ed`,
   secondary `#a3a79b`, quiet `#6c7066`, hairlines light at 11% to 22%. All
   greys lean green, never blue. The light band is paper into mist with a soft

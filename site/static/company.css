@@ -344,12 +344,17 @@
 
 /* ---------- 1. Hero ---------- */
 
+/* The hero sky: a still dusk. Night at the top where the headline sits,
+   warming to a dusty rose glow behind the ask box, then back to night so the
+   next band joins without a seam. No motion, no canvas: just the gradient.
+   The rose stays warm (hue about 5 to 12 degrees), never toward magenta. */
 .k-hero {
   overflow: hidden;
   padding-bottom: var(--s-8);
   background:
-    radial-gradient(70% 40% at 50% 0%, rgb(214 216 204 / .07), rgb(214 216 204 / 0) 70%),
-    var(--k-night);
+    radial-gradient(85% 50% at 50% 70%, rgb(232 180 168 / .42), rgb(201 133 118 / .2) 40%, rgb(201 133 118 / 0) 72%),
+    radial-gradient(60% 30% at 50% 0%, rgb(214 216 204 / .06), rgb(214 216 204 / 0) 70%),
+    linear-gradient(180deg, var(--k-night) 0%, #1d1715 42%, #3e2522 68%, #2a1b19 86%, var(--k-night) 100%);
 }
 
 .k-hero-inner {
@@ -1284,8 +1289,8 @@
   border-top: 1px solid var(--k-line);
 }
 
-/* The company name, as big as the page is wide, closing every page. Light
-   at the top, fading into the night at the bottom edge. */
+/* The company name, as big as the page is wide, closing the page. Grey
+   shades only: a mid grey at the top darkening into the night below. */
 .k-giant {
   margin: var(--s-8) 0 0;
   padding: 0 var(--gutter);
@@ -1295,7 +1300,7 @@
   letter-spacing: -.045em;
   text-align: center;
   white-space: nowrap;
-  background: linear-gradient(180deg, var(--k-text) 20%, rgb(241 242 237 / .18) 100%);
+  background: linear-gradient(180deg, #9a9d93 0%, #5f625a 55%, #2c2e29 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
