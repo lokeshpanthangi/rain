@@ -345,16 +345,35 @@
 /* ---------- 1. Hero ---------- */
 
 /* The hero sky: a still dusk. Night at the top where the headline sits,
-   warming to a dusty rose glow behind the ask box, then back to night so the
-   next band joins without a seam. No motion, no canvas: just the gradient.
-   The rose stays warm (hue about 5 to 12 degrees), never toward magenta. */
+   warming to a dusty rose glow behind the ask box. No motion, no canvas:
+   just the gradient. The rose stays warm (hue about 5 to 12 degrees), never
+   toward magenta.
+   The glow is spent before the hero ends, so its bottom edge is one even
+   colour, --k-dusk-edge. The next band starts on that exact colour and fades
+   to night over a long way, so the rose leaks down with no line between. */
+.company {
+  --k-dusk-edge: #34211e;
+}
+
 .k-hero {
   overflow: hidden;
   padding-bottom: var(--s-8);
   background:
-    radial-gradient(85% 50% at 50% 70%, rgb(232 180 168 / .42), rgb(201 133 118 / .2) 40%, rgb(201 133 118 / 0) 72%),
+    radial-gradient(85% 34% at 50% 62%, rgb(232 180 168 / .4), rgb(201 133 118 / .18) 45%, rgb(201 133 118 / 0) 100%),
     radial-gradient(60% 30% at 50% 0%, rgb(214 216 204 / .06), rgb(214 216 204 / 0) 70%),
-    linear-gradient(180deg, var(--k-night) 0%, #1d1715 42%, #3e2522 68%, #2a1b19 86%, var(--k-night) 100%);
+    linear-gradient(180deg, var(--k-night) 0%, #1d1715 40%, #3e2522 66%, var(--k-dusk-edge) 100%);
+}
+
+.k-hero + .k-how {
+  background: linear-gradient(
+    180deg,
+    var(--k-dusk-edge) 0,
+    #2e1e1b 140px,
+    #251a17 320px,
+    #1b1613 540px,
+    #141411 760px,
+    var(--k-night) 960px
+  );
 }
 
 .k-hero-inner {

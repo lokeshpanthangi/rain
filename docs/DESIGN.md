@@ -205,7 +205,9 @@ footer links, and `site/static/company.css` plus `company.js` for the rest.
   page or in a comment beside it. Replace them one section at a time.
 - **The hero sky** is a still gradient, no rain and no hills: night at the
   top, a dusty rose glow (`#e8b4a8` into `#c98576`, over `#3e2522`) behind the
-  ask box, then night again at the bottom edge. Keep the rose warm, never
+  ask box. The hero ends on one even dusk colour (`--k-dusk-edge`) and the
+  next band starts on it and fades to night over about 960px, so the rose
+  leaks down with no line between the two. Keep the rose warm, never
   toward magenta. It is a backdrop only and never marks an action; green
   still means "waits for your yes".
 - **The look.** The dark ground is `#11120f` with fine grain; text `#f1f2ed`,
