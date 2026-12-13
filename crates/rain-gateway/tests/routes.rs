@@ -132,11 +132,23 @@ fn site_pages_carry_no_author_name() {
 }
 
 /// Every hand-written file of the static sane.ai site in `site/`.
-const SITE_FILES: [(&str, &str); 8] = [
+const SITE_FILES: [(&str, &str); 11] = [
     ("index.html", include_str!("../../../site/index.html")),
     (
         "rain/index.html",
         include_str!("../../../site/rain/index.html"),
+    ),
+    (
+        "talk/index.html",
+        include_str!("../../../site/talk/index.html"),
+    ),
+    (
+        "imprint/index.html",
+        include_str!("../../../site/imprint/index.html"),
+    ),
+    (
+        "privacy/index.html",
+        include_str!("../../../site/privacy/index.html"),
     ),
     ("404.html", include_str!("../../../site/404.html")),
     (

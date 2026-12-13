@@ -1,14 +1,18 @@
 <!doctype html>
+<!-- sane.ai home page. Its set of pages and the order of its sections follow
+     a reference layout chosen for the company; every word and visual here is
+     sane.ai's own. Text marked "placeholder" in a comment is made up for now
+     and is meant to be replaced, one section at a time. -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#11120f">
-  <title>sane.ai: AI with a level head</title>
-  <meta name="description" content="sane.ai builds personal AI that keeps your data on your own device, costs little to run, and asks before it acts. Our first product is RAIN.">
-  <meta property="og:title" content="sane.ai: AI with a level head">
-  <meta property="og:description" content="Personal AI that keeps your data on your own device and asks before it acts. Our first product is RAIN.">
+  <title>sane.ai: personal AI with a level head</title>
+  <meta name="description" content="sane.ai builds personal AI that keeps your data with you, costs little to run, and asks before it acts. Our first product is RAIN.">
+  <meta property="og:title" content="sane.ai: personal AI with a level head">
+  <meta property="og:description" content="Personal AI that keeps your data with you and asks before it acts. Our first product is RAIN.">
   <meta property="og:type" content="website">
   <link rel="icon" href="/static/sane-favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/static/fonts/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin>
@@ -22,178 +26,336 @@
   <a class="skip-link" href="#main">Skip to content</a>
 
   <header class="float-bar">
-    <a class="sane-mark" href="/" aria-label="sane.ai home">
+    <a class="sane-mark" href="#top" aria-label="sane.ai, back to the top">
       <span>sane<span class="dot-ai">.ai</span></span>
     </a>
     <nav class="float-links" aria-label="Main">
-      <a href="#story">Our story</a>
+      <a href="#how-it-works">How it works</a>
       <a href="#products">Products</a>
+      <a href="#results">Results</a>
     </nav>
-    <a class="pill pill-light" href="#contact">Write to us</a>
+    <a class="pill pill-light" href="/talk/">Talk to us</a>
   </header>
 
   <main id="main">
-    <!-- Hero: grey monsoon hills at dusk, drawn on a canvas. -->
-    <section class="night top" aria-labelledby="hero-title">
-      <canvas class="ridges" data-ridges="dusk" aria-hidden="true"></canvas>
-      <div class="hero-inner">
-        <h1 id="hero-title" class="hero-head">AI with a level head.</h1>
-        <p class="hero-sub">
-          sane.ai is an AI company built on one idea: the most useful AI is the
-          one that knows when to stop and ask.
-        </p>
-        <div class="hero-actions">
-          <a class="pill pill-light pill-lg" href="#story">Read our story</a>
-          <a class="pill pill-line pill-lg" href="#contact">Write to us</a>
+    <!-- 1. Hero: one line on what we make, and the box people type into. -->
+    <section id="top" class="night k-hero" aria-labelledby="hero-title">
+      <div class="k-hero-inner">
+        <p class="k-eyebrow">Private · Careful · Small</p>
+        <h1 id="hero-title" class="k-mega">Personal AI<br> with a level head.</h1>
+        <p class="k-hero-sub">It does the errands you keep putting off, shows you the plan, and waits for your yes before anything moves.</p>
+        <a class="pill pill-light pill-lg" href="/talk/">Talk to us</a>
+      </div>
+
+      <!-- A picture of RAIN's ask box. The asks it types are samples. -->
+      <figure class="k-composer" role="img" aria-label="RAIN's ask box. You write what you want done, choose whether it asks first, and send.">
+        <div class="k-composer-text">
+          <span data-typer data-lines="Find a dentist open on Saturday and hold a morning slot.|Move my 3 PM with Priya to Thursday and tell her why.|Put this month's receipts into one sheet, by category.">Find a dentist open on Saturday and hold a morning slot.</span><span class="k-caret" aria-hidden="true"></span>
+        </div>
+        <div class="k-composer-bar">
+          <span class="k-composer-add" aria-hidden="true">+</span>
+          <span class="k-composer-tools"><span class="k-dotset" aria-hidden="true"><i></i><i></i><i></i></span>Mail, Calendar +4</span>
+          <span class="k-composer-modes">
+            <span class="k-mode">Plan only</span>
+            <span class="k-mode is-on">Ask first</span>
+          </span>
+          <span class="k-composer-size">Small</span>
+          <span class="k-composer-send" aria-hidden="true">
+            <svg viewBox="0 0 20 20" width="16" height="16"><path d="M10 15V5M5.5 9.5 10 5l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+        </div>
+      </figure>
+
+      <!-- Placeholder list: the kinds of app RAIN is meant to work with. -->
+      <div class="k-marquee" role="img" aria-label="Works with the apps you already use: mail, calendar, notes, files, tasks, contacts, messages, maps, documents and spreadsheets">
+        <p class="k-marquee-label" aria-hidden="true">Works with the apps you already use</p>
+        <div class="k-marquee-track" aria-hidden="true">
+          <ul class="k-marquee-row">
+            <li>Mail</li><li>Calendar</li><li>Notes</li><li>Files</li><li>Tasks</li><li>Contacts</li><li>Messages</li><li>Maps</li><li>Documents</li><li>Spreadsheets</li>
+          </ul>
+          <ul class="k-marquee-row">
+            <li>Mail</li><li>Calendar</li><li>Notes</li><li>Files</li><li>Tasks</li><li>Contacts</li><li>Messages</li><li>Maps</li><li>Documents</li><li>Spreadsheets</li>
+          </ul>
         </div>
       </div>
     </section>
 
-    <!-- The story, in four chapters. A rail on wide screens shows where you are. -->
-    <section id="story" class="night story" aria-labelledby="story-title">
-      <div class="story-inner">
-        <div class="story-rail">
-          <h2 id="story-title" class="story-label">Our story</h2>
-          <ol class="story-index" data-story-index>
-            <li><a href="#chapter-1">AI learned to act</a></li>
-            <li><a href="#chapter-2">Judgement is the feature</a></li>
-            <li><a href="#chapter-3">Four rules</a></li>
-            <li><a href="#chapter-4">One careful product at a time</a></li>
-          </ol>
+    <!-- 2. How it works: the idea in one sentence, then three plain points. -->
+    <section id="how-it-works" class="night k-how" aria-labelledby="how-title">
+      <div class="k-wrap k-how-grid">
+        <div>
+          <p class="k-kicker"><span class="k-dot" aria-hidden="true"></span>How it works</p>
+          <h2 id="how-title" class="k-split">You ask once. <span class="k-quiet">It plans, it checks, and it waits for your yes.</span></h2>
         </div>
-
-        <div class="chapters">
-          <article id="chapter-1" class="chapter" data-chapter>
-            <p class="chapter-num">1</p>
-            <h3 class="chapter-head">AI learned to act before it learned to ask.</h3>
-            <p class="chapter-body">
-              In a few short years AI went from answering questions to booking,
-              buying and writing on our behalf. Most of it is built to do more on
-              its own, to send what it reads far away, and to cost more every
-              month. That's a lot of trust to hand to something that rarely
-              checks with you.
-            </p>
-          </article>
-
-          <article id="chapter-2" class="chapter" data-chapter>
-            <p class="chapter-num">2</p>
-            <h3 class="chapter-head">We think judgement is the feature.</h3>
-            <p class="chapter-body">
-              The best people we've worked with weren't the fastest. They did the
-              legwork, kept our secrets, and checked with us before they spent
-              our money or spoke for us. sane.ai exists to build AI that behaves
-              like that.
-            </p>
-          </article>
-
-          <article id="chapter-3" class="chapter" data-chapter>
-            <p class="chapter-num">3</p>
-            <h3 class="chapter-head">So every product we make keeps four rules.</h3>
-            <ul class="how-list">
-              <li>
-                <svg class="how-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>
-                <div>
-                  <h4>Your data stays with you</h4>
-                  <p>Chats, notes and keys live on your own device. Nothing leaves it unless a task needs it and you agreed.</p>
-                </div>
-              </li>
-              <li>
-                <svg class="how-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>
-                <div>
-                  <h4>It asks before it acts</h4>
-                  <p>Anything that sends, pays, books or deletes waits for your yes, with every step that led there in plain view.</p>
-                </div>
-              </li>
-              <li>
-                <svg class="how-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2.5v3.5M15 2.5v3.5M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/></svg>
-                <div>
-                  <h4>Small models first</h4>
-                  <p>Each step goes to the smallest model that can do it, so answers come quickly and running costs stay low.</p>
-                </div>
-              </li>
-              <li>
-                <svg class="how-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h9l3 3v14H6z"/><path d="M9 11h6M9 14.5h6M9 18h3.5"/></svg>
-                <div>
-                  <h4>Built to be checked</h4>
-                  <p>Every run leaves a record you can read: what it planned, what it looked at and what it did.</p>
-                </div>
-              </li>
-            </ul>
-          </article>
-
-          <article id="chapter-4" class="chapter" data-chapter>
-            <p class="chapter-num">4</p>
-            <h3 class="chapter-head">And we ship one careful product at a time.</h3>
-            <p class="chapter-body">
-              Each product starts from the same foundation and has to hold the
-              same line before it reaches anyone. The first one is RAIN, a
-              private assistant that's in early build now.
-            </p>
-            <a class="pill pill-line" href="#products">See our products</a>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- Products, on a light band. RAIN is one card among them. -->
-    <section id="products" class="day products" aria-labelledby="products-title">
-      <div class="products-inner">
-        <h2 id="products-title" class="split-head split-head-day">
-          Products.
-          <span class="split-quiet">What we've built on that foundation so far.</span>
-        </h2>
-
-        <ul class="product-grid">
-          <li class="pcard">
-            <p class="pcard-status">Early build</p>
-            <h3 class="pcard-name"><span class="wordmark">R<span class="ai">AI</span>N</span></h3>
-            <p class="pcard-line">A private personal assistant that plans each errand, does the small steps itself, and waits for your yes before it sends, pays or deletes anything.</p>
-            <p class="pcard-meta">Recursive Artificial Intelligence</p>
-            <a class="pill pill-dark" href="/rain/">Visit RAIN</a>
+        <ul class="k-points">
+          <li>
+            <svg class="k-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h6"/></svg>
+            <div>
+              <h3>Reads only what it needs</h3>
+              <p>One calendar, one inbox thread, one folder. Never the whole phone.</p>
+            </div>
           </li>
-          <li class="pcard pcard-next">
-            <p class="pcard-status">Next</p>
-            <h3 class="pcard-name pcard-name-quiet">Not announced</h3>
-            <p class="pcard-line">We'll name the next product when there's something real to show. It will keep the same four rules.</p>
+          <li>
+            <svg class="k-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h3M5 12h3M5 18h3M11 6h8M11 12h8M11 18h5"/></svg>
+            <div>
+              <h3>Plans in small steps</h3>
+              <p>A short list you can read in ten seconds, before anything happens.</p>
+            </div>
+          </li>
+          <li>
+            <svg class="k-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v6M12 15v6M5 12h14"/><circle cx="12" cy="12" r="3"/></svg>
+            <div>
+              <h3>Waits for your yes</h3>
+              <p>Anything that sends, books or pays stops and asks you first.</p>
+            </div>
           </li>
         </ul>
       </div>
-    </section>
 
-    <!-- Why the name: one large statement on the light band. -->
-    <section class="day name" aria-labelledby="name-title">
-      <div class="name-inner">
-        <h2 id="name-title" class="name-kicker">Why the name</h2>
-        <p class="name-big">Sane means sound judgement. The AI worth keeping is the kind you can trust to stop and check.</p>
-        <p class="name-body">
-          Most assistants are judged by how much they do on their own. We'd
-          rather build one you hand real errands to because it knows when to
-          ask. That's the line every sane.ai product has to hold.
-        </p>
+      <!-- Inside a run: three steps on the left, a picture of each on the right. -->
+      <div class="k-wrap">
+        <div class="k-run" data-run>
+          <div class="k-run-side">
+            <h3 class="k-run-title">
+              <svg class="k-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>
+              Inside a run
+            </h3>
+            <p class="k-run-intro">One ask in. It reads what the task needs, writes a plan you can follow, and stops at the one step that needs you.</p>
+            <ol class="k-steps">
+              <li class="k-stepitem is-open" data-step="0">
+                <button class="k-stepbtn" type="button" aria-expanded="true" aria-controls="k-step-0">
+                  <span class="k-stepnum" aria-hidden="true">1</span>Reads the ask
+                </button>
+                <div class="k-stepbody" id="k-step-0">
+                  <p class="k-stepsub">only what the task needs</p>
+                  <p>It opens the one calendar and the one thread the task is about, and leaves the rest of your phone alone. It says which it read.</p>
+                </div>
+              </li>
+              <li class="k-stepitem" data-step="1">
+                <button class="k-stepbtn" type="button" aria-expanded="false" aria-controls="k-step-1">
+                  <span class="k-stepnum" aria-hidden="true">2</span>Writes a short plan
+                </button>
+                <div class="k-stepbody" id="k-step-1">
+                  <p class="k-stepsub">steps you can read in ten seconds</p>
+                  <p>Each step says what it will do and where. Steps that only look things up go ahead on their own.</p>
+                </div>
+              </li>
+              <li class="k-stepitem" data-step="2">
+                <button class="k-stepbtn" type="button" aria-expanded="false" aria-controls="k-step-2">
+                  <span class="k-stepnum" aria-hidden="true">3</span>Waits for your yes
+                </button>
+                <div class="k-stepbody" id="k-step-2">
+                  <p class="k-stepsub">nothing moves without it</p>
+                  <p>The step that books, sends or pays stops and shows you exactly what it will do. You say yes, or hold it.</p>
+                </div>
+              </li>
+            </ol>
+          </div>
+
+          <div class="k-run-view">
+            <canvas class="ridges" data-ridges="mist" aria-hidden="true"></canvas>
+            <!-- Sample cards: a picture of each step, not live data. -->
+            <div class="k-cards" aria-hidden="true">
+              <div class="k-card is-shown" data-card="0">
+                <div class="k-card-head"><span>Reading</span><span class="k-badge k-badge-ok">2 of 6 apps</span></div>
+                <ul class="k-rows">
+                  <li><span>Calendar</span><span class="k-ok">Read</span></li>
+                  <li><span>Mail, one thread</span><span class="k-ok">Read</span></li>
+                  <li><span>Files</span><span class="k-off">Not needed</span></li>
+                  <li><span>Contacts</span><span class="k-off">Not needed</span></li>
+                </ul>
+              </div>
+              <div class="k-card" data-card="1">
+                <div class="k-card-head"><span>Plan</span><span class="k-badge">3 steps</span></div>
+                <ul class="k-rows">
+                  <li><span>Find dentists open on Saturday</span><span class="k-ok">Done</span></li>
+                  <li><span>Check your Saturday is free</span><span class="k-ok">Done</span></li>
+                  <li><span>Hold the 10:30 slot</span><span class="k-wait">Needs you</span></li>
+                </ul>
+              </div>
+              <div class="k-card" data-card="2">
+                <div class="k-card-head"><span>Waits for your yes</span><span class="k-badge k-badge-yes">Your call</span></div>
+                <p class="k-card-ask">Hold Saturday at 10:30 with the dentist on Park Road?</p>
+                <div class="k-card-acts"><span class="pill pill-yes">Yes, hold it</span><span class="pill pill-line">Not now</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- Closing call, back on the dark ground. -->
-    <section id="contact" class="night hello" aria-labelledby="contact-title">
-      <canvas class="ridges" data-ridges="night" aria-hidden="true"></canvas>
-      <div class="hello-inner">
-        <h2 id="contact-title" class="hello-head">Say hello.</h2>
-        <p class="hello-sub">Write to us about what we're building, about working together, or to hear when RAIN is ready.</p>
-        <a class="hello-mail" href="mailto:hello@saneai.in">hello@saneai.in</a>
+    <!-- 3. Products: RAIN is one card among the company's products. -->
+    <section id="products" class="day k-platform" aria-labelledby="products-title">
+      <div class="k-wrap">
+        <div class="k-head">
+          <h2 id="products-title" class="k-split k-split-day">One company. <span class="k-quiet">A few careful products.</span></h2>
+          <p class="k-head-sub">Each product does one job well and keeps the same promises. RAIN is the first one out.</p>
+        </div>
+
+        <div class="k-pgrid">
+          <article class="k-pcard">
+            <div class="k-pcard-top"><span class="wordmark">R<span class="ai">AI</span>N</span><span class="k-chip">Early build</span></div>
+            <div class="k-pcard-art" aria-hidden="true">
+              <div class="k-mini">
+                <span class="k-mini-line"><i class="k-tick"></i>Found 3 dentists</span>
+                <span class="k-mini-line"><i class="k-tick"></i>Saturday is free</span>
+                <span class="k-mini-line k-mini-wait"><i class="k-pend"></i>Hold 10:30?</span>
+              </div>
+            </div>
+            <h3>A personal agent that asks first.</h3>
+            <p>Errands, plans and replies done on your own phone, with every risky step waiting for you.</p>
+            <a class="k-link" href="/rain/">See RAIN</a>
+          </article>
+
+          <!-- Placeholder product cards. -->
+          <article class="k-pcard k-pcard-soon">
+            <div class="k-pcard-top"><span class="k-pname">Product two</span><span class="k-chip">Not announced</span></div>
+            <div class="k-pcard-art" aria-hidden="true"><div class="k-bars"><i></i><i></i><i></i><i></i></div></div>
+            <h3>Coming later.</h3>
+            <p>We will say more about this one when it is ready to show.</p>
+          </article>
+
+          <article class="k-pcard k-pcard-soon">
+            <div class="k-pcard-top"><span class="k-pname">Product three</span><span class="k-chip">Not announced</span></div>
+            <div class="k-pcard-art" aria-hidden="true"><div class="k-rings"><i></i><i></i><i></i></div></div>
+            <h3>Coming later.</h3>
+            <p>Same rules, a different job. More when it is real.</p>
+          </article>
+        </div>
+
+        <div class="k-wide">
+          <div>
+            <h3>One set of rules, every product.</h3>
+            <p>Whatever we build keeps your data with you, asks before it acts, runs on small models first and shows its work.</p>
+          </div>
+          <ul class="k-rules" aria-label="The four rules">
+            <li>Private</li><li>Asks first</li><li>Small models</li><li>Shows its work</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- 4. After the task: what each run leaves behind. Cards are samples. -->
+      <div id="notes" class="k-wrap k-notes">
+        <div class="k-head">
+          <h2 class="k-split k-split-day">A finished task is the start. <span class="k-quiet">Every run leaves notes for the next.</span></h2>
+          <p class="k-head-sub">What you approve, change or turn down is kept as a short note on your phone, so the next run asks less and gets it right sooner.</p>
+        </div>
+        <div class="k-ngrid">
+          <article class="k-ncol">
+            <h3>Every step, shown first</h3>
+            <p>Before anything leaves your phone, you see the step, where it goes and what it changes.</p>
+            <div class="k-shot k-shot-sage" aria-hidden="true">
+              <div class="k-ui">
+                <div class="k-ui-head"><span>Approvals</span><span class="k-badge k-badge-yes">1 waiting</span></div>
+                <ul class="k-rows">
+                  <li><span>Reply to the landlord</span><span class="k-ok">Approved</span></li>
+                  <li><span>Book the car service</span><span class="k-ok">Approved</span></li>
+                  <li><span>Pay the water bill</span><span class="k-wait">Waiting</span></li>
+                </ul>
+              </div>
+            </div>
+          </article>
+          <article class="k-ncol">
+            <h3>Notes that shorten the next run</h3>
+            <p>It remembers that you like morning slots and aisle seats, because you told it once.</p>
+            <div class="k-shot k-shot-stone" aria-hidden="true">
+              <div class="k-ui k-ui-dark">
+                <div class="k-ui-head"><span>Memory</span><span class="k-ui-faint">This month</span></div>
+                <p class="k-ui-big">12 notes</p>
+                <svg class="k-spark" viewBox="0 0 200 40" preserveAspectRatio="none"><path d="M0 34 L25 30 L50 31 L75 24 L100 22 L125 17 L150 14 L175 9 L200 6"/></svg>
+                <div class="k-ui-stats">
+                  <span><b>Kept</b>9</span><span><b>Edited</b>2</span><span><b>Forgotten</b>1</span>
+                </div>
+              </div>
+            </div>
+          </article>
+          <article class="k-ncol">
+            <h3>Routines that run on time</h3>
+            <p>A weekly bill check or a Sunday plan runs by itself and still asks before it pays or sends.</p>
+            <div class="k-shot k-shot-wheat" aria-hidden="true">
+              <div class="k-ui">
+                <div class="k-ui-head"><span>Routines</span><span class="k-badge k-badge-ok">On</span></div>
+                <p class="k-ui-big">4 <small>done today</small></p>
+                <div class="k-hours"><i style="--h:.3"></i><i style="--h:.55"></i><i style="--h:.2"></i><i style="--h:.8"></i><i style="--h:.45"></i><i style="--h:.65"></i><i style="--h:.35"></i><i style="--h:.9"></i></div>
+                <div class="k-ui-axis"><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>Now</span></div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Results. Placeholder: the case and every figure here are made up. -->
+    <section id="results" class="night k-proof" aria-labelledby="results-title">
+      <div class="k-wrap">
+        <div class="k-head">
+          <h2 id="results-title" class="k-split">Others race to act. <span class="k-quiet">We stop and ask first.</span></h2>
+          <p class="k-head-sub">Most assistants are judged on how much they do alone. We think the useful ones know which step is yours, and that makes them faster to trust.</p>
+        </div>
+        <div class="k-case">
+          <div class="k-case-text">
+            <p class="k-case-kicker">Sample case, placeholder</p>
+            <h3>A week of errands, done in one evening.</h3>
+            <p>A parent with three school forms, a car service and two bills to sort had put them off for a fortnight.</p>
+            <p>RAIN read the four emails involved, planned eighteen small steps and stopped six times for a yes. Everything was done before dinner.</p>
+          </div>
+          <div class="k-case-figs">
+            <div class="k-compare" role="img" aria-label="Sample figures: about six hours by hand compared with forty minutes with RAIN">
+              <div class="k-cbar"><span>By hand</span><span>About 6 hours</span><i style="--w:1"></i></div>
+              <div class="k-cbar k-cbar-us"><span>With RAIN</span><span>40 minutes</span><i style="--w:.12"></i></div>
+            </div>
+            <dl class="k-stats">
+              <div><dt>40 min</dt><dd>for a week of errands</dd></div>
+              <div><dt>18</dt><dd>small steps planned</dd></div>
+              <div><dt>6</dt><dd>times it stopped to ask</dd></div>
+            </dl>
+            <p class="k-note">Placeholder figures, to be replaced with real ones.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Quote over a band of hills. Placeholder quote. -->
+    <figure class="night k-quote">
+      <canvas class="ridges" data-ridges="dawn" aria-hidden="true"></canvas>
+      <div class="k-wrap k-quote-inner">
+        <div class="k-quote-top"><span>Sample quote, placeholder</span><span>RAIN early build</span></div>
+        <p class="k-quote-lead">They had tried other assistants first.</p>
+        <blockquote class="k-quote-text">“It is the first one that asked before it did anything.”</blockquote>
+        <figcaption class="k-quote-who">An early tester</figcaption>
+      </div>
+    </figure>
+
+    <!-- 7. Closing call, with the company name large and faint behind it. -->
+    <section class="night k-cta" aria-labelledby="cta-title">
+      <p class="k-giant" aria-hidden="true">sane.ai</p>
+      <div class="k-wrap k-cta-inner">
+        <p class="k-cta-kicker">Personal AI with a level head</p>
+        <h2 id="cta-title" class="k-cta-head">Bring us the task you keep putting off.</h2>
+        <p class="k-cta-sub">The forms, the bills, the replies you dread. We will show you what a careful assistant does with it.</p>
+        <a class="pill pill-light pill-lg" href="/talk/">Talk to us</a>
       </div>
     </section>
   </main>
 
-  <footer class="night big-footer">
-    <div class="big-footer-row">
-      <span class="sane-mark"><span>sane<span class="dot-ai">.ai</span></span></span>
-      <span class="big-footer-note">Personal AI with a level head</span>
-      <span class="footer-links">
+  <footer class="night k-foot">
+    <div class="k-wrap k-foot-inner">
+      <div class="k-foot-brand">
+        <span class="sane-mark"><span>sane<span class="dot-ai">.ai</span></span></span>
+        <span>Personal AI with a level head.</span>
+        <span>© 2026 sane.ai</span>
+      </div>
+      <nav class="k-foot-links" aria-label="Footer">
+        <a href="#how-it-works">How it works</a>
+        <a href="#products">Products</a>
+        <a href="#notes">Notes</a>
+        <a href="#results">Results</a>
         <a href="/rain/">RAIN</a>
-        <a href="mailto:hello@saneai.in">hello@saneai.in</a>
-      </span>
+        <a href="/talk/">Talk to us</a>
+        <a href="/imprint/">Imprint</a>
+        <a href="/privacy/">Privacy</a>
+      </nav>
     </div>
-    <p class="giant-mark" aria-hidden="true">sane.ai</p>
   </footer>
 </body>
 </html>

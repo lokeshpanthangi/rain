@@ -172,38 +172,55 @@ Rules:
 
 RAIN is sane.ai's first product. The company's own site lives in `site/`
 (static HTML, built for saneai.in with `sh site/build.sh`). It loads `app.css`
-for the font, tokens and reset, `site/static/site.css` for the shared pieces
-(company mark, RAIN product card and phone, footer links), and the company page
-adds `site/static/company.css` and `company.js`.
+for the font, tokens and reset, `site/static/site.css` for the company mark and
+footer links, and `site/static/company.css` plus `company.js` for the rest.
 
-- **The look.** Dark, quiet bands with one light band in the middle. The dark
-  ground is `#11120f` with fine grain; text is `#f1f2ed`, secondary `#a3a79b`,
-  quiet `#6c7066`, hairlines are light at 11% to 22%. All greys lean green,
-  never blue. The light band (products, why the name) is the usual mist.
-- **Hills, not stock photos.** `company.js` draws grey monsoon hills on a
-  canvas (seeded, so they look the same every visit): ridges fading into mist,
-  slow drifting cloud and light rain. Two scenes: dusk (hero) and night
-  (closing). No rain with reduced motion; a CSS gradient stands in without
+- **Pages.** Five, following the structure of a reference site the company
+  chose: the home page (`site/index.html`), Talk to us (`site/talk/`), Imprint
+  (`site/imprint/`), Privacy (`site/privacy/`) and RAIN's product page
+  (`site/rain/`), plus a 404. Copy is sane.ai's own; nothing is copied from
+  the reference.
+- **Home, in order.** Floating pill bar (How it works, Products, Results, Talk
+  to us). Hero: pill eyebrow, a huge thin headline, one line, a light pill,
+  then RAIN's ask box typing sample asks, then a slow line of app names. How it
+  works: a two-tone heading beside three points on hairlines. Inside a run: a
+  rounded panel, three steps on the left (one open at a time, yellow rule) and
+  misty hills on the right with a card for each step. Products (light band):
+  RAIN as one card next to two dashed "Not announced" cards, then one wide card
+  for the four rules. Notes: three columns, each a short text over a tinted
+  panel holding a small UI card (sage, stone, wheat). Results (dark): a sample
+  case with a comparison bar and three figures. A quote over dawn hills. The
+  closing call over a giant faint "sane.ai". A footer with every link.
+- **Subpages** share one layout: the mark and "Back to site" on top, a narrow
+  column, a faint warm glow at the top, and Imprint and Privacy at the foot.
+  The contact form hands the note to the visitor's own mail app (the site is
+  static).
+- **Placeholders.** Anything made up for now (sample case, figures, quote,
+  company details, the privacy draft, the unannounced products) says so on the
+  page or in a comment beside it. Replace them one section at a time.
+- **The look.** The dark ground is `#11120f` with fine grain; text `#f1f2ed`,
+  secondary `#a3a79b`, quiet `#6c7066`, hairlines light at 11% to 22%. All
+  greys lean green, never blue. The light band is paper into mist with a soft
+  yellow wash in one corner.
+- **Hills, not stock photos.** `company.js` draws seeded grey monsoon hills on
+  canvases: mist (light layered ridges inside a run) and dawn (a warm break in
+  the cloud behind the quote), with dusk and night kept for later use. Rain and
+  drifting cloud stop with reduced motion; CSS gradients stand in without
   JavaScript.
-- **The company comes first, told as a story.** The hero says what sane.ai is.
-  Then four numbered chapters: AI learned to act before it learned to ask,
-  judgement is the feature, the four rules, one careful product at a time. The
-  chapter being read brightens and a rail on wide screens points at it.
-  Products come after the story, and RAIN is one card in the grid, not the
-  centrepiece; its own page carries the sample run.
-- **Type.** Still one family. Big headings at weight 300 with tight tracking;
-  split headings put a quieter second sentence after the first.
-- **Buttons on the company page** are pills (`.pill-light`, `.pill-line`,
-  `.pill-dark`), 44px tall at least.
+- **Motion.** The ask box types, the app names slide, the run steps move on by
+  themselves until someone picks one. All of it stops with reduced motion,
+  off screen, or when the tab is hidden.
+- **Type.** One family. Big headings at weight 300 with tight tracking; split
+  headings put a quieter second sentence after the first.
+- **Buttons** are pills (`.pill-light`, `.pill-line`, `.pill-dark`,
+  `.pill-yes`), 44px tall at least.
 - **No icons for marks.** sane.ai is the plain wordmark; RAIN is written in
   capitals with no drop. The one exception to "yellow means waits for your
   yes" is the soft shimmer on the AI in RAIN.
-- **Products** get one card each. An unannounced product gets a dashed card
-  that says so, never a made-up name.
 - **RAIN's product page** (`site/rain/`) is the app's home page with links
   pointed at the company site instead of the app. Keep the two in step.
-- Class names on the company page must not reuse `app.css` names (`.hero`,
-  `.closing`, `.run-panel` belong to the app's home page).
+- Class names on the company pages start with `k-` so they never meet the
+  app's own (`.hero`, `.run`, `.step` and the rest belong to `app.css`).
 - The same rules hold: no blue, violet or purple (the colour test reads the
   site's files too), and no page names the author.
 

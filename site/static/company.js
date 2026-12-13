@@ -1,6 +1,7 @@
-// sane.ai company page: the grey monsoon hills and the story's reading
-// rail. Plain script, no build step. The page reads fine without it: the
-// hills fall back to a CSS gradient and every chapter shows at full strength.
+// sane.ai home page: the grey monsoon hills, the ask box that types sample
+// asks, and the three steps of "Inside a run". Plain script, no build step.
+// The page reads fine without it: the hills fall back to CSS gradients, the
+// ask box shows one sample, and every step stays open.
 (() => {
   "use strict";
 
@@ -35,7 +36,35 @@
       layers: 5,
       rain: [222, 224, 214, 0.07],
     },
+    // Light, layered ridges in rain cloud, behind the "Inside a run" cards.
+    mist: {
+      skyTop: [176, 180, 170],
+      skyLow: [214, 216, 208],
+      glow: [236, 236, 226, 0.35],
+      far: [160, 164, 154],
+      near: [64, 67, 59],
+      mist: [228, 230, 222],
+      mistAlpha: 0.45,
+      horizon: 0.3,
+      layers: 7,
+      rain: [250, 250, 245, 0.12],
+    },
+    // A warm break in the cloud at first light, behind the quote.
+    dawn: {
+      skyTop: [24, 25, 21],
+      skyLow: [104, 88, 58],
+      glow: [240, 196, 120, 0.32],
+      far: [96, 84, 62],
+      near: [16, 17, 14],
+      mist: [214, 190, 150],
+      mistAlpha: 0.12,
+      horizon: 0.55,
+      layers: 6,
+      rain: [235, 225, 205, 0.06],
+    },
   };
+
+  const SEEDS = { dusk: 3, night: 23, mist: 11, dawn: 7 };
 
   const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
   const rgba = (c, a) => `rgb(${c[0]} ${c[1]} ${c[2]} / ${a})`;
@@ -129,7 +158,7 @@
 
   function makeHills(canvas) {
     const scene = SCENES[canvas.dataset.ridges] || SCENES.dusk;
-    const seed = canvas.dataset.ridges === "night" ? 23 : 3;
+    const seed = SEEDS[canvas.dataset.ridges] || 3;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
@@ -239,31 +268,104 @@
 
   document.querySelectorAll("[data-ridges]").forEach(makeHills);
 
-  /* ---------- Story ---------- */
+  /* ---------- Ask box ---------- */
 
-  // The chapter nearest the middle of the screen is the one being read: it
-  // brightens, and the rail beside the story points at it.
-  function makeStory() {
-    const chapters = [...document.querySelectorAll("[data-chapter]")];
-    const links = [...document.querySelectorAll("[data-story-index] a")];
-    if (!chapters.length) return;
+  // Types each sample ask, waits, clears it and types the next. Stops while
+  // the box is off screen, and stays on the first sample for reduced motion.
+  function makeTyper(el) {
+    const lines = (el.dataset.lines || "").split("|").filter(Boolean);
+    if (lines.length < 2) return;
+    let line = 0;
+    let pos = lines[0].length;
+    let typing = false;
+    let timer = 0;
+    let visible = false;
 
-    function show(chapter) {
-      chapters.forEach((c) => c.classList.toggle("is-active", c === chapter));
-      links.forEach((a) => {
-        if (a.getAttribute("href") === `#${chapter.id}`) a.setAttribute("aria-current", "true");
-        else a.removeAttribute("aria-current");
-      });
+    function tick() {
+      timer = 0;
+      if (still() || !visible || document.hidden) return;
+      let wait;
+      if (typing) {
+        pos += 1;
+        wait = 38;
+        if (pos >= lines[line].length) {
+          typing = false;
+          wait = 2600;
+        }
+      } else {
+        pos = Math.max(0, pos - 2);
+        wait = 16;
+        if (pos === 0) {
+          line = (line + 1) % lines.length;
+          typing = true;
+          wait = 400;
+        }
+      }
+      el.textContent = lines[line].slice(0, pos);
+      timer = setTimeout(tick, wait);
     }
 
-    const watch = new IntersectionObserver((entries) => {
-      entries.forEach((e) => {
-        if (e.isIntersecting) show(e.target);
-      });
-    }, { rootMargin: "-45% 0px -45% 0px" });
-    chapters.forEach((c) => watch.observe(c));
-    show(chapters[0]);
+    function start() {
+      if (!timer) timer = setTimeout(tick, 2400);
+    }
+
+    new IntersectionObserver((entries) => {
+      visible = entries[0].isIntersecting;
+      if (visible) start();
+    }).observe(el);
+    document.addEventListener("visibilitychange", () => !document.hidden && visible && start());
   }
 
-  makeStory();
+  document.querySelectorAll("[data-typer]").forEach(makeTyper);
+
+  /* ---------- Inside a run ---------- */
+
+  // One step open at a time, with its card shown beside it. The steps move
+  // on by themselves while the panel is on screen, until someone picks one.
+  function makeRun(root) {
+    const items = [...root.querySelectorAll("[data-step]")];
+    const cards = [...root.querySelectorAll("[data-card]")];
+    if (!items.length) return;
+    let current = 0;
+    let timer = 0;
+    let picked = false;
+    let visible = false;
+
+    function show(i) {
+      current = i;
+      items.forEach((item, n) => {
+        item.classList.toggle("is-open", n === i);
+        item.querySelector("button").setAttribute("aria-expanded", String(n === i));
+      });
+      cards.forEach((card, n) => card.classList.toggle("is-shown", n === i));
+    }
+
+    function stop() {
+      clearInterval(timer);
+      timer = 0;
+    }
+
+    function start() {
+      if (timer || picked || still() || !visible || document.hidden) return;
+      timer = setInterval(() => show((current + 1) % items.length), 5500);
+    }
+
+    items.forEach((item, n) => {
+      item.querySelector("button").addEventListener("click", () => {
+        picked = true;
+        stop();
+        show(n);
+      });
+    });
+
+    new IntersectionObserver((entries) => {
+      visible = entries[0].isIntersecting;
+      if (visible) start();
+      else stop();
+    }, { threshold: 0.4 }).observe(root);
+    document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
+    show(0);
+  }
+
+  document.querySelectorAll("[data-run]").forEach(makeRun);
 })();

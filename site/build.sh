@@ -11,10 +11,13 @@ app="$here/../crates/rain-gateway/static"
 out="$here/dist"
 
 rm -rf "$out"
-mkdir -p "$out/static/fonts" "$out/static/vendor/three-0.187.0" "$out/rain"
+mkdir -p "$out/static/fonts" "$out/static/vendor/three-0.187.0"
 
 cp "$here/index.html" "$here/404.html" "$out/"
-cp "$here/rain/index.html" "$out/rain/"
+for page in rain talk imprint privacy; do
+  mkdir -p "$out/$page"
+  cp "$here/$page/index.html" "$out/$page/"
+done
 cp "$here/static/"* "$out/static/"
 cp "$app/app.css" "$app/app.js" "$app/water.js" "$app/favicon.svg" "$out/static/"
 cp "$app/fonts/"* "$out/static/fonts/"
