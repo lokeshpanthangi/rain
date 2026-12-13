@@ -526,7 +526,7 @@
   }
 }
 
-/* The line of app names that slides by. */
+/* The line of AI model names that slides by. */
 .k-marquee {
   margin-top: var(--s-9);
   text-align: center;
@@ -554,8 +554,9 @@
   font-size: 1.375rem;
   font-weight: 600;
   letter-spacing: -.02em;
+  white-space: nowrap;
   color: var(--k-muted);
-  animation: k-slide 40s linear infinite;
+  animation: k-slide 60s linear infinite;
 }
 
 @keyframes k-slide {

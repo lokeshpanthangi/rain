@@ -184,6 +184,9 @@ Rules:
 >   fades into the How it works band over about 960px, with no visible edge.
 > - **Accent:** new-leaf green `#9fd36a`, meaning only "waits for your yes".
 >   No yellow anywhere. Finished steps are grey.
+> - **Under the hero:** "Connect with the AI you already use" over a sliding
+>   line of AI model names, hosted and open, as plain text (changed at Nani's
+>   ask on 13 Dec, after the lock).
 > - **Footer:** ends with a page-wide SANE in grey shades, never white.
 > - **Marks:** RAIN is written in capitals, with a green shimmer on AI only.
 >   sane.ai is the plain wordmark. Neither has an icon.
@@ -202,7 +205,8 @@ footer links, and `site/static/company.css` plus `company.js` for the rest.
   the reference.
 - **Home, in order.** Floating pill bar (How it works, Products, Results, Talk
   to us). Hero: pill eyebrow, a huge thin headline, one line, a light pill,
-  then RAIN's ask box typing sample asks, then a slow line of app names. How it
+  then RAIN's ask box typing sample asks, then a slow line of AI model names under "Connect with the AI you already
+  use" (hosted and open models, names only, no logos). How it
   works: a two-tone heading beside three points on hairlines. Inside a run: a
   rounded panel, three steps on the left (one open at a time, green rule) and
   misty hills on the right with a card for each step. Products (light band):
@@ -236,7 +240,7 @@ footer links, and `site/static/company.css` plus `company.js` for the rest.
   the cloud behind the quote), with dusk and night kept for later use. Rain and
   drifting cloud stop with reduced motion; CSS gradients stand in without
   JavaScript.
-- **Motion.** The ask box types, the app names slide, the run steps move on by
+- **Motion.** The ask box types, the model names slide, the run steps move on by
   themselves until someone picks one. All of it stops with reduced motion,
   off screen, or when the tab is hidden.
 - **Type.** One family. Big headings at weight 300 with tight tracking; split
