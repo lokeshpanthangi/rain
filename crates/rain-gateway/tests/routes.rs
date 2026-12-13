@@ -132,7 +132,9 @@ fn site_pages_carry_no_author_name() {
 }
 
 /// Every hand-written file of the static sane.ai site in `site/`.
-const SITE_FILES: [(&str, &str); 11] = [
+const SITE_FILES: [(&str, &str); 13] = [
+    ("robots.txt", include_str!("../../../site/robots.txt")),
+    ("sitemap.xml", include_str!("../../../site/sitemap.xml")),
     ("index.html", include_str!("../../../site/index.html")),
     (
         "rain/index.html",
@@ -393,4 +395,51 @@ fn is_blue_or_violet(r: u8, g: u8, b: u8) -> bool {
         60.0 * ((r - g) / delta + 4.0)
     };
     (170.0..=330.0).contains(&hue) && saturation >= 0.08
+}
+
+/// Every public page of the sane.ai site can be found and shared: a title
+/// naming the company, a description, a canonical address on saneai.in and a
+/// share image. robots.txt lets crawlers in and points to the sitemap.
+#[test]
+fn site_pages_are_ready_for_search() {
+    let pages = [
+        ("index.html", "https://saneai.in/"),
+        ("rain/index.html", "https://saneai.in/rain/"),
+        ("talk/index.html", "https://saneai.in/talk/"),
+        ("imprint/index.html", "https://saneai.in/imprint/"),
+        ("privacy/index.html", "https://saneai.in/privacy/"),
+    ];
+    let sitemap = SITE_FILES
+        .iter()
+        .find(|(name, _)| *name == "sitemap.xml")
+        .map(|(_, text)| *text)
+        .unwrap_or_default();
+    for (page, url) in pages {
+        let text = SITE_FILES
+            .iter()
+            .find(|(name, _)| *name == page)
+            .map(|(_, text)| *text)
+            .unwrap_or_default();
+        assert!(text.contains("sane.ai (Sane AI)"), "{page} title");
+        assert!(
+            text.contains("<meta name=\"description\""),
+            "{page} description"
+        );
+        assert!(
+            text.contains(&format!("<link rel=\"canonical\" href=\"{url}\">")),
+            "{page} canonical"
+        );
+        assert!(text.contains("og:image"), "{page} share image");
+        assert!(
+            sitemap.contains(&format!("<loc>{url}</loc>")),
+            "{page} in sitemap"
+        );
+    }
+    let robots = SITE_FILES
+        .iter()
+        .find(|(name, _)| *name == "robots.txt")
+        .map(|(_, text)| *text)
+        .unwrap_or_default();
+    assert!(robots.contains("Allow: /"));
+    assert!(robots.contains("Sitemap: https://saneai.in/sitemap.xml"));
 }

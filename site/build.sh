@@ -13,7 +13,7 @@ out="$here/dist"
 rm -rf "$out"
 mkdir -p "$out/static/fonts" "$out/static/vendor/three-0.187.0"
 
-cp "$here/index.html" "$here/404.html" "$out/"
+cp "$here/index.html" "$here/404.html" "$here/robots.txt" "$here/sitemap.xml" "$out/"
 for page in rain talk imprint privacy; do
   mkdir -p "$out/$page"
   cp "$here/$page/index.html" "$out/$page/"

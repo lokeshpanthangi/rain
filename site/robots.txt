@@ -1,0 +1,5 @@
+# sane.ai (Sane AI) at saneai.in. Every page is open to every search engine.
+User-agent: *
+Allow: /
+
+Sitemap: https://saneai.in/sitemap.xml

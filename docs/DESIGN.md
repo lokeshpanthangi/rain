@@ -254,6 +254,15 @@ footer links, and `site/static/company.css` plus `company.js` for the rest.
   yes" is the soft shimmer on the AI in RAIN.
 - **RAIN's product page** (`site/rain/`) is the app's home page with links
   pointed at the company site instead of the app. Keep the two in step.
+- **Search and sharing.** Every public page names "sane.ai (Sane AI)" in its
+  title, has a description, a canonical address on https://saneai.in, Open
+  Graph and Twitter tags and the share image `site/static/og-image.png`
+  (1200 by 630). The home page carries Organization and WebSite JSON-LD
+  (name sane.ai, also known as Sane AI, contact hello@saneai.in, no person's
+  name). `site/robots.txt` lets every crawler in and points to
+  `site/sitemap.xml`; the 404 page is noindex. A test
+  (`site_pages_are_ready_for_search`) keeps this true. Add any new page to
+  the sitemap and give it the same head tags.
 - Class names on the company pages start with `k-` so they never meet the
   app's own (`.hero`, `.run`, `.step` and the rest belong to `app.css`).
 - The same rules hold: no blue, violet or purple (the colour test reads the
