@@ -443,7 +443,10 @@ fn site_pages_are_ready_for_search() {
         .unwrap_or_default();
     assert!(robots.contains("Allow: /"));
     assert!(robots.contains("Sitemap: https://saneai.in/sitemap.xml"));
-    assert!(!robots.contains("Disallow"), "robots.txt shuts a crawler out");
+    assert!(
+        !robots.contains("Disallow"),
+        "robots.txt shuts a crawler out"
+    );
     for bot in [
         "Googlebot",
         "Bingbot",

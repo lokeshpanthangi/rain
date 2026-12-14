@@ -95,6 +95,24 @@ returns `{"status":"ok",...}`.
 **Tests:** round-trip each function on an in-memory database; deleting a
 conversation removes its messages (foreign keys).
 
+**How it was handled (done):**
+- Ids are typed ULIDs (`ulid` crate). One process-wide monotonic generator
+  means ids made in the same millisecond still sort in order.
+- `messages` has an explicit `seq INTEGER PRIMARY KEY` next to its ULID `id`.
+  It keeps write order and is the rowid the FTS5 index points at; a hidden
+  rowid could be renumbered by `VACUUM` and break the index.
+- The FTS5 table is external-content (no second copy of the text), folds
+  accents (`remove_diacritics 2`) and follows inserts, deletes and edits by
+  trigger, including cascade deletes.
+- Every conversation read or change takes the owner's `UserId`, so a
+  handler that forgets an ownership check still can't reach another user's
+  chat. `append_message` also moves the conversation's `updated_at` forward
+  in the same transaction.
+- Times are RFC 3339 UTC text from SQLite, kept as `String` in `rain-types`
+  so that crate needs no date library.
+- sqlx 0.9 refuses SQL built at run time, so shared column lists are
+  `concat!` macros.
+
 ### W2 — Sign-in, sessions and CSRF
 
 **What:** only the owner (and later invited users) can open the app.

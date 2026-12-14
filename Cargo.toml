@@ -32,6 +32,7 @@ sqlx = { version = "0.9.1", default-features = false, features = ["sqlite", "run
 figment = { version = "0.10.19", features = ["toml", "env"] }
 dotenvy = "0.15.7"
 serde = { version = "1.0.230", features = ["derive"] }
+ulid = { version = "3.0.0", features = ["serde"] }
 serde_json = "1.0.157"
 anyhow = "1.0.105"
 thiserror = "2.0.21"

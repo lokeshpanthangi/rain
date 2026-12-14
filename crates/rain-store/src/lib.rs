@@ -5,8 +5,12 @@
 //! binary, so the server brings its own schema up to date on start.
 //!
 //! Data access goes in modules here (one per table group) so no other crate
-//! writes SQL. Queries use `sqlx::query`/`query_as` with runtime checking for
+//! writes SQL: [`users`], [`conversations`] and [`messages`] (plan task W1). Queries use `sqlx::query`/`query_as` with runtime checking for
 //! now, so building never needs a live database.
+
+pub mod conversations;
+pub mod messages;
+pub mod users;
 
 use std::{path::Path, str::FromStr, time::Duration};
 
@@ -27,11 +31,22 @@ pub enum StoreError {
     Database(#[from] sqlx::Error),
     #[error("migration failed: {0}")]
     Migrate(#[from] sqlx::migrate::MigrateError),
+    #[error("stored data is not valid: {0}")]
+    Corrupt(String),
     #[error("could not create the database folder {path}: {source}")]
     CreateDir {
         path: String,
         source: std::io::Error,
     },
+}
+
+/// Read an id column back into its typed id.
+fn parse_id<T>(text: &str) -> Result<T, StoreError>
+where
+    T: FromStr<Err = rain_types::IdParseError>,
+{
+    text.parse()
+        .map_err(|e: rain_types::IdParseError| StoreError::Corrupt(e.to_string()))
 }
 
 /// Pool settings, kept separate from `rain-config` so this crate stays small.
