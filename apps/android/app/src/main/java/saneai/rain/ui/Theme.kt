@@ -110,22 +110,22 @@ private val typography = Typography().let { t ->
         headlineLarge = t.headlineLarge.f(),
         headlineMedium = t.headlineMedium.f(),
         headlineSmall = t.headlineSmall.f(),
-        titleLarge = t.titleLarge.f().copy(fontWeight = FontWeight.SemiBold),
-        titleMedium = t.titleMedium.f().copy(fontWeight = FontWeight.SemiBold),
+        titleLarge = t.titleLarge.f().copy(fontWeight = FontWeight.Medium),
+        titleMedium = t.titleMedium.f().copy(fontWeight = FontWeight.Medium),
         titleSmall = t.titleSmall.f(),
         bodyLarge = t.bodyLarge.f().copy(fontSize = 17.sp, lineHeight = 25.sp),
         bodyMedium = t.bodyMedium.f(),
         bodySmall = t.bodySmall.f(),
-        labelLarge = t.labelLarge.f().copy(fontWeight = FontWeight.SemiBold),
+        labelLarge = t.labelLarge.f().copy(fontWeight = FontWeight.Medium),
         labelMedium = t.labelMedium.f(),
         labelSmall = t.labelSmall.f(),
     )
 }
 
 private val shapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
+    extraSmall = RoundedCornerShape(10.dp),
     small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(16.dp),
     large = RoundedCornerShape(20.dp),
     extraLarge = RoundedCornerShape(28.dp),
 )

@@ -62,7 +62,7 @@ struct RoutinesView: View {
                 set: { on in act { try Store.core.updateRoutine(id: routine.id, title: routine.title, prompt: routine.prompt, everyMinutes: routine.everyMinutes, enabled: on) } }
             )) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(routine.title).font(.rain(17, .semibold))
+                    Text(routine.title).font(.rain(17, .medium))
                     Text(intervalText(routine.everyMinutes) + (routine.enabled ? ". Next: " + dateTimeText(routine.nextRunAt) : ". Paused"))
                         .font(.rain(12)).foregroundStyle(Theme.inkSoft)
                 }

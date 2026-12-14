@@ -147,7 +147,7 @@ fun ConnectionsCard(app: RainApp) {
 
         servers.forEach { server ->
             HorizontalDivider(color = Rain.line)
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(server.name, style = MaterialTheme.typography.titleSmall)
                 Note(statusText(server))
                 SwitchRow("On", server.enabled) { on ->

@@ -15,6 +15,11 @@ enum Theme {
     static let danger = Color(hex: 0xB3261E)
 
     static let fontName = "Atkinson Hyperlegible Next"
+
+    /// Buttons and fields share one corner; cards and bubbles another.
+    /// Spacing elsewhere is on a 4-point grid: 4, 8, 12, 16, 20, 24, 32.
+    static let controlRadius: CGFloat = 10
+    static let cardRadius: CGFloat = 16
 }
 
 extension Color {
@@ -69,9 +74,9 @@ struct PrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.rain(16, .semibold))
-            .padding(.horizontal, 18).padding(.vertical, 10)
-            .background(enabled ? Theme.ink : Theme.mistDeep, in: RoundedRectangle(cornerRadius: 12))
+            .font(.rain(16, .medium))
+            .padding(.horizontal, 20).padding(.vertical, 12)
+            .background(enabled ? Theme.ink : Theme.mistDeep, in: RoundedRectangle(cornerRadius: Theme.controlRadius))
             .foregroundStyle(enabled ? Theme.paper : Theme.inkSoft)
             .opacity(configuration.isPressed ? 0.8 : 1)
     }
@@ -82,8 +87,8 @@ struct QuietButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.rain(15))
-            .padding(.horizontal, 14).padding(.vertical, 8)
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(danger ? Theme.danger : Theme.line, lineWidth: 1))
+            .padding(.horizontal, 16).padding(.vertical, 8)
+            .overlay(RoundedRectangle(cornerRadius: Theme.controlRadius).stroke(danger ? Theme.danger : Theme.line, lineWidth: 1))
             .foregroundStyle(danger ? Theme.danger : Theme.ink)
             .opacity(configuration.isPressed ? 0.6 : 1)
     }
@@ -93,11 +98,11 @@ struct QuietButtonStyle: ButtonStyle {
 struct Card<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) { content }
-            .padding(14)
+        VStack(alignment: .leading, spacing: 12) { content }
+            .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.paper, in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.line, lineWidth: 1))
+            .background(Theme.paper, in: RoundedRectangle(cornerRadius: Theme.cardRadius))
+            .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius).stroke(Theme.line, lineWidth: 1))
     }
 }
 
@@ -106,6 +111,25 @@ struct Note: View {
     init(_ text: String) { self.text = text }
     var body: some View {
         Text(text).font(.rain(15)).foregroundStyle(Theme.inkSoft)
+    }
+}
+
+/// The one signature mark: a small new-leaf dot beside anything that waits
+/// for the person's yes. Used nowhere else, so it always means the same thing.
+struct LeafDot: View {
+    var body: some View {
+        Circle().fill(Theme.accent).frame(width: 8, height: 8).accessibilityHidden(true)
+    }
+}
+
+/// "Waits for your yes" with the leaf dot, for a step that has stopped for the person.
+struct WaitsForYou: View {
+    var text = "Waits for your yes"
+    var body: some View {
+        HStack(spacing: 8) {
+            LeafDot()
+            Text(text).font(.rain(15, .medium)).foregroundStyle(Theme.accentDeep)
+        }
     }
 }
 
@@ -126,8 +150,8 @@ struct Field: View {
             .lineLimit(lines)
             .font(.rain(17))
             .padding(12)
-            .background(Theme.paper, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.line, lineWidth: 1))
+            .background(Theme.paper, in: RoundedRectangle(cornerRadius: Theme.controlRadius))
+            .overlay(RoundedRectangle(cornerRadius: Theme.controlRadius).stroke(Theme.line, lineWidth: 1))
     }
 }
 

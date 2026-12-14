@@ -62,6 +62,7 @@ fun ChatScreen(app: RainApp, conversationId: String, onBack: () -> Unit) {
     var confirmDelete by remember { mutableStateOf(false) }
     val tools = remember { AppTools(app) }
     val doing by AppTools.doing.collectAsState()
+    val asking by AppTools.asking.collectAsState()
 
     suspend fun reload() {
         io {
@@ -138,20 +139,24 @@ fun ChatScreen(app: RainApp, conversationId: String, onBack: () -> Unit) {
         Box(Modifier.weight(1f)) {
             if (lines.isEmpty()) {
                 Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Ask RAIN anything.", style = MaterialTheme.typography.titleMedium)
-                    Note("Model: " + Models.label(Models.provider(app.core)) + ". Change it in Settings.")
+                    Text("Say what you need done", style = MaterialTheme.typography.titleMedium)
+                    Note("RAIN plans it, does the small steps and stops for your yes before anything is sent, paid or deleted.")
+                    Note("Replies come from " + Models.label(Models.provider(app.core)) + ". You can change it in Settings.")
                 }
             }
             LazyColumn(
                 state = listState,
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 items(lines, key = { it.key }) { line -> Bubble(line) }
             }
         }
 
-        if (busy) doing?.let { Note(it, Modifier.padding(horizontal = 16.dp)) }
+        when {
+            asking != null -> WaitsForYou(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            busy -> doing?.let { Note(it, Modifier.padding(horizontal = 16.dp)) }
+        }
         Box(Modifier.padding(horizontal = 16.dp)) { ErrorLine(error) }
 
         Row(
@@ -168,7 +173,7 @@ fun ChatScreen(app: RainApp, conversationId: String, onBack: () -> Unit) {
                 placeholder = { Text("Message RAIN") },
                 maxLines = 6,
                 colors = fieldColors(),
-                shape = MaterialTheme.shapes.medium,
+                shape = MaterialTheme.shapes.small,
             )
             if (busy) {
                 QuietButton("Stop", onClick = { app.core.cancel() })
@@ -211,7 +216,7 @@ private fun Bubble(line: Line) {
             modifier = Modifier.widthIn(max = 320.dp),
         ) {
             SelectionContainer {
-                Text(line.text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
+                Text(line.text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
             }
         }
     }

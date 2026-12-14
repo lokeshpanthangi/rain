@@ -56,7 +56,7 @@ fun ChatsScreen(app: RainApp, onOpen: (String) -> Unit) {
                 Modifier.padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text("No chats yet.", style = MaterialTheme.typography.titleMedium)
+                Text("No chats on this phone yet", style = MaterialTheme.typography.titleMedium)
                 Note("Start one and RAIN keeps it on this phone. Nothing leaves it unless you pick a cloud model in Settings.")
             }
             else -> LazyColumn(contentPadding = PaddingValues(bottom = 12.dp)) {
@@ -65,8 +65,8 @@ fun ChatsScreen(app: RainApp, onOpen: (String) -> Unit) {
                         Modifier
                             .fillMaxWidth()
                             .clickable { onOpen(chat.id) }
-                            .padding(horizontal = 20.dp, vertical = 14.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                            .padding(horizontal = 20.dp, vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Text(chat.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         chat.preview?.let {

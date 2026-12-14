@@ -15,22 +15,22 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 16) {
                     Card {
-                        Text("Who answers").font(.rain(17, .semibold))
+                        Text("Who answers").font(.rain(17, .medium))
                         ForEach(Models.all, id: \.self) { option in
                             Button {
                                 provider = option
                                 hasKey = Keys.has(Models.keyName(option))
                                 note = nil
                             } label: {
-                                HStack(spacing: 10) {
+                                HStack(spacing: 12) {
                                     Image(systemName: provider == option ? "largecircle.fill.circle" : "circle")
                                     Text(Models.label(option))
                                     Spacer()
                                 }
                                 .contentShape(Rectangle())
-                                .padding(.vertical, 6)
+                                .padding(.vertical, 8)
                             }
                             .buttonStyle(.plain)
                         }
@@ -47,8 +47,8 @@ struct SettingsView: View {
                             SecureField(hasKey ? "Key saved. Type a new one to replace it" : "Your key", text: $key)
                                 .font(.rain(17))
                                 .padding(12)
-                                .background(Theme.paper, in: RoundedRectangle(cornerRadius: 12))
-                                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.line, lineWidth: 1))
+                                .background(Theme.paper, in: RoundedRectangle(cornerRadius: Theme.controlRadius))
+                                .overlay(RoundedRectangle(cornerRadius: Theme.controlRadius).stroke(Theme.line, lineWidth: 1))
                             if provider == .openAi || provider == .gemini {
                                 Field(label: "Address (optional)", text: $address)
                                     .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
@@ -71,7 +71,7 @@ struct SettingsView: View {
                     InternetCard()
                     ConnectionsCard()
                     Card {
-                        Text("This month").font(.rain(17, .semibold))
+                        Text("This month").font(.rain(17, .medium))
                         if let u = usage, u.calls > 0 {
                             Text("\(u.calls) replies, \(u.inputTokens + u.outputTokens) tokens")
                             Text(String(format: "About $%.4f", Double(u.costMicroUsd) / 1_000_000))
@@ -81,7 +81,7 @@ struct SettingsView: View {
                         }
                     }
                     Card {
-                        Text("What RAIN is told").font(.rain(17, .semibold))
+                        Text("What RAIN is told").font(.rain(17, .medium))
                         Note("RAIN reads these words, then your memory notes, before every reply.")
                         if showTold { Text(told).font(.rain(15)) }
                         Button(showTold ? "Hide" : "Show") { showTold.toggle() }.buttonStyle(QuietButtonStyle())

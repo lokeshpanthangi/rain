@@ -114,7 +114,7 @@ fun SettingsScreen(app: RainApp) {
                                 onClick = null,
                                 colors = RadioButtonDefaults.colors(selectedColor = Rain.ink, unselectedColor = Rain.inkSoft),
                             )
-                            Text(Models.label(option), modifier = Modifier.padding(start = 8.dp, top = 10.dp, bottom = 10.dp))
+                            Text(Models.label(option), modifier = Modifier.padding(start = 8.dp, top = 12.dp, bottom = 12.dp))
                         }
                     }
                     when (provider) {

@@ -54,7 +54,7 @@ fun MemoryScreen(app: RainApp) {
         Header(title = { Text("Memory", style = MaterialTheme.typography.titleLarge) })
         LazyColumn(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
                 Note("Notes RAIN reads before every reply. They stay on this phone.")

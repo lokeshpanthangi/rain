@@ -9,7 +9,7 @@ struct InternetCard: View {
 
     var body: some View {
         Card {
-            Text("Internet").font(.rain(17, .semibold))
+            Text("Internet").font(.rain(17, .medium))
             Toggle("Search the web and read pages", isOn: Binding(
                 get: { on },
                 set: { value in
@@ -23,8 +23,8 @@ struct InternetCard: View {
                 SecureField(hasKey ? "Brave key saved. Type a new one to replace it" : "Brave Search key (optional)", text: $key)
                     .font(.rain(17))
                     .padding(12)
-                    .background(Theme.paper, in: RoundedRectangle(cornerRadius: 12))
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.line, lineWidth: 1))
+                    .background(Theme.paper, in: RoundedRectangle(cornerRadius: Theme.controlRadius))
+                    .overlay(RoundedRectangle(cornerRadius: Theme.controlRadius).stroke(Theme.line, lineWidth: 1))
                 HStack(spacing: 8) {
                     if !key.isEmpty {
                         Button("Save key") {
@@ -65,14 +65,14 @@ struct ConnectionsCard: View {
 
     var body: some View {
         Card {
-            Text("Connections").font(.rain(17, .semibold))
+            Text("Connections").font(.rain(17, .medium))
             Note("Connect services that offer an MCP server, like your notes or task list. RAIN talks to them straight from this iPhone.")
             if let note { Text(note).foregroundStyle(Theme.ok) }
 
             ForEach(servers, id: \.id) { server in
                 Divider().overlay(Theme.line)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(server.name).font(.rain(17, .semibold))
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(server.name).font(.rain(17, .medium))
                     Note(statusText(server))
                     Toggle("On", isOn: Binding(
                         get: { server.enabled },
@@ -114,8 +114,8 @@ struct ConnectionsCard: View {
                 SecureField("Token (only if the service gave you one)", text: $token)
                     .font(.rain(17))
                     .padding(12)
-                    .background(Theme.paper, in: RoundedRectangle(cornerRadius: 12))
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.line, lineWidth: 1))
+                    .background(Theme.paper, in: RoundedRectangle(cornerRadius: Theme.controlRadius))
+                    .overlay(RoundedRectangle(cornerRadius: Theme.controlRadius).stroke(Theme.line, lineWidth: 1))
                 Note("Tokens go in this iPhone's Keychain, never with your chats.")
                 HStack(spacing: 8) {
                     if busy == "add" {

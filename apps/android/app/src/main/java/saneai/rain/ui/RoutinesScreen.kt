@@ -82,7 +82,7 @@ fun RoutinesScreen(app: RainApp, onOpen: (String) -> Unit) {
         Header(title = { Text("Routines", style = MaterialTheme.typography.titleLarge) })
         LazyColumn(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item { Note("RAIN runs these on its own and lets you know when a reply is ready. Phones may delay them a little to save battery.") }
             item {
@@ -103,7 +103,7 @@ fun RoutinesScreen(app: RainApp, onOpen: (String) -> Unit) {
                         minLines = 2,
                         colors = fieldColors(),
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         intervals.forEach { (minutes, label) ->
                             FilterChip(
                                 selected = every == minutes,

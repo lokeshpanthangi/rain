@@ -11,12 +11,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -25,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
@@ -132,12 +136,24 @@ private fun Tabs(current: Place, go: (Place) -> Unit) {
             Place.Settings to "Settings",
         ).forEach { (tab, label) ->
             val here = tab == current
-            TextButton(onClick = { go(tab) }, modifier = Modifier.weight(1f)) {
-                Text(
-                    label,
-                    color = if (here) Rain.ink else Rain.inkSoft,
-                    fontWeight = if (here) FontWeight.Bold else FontWeight.Normal,
-                )
+            Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                TextButton(onClick = { go(tab) }, modifier = Modifier.fillMaxSize()) {
+                    Text(
+                        label,
+                        color = if (here) Rain.ink else Rain.inkSoft,
+                        fontWeight = if (here) FontWeight.Medium else FontWeight.Normal,
+                    )
+                }
+                // The current tab gets a short ink line under its name, not a colour.
+                if (here) {
+                    Box(
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 8.dp)
+                            .size(width = 24.dp, height = 2.dp)
+                            .background(Rain.ink, RoundedCornerShape(1.dp)),
+                    )
+                }
             }
         }
     }

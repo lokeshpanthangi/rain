@@ -283,3 +283,16 @@ footer links, and `site/static/company.css` plus `company.js` for the rest.
    and with reduced motion on.
 10. The author's name never appears on a web page; it belongs in the
     README and on GitHub. A test enforces this.
+
+## Phone app screens (Dec 14 polish)
+
+A first pass before the full app redesign, which waits on an approved mock-up.
+
+- Direction: a private assistant on your phone that plans the work and stops for your yes. Calm, exact, a little warm.
+- Signature: the leaf dot with "Waits for your yes", used only where a step waits on the person. The ask-first card is the one place with the leaf-green wash. Saying no there is a plain button, never red.
+- Spacing on a 4-point grid (4, 8, 12, 16, 20, 24, 32). Weights 400 and 500. Buttons and fields have a 10 corner, cards and bubbles 16. No pill buttons.
+- Icons: one line set, 1.5 stroke on a 24 grid, drawn in the app (RainIcons on Android, SF Symbols on iPhone).
+- The current tab shows a short ink line under its name, not a colour.
+- Headings and labels have no trailing full stop.
+
+References read, not copied: unslop by Damir Sokolovsky (github.com/heydamir/unslop, CC BY 4.0) for the pass order and spacing, type and icon rules; hallmark (github.com/Nutlope/hallmark) for app-screen states and where the accent goes; astryx (github.com/meta/astryx) design docs on spatial hierarchy. Hairline and 21st.dev make web components, so they were not used for the native apps.

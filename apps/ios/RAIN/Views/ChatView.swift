@@ -91,23 +91,26 @@ struct ChatView: View {
         VStack(spacing: 0) {
             ScrollViewReader { reader in
                 ScrollView {
-                    LazyVStack(spacing: 10) {
+                    LazyVStack(spacing: 12) {
                         if lines.isEmpty {
                             VStack(alignment: .leading, spacing: 8) {
-                                Text("Ask RAIN anything.").font(.rain(19, .semibold))
-                                Note("Model: \(Models.label(Models.provider())). Change it in Settings.")
+                                Text("Say what you need done").font(.rain(19, .medium))
+                                Note("RAIN plans it, does the small steps and stops for your yes before anything is sent, paid or deleted.")
+                                Note("Replies come from \(Models.label(Models.provider())). You can change it in Settings.")
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         ForEach(lines) { line in Bubble(line: line).id(line.id) }
                     }
-                    .padding(14)
+                    .padding(16)
                 }
                 .scrollDismissesKeyboard(.interactively)
                 .onChange(of: lines.count) { _, _ in scrollDown(reader) }
                 .onChange(of: model.streaming?.count) { _, _ in scrollDown(reader) }
             }
-            if model.busy, let doing = asking.doing {
+            if asking.request != nil {
+                WaitsForYou().frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 4)
+            } else if model.busy, let doing = asking.doing {
                 Note(doing).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16)
             }
             ErrorLine(text: model.error).padding(.horizontal, 16)
@@ -163,10 +166,10 @@ private struct Bubble: View {
             Text(line.text)
                 .font(.rain(17))
                 .textSelection(.enabled)
-                .padding(.horizontal, 14).padding(.vertical, 10)
+                .padding(.horizontal, 16).padding(.vertical, 12)
                 .foregroundStyle(line.mine ? Theme.paper : Theme.ink)
-                .background(line.mine ? Theme.ink : Theme.paper, in: RoundedRectangle(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(line.mine ? Color.clear : Theme.line, lineWidth: 1))
+                .background(line.mine ? Theme.ink : Theme.paper, in: RoundedRectangle(cornerRadius: Theme.cardRadius))
+                .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius).stroke(line.mine ? Color.clear : Theme.line, lineWidth: 1))
             if !line.mine { Spacer(minLength: 40) }
         }
     }

@@ -1,16 +1,22 @@
 package saneai.rain.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -76,11 +82,15 @@ fun Header(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) {
-            TextButton(onClick = onBack) { Text("‹ Chats", color = Rain.ink) }
+            TextButton(onClick = onBack) {
+                Icon(RainIcons.Back, contentDescription = null, tint = Rain.ink, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(4.dp))
+                Text("Chats", color = Rain.ink)
+            }
         } else {
             Box(Modifier.padding(start = 12.dp))
         }
@@ -101,8 +111,9 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
             disabledContainerColor = Rain.mistDeep,
             disabledContentColor = Rain.inkSoft,
         ),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
-    ) { Text(text, fontWeight = FontWeight.SemiBold) }
+        shape = MaterialTheme.shapes.small,
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+    ) { Text(text, fontWeight = FontWeight.Medium) }
 }
 
 @Composable
@@ -112,7 +123,8 @@ fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
         modifier = modifier,
         border = BorderStroke(1.dp, if (danger) Rain.danger else Rain.line),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = if (danger) Rain.danger else Rain.ink),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+        shape = MaterialTheme.shapes.small,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
     ) { Text(text) }
 }
 
@@ -124,7 +136,7 @@ fun Card(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
         color = Rain.paper,
         shape = MaterialTheme.shapes.medium,
         border = BorderStroke(1.dp, Rain.line),
-    ) { Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() } }
+    ) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() } }
 }
 
 @Composable
@@ -141,6 +153,24 @@ fun fieldColors() = OutlinedTextFieldDefaults.colors(
 @Composable
 fun Note(text: String, modifier: Modifier = Modifier) {
     Text(text, modifier = modifier, style = MaterialTheme.typography.bodyMedium, color = Rain.inkSoft)
+}
+
+/**
+ * The one signature mark: a small new-leaf dot beside anything that waits
+ * for the person's yes. Used nowhere else, so it always means the same thing.
+ */
+@Composable
+fun LeafDot(modifier: Modifier = Modifier) {
+    Box(modifier.size(8.dp).background(Rain.accent, CircleShape))
+}
+
+/** "Waits for your yes" with the leaf dot, for a step that has stopped for the person. */
+@Composable
+fun WaitsForYou(text: String = "Waits for your yes", modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        LeafDot()
+        Text(text, style = MaterialTheme.typography.labelLarge, color = Rain.accentDeep)
+    }
 }
 
 @Composable

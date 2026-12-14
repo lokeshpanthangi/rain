@@ -11,15 +11,15 @@ struct ChatsView: View {
                 if let error { ErrorLine(text: error).listRowBackground(Theme.mist) }
                 if let chats, chats.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("No chats yet.").font(.rain(19, .semibold))
+                        Text("No chats on this iPhone yet").font(.rain(19, .medium))
                         Note("Start one and RAIN keeps it on this iPhone. Nothing leaves it unless you pick a cloud model in Settings.")
                     }
                     .listRowBackground(Theme.mist)
                 }
                 ForEach(chats ?? [], id: \.id) { chat in
                     NavigationLink(value: chat.id) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(chat.title).font(.rain(17, .semibold)).lineLimit(1)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(chat.title).font(.rain(17, .medium)).lineLimit(1)
                             if let preview = chat.preview {
                                 Text(preview).font(.rain(15)).foregroundStyle(Theme.inkSoft).lineLimit(1)
                             }
@@ -35,7 +35,7 @@ struct ChatsView: View {
             .toolbar {
                 ToolbarItem(placement: .principal) { Wordmark() }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("New chat") { Task { await newChat() } }.font(.rain(16, .semibold))
+                    Button("New chat") { Task { await newChat() } }.font(.rain(16, .medium))
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
