@@ -88,16 +88,28 @@ generator binary; `scripts/bindings.sh` builds the library and writes
 one new-leaf green for what waits for the person, Atkinson Hyperlegible
 Next, no blue or violet anywhere. The product is written RAIN, with only
 the AI letters picked out. No screen names Nani.
+Android keeps model keys sealed by an Android Keystore AES key and runs
+routines through WorkManager every 15 minutes; its on-device model is
+Gemini Nano through ML Kit's GenAI Prompt API, where the phone has it.
+iPhone keeps keys in the Keychain (this device only), runs routines in
+background refresh and whenever the app opens, and uses Apple's
+Foundation Models on iOS 26 with Apple Intelligence. The core's error
+field is called `reason` because Kotlin exceptions reserve `message`.
 
 **M7.** Google's download site is blocked in the environment where this was
 written, so the APK is built by GitHub Actions, whose Linux runners ship the
 Android SDK and NDK. The iPhone app is built for the simulator on a macOS
 runner, to prove it compiles; installing it on phones needs an Apple
-Developer account and TestFlight or the App Store.
+Developer account and TestFlight or the App Store. Both built on GitHub
+on Dec 14 (Xcode 26.6 for the simulator build; the APK is a GitHub
+artifact). C code for iOS needs `IPHONEOS_DEPLOYMENT_TARGET`, which
+`scripts/ios-lib.sh` sets, or aws-lc fails to link.
 
 **M8.** The RAIN page gets one download link for Android, pointing at
 `/download/rain-android.apk`. `site/build.sh` copies the APK into
-`site/dist/download/` when it is present.
+`site/dist/download/` when `site/download/rain-android.apk` is present;
+the APK is taken from the newest Phone apps run before publishing. The
+iPhone row says it comes through the App Store.
 
 ## What is not in this version
 
