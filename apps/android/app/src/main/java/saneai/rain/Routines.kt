@@ -27,6 +27,7 @@ object RoutineRunner {
 
     suspend fun runDue(app: RainApp) = lock.withLock {
         withContext(Dispatchers.IO) {
+            app.syncClock()
             val core = app.core
             val now = System.currentTimeMillis() / 1000
             val name = runCatching { core.assistantName() }.getOrDefault("RAIN")

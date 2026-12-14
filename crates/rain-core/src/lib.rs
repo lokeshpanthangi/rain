@@ -21,6 +21,7 @@ use rain_llm::{
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::Value;
 
+mod assist;
 mod db;
 mod mcp;
 mod model;
@@ -47,7 +48,8 @@ const ASSISTANT_NAME: &str = "assistant.name";
 const INSTRUCTIONS: &str = "a personal assistant that lives on this person's phone, \
 in the RAIN app. Answer plainly, in everyday words, and keep replies short unless they ask for more. \
 Say so when you are not sure. You cannot send messages, spend money or act outside \
-this chat unless a tool you are given does it; if they ask for that, tell them what to do instead.";
+this chat unless a tool you are given does it; if they ask for that, tell them what to do instead. \
+You can use simple Markdown: **bold**, lists and links.";
 
 /// Added to the instructions when the model has tools.
 const TOOL_NOTE: &str = "\n\nYou have tools. Use them when they help, and say where facts came from. \
@@ -290,6 +292,18 @@ pub trait ToolHost: Send + Sync {
     fn approve(&self, request: ToolApproval) -> bool;
     /// What RAIN is doing now, like "Reading saneai.in", for the chat.
     fn on_activity(&self, text: String);
+    /// The reminders changed: schedule the phone's notifications again from
+    /// [`RainCore::reminders`].
+    fn reminders_changed(&self);
+}
+
+/// A one-off notification at a set time.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct Reminder {
+    pub id: String,
+    pub text: String,
+    /// Unix seconds.
+    pub due_at: i64,
 }
 
 /// Where a connection stands.
@@ -357,6 +371,7 @@ pub struct RainCore {
     web: ureq::Agent,
     prices: PriceTable,
     cancel: Arc<AtomicBool>,
+    clock: Mutex<assist::Clock>,
 }
 
 impl std::fmt::Debug for RainCore {
@@ -430,6 +445,7 @@ impl RainCore {
             web: tools::web_agent(),
             prices: model::prices(),
             cancel: Arc::new(AtomicBool::new(false)),
+            clock: Mutex::new(assist::Clock::default()),
         }))
     }
 
@@ -539,7 +555,7 @@ impl RainCore {
                   WHERE id = ?1",
                 params![conversation_id, at, title_from(&text), NEW_CHAT],
             )?;
-            let instructions = instructions(&tx)?;
+            let instructions = instructions(&tx, &self.clock())?;
             let turns = recent_turns(&tx, &conversation_id)?;
             tx.commit()?;
             (instructions, turns)
@@ -704,6 +720,88 @@ impl RainCore {
         )?;
         let rows = stmt.query_map(params![fts], read_note)?;
         Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+    // --- Time and reminders --------------------------------------------------
+
+    /// Where the person is: the zone's name (like "Asia/Kolkata") and its
+    /// offset from UTC now, in minutes. The app sets it when it starts and
+    /// before each message, so "tomorrow morning" means their morning.
+    pub fn set_clock(&self, zone: String, offset_minutes: i32) {
+        let zone = zone.trim();
+        let clean: String = zone
+            .chars()
+            .filter(|c| c.is_ascii_alphanumeric() || "/_+-".contains(*c))
+            .take(48)
+            .collect();
+        *self
+            .clock
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = assist::Clock {
+            zone: if clean.is_empty() {
+                "UTC".into()
+            } else {
+                clean
+            },
+            offset_minutes: offset_minutes.clamp(-14 * 60, 14 * 60),
+        };
+    }
+
+    /// Reminders still to come, soonest first.
+    pub fn reminders(&self) -> Result<Vec<Reminder>, RainError> {
+        let db = self.db();
+        let mut stmt = db.prepare_cached(
+            "SELECT id, text, due_at FROM reminder WHERE due_at > ?1 ORDER BY due_at, id",
+        )?;
+        let rows = stmt.query_map(params![now()], |r| {
+            Ok(Reminder {
+                id: r.get(0)?,
+                text: r.get(1)?,
+                due_at: r.get(2)?,
+            })
+        })?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+    /// A reminder at `due_at` (Unix seconds), which must be in the future
+    /// and within a year. The app schedules the notification.
+    pub fn add_reminder(&self, text: String, due_at: i64) -> Result<Reminder, RainError> {
+        let text = not_blank(&text, "A reminder")?;
+        let text: String = text.replace('\n', " ").chars().take(200).collect();
+        let at = now();
+        if due_at <= at {
+            return Err(RainError::InvalidInput {
+                reason: "That time has already passed.".into(),
+            });
+        }
+        if due_at > at + 366 * 86_400 {
+            return Err(RainError::InvalidInput {
+                reason: "Reminders can be at most a year ahead.".into(),
+            });
+        }
+        let reminder = Reminder {
+            id: new_id(),
+            text,
+            due_at,
+        };
+        let db = self.db();
+        // Old ones that went off a week ago aren't needed any more.
+        db.execute(
+            "DELETE FROM reminder WHERE due_at < ?1",
+            params![at - 7 * 86_400],
+        )?;
+        db.execute(
+            "INSERT INTO reminder (id, text, due_at, created_at) VALUES (?1, ?2, ?3, ?4)",
+            params![reminder.id, reminder.text, reminder.due_at, at],
+        )?;
+        Ok(reminder)
+    }
+
+    pub fn delete_reminder(&self, id: String) -> Result<(), RainError> {
+        let changed = self
+            .db()
+            .execute("DELETE FROM reminder WHERE id = ?1", params![id])?;
+        found(changed)
     }
 
     // --- Routines -----------------------------------------------------------
@@ -943,7 +1041,7 @@ impl RainCore {
     /// The instructions the model gets, as they would be sent now, so the
     /// person can see in Settings what the model is told.
     pub fn current_instructions(&self) -> Result<String, RainError> {
-        Ok(instructions(&self.db())?)
+        Ok(instructions(&self.db(), &self.clock())?)
     }
 
     // --- Connections (remote MCP servers) -----------------------------------
@@ -1293,7 +1391,10 @@ impl RainCore {
                 }
             }
         }
+        kit.tools.extend(assist::memory_tools());
         if host.is_some() {
+            kit.tools.extend(assist::reminder_tools());
+            kit.tools.extend(assist::routine_tools());
             let servers = {
                 let db = self.db();
                 let mut stmt = db.prepare_cached(&format!(
@@ -1312,6 +1413,7 @@ impl RainCore {
                     while kit.mcp.contains_key(&name)
                         || name == tools::FETCH_TOOL
                         || name == tools::SEARCH_TOOL
+                        || assist::is_builtin(&name)
                     {
                         let suffix = format!("_{n}");
                         name.truncate(64 - suffix.len());
@@ -1407,6 +1509,12 @@ impl RainCore {
                     Err(reason) => result(reason, true),
                 }
             }
+            name if assist::is_builtin(name) && kit.tools.iter().any(|t| t.name == name) => {
+                match self.run_builtin(name, input, host) {
+                    Ok(text) => result(text, false),
+                    Err(reason) => result(reason, true),
+                }
+            }
             name => {
                 let (Some(entry), Some(host)) = (kit.mcp.get(name).cloned(), host) else {
                     return result(format!("There is no tool called {name}."), true);
@@ -1453,6 +1561,141 @@ impl RainCore {
                     Err(mcp::McpError::Failed(reason)) => result(reason, true),
                 }
             }
+        }
+    }
+
+    /// Run one of RAIN's own tools. The error text goes back to the model.
+    fn run_builtin(
+        &self,
+        name: &str,
+        input: &Value,
+        host: Option<&dyn ToolHost>,
+    ) -> Result<String, String> {
+        let text_of = |key: &str| -> Result<&str, String> {
+            input[key]
+                .as_str()
+                .map(str::trim)
+                .filter(|t| !t.is_empty())
+                .ok_or_else(|| format!("Give `{key}`."))
+        };
+        let activity = |text: &str| {
+            if let Some(host) = host {
+                host.on_activity(text.into());
+            }
+        };
+        let clock = self.clock();
+        let failed = |e: RainError| e.to_string();
+        match name {
+            assist::SET_REMINDER => {
+                let text = text_of("text")?;
+                let when = text_of("at")?;
+                let Some(due_at) = clock.parse(when) else {
+                    return Err(format!(
+                        "\"{when}\" isn't a time I can read. Write it as YYYY-MM-DD HH:MM."
+                    ));
+                };
+                activity("Setting a reminder");
+                let reminder = self.add_reminder(text.into(), due_at).map_err(failed)?;
+                if let Some(host) = host {
+                    host.reminders_changed();
+                }
+                Ok(format!(
+                    "Reminder set for {}: {} (id {}).",
+                    clock.local(reminder.due_at),
+                    reminder.text,
+                    reminder.id
+                ))
+            }
+            assist::LIST_REMINDERS => {
+                let all = self.reminders().map_err(failed)?;
+                if all.is_empty() {
+                    return Ok("No reminders are coming up.".into());
+                }
+                Ok(all
+                    .iter()
+                    .map(|r| format!("- {}: {} (id {})", clock.local(r.due_at), r.text, r.id))
+                    .collect::<Vec<_>>()
+                    .join("\n"))
+            }
+            assist::CANCEL_REMINDER => {
+                let id = text_of("id")?;
+                self.delete_reminder(id.into())
+                    .map_err(|_| "There is no reminder with that id.".to_string())?;
+                if let Some(host) = host {
+                    host.reminders_changed();
+                }
+                Ok("Reminder cancelled.".into())
+            }
+            assist::ADD_ROUTINE => {
+                let title = text_of("title")?;
+                let prompt = text_of("prompt")?;
+                let every = input["every_minutes"]
+                    .as_u64()
+                    .and_then(|n| u32::try_from(n).ok())
+                    .ok_or("Give `every_minutes` as a whole number.")?;
+                let Some(host) = host else {
+                    return Err("Routines can only be added while the person is here.".into());
+                };
+                let details = format!("{title}\nAsks: {prompt}\nEvery {}", assist::every(every));
+                let allowed = host.approve(ToolApproval {
+                    connection: assistant_name(&self.db()).unwrap_or_default(),
+                    action: "Add a routine".into(),
+                    details,
+                });
+                if !allowed {
+                    return Err("The person said no, so the routine wasn't added.".into());
+                }
+                let routine = self
+                    .add_routine(title.into(), prompt.into(), every)
+                    .map_err(failed)?;
+                Ok(format!(
+                    "Routine \"{}\" added; it runs every {}, first at {}.",
+                    routine.title,
+                    assist::every(every),
+                    clock.local(routine.next_run_at)
+                ))
+            }
+            assist::LIST_ROUTINES => {
+                let all = self.routines().map_err(failed)?;
+                if all.is_empty() {
+                    return Ok("There are no routines.".into());
+                }
+                Ok(all
+                    .iter()
+                    .map(|r| {
+                        format!(
+                            "- {} ({}): every {}, next {}. Asks: {}",
+                            r.title,
+                            if r.enabled { "on" } else { "off" },
+                            assist::every(r.every_minutes),
+                            clock.local(r.next_run_at),
+                            r.prompt
+                        )
+                    })
+                    .collect::<Vec<_>>()
+                    .join("\n"))
+            }
+            assist::REMEMBER => {
+                let text = text_of("text")?;
+                activity("Saving to memory");
+                self.add_memory(text.into()).map_err(failed)?;
+                Ok("Saved to memory.".into())
+            }
+            assist::SEARCH_MEMORY => {
+                let query = text_of("query")?;
+                activity("Looking through memory");
+                let notes = self.search_memory(query.into()).map_err(failed)?;
+                if notes.is_empty() {
+                    return Ok("Nothing in memory matches.".into());
+                }
+                Ok(notes
+                    .iter()
+                    .take(10)
+                    .map(|n| format!("- {}", n.text.replace('\n', " ")))
+                    .collect::<Vec<_>>()
+                    .join("\n"))
+            }
+            other => Err(format!("There is no tool called {other}.")),
         }
     }
 
@@ -1525,6 +1768,13 @@ impl RainCore {
             }
             other => other,
         }
+    }
+
+    fn clock(&self) -> assist::Clock {
+        self.clock
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone()
     }
 
     fn db(&self) -> MutexGuard<'_, Connection> {
@@ -1710,7 +1960,7 @@ fn read_routine(r: &rusqlite::Row<'_>) -> rusqlite::Result<Routine> {
 
 /// The instructions plus the newest memory notes. They change only when
 /// the notes do, so providers that cache the prompt prefix keep hitting it.
-fn instructions(db: &Connection) -> rusqlite::Result<String> {
+fn instructions(db: &Connection, clock: &assist::Clock) -> rusqlite::Result<String> {
     let mut stmt =
         db.prepare_cached("SELECT text FROM memory ORDER BY updated_at DESC, n DESC LIMIT ?1")?;
     let notes = stmt
@@ -1729,6 +1979,9 @@ fn instructions(db: &Connection) -> rusqlite::Result<String> {
             text.push_str(&note.replace('\n', " "));
         }
     }
+    // Last, so the rest of the instructions stay the same between messages.
+    text.push_str("\n\n");
+    text.push_str(&clock.now_line(now()));
     Ok(text)
 }
 

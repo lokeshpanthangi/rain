@@ -729,6 +729,9 @@ internal interface UniffiCallbackInterfaceToolHostMethod2 : com.sun.jna.Callback
 internal interface UniffiCallbackInterfaceToolHostMethod3 : com.sun.jna.Callback {
     fun callback(`uniffiHandle`: Long,`text`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
 }
+internal interface UniffiCallbackInterfaceToolHostMethod4 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
+}
 @Structure.FieldOrder("uniffiFree", "uniffiClone", "isAvailable", "generate")
 internal open class UniffiVTableCallbackInterfaceLocalModel(
     @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
@@ -770,7 +773,7 @@ internal open class UniffiVTableCallbackInterfaceReplyListener(
     }
 
 }
-@Structure.FieldOrder("uniffiFree", "uniffiClone", "secret", "saveSecret", "approve", "onActivity")
+@Structure.FieldOrder("uniffiFree", "uniffiClone", "secret", "saveSecret", "approve", "onActivity", "remindersChanged")
 internal open class UniffiVTableCallbackInterfaceToolHost(
     @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
     @JvmField internal var `uniffiClone`: UniffiCallbackInterfaceClone? = null,
@@ -778,6 +781,7 @@ internal open class UniffiVTableCallbackInterfaceToolHost(
     @JvmField internal var `saveSecret`: UniffiCallbackInterfaceToolHostMethod1? = null,
     @JvmField internal var `approve`: UniffiCallbackInterfaceToolHostMethod2? = null,
     @JvmField internal var `onActivity`: UniffiCallbackInterfaceToolHostMethod3? = null,
+    @JvmField internal var `remindersChanged`: UniffiCallbackInterfaceToolHostMethod4? = null,
 ) : Structure() {
     class UniffiByValue(
         `uniffiFree`: UniffiCallbackInterfaceFree? = null,
@@ -786,7 +790,8 @@ internal open class UniffiVTableCallbackInterfaceToolHost(
         `saveSecret`: UniffiCallbackInterfaceToolHostMethod1? = null,
         `approve`: UniffiCallbackInterfaceToolHostMethod2? = null,
         `onActivity`: UniffiCallbackInterfaceToolHostMethod3? = null,
-    ): UniffiVTableCallbackInterfaceToolHost(`uniffiFree`,`uniffiClone`,`secret`,`saveSecret`,`approve`,`onActivity`,), Structure.ByValue
+        `remindersChanged`: UniffiCallbackInterfaceToolHostMethod4? = null,
+    ): UniffiVTableCallbackInterfaceToolHost(`uniffiFree`,`uniffiClone`,`secret`,`saveSecret`,`approve`,`onActivity`,`remindersChanged`,), Structure.ByValue
 
    internal fun uniffiSetValue(other: UniffiVTableCallbackInterfaceToolHost) {
         `uniffiFree` = other.`uniffiFree`
@@ -795,6 +800,7 @@ internal open class UniffiVTableCallbackInterfaceToolHost(
         `saveSecret` = other.`saveSecret`
         `approve` = other.`approve`
         `onActivity` = other.`onActivity`
+        `remindersChanged` = other.`remindersChanged`
     }
 
 }
@@ -837,6 +843,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_add_memory(
     ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_add_reminder(
+    ): Int
     external fun uniffi_rain_core_checksum_method_raincore_add_routine(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_assistant_name(
@@ -853,6 +861,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_delete_memory(
     ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_delete_reminder(
+    ): Int
     external fun uniffi_rain_core_checksum_method_raincore_delete_routine(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_due_routines(
@@ -867,6 +877,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_messages(
     ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_reminders(
+    ): Int
     external fun uniffi_rain_core_checksum_method_raincore_remove_mcp_server(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_rename_conversation(
@@ -880,6 +892,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_rain_core_checksum_method_raincore_send_message(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_set_assistant_name(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_set_clock(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_set_mcp_server(
     ): Int
@@ -906,6 +920,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_rain_core_checksum_method_toolhost_approve(
     ): Int
     external fun uniffi_rain_core_checksum_method_toolhost_on_activity(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_toolhost_reminders_changed(
     ): Int
     external fun uniffi_rain_core_checksum_constructor_raincore_open(
     ): Int
@@ -953,6 +969,8 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_add_memory(`ptr`: Long,`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_add_reminder(`ptr`: Long,`text`: RustBuffer.ByValue,`dueAt`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_add_routine(`ptr`: Long,`title`: RustBuffer.ByValue,`prompt`: RustBuffer.ByValue,`everyMinutes`: Int,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_assistant_name(`ptr`: Long,uniffi_out_err: Pointer, 
@@ -969,6 +987,8 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_rain_core_fn_method_raincore_delete_memory(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
+    external fun uniffi_rain_core_fn_method_raincore_delete_reminder(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
     external fun uniffi_rain_core_fn_method_raincore_delete_routine(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
     external fun uniffi_rain_core_fn_method_raincore_due_routines(`ptr`: Long,`now`: Long,uniffi_out_err: Pointer, 
@@ -982,6 +1002,8 @@ internal object UniffiLib {
     external fun uniffi_rain_core_fn_method_raincore_memory_notes(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_messages(`ptr`: Long,`conversationId`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_reminders(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_remove_mcp_server(`ptr`: Long,`id`: RustBuffer.ByValue,`host`: Long,uniffi_out_err: Pointer, 
     ): Unit
@@ -997,6 +1019,8 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_set_assistant_name(`ptr`: Long,`name`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_set_clock(`ptr`: Long,`zone`: RustBuffer.ByValue,`offsetMinutes`: Int,uniffi_out_err: Pointer, 
+    ): Unit
     external fun uniffi_rain_core_fn_method_raincore_set_mcp_server(`ptr`: Long,`id`: RustBuffer.ByValue,`enabled`: Byte,`askFirst`: Byte,uniffi_out_err: Pointer, 
     ): Unit
     external fun uniffi_rain_core_fn_method_raincore_set_setting(`ptr`: Long,`key`: RustBuffer.ByValue,`value`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1034,6 +1058,8 @@ internal object UniffiLib {
     external fun uniffi_rain_core_fn_method_toolhost_approve(`ptr`: Long,`request`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Byte
     external fun uniffi_rain_core_fn_method_toolhost_on_activity(`ptr`: Long,`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_rain_core_fn_method_toolhost_reminders_changed(`ptr`: Long,uniffi_out_err: Pointer, 
     ): Unit
     external fun uniffi_rain_core_fn_func_core_version(uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1181,6 +1207,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_rain_core_checksum_method_raincore_add_memory() and 0xFFFF) != 16962) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_add_reminder() and 0xFFFF) != 22008) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_rain_core_checksum_method_raincore_add_routine() and 0xFFFF) != 14404) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1205,6 +1234,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_rain_core_checksum_method_raincore_delete_memory() and 0xFFFF) != 9614) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_delete_reminder() and 0xFFFF) != 14945) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_rain_core_checksum_method_raincore_delete_routine() and 0xFFFF) != 11080) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1226,6 +1258,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_rain_core_checksum_method_raincore_messages() and 0xFFFF) != 63082) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_reminders() and 0xFFFF) != 5804) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_rain_core_checksum_method_raincore_remove_mcp_server() and 0xFFFF) != 25307) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1245,6 +1280,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_set_assistant_name() and 0xFFFF) != 2187) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_set_clock() and 0xFFFF) != 7137) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_set_mcp_server() and 0xFFFF) != 60346) {
@@ -1284,6 +1322,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_toolhost_on_activity() and 0xFFFF) != 61355) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_toolhost_reminders_changed() and 0xFFFF) != 37429) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_constructor_raincore_open() and 0xFFFF) != 36938) {
@@ -1497,6 +1538,29 @@ public object FfiConverterUInt: FfiConverter<UInt, Int> {
 
     override fun write(value: UInt, buf: ByteBuffer) {
         buf.putInt(value.toInt())
+    }
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterInt: FfiConverter<Int, Int> {
+    override fun lift(value: Int): Int {
+        return value
+    }
+
+    override fun read(buf: ByteBuffer): Int {
+        return buf.getInt()
+    }
+
+    override fun lower(value: Int): Int {
+        return value
+    }
+
+    override fun allocationSize(value: Int) = 4UL
+
+    override fun write(value: Int, buf: ByteBuffer) {
+        buf.putInt(value)
     }
 }
 
@@ -2114,6 +2178,12 @@ public interface RainCoreInterface {
     fun `addMemory`(`text`: kotlin.String): MemoryNote
     
     /**
+     * A reminder at `due_at` (Unix seconds), which must be in the future
+     * and within a year. The app schedules the notification.
+     */
+    fun `addReminder`(`text`: kotlin.String, `dueAt`: kotlin.Long): Reminder
+    
+    /**
      * A routine sends `prompt` to RAIN every `every_minutes` (15 at least).
      * Its first run is one interval from now.
      */
@@ -2152,6 +2222,8 @@ public interface RainCoreInterface {
     
     fun `deleteMemory`(`id`: kotlin.String)
     
+    fun `deleteReminder`(`id`: kotlin.String)
+    
     fun `deleteRoutine`(`id`: kotlin.String)
     
     /**
@@ -2174,6 +2246,11 @@ public interface RainCoreInterface {
     fun `memoryNotes`(): List<MemoryNote>
     
     fun `messages`(`conversationId`: kotlin.String): List<Message>
+    
+    /**
+     * Reminders still to come, soonest first.
+     */
+    fun `reminders`(): List<Reminder>
     
     /**
      * Remove a connection and its sign-in.
@@ -2211,6 +2288,13 @@ public interface RainCoreInterface {
      * could pass for instructions, and is at most 24 characters.
      */
     fun `setAssistantName`(`name`: kotlin.String): kotlin.String
+    
+    /**
+     * Where the person is: the zone's name (like "Asia/Kolkata") and its
+     * offset from UTC now, in minutes. The app sets it when it starts and
+     * before each message, so "tomorrow morning" means their morning.
+     */
+    fun `setClock`(`zone`: kotlin.String, `offsetMinutes`: kotlin.Int)
     
     /**
      * Turn a connection on or off, and choose whether its actions ask first.
@@ -2400,6 +2484,26 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
 
     
     /**
+     * A reminder at `due_at` (Unix seconds), which must be in the future
+     * and within a year. The app schedules the notification.
+     */
+    @Throws(RainException::class)override fun `addReminder`(`text`: kotlin.String, `dueAt`: kotlin.Long): Reminder {
+            return FfiConverterTypeReminder.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_add_reminder(
+        it,
+        
+        FfiConverterString.lower(`text`),
+        FfiConverterLong.lower(`dueAt`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * A routine sends `prompt` to RAIN every `every_minutes` (15 at least).
      * Its first run is one interval from now.
      */
@@ -2537,6 +2641,20 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
     
 
     
+    @Throws(RainException::class)override fun `deleteReminder`(`id`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_delete_reminder(
+        it,
+        
+        FfiConverterString.lower(`id`),_status)
+}
+    }
+    
+    
+
+    
     @Throws(RainException::class)override fun `deleteRoutine`(`id`: kotlin.String)
         = 
     callWithHandle {
@@ -2641,6 +2759,23 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
         it,
         
         FfiConverterString.lower(`conversationId`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Reminders still to come, soonest first.
+     */
+    @Throws(RainException::class)override fun `reminders`(): List<Reminder> {
+            return FfiConverterSequenceTypeReminder.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_reminders(
+        it,
+        _status)
 }
     }
     )
@@ -2781,6 +2916,25 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
     }
     )
     }
+    
+
+    
+    /**
+     * Where the person is: the zone's name (like "Asia/Kolkata") and its
+     * offset from UTC now, in minutes. The app sets it when it starts and
+     * before each message, so "tomorrow morning" means their morning.
+     */override fun `setClock`(`zone`: kotlin.String, `offsetMinutes`: kotlin.Int)
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_set_clock(
+        it,
+        
+        FfiConverterString.lower(`zone`),
+        FfiConverterInt.lower(`offsetMinutes`),_status)
+}
+    }
+    
     
 
     
@@ -3430,6 +3584,12 @@ public interface ToolHost {
      */
     fun `onActivity`(`text`: kotlin.String)
     
+    /**
+     * The reminders changed: schedule the phone's notifications again from
+     * [`RainCore::reminders`].
+     */
+    fun `remindersChanged`()
+    
     companion object
 }
 
@@ -3612,6 +3772,22 @@ open class ToolHostImpl: Disposable, AutoCloseable, ToolHost
     
 
     
+    /**
+     * The reminders changed: schedule the phone's notifications again from
+     * [`RainCore::reminders`].
+     */override fun `remindersChanged`()
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_toolhost_reminders_changed(
+        it,
+        _status)
+}
+    }
+    
+    
+
+    
 
     
 
@@ -3678,6 +3854,17 @@ internal object uniffiCallbackInterfaceToolHost {
             uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
         }
     }
+    internal object `remindersChanged`: UniffiCallbackInterfaceToolHostMethod4 {
+        override fun callback(`uniffiHandle`: Long,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeToolHost.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`remindersChanged`(
+                )
+            }
+            val writeReturn = { _: Unit -> Unit }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
 
     internal object uniffiFree: UniffiCallbackInterfaceFree {
         override fun callback(handle: Long) {
@@ -3698,6 +3885,7 @@ internal object uniffiCallbackInterfaceToolHost {
         `saveSecret`,
         `approve`,
         `onActivity`,
+        `remindersChanged`,
     )
 
     // Registers the foreign callback with the Rust side.
@@ -4075,6 +4263,55 @@ public object FfiConverterTypeModelChoice: FfiConverterRustBuffer<ModelChoice> {
             FfiConverterString.write(value.`model`, buf)
             FfiConverterOptionalString.write(value.`apiKey`, buf)
             FfiConverterOptionalString.write(value.`baseUrl`, buf)
+    }
+}
+
+
+
+/**
+ * A one-off notification at a set time.
+ */
+data class Reminder (
+    var `id`: kotlin.String
+    , 
+    var `text`: kotlin.String
+    , 
+    /**
+     * Unix seconds.
+     */
+    var `dueAt`: kotlin.Long
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeReminder: FfiConverterRustBuffer<Reminder> {
+    override fun read(buf: ByteBuffer): Reminder {
+        return Reminder(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterLong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Reminder) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`text`) +
+            FfiConverterLong.allocationSize(value.`dueAt`)
+    )
+
+    override fun write(value: Reminder, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`text`, buf)
+            FfiConverterLong.write(value.`dueAt`, buf)
     }
 }
 
@@ -4988,6 +5225,34 @@ public object FfiConverterSequenceTypeMessage: FfiConverterRustBuffer<List<Messa
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeMessage.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeReminder: FfiConverterRustBuffer<List<Reminder>> {
+    override fun read(buf: ByteBuffer): List<Reminder> {
+        val len = buf.getInt()
+        return List<Reminder>(len) {
+            FfiConverterTypeReminder.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<Reminder>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeReminder.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<Reminder>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeReminder.write(it, buf)
         }
     }
 }

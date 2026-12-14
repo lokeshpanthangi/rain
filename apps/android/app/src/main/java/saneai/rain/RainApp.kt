@@ -27,5 +27,8 @@ class RainApp : Application() {
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         RoutineWorker.schedule(this)
         AlwaysOn.channel(this)
+        Reminders.channel(this)
+        syncClock()
+        Reminders.sync(this)
     }
 }

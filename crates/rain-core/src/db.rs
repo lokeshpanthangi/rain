@@ -109,6 +109,16 @@ const MIGRATIONS: &[&str] = &[
         created_at      INTEGER NOT NULL
     );
     ",
+    // 3: one-off reminders; the app shows them as notifications.
+    "
+    CREATE TABLE reminder (
+        id          TEXT PRIMARY KEY,
+        text        TEXT NOT NULL,
+        due_at      INTEGER NOT NULL,
+        created_at  INTEGER NOT NULL
+    );
+    CREATE INDEX reminder_by_due ON reminder (due_at);
+    ",
 ];
 
 /// Open (or create) the database at `path` and bring its schema up to date.

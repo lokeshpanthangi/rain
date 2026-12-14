@@ -107,6 +107,8 @@ class BootReceiver : BroadcastReceiver() {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         val app = context.applicationContext as RainApp
         if (app.prefs.alwaysOn.value) AlwaysOn.start(context)
+        // Alarms don't survive a restart; set the reminders' again.
+        Reminders.sync(app)
     }
 }
 

@@ -4,7 +4,9 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
@@ -214,6 +216,16 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
     val keyboard = WindowInsets.isImeVisible
 
     LaunchedEffect(Unit) { chat.open(null) }
+
+    // A reminder was set but notifications are off: ask once, right then.
+    val needsNotes by Reminders.needsNotifications.collectAsState()
+    val askNotes = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(needsNotes) {
+        if (needsNotes) {
+            Reminders.needsNotifications.value = false
+            if (android.os.Build.VERSION.SDK_INT >= 33) askNotes.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
 
     BackHandler(enabled = settings || drawer || screen != Screen.Chat) {
         when {

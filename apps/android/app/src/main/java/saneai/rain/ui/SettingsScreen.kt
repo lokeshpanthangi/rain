@@ -8,6 +8,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import saneai.rain.AlwaysOn
+import saneai.rain.Reminders
 import saneai.rain.RoutineRunner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -400,9 +401,18 @@ private fun AlwaysOnRow(app: RainApp, name: String) {
     val context = LocalContext.current
     val on by app.prefs.alwaysOn.collectAsState()
     var batteryFree by remember { mutableStateOf(AlwaysOn.batteryFree(context)) }
+    var onTheMinute by remember { mutableStateOf(Reminders.exactAllowed(context)) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
-        lifecycle.currentStateFlow.collect { if (it == Lifecycle.State.RESUMED) batteryFree = AlwaysOn.batteryFree(context) }
+        lifecycle.currentStateFlow.collect {
+            if (it == Lifecycle.State.RESUMED) {
+                batteryFree = AlwaysOn.batteryFree(context)
+                val exact = Reminders.exactAllowed(context)
+                // Just allowed: set the reminders' alarms again, now exact.
+                if (exact && !onTheMinute) Reminders.sync(app)
+                onTheMinute = exact
+            }
+        }
     }
 
     fun turnOn() {
@@ -436,6 +446,15 @@ private fun AlwaysOnRow(app: RainApp, name: String) {
                 "Without this the phone may still pause $name for a while.",
                 RainIcons.Gauge,
                 onClick = { AlwaysOn.askBattery(context) },
+            ) { Icon(RainIcons.Forward, null, tint = Rain.muted, modifier = Modifier.size(20.dp)) }
+        }
+        if (!onTheMinute) {
+            RowLine()
+            GroupRow(
+                "Ring reminders on time",
+                "Allow alarms, or the phone may show reminders a few minutes late.",
+                RainIcons.Routines,
+                onClick = { Reminders.askExact(context) },
             ) { Icon(RainIcons.Forward, null, tint = Rain.muted, modifier = Modifier.size(20.dp)) }
         }
     }

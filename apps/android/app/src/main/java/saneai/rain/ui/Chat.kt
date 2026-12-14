@@ -260,6 +260,7 @@ class ChatController(private val app: RainApp, private val scope: CoroutineScope
                 if (space == null) app.prefs.setMainChat(newId) else space = newId
             }
             val result = io {
+                app.syncClock()
                 app.core.sendMessage(id, words, Models.choice(app), Streamer(reply.key), OnDeviceModel, tools)
             }
             settle(id, mine.key, reply.key, result.exceptionOrNull())
@@ -515,14 +516,13 @@ private fun Reply(line: Line, app: RainApp, name: String, showName: Boolean, sta
                         .then(open)
                         .padding(horizontal = 18.dp, vertical = 16.dp),
                 ) {
-                    Text(
-                        buildAnnotatedString {
-                            append(line.text)
-                            if (line.live) withStyle(SpanStyle(color = Rain.muted)) { append(" ▍") }
-                        },
-                        color = Rain.ink,
-                        fontSize = 17.sp,
-                        lineHeight = 25.sp,
+                    MarkdownText(
+                        text = line.text,
+                        ink = Rain.ink,
+                        muted = Rain.muted,
+                        codeBg = Rain.s2,
+                        link = Rain.ink,
+                        tail = if (line.live) " ▍" else "",
                     )
                 }
             }

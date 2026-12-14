@@ -17,6 +17,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,6 +35,8 @@ import saneai.rain.Models
 import saneai.rain.OnDeviceModel
 import saneai.rain.AlwaysOn
 import saneai.rain.RainApp
+import saneai.rain.Reminders
+import uniffi.rain_core.Reminder
 import uniffi.rain_core.ReplyListener
 import uniffi.rain_core.Routine
 
@@ -59,6 +62,9 @@ fun RoutinesScreen(app: RainApp, name: String, top: Dp, bottom: Dp, onOpen: (Str
     var every by remember { mutableStateOf(60u) }
     var running by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    var reminders by remember { mutableStateOf<List<Reminder>>(emptyList()) }
+    val remindersChanged by Reminders.changed.collectAsState()
+    LaunchedEffect(remindersChanged) { io { app.core.reminders() }.onSuccess { reminders = it } }
 
     val askToNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     fun notifyAllowed(): Boolean =
@@ -83,7 +89,7 @@ fun RoutinesScreen(app: RainApp, name: String, top: Dp, bottom: Dp, onOpen: (Str
     }
 
     PageList(top, bottom) {
-            item { Note("$name runs these on its own and lets you know when a reply is ready. Phones may delay them a little to save battery.") }
+            item { Note("$name runs these on its own and lets you know when a reply is ready. Ask $name to remind you of something and it shows up here too.") }
             item {
                 Card {
                     OutlinedTextField(
@@ -127,6 +133,27 @@ fun RoutinesScreen(app: RainApp, name: String, top: Dp, bottom: Dp, onOpen: (Str
                 }
             }
             item { ErrorLine(error) }
+            if (reminders.isNotEmpty()) {
+                item { Note("Reminders") }
+                items(reminders, key = { "r-" + it.id }) { reminder ->
+                    Card {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(reminder.text, style = MaterialTheme.typography.titleMedium)
+                                Text(dateTimeText(reminder.dueAt), style = MaterialTheme.typography.labelSmall, color = Rain.muted)
+                            }
+                            QuietButton("Remove", onClick = {
+                                scope.launch {
+                                    io { app.core.deleteReminder(reminder.id) }
+                                        .onSuccess { Reminders.sync(app) }
+                                        .onFailure { error = it.friendly() }
+                                }
+                            }, danger = true)
+                        }
+                    }
+                }
+                item { Note("Routines") }
+            }
             val list = routines.orEmpty()
             if (routines != null && list.isEmpty()) {
                 item { Note("No routines yet.") }

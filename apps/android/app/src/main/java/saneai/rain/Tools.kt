@@ -47,6 +47,8 @@ class AppTools(private val app: RainApp, private val background: Boolean = false
         if (!background) activity.value = text
     }
 
+    override fun remindersChanged() = Reminders.sync(app)
+
     companion object {
         private val pending = MutableStateFlow<AskFirst?>(null)
         private val activity = MutableStateFlow<String?>(null)
