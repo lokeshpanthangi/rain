@@ -1,5 +1,9 @@
 package saneai.rain.ui
 
+import androidx.compose.foundation.layout.PaddingValues
+
+import androidx.compose.foundation.layout.fillMaxSize
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
@@ -10,8 +14,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import saneai.rain.AppTools
@@ -35,21 +38,12 @@ import saneai.rain.WEB_ACCESS
 import uniffi.rain_core.ConnectionStatus
 import uniffi.rain_core.McpServer
 
-@Composable
-fun rainSwitchColors() = SwitchDefaults.colors(
-    checkedTrackColor = Rain.ink,
-    checkedThumbColor = Rain.paper,
-    uncheckedTrackColor = Rain.mistDeep,
-    uncheckedThumbColor = Rain.inkSoft,
-    uncheckedBorderColor = Rain.line,
-)
-
 /** A row with words on the left and a switch on the right. */
 @Composable
 private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, modifier = Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = onChange, colors = rainSwitchColors())
+        Text(label, modifier = Modifier.weight(1f), color = Rain.ink)
+        Toggle(checked = checked, onChange = onChange, label = label)
     }
 }
 
@@ -143,7 +137,7 @@ fun ConnectionsCard(app: RainApp) {
             "Connect services that offer an MCP server, like your notes or task list. " +
                 "RAIN talks to them straight from this phone.",
         )
-        signIn?.let { Text(it, color = Rain.ok) }
+        signIn?.let { Text(it, color = Rain.goInk) }
 
         servers.forEach { server ->
             HorizontalDivider(color = Rain.line)
@@ -238,4 +232,19 @@ private fun statusText(server: McpServer): String = when (val status = server.st
     ConnectionStatus.NeedsSignIn -> "Needs you to sign in."
     is ConnectionStatus.Failed -> "Couldn't connect: " + status.reason
     ConnectionStatus.NotChecked -> "Not checked yet."
+}
+
+/** The Connections page: the apps and services RAIN can reach, and the internet. */
+@Composable
+fun ConnectionsPage(app: RainApp, top: Dp, bottom: Dp) {
+    androidx.compose.foundation.lazy.LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = top, bottom = bottom),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item { PageTitle("Connections") }
+        item { Note("Services you add here work from this phone. Anything that sends, changes or deletes waits for your yes.") }
+        item { ConnectionsCard(app) }
+        item { InternetCard(app) }
+    }
 }

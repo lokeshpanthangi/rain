@@ -37,8 +37,15 @@ const MEMORY_CHARS: usize = 6_000;
 /// more often than about every 15 minutes anyway.
 pub const MIN_ROUTINE_MINUTES: u32 = 15;
 
-const INSTRUCTIONS: &str = "You are RAIN, a personal assistant that lives on this person's phone. \
-Answer plainly, in everyday words, and keep replies short unless they ask for more. \
+/// What the assistant is called unless the person picks a name.
+pub const DEFAULT_ASSISTANT_NAME: &str = "RAIN";
+/// The longest name the person can give the assistant, in characters.
+pub const MAX_ASSISTANT_NAME: usize = 24;
+const ASSISTANT_NAME: &str = "assistant.name";
+
+/// Follows "You are <name>, ".
+const INSTRUCTIONS: &str = "a personal assistant that lives on this person's phone, \
+in the RAIN app. Answer plainly, in everyday words, and keep replies short unless they ask for more. \
 Say so when you are not sure. You cannot send messages, spend money or act outside \
 this chat unless a tool you are given does it; if they ask for that, tell them what to do instead.";
 
@@ -881,6 +888,24 @@ impl RainCore {
         Ok(())
     }
 
+    /// What the person calls their assistant: "RAIN" until they pick a name.
+    pub fn assistant_name(&self) -> Result<String, RainError> {
+        Ok(assistant_name(&self.db())?)
+    }
+
+    /// Give the assistant a name. Spaces are trimmed and runs of spaces
+    /// joined; the name can't be empty, has no line breaks or symbols that
+    /// could pass for instructions, and is at most 24 characters.
+    pub fn set_assistant_name(&self, name: String) -> Result<String, RainError> {
+        let clean = clean_assistant_name(&name)?;
+        self.db().execute(
+            "INSERT INTO setting (key, value) VALUES (?1, ?2)
+             ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+            params![ASSISTANT_NAME, clean],
+        )?;
+        Ok(clean)
+    }
+
     /// The instructions the model gets, as they would be sent now, so the
     /// person can see in Settings what the model is told.
     pub fn current_instructions(&self) -> Result<String, RainError> {
@@ -1575,6 +1600,40 @@ fn check_interval(every_minutes: u32) -> Result<(), RainError> {
     Ok(())
 }
 
+fn assistant_name(db: &Connection) -> rusqlite::Result<String> {
+    let saved: Option<String> = db
+        .query_row(
+            "SELECT value FROM setting WHERE key = ?1",
+            params![ASSISTANT_NAME],
+            |r| r.get(0),
+        )
+        .optional()?;
+    Ok(saved
+        .and_then(|name| clean_assistant_name(&name).ok())
+        .unwrap_or_else(|| DEFAULT_ASSISTANT_NAME.to_owned()))
+}
+
+fn clean_assistant_name(name: &str) -> Result<String, RainError> {
+    let joined = name.split_whitespace().collect::<Vec<_>>().join(" ");
+    if joined.is_empty() {
+        return Err(RainError::InvalidInput {
+            reason: "Give your assistant a name, or keep RAIN.".into(),
+        });
+    }
+    if joined.chars().count() > MAX_ASSISTANT_NAME {
+        return Err(RainError::InvalidInput {
+            reason: format!("Keep the name to {MAX_ASSISTANT_NAME} characters or fewer."),
+        });
+    }
+    let allowed = |c: char| c.is_alphanumeric() || matches!(c, ' ' | '-' | '\'' | '.' | '_');
+    if !joined.chars().all(allowed) {
+        return Err(RainError::InvalidInput {
+            reason: "Use letters, numbers, spaces, dots, dashes or apostrophes.".into(),
+        });
+    }
+    Ok(joined)
+}
+
 fn looks_secret(key: &str) -> bool {
     let key = key.to_ascii_lowercase();
     ["key", "token", "secret", "password"]
@@ -1623,7 +1682,7 @@ fn instructions(db: &Connection) -> rusqlite::Result<String> {
     let notes = stmt
         .query_map(params![MEMORY_NOTES as i64], |r| r.get::<_, String>(0))?
         .collect::<rusqlite::Result<Vec<_>>>()?;
-    let mut text = INSTRUCTIONS.to_owned();
+    let mut text = format!("You are {}, {INSTRUCTIONS}", assistant_name(db)?);
     if !notes.is_empty() {
         text.push_str("\n\nThings this person asked you to remember:");
         let mut used = 0;

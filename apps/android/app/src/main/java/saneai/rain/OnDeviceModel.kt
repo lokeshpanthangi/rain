@@ -24,7 +24,7 @@ object OnDeviceModel : LocalModel {
     fun describe(): String = runCatching {
         when (runBlocking { model.checkStatus() }) {
             FeatureStatus.AVAILABLE -> "Ready on this phone."
-            FeatureStatus.DOWNLOADABLE -> "This phone can download it. RAIN starts the download the first time you use it."
+            FeatureStatus.DOWNLOADABLE -> "This phone can download it. The app starts the download the first time you use it."
             FeatureStatus.DOWNLOADING -> "Downloading to this phone."
             else -> "This phone doesn't have an on-device model."
         }
@@ -67,7 +67,7 @@ object OnDeviceModel : LocalModel {
     /** The Prompt API takes one text; the newest turns are kept to fit its window. */
     private fun buildPrompt(instructions: String, turns: List<ChatTurn>): String {
         val lines = turns.map { turn ->
-            val who = if (turn.role == Role.ASSISTANT) "RAIN" else "Person"
+            val who = if (turn.role == Role.ASSISTANT) "Assistant" else "Person"
             "$who: ${turn.text}"
         }
         val kept = ArrayDeque<String>()
@@ -77,7 +77,7 @@ object OnDeviceModel : LocalModel {
             kept.addFirst(line)
             size += line.length
         }
-        return instructions + "\n\n" + kept.joinToString("\n") + "\nRAIN:"
+        return instructions + "\n\n" + kept.joinToString("\n") + "\nAssistant:"
     }
 
     private const val MAX_CHARS = 6_000

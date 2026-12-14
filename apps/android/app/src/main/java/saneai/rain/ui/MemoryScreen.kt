@@ -20,13 +20,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import saneai.rain.RainApp
 import uniffi.rain_core.MemoryNote
 
 @Composable
-fun MemoryScreen(app: RainApp) {
+fun MemoryScreen(app: RainApp, name: String, top: Dp, bottom: Dp) {
     val scope = rememberCoroutineScope()
     var notes by remember { mutableStateOf<List<MemoryNote>?>(null) }
     var query by remember { mutableStateOf("") }
@@ -50,14 +51,14 @@ fun MemoryScreen(app: RainApp) {
         }
     }
 
-    Column(Modifier.fillMaxSize()) {
-        Header(title = { Text("Memory", style = MaterialTheme.typography.titleLarge) })
-        LazyColumn(
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = top, bottom = bottom),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item { PageTitle("Memory") }
             item {
-                Note("Notes RAIN reads before every reply. They stay on this phone.")
+                Note("Notes $name reads before every reply. They stay on this phone.")
             }
             item {
                 Card {
@@ -65,7 +66,7 @@ fun MemoryScreen(app: RainApp) {
                         value = draft,
                         onValueChange = { draft = it },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Something RAIN should remember") },
+                        label = { Text("Something $name should remember") },
                         minLines = 2,
                         colors = fieldColors(),
                     )
@@ -115,7 +116,7 @@ fun MemoryScreen(app: RainApp) {
                         }
                     } else {
                         Text(note.text, style = MaterialTheme.typography.bodyLarge)
-                        Text("Updated " + whenText(note.updatedAt), style = MaterialTheme.typography.labelSmall, color = Rain.inkSoft)
+                        Text("Updated " + whenText(note.updatedAt), style = MaterialTheme.typography.labelSmall, color = Rain.muted)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             QuietButton("Edit", onClick = {
                                 editing = note.id
@@ -127,5 +128,4 @@ fun MemoryScreen(app: RainApp) {
                 }
             }
         }
-    }
 }

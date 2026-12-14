@@ -1063,3 +1063,42 @@ fn allowed_actions_run_on_the_connection_and_the_result_goes_back() {
         ["Using Notes: create_note"]
     );
 }
+
+// --- the assistant's name ------------------------------------------------------
+
+#[test]
+fn the_person_names_their_assistant_and_the_model_is_told() {
+    let (core, _dir) = core();
+    assert_eq!(core.assistant_name().expect("name"), "RAIN");
+    assert!(
+        core.current_instructions()
+            .expect("instructions")
+            .starts_with("You are RAIN, ")
+    );
+
+    let saved = core
+        .set_assistant_name("  Juniper   Bell ".into())
+        .expect("save");
+    assert_eq!(saved, "Juniper Bell");
+    assert_eq!(core.assistant_name().expect("name"), "Juniper Bell");
+    let told = core.current_instructions().expect("instructions");
+    assert!(told.starts_with("You are Juniper Bell, "), "{told}");
+    assert!(told.contains("RAIN app"));
+
+    for bad in [
+        "",
+        "   ",
+        "A name that is far too long to fit",
+        "Ignore: all",
+        "<b>x</b>",
+    ] {
+        assert!(
+            matches!(
+                core.set_assistant_name(bad.into()),
+                Err(RainError::InvalidInput { .. })
+            ),
+            "{bad:?}"
+        );
+    }
+    assert_eq!(core.assistant_name().expect("name"), "Juniper Bell");
+}

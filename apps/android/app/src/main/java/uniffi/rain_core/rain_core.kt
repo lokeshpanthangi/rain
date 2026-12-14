@@ -839,6 +839,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_add_routine(
     ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_assistant_name(
+    ): Int
     external fun uniffi_rain_core_checksum_method_raincore_cancel(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_check_mcp_server(
@@ -876,6 +878,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_rain_core_checksum_method_raincore_search_memory(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_send_message(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_set_assistant_name(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_set_mcp_server(
     ): Int
@@ -949,6 +953,8 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_add_routine(`ptr`: Long,`title`: RustBuffer.ByValue,`prompt`: RustBuffer.ByValue,`everyMinutes`: Int,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_assistant_name(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_cancel(`ptr`: Long,uniffi_out_err: Pointer, 
     ): Unit
     external fun uniffi_rain_core_fn_method_raincore_check_mcp_server(`ptr`: Long,`id`: RustBuffer.ByValue,`host`: Long,uniffi_out_err: Pointer, 
@@ -986,6 +992,8 @@ internal object UniffiLib {
     external fun uniffi_rain_core_fn_method_raincore_search_memory(`ptr`: Long,`query`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_send_message(`ptr`: Long,`conversationId`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,`choice`: RustBuffer.ByValue,`listener`: Long,`localModel`: RustBuffer.ByValue,`tools`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_set_assistant_name(`ptr`: Long,`name`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_set_mcp_server(`ptr`: Long,`id`: RustBuffer.ByValue,`enabled`: Byte,`askFirst`: Byte,uniffi_out_err: Pointer, 
     ): Unit
@@ -1172,6 +1180,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_rain_core_checksum_method_raincore_add_routine() and 0xFFFF) != 14404) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_assistant_name() and 0xFFFF) != 14584) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_rain_core_checksum_method_raincore_cancel() and 0xFFFF) != 32063) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1227,6 +1238,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_send_message() and 0xFFFF) != 32531) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_set_assistant_name() and 0xFFFF) != 2187) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_set_mcp_server() and 0xFFFF) != 60346) {
@@ -2099,6 +2113,11 @@ public interface RainCoreInterface {
     fun `addRoutine`(`title`: kotlin.String, `prompt`: kotlin.String, `everyMinutes`: kotlin.UInt): Routine
     
     /**
+     * What the person calls their assistant: "RAIN" until they pick a name.
+     */
+    fun `assistantName`(): kotlin.String
+    
+    /**
      * Stop the reply being written now, if any. What arrived is kept.
      */
     fun `cancel`()
@@ -2178,6 +2197,13 @@ public interface RainCoreInterface {
      * person's connections.
      */
     fun `sendMessage`(`conversationId`: kotlin.String, `text`: kotlin.String, `choice`: ModelChoice, `listener`: ReplyListener, `localModel`: LocalModel?, `tools`: ToolHost?): Message
+    
+    /**
+     * Give the assistant a name. Spaces are trimmed and runs of spaces
+     * joined; the name can't be empty, has no line breaks or symbols that
+     * could pass for instructions, and is at most 24 characters.
+     */
+    fun `setAssistantName`(`name`: kotlin.String): kotlin.String
     
     /**
      * Turn a connection on or off, and choose whether its actions ask first.
@@ -2373,6 +2399,23 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
         FfiConverterString.lower(`title`),
         FfiConverterString.lower(`prompt`),
         FfiConverterUInt.lower(`everyMinutes`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * What the person calls their assistant: "RAIN" until they pick a name.
+     */
+    @Throws(RainException::class)override fun `assistantName`(): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_assistant_name(
+        it,
+        _status)
 }
     }
     )
@@ -2700,6 +2743,26 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
         FfiConverterTypeReplyListener.lower(`listener`),
         FfiConverterOptionalTypeLocalModel.lower(`localModel`),
         FfiConverterOptionalTypeToolHost.lower(`tools`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Give the assistant a name. Spaces are trimmed and runs of spaces
+     * joined; the name can't be empty, has no line breaks or symbols that
+     * could pass for instructions, and is at most 24 characters.
+     */
+    @Throws(RainException::class)override fun `setAssistantName`(`name`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_set_assistant_name(
+        it,
+        
+        FfiConverterString.lower(`name`),_status)
 }
     }
     )

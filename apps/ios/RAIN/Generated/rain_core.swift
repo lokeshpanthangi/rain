@@ -898,6 +898,11 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
     func addRoutine(title: String, prompt: String, everyMinutes: UInt32) throws  -> Routine
     
     /**
+     * What the person calls their assistant: "RAIN" until they pick a name.
+     */
+    func assistantName() throws  -> String
+    
+    /**
      * Stop the reply being written now, if any. What arrived is kept.
      */
     func cancel() 
@@ -977,6 +982,13 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
      * person's connections.
      */
     func sendMessage(conversationId: String, text: String, choice: ModelChoice, listener: ReplyListener, localModel: LocalModel?, tools: ToolHost?) throws  -> Message
+    
+    /**
+     * Give the assistant a name. Spaces are trimmed and runs of spaces
+     * joined; the name can't be empty, has no line breaks or symbols that
+     * could pass for instructions, and is at most 24 characters.
+     */
+    func setAssistantName(name: String) throws  -> String
     
     /**
      * Turn a connection on or off, and choose whether its actions ask first.
@@ -1116,6 +1128,18 @@ open func addRoutine(title: String, prompt: String, everyMinutes: UInt32)throws 
         FfiConverterString.lower(title),
         FfiConverterString.lower(prompt),
         FfiConverterUInt32.lower(everyMinutes),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * What the person calls their assistant: "RAIN" until they pick a name.
+     */
+open func assistantName()throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_assistant_name(
+            self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
 }
@@ -1349,6 +1373,21 @@ open func sendMessage(conversationId: String, text: String, choice: ModelChoice,
         FfiConverterTypeReplyListener_lower(listener),
         FfiConverterOptionTypeLocalModel.lower(localModel),
         FfiConverterOptionTypeToolHost.lower(tools),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Give the assistant a name. Spaces are trimmed and runs of spaces
+     * joined; the name can't be empty, has no line breaks or symbols that
+     * could pass for instructions, and is at most 24 characters.
+     */
+open func setAssistantName(name: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_set_assistant_name(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(name),uniffiCallStatus
     )
 })
 }
@@ -3489,6 +3528,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_rain_core_checksum_method_raincore_add_routine() != 14404) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_rain_core_checksum_method_raincore_assistant_name() != 14584) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_rain_core_checksum_method_raincore_cancel() != 32063) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -3544,6 +3586,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_send_message() != 32531) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_set_assistant_name() != 2187) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_set_mcp_server() != 60346) {

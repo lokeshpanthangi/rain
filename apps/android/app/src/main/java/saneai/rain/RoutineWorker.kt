@@ -29,16 +29,17 @@ class RoutineWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         val app = applicationContext as RainApp
         val core = app.core
         val now = System.currentTimeMillis() / 1000
+        val name = runCatching { core.assistantName() }.getOrDefault("RAIN")
         for (routine in core.dueRoutines(now)) {
             runCatching {
                 core.runRoutine(routine.id, Models.choice(app), Quiet, OnDeviceModel, AppTools.quiet(app))
-            }.onSuccess { reply -> notify(routine.title, reply.text, routine.id.hashCode()) }
+            }.onSuccess { reply -> notify(name, routine.title, reply.text, routine.id.hashCode()) }
         }
         Result.success()
     }
 
     @SuppressLint("MissingPermission") // checked just below
-    private fun notify(title: String, text: String, id: Int) {
+    private fun notify(name: String, title: String, text: String, id: Int) {
         val context = applicationContext
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
@@ -52,6 +53,7 @@ class RoutineWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         val note = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
+            .setSubText(name)
             .setContentText(text.take(120))
             .setStyle(NotificationCompat.BigTextStyle().bigText(text.take(600)))
             .setContentIntent(open)

@@ -12,6 +12,11 @@ class RainApp : Application() {
 
     val keys: KeyStore by lazy { KeyStore(this) }
 
+    val prefs: Prefs by lazy { Prefs(this) }
+
+    /** The phone's own speech: listening for the mic, and reading replies aloud. */
+    val voice: Voice by lazy { Voice(this) }
+
     override fun onCreate() {
         super.onCreate()
         val channel = NotificationChannel(

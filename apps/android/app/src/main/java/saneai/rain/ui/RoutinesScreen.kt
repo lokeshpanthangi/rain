@@ -17,8 +17,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.launch
@@ -53,7 +52,7 @@ private object Quiet : ReplyListener {
 }
 
 @Composable
-fun RoutinesScreen(app: RainApp, onOpen: (String) -> Unit) {
+fun RoutinesScreen(app: RainApp, name: String, top: Dp, bottom: Dp, onOpen: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var routines by remember { mutableStateOf<List<Routine>?>(null) }
@@ -78,13 +77,13 @@ fun RoutinesScreen(app: RainApp, onOpen: (String) -> Unit) {
         scope.launch { io(block).onSuccess { error = null; reload() }.onFailure { error = it.friendly() } }
     }
 
-    Column(Modifier.fillMaxSize()) {
-        Header(title = { Text("Routines", style = MaterialTheme.typography.titleLarge) })
-        LazyColumn(
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item { Note("RAIN runs these on its own and lets you know when a reply is ready. Phones may delay them a little to save battery.") }
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = top, bottom = bottom),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item { PageTitle("Routines") }
+            item { Note("$name runs these on its own and lets you know when a reply is ready. Phones may delay them a little to save battery.") }
             item {
                 Card {
                     OutlinedTextField(
@@ -99,7 +98,7 @@ fun RoutinesScreen(app: RainApp, onOpen: (String) -> Unit) {
                         value = prompt,
                         onValueChange = { prompt = it },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("What RAIN should do") },
+                        label = { Text("What $name should do") },
                         minLines = 2,
                         colors = fieldColors(),
                     )
@@ -111,7 +110,7 @@ fun RoutinesScreen(app: RainApp, onOpen: (String) -> Unit) {
                                 label = { Text(label) },
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = Rain.ink,
-                                    selectedLabelColor = Rain.paper,
+                                    selectedLabelColor = Rain.bg,
                                     labelColor = Rain.ink,
                                 ),
                             )
@@ -141,21 +140,15 @@ fun RoutinesScreen(app: RainApp, onOpen: (String) -> Unit) {
                                 intervalText(routine.everyMinutes) +
                                     if (routine.enabled) ". Next: " + dateTimeText(routine.nextRunAt) else ". Paused",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = Rain.inkSoft,
+                                color = Rain.muted,
                             )
                         }
-                        Switch(
+                        Toggle(
                             checked = routine.enabled,
-                            onCheckedChange = { on ->
+                            onChange = { on ->
                                 act { app.core.updateRoutine(routine.id, routine.title, routine.prompt, routine.everyMinutes, on) }
                             },
-                            colors = SwitchDefaults.colors(
-                                checkedTrackColor = Rain.ink,
-                                checkedThumbColor = Rain.paper,
-                                uncheckedTrackColor = Rain.mistDeep,
-                                uncheckedThumbColor = Rain.inkSoft,
-                                uncheckedBorderColor = Rain.line,
-                            ),
+                            label = "Run " + routine.title,
                         )
                     }
                     Text(routine.prompt, style = MaterialTheme.typography.bodyMedium)
@@ -178,5 +171,4 @@ fun RoutinesScreen(app: RainApp, onOpen: (String) -> Unit) {
                 }
             }
         }
-    }
 }

@@ -378,6 +378,11 @@ RustBuffer uniffi_rain_core_fn_method_raincore_add_memory(uint64_t ptr, RustBuff
 RustBuffer uniffi_rain_core_fn_method_raincore_add_routine(uint64_t ptr, RustBuffer title, RustBuffer prompt, uint32_t every_minutes, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_ASSISTANT_NAME
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_ASSISTANT_NAME
+RustBuffer uniffi_rain_core_fn_method_raincore_assistant_name(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_CANCEL
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_CANCEL
 void uniffi_rain_core_fn_method_raincore_cancel(uint64_t ptr, RustCallStatus *_Nonnull out_status
@@ -471,6 +476,11 @@ RustBuffer uniffi_rain_core_fn_method_raincore_search_memory(uint64_t ptr, RustB
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SEND_MESSAGE
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SEND_MESSAGE
 RustBuffer uniffi_rain_core_fn_method_raincore_send_message(uint64_t ptr, RustBuffer conversation_id, RustBuffer text, RustBuffer choice, uint64_t listener, RustBuffer local_model, RustBuffer tools, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SET_ASSISTANT_NAME
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SET_ASSISTANT_NAME
+RustBuffer uniffi_rain_core_fn_method_raincore_set_assistant_name(uint64_t ptr, RustBuffer name, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SET_MCP_SERVER
@@ -889,6 +899,12 @@ uint16_t uniffi_rain_core_checksum_method_raincore_add_routine(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_ASSISTANT_NAME
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_ASSISTANT_NAME
+uint16_t uniffi_rain_core_checksum_method_raincore_assistant_name(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_CANCEL
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_CANCEL
 uint16_t uniffi_rain_core_checksum_method_raincore_cancel(void
@@ -1000,6 +1016,12 @@ uint16_t uniffi_rain_core_checksum_method_raincore_search_memory(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SEND_MESSAGE
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SEND_MESSAGE
 uint16_t uniffi_rain_core_checksum_method_raincore_send_message(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SET_ASSISTANT_NAME
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SET_ASSISTANT_NAME
+uint16_t uniffi_rain_core_checksum_method_raincore_set_assistant_name(void
     
 );
 #endif

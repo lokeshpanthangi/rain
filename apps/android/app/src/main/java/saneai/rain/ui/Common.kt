@@ -1,33 +1,70 @@
 package saneai.rain.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import uniffi.rain_core.RainException
@@ -50,7 +87,7 @@ fun Throwable.friendly(): String {
         is RainException.Network -> reason
         is RainException.Callback -> reason
         is RainException.NotFound -> "That item no longer exists."
-        is RainException.NoLocalModel -> "This phone has no on-device model. Pick a cloud model in Settings."
+        is RainException.NoLocalModel -> "This phone has no on-device model. Pick another brain in Settings."
         else -> null
     }
     return text?.takeIf { it.isNotBlank() } ?: "Something went wrong. Try again."
@@ -71,111 +108,335 @@ fun dateTimeText(unixSeconds: Long): String {
     return at.format(dateOnly) + " at " + at.format(timeOnly)
 }
 
-/** A plain header row: optional back, a title, optional actions on the right. */
+/**
+ * Click with the mock-up's press feedback: the thing shrinks to 95% while
+ * held and springs back. No ripple, since the shape itself moves.
+ */
 @Composable
-fun Header(
-    title: @Composable () -> Unit,
-    onBack: (() -> Unit)? = null,
-    actions: @Composable () -> Unit = {},
+fun Modifier.press(
+    enabled: Boolean = true,
+    role: Role = Role.Button,
+    haptic: Boolean = false,
+    onClick: () -> Unit,
+): Modifier {
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val reduced = LocalReducedMotion.current
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && !reduced) 0.95f else 1f,
+        animationSpec = tween(160, easing = RainEase),
+        label = "press",
+    )
+    val feedback = LocalHapticFeedback.current
+    return this
+        .graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+        }
+        .clickable(source, indication = null, enabled = enabled, role = role) {
+            if (haptic) feedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onClick()
+        }
+}
+
+enum class PillKind { Ink, Outline, Go, Danger, Soft }
+
+/** The app's one button shape: a full pill. Ink for the main step, green only for a yes. */
+@Composable
+fun Pill(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    kind: PillKind = PillKind.Ink,
+    enabled: Boolean = true,
+    height: Dp = 52.dp,
+    icon: ImageVector? = null,
+) {
+    val c = Rain.c
+    val (bg, fg, edge) = when (kind) {
+        PillKind.Ink -> Triple(c.ink, c.bg, null)
+        PillKind.Outline -> Triple(c.s1, c.ink, c.line)
+        PillKind.Go -> Triple(Go, OnGo, null)
+        PillKind.Danger -> Triple(c.s1, c.danger, c.line)
+        PillKind.Soft -> Triple(c.s3, c.ink, null)
+    }
+    val shape = RoundedCornerShape(50)
+    Row(
+        modifier
+            .press(enabled = enabled, haptic = kind == PillKind.Go, onClick = onClick)
+            .heightIn(min = height)
+            .clip(shape)
+            .background(if (enabled) bg else c.s2)
+            .then(if (edge != null) Modifier.border(1.dp, edge, shape) else Modifier)
+            .padding(horizontal = 22.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+    ) {
+        val color = if (enabled) fg else c.faint
+        if (icon != null) Icon(icon, null, tint = color, modifier = Modifier.size(20.dp))
+        Text(text, color = color, fontWeight = Heavy, fontSize = 17.sp)
+    }
+}
+
+// The older names, so every screen gets the pill.
+@Composable
+fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) =
+    Pill(text, onClick, modifier, PillKind.Ink, enabled, height = 48.dp)
+
+@Composable
+fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, danger: Boolean = false) =
+    Pill(text, onClick, modifier, if (danger) PillKind.Danger else PillKind.Outline, height = 44.dp)
+
+/** A round icon button: the drawer, close, Settings, Memory. */
+@Composable
+fun CircleButton(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Dp = 56.dp,
+    fill: Color = Rain.s1,
+    edge: Color? = Rain.line,
+    tint: Color = Rain.ink,
+    iconSize: Dp = 24.dp,
+) {
+    Box(
+        modifier
+            .size(size)
+            .press(onClick = onClick)
+            .clip(CircleShape)
+            .background(fill)
+            .then(if (edge != null) Modifier.border(1.dp, edge, CircleShape) else Modifier)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, null, tint = tint, modifier = Modifier.size(iconSize)) }
+}
+
+/** A raised block of content: the mock-up's s1 surface, soft corners. */
+@Composable
+fun Card(
+    modifier: Modifier = Modifier,
+    edge: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = Rain.s1,
+        shape = RoundedCornerShape(26.dp),
+        border = if (edge) BorderStroke(1.dp, Rain.line) else null,
+    ) { Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content) }
+}
+
+/** A settings group: rows on one rounded block, hairlines between them. */
+@Composable
+fun Group(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(Rain.group),
+        content = content,
+    )
+}
+
+/** A small caption over a group, like "Look" or "Brain". */
+@Composable
+fun GroupLabel(text: String) {
+    Text(
+        text,
+        color = Rain.ink2,
+        fontSize = 15.sp,
+        modifier = Modifier.padding(start = 18.dp, top = 14.dp, bottom = 6.dp),
+    )
+}
+
+@Composable
+fun RowLine() = HorizontalDivider(color = Rain.line, modifier = Modifier.padding(start = 18.dp))
+
+/** One row in a group: an optional icon, a title, an optional line under it, and whatever sits at the end. */
+@Composable
+fun GroupRow(
+    title: String,
+    sub: String? = null,
+    icon: ImageVector? = null,
+    titleColor: Color = Rain.ink,
+    onClick: (() -> Unit)? = null,
+    end: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
-        modifier = Modifier
+        Modifier
             .fillMaxWidth()
-            .statusBarsPadding()
-            .padding(horizontal = 8.dp, vertical = 8.dp),
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .heightIn(min = 58.dp)
+            .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        if (onBack != null) {
-            TextButton(onClick = onBack) {
-                Icon(RainIcons.Back, contentDescription = null, tint = Rain.ink, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(4.dp))
-                Text("Chats", color = Rain.ink)
-            }
-        } else {
-            Box(Modifier.padding(start = 12.dp))
+        if (icon != null) Icon(icon, null, tint = Rain.ink, modifier = Modifier.size(22.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, color = titleColor, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            if (sub != null) Text(sub, color = Rain.muted, fontSize = 14.sp)
         }
-        Box(Modifier.weight(1f)) { title() }
-        actions()
+        end()
+    }
+}
+
+/** The mock-up's switch: a 52 by 32 track, ink when on, with a sliding knob. */
+@Composable
+fun Toggle(checked: Boolean, onChange: (Boolean) -> Unit, label: String? = null) {
+    val c = Rain.c
+    val x by animateDpAsState(if (checked) 24.dp else 4.dp, tween(260, easing = RainEase), label = "knob")
+    val track by animateColorAsState(if (checked) c.ink else c.line2, tween(260), label = "track")
+    val knob = if (checked) c.bg else c.knob
+    Box(
+        Modifier
+            .size(52.dp, 32.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(track)
+            .clickable(role = Role.Switch) { onChange(!checked) }
+            .then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier),
+    ) {
+        Box(
+            Modifier
+                .offset(x = x, y = 4.dp)
+                .size(24.dp)
+                .background(knob, CircleShape),
+        )
     }
 }
 
 @Composable
-fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = Rain.ink,
-            contentColor = Rain.paper,
-            disabledContainerColor = Rain.mistDeep,
-            disabledContentColor = Rain.inkSoft,
-        ),
-        shape = MaterialTheme.shapes.small,
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
-    ) { Text(text, fontWeight = FontWeight.Medium) }
+fun ToggleRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit, sub: String? = null, icon: ImageVector? = null) {
+    GroupRow(title, sub, icon, onClick = { onChange(!checked) }) { Toggle(checked, onChange, title) }
 }
 
+/** A big page title, 34 heavy, as on every page of the mock-up. */
 @Composable
-fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, danger: Boolean = false) {
-    OutlinedButton(
-        onClick = onClick,
-        modifier = modifier,
-        border = BorderStroke(1.dp, if (danger) Rain.danger else Rain.line),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = if (danger) Rain.danger else Rain.ink),
-        shape = MaterialTheme.shapes.small,
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-    ) { Text(text) }
+fun PageTitle(text: String, modifier: Modifier = Modifier) {
+    Text(text, modifier = modifier, style = MaterialTheme.typography.headlineLarge, color = Rain.ink)
 }
 
-/** A paper card with a hairline edge. */
+/** A rounded field on the field colour. */
 @Composable
-fun Card(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Surface(
+fun Field(
+    value: String,
+    onChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    secret: Boolean = false,
+    singleLine: Boolean = true,
+    minLines: Int = 1,
+    keyboard: KeyboardType = KeyboardType.Text,
+    label: String? = null,
+) {
+    val labelSlot: (@Composable () -> Unit)? = label?.let { l -> @Composable { Text(l) } }
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
         modifier = modifier.fillMaxWidth(),
-        color = Rain.paper,
-        shape = MaterialTheme.shapes.medium,
-        border = BorderStroke(1.dp, Rain.line),
-    ) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() } }
+        placeholder = { Text(placeholder, color = Rain.faint) },
+        label = labelSlot,
+        singleLine = singleLine,
+        minLines = minLines,
+        visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
+        keyboardOptions = KeyboardOptions(
+            keyboardType = if (secret) KeyboardType.Password else keyboard,
+            autoCorrectEnabled = !secret && keyboard == KeyboardType.Text,
+        ),
+        shape = if (singleLine) RoundedCornerShape(28.dp) else RoundedCornerShape(22.dp),
+        colors = fieldColors(),
+    )
 }
 
 @Composable
 fun fieldColors() = OutlinedTextFieldDefaults.colors(
     focusedBorderColor = Rain.ink,
-    unfocusedBorderColor = Rain.line,
-    focusedContainerColor = Rain.paper,
-    unfocusedContainerColor = Rain.paper,
+    unfocusedBorderColor = Rain.line2,
+    focusedContainerColor = Rain.field,
+    unfocusedContainerColor = Rain.field,
     cursorColor = Rain.ink,
     focusedLabelColor = Rain.ink,
-    unfocusedLabelColor = Rain.inkSoft,
+    unfocusedLabelColor = Rain.muted,
+    focusedTextColor = Rain.ink,
+    unfocusedTextColor = Rain.ink,
 )
 
 @Composable
 fun Note(text: String, modifier: Modifier = Modifier) {
-    Text(text, modifier = modifier, style = MaterialTheme.typography.bodyMedium, color = Rain.inkSoft)
+    Text(text, modifier = modifier, style = MaterialTheme.typography.bodyMedium, color = Rain.muted)
 }
 
 /**
- * The one signature mark: a small new-leaf dot beside anything that waits
- * for the person's yes. Used nowhere else, so it always means the same thing.
+ * The one signature mark: a new-leaf dot beside anything that waits for the
+ * person's yes, with a slow ring that pulses out from it. Used nowhere else,
+ * so it always means the same thing.
  */
 @Composable
-fun LeafDot(modifier: Modifier = Modifier) {
-    Box(modifier.size(8.dp).background(Rain.accent, CircleShape))
+fun LeafDot(modifier: Modifier = Modifier, size: Dp = 8.dp) {
+    val reduced = LocalReducedMotion.current
+    val ring = if (reduced) null else rememberInfiniteTransition(label = "pulse").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(2000), RepeatMode.Restart),
+        label = "ring",
+    )
+    Box(
+        modifier
+            .size(size)
+            .drawBehind {
+                ring?.let {
+                    val t = it.value
+                    drawCircle(Go.copy(alpha = 0.55f * (1f - t)), radius = this.size.minDimension / 2 * (1f + 1.4f * t))
+                }
+                drawCircle(Go)
+            },
+    )
 }
 
-/** "Waits for your yes" with the leaf dot, for a step that has stopped for the person. */
+/** "Waits for your yes", in the green pill: a step that has stopped for the person. */
 @Composable
 fun WaitsForYou(text: String = "Waits for your yes", modifier: Modifier = Modifier) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(
+        modifier
+            .clip(RoundedCornerShape(50))
+            .background(Rain.goWash)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         LeafDot()
-        Text(text, style = MaterialTheme.typography.labelLarge, color = Rain.accentDeep)
+        Text(text, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Rain.goInk)
     }
 }
 
 @Composable
-fun ErrorLine(text: String?) {
+fun ErrorLine(text: String?, modifier: Modifier = Modifier) {
     if (text != null) {
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = Rain.danger, modifier = Modifier.padding(vertical = 4.dp))
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = Rain.danger, modifier = modifier.padding(vertical = 4.dp))
     }
 }
+
+/** A circle with a letter, for a brain or a connection without a logo. */
+@Composable
+fun InitialTile(text: String, size: Dp = 40.dp, shape: Shape = CircleShape) {
+    Box(
+        Modifier
+            .size(size)
+            .clip(shape)
+            .background(Rain.s3),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text.take(1).uppercase(), color = Rain.ink, fontWeight = Heavy, fontSize = (size.value * 0.42f).sp)
+    }
+}
+
+/** Content colour for icons inside a block, matching the text. */
+@Composable
+fun Inked(color: Color = Rain.ink, content: @Composable () -> Unit) =
+    CompositionLocalProvider(LocalContentColor provides color, content = content)
+
+@Composable
+fun Gap(h: Dp) = Spacer(Modifier.height(h))
+
+@Composable
+fun HGap(w: Dp) = Spacer(Modifier.width(w))
