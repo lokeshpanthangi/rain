@@ -39,6 +39,7 @@ enum Routines {
             }
             let content = UNMutableNotificationContent()
             content.title = routine.title
+            content.subtitle = (try? Store.core.assistantName()) ?? "RAIN"
             switch result {
             case .success(let reply): content.body = String(reply.text.prefix(200))
             case .failure(let error): content.body = friendly(error)

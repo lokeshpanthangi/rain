@@ -4,20 +4,10 @@ import SwiftUI
 struct RAINApp: App {
     @Environment(\.scenePhase) private var phase
 
+    @AppStorage(Prefs.look) private var look = Look.phone.rawValue
+
     init() {
         Routines.register()
-        let tab = UITabBarAppearance()
-        tab.configureWithOpaqueBackground()
-        tab.backgroundColor = UIColor(Theme.paper)
-        UITabBar.appearance().standardAppearance = tab
-        UITabBar.appearance().scrollEdgeAppearance = tab
-        let nav = UINavigationBarAppearance()
-        nav.configureWithOpaqueBackground()
-        nav.backgroundColor = UIColor(Theme.mist)
-        nav.shadowColor = .clear
-        nav.titleTextAttributes = [.font: UIFont(name: Theme.fontName, size: 17) ?? .systemFont(ofSize: 17, weight: .semibold)]
-        UINavigationBar.appearance().standardAppearance = nav
-        UINavigationBar.appearance().scrollEdgeAppearance = nav
     }
 
     var body: some Scene {
@@ -26,6 +16,7 @@ struct RAINApp: App {
                 .tint(Theme.ink)
                 .font(.rain(17))
                 .foregroundStyle(Theme.ink)
+                .preferredColorScheme((Look(rawValue: look) ?? .phone).scheme)
         }
         .onChange(of: phase) { _, now in
             switch now {

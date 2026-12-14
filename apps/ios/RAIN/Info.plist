@@ -43,7 +43,9 @@
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
-	<key>UIUserInterfaceStyle</key>
-	<string>Light</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>So you can talk to your assistant instead of typing. Your voice is turned into text on this iPhone when it can be.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>To turn what you say into text for your assistant. RAIN asks the iPhone to do this on the device when it can.</string>
 </dict>
 </plist>

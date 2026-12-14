@@ -11,22 +11,25 @@ private func intervalText(_ minutes: UInt32) -> String {
 }
 
 struct RoutinesView: View {
+    var name: String
+    var top: CGFloat
+    var bottom: CGFloat
+    var onOpen: (String) -> Void
     @State private var routines: [Routine]?
     @State private var title = ""
     @State private var prompt = ""
     @State private var every: UInt32 = 60
     @State private var running: String?
-    @State private var path: [String] = []
     @State private var error: String?
 
     var body: some View {
-        NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Note("RAIN runs these on its own and lets you know when a reply is ready. iOS picks the exact times, so they can run a little late.")
+                    PageTitle("Routines")
+                    Note("\(name) runs these on its own and lets you know when a reply is ready. iOS picks the exact times, so they can run a little late.")
                     Card {
                         Field(label: "Name", text: $title)
-                        Field(label: "What RAIN should do", text: $prompt, lines: 2...6)
+                        Field(label: "What \(name) should do", text: $prompt, lines: 2...6)
                         Picker("How often", selection: $every) {
                             ForEach(intervals, id: \.0) { Text($0.1).tag($0.0) }
                         }
@@ -45,13 +48,12 @@ struct RoutinesView: View {
                     if let routines, routines.isEmpty { Note("No routines yet.") }
                     ForEach(routines ?? [], id: \.id) { routine in row(routine) }
                 }
-                .padding(16)
+                .padding(.horizontal, 16)
+                .padding(.top, top)
+                .padding(.bottom, bottom)
             }
-            .background(Theme.mist)
-            .navigationTitle("Routines")
-            .navigationDestination(for: String.self) { id in ChatView(conversationId: id) }
-            .task(id: path.count) { if path.isEmpty { await reload() } }
-        }
+            .scrollDismissesKeyboard(.interactively)
+            .task { await reload() }
     }
 
     @ViewBuilder
@@ -76,7 +78,7 @@ struct RoutinesView: View {
                     Button("Run now") { runNow(routine) }.buttonStyle(QuietButtonStyle())
                 }
                 if let chat = routine.conversationId {
-                    Button("Open chat") { path.append(chat) }.buttonStyle(QuietButtonStyle())
+                    Button("Open chat") { onOpen(chat) }.buttonStyle(QuietButtonStyle())
                 }
                 Button("Delete") { act { try Store.core.deleteRoutine(id: routine.id) } }.buttonStyle(QuietButtonStyle(danger: true))
             }
@@ -92,7 +94,7 @@ struct RoutinesView: View {
             }
             running = nil
             switch result {
-            case .success(let reply): path.append(reply.conversationId)
+            case .success(let reply): onOpen(reply.conversationId)
             case .failure(let e): error = friendly(e); await reload()
             }
         }

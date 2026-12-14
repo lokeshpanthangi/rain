@@ -1,6 +1,9 @@
 import SwiftUI
 
 struct MemoryView: View {
+    var name: String
+    var top: CGFloat
+    var bottom: CGFloat
     @State private var notes: [MemoryNote]?
     @State private var query = ""
     @State private var draft = ""
@@ -9,12 +12,12 @@ struct MemoryView: View {
     @State private var error: String?
 
     var body: some View {
-        NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Note("Notes RAIN reads before every reply. They stay on this iPhone.")
+                    PageTitle("Memory")
+                    Note("Notes \(name) reads before every reply. They stay on this iPhone.")
                     Card {
-                        Field(label: "Something RAIN should remember", text: $draft, lines: 2...6)
+                        Field(label: "Something \(name) should remember", text: $draft, lines: 2...6)
                         Button("Remember it") {
                             let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
                             draft = ""
@@ -54,12 +57,12 @@ struct MemoryView: View {
                         }
                     }
                 }
-                .padding(16)
+                .padding(.horizontal, 16)
+                .padding(.top, top)
+                .padding(.bottom, bottom)
             }
-            .background(Theme.mist)
-            .navigationTitle("Memory")
+            .scrollDismissesKeyboard(.interactively)
             .task(id: query) { await reload() }
-        }
     }
 
     private func reload() async {

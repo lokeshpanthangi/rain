@@ -1,0 +1,151 @@
+import AVFoundation
+import Foundation
+import Observation
+import Speech
+
+/// Speaking and listening with the iPhone's own speech tools. The mic is
+/// only on while the person is speaking; words are turned into text on the
+/// iPhone where it can. Replies are read aloud with the system voice.
+@MainActor @Observable
+final class Voice: NSObject {
+    static let shared = Voice()
+
+    private(set) var listening = false
+    /// How loud the person is speaking, 0 to 1, for the bars.
+    private(set) var level: Float = 0
+    /// The message being read aloud, if any.
+    private(set) var speaking: String?
+
+    @ObservationIgnored private let engine = AVAudioEngine()
+    @ObservationIgnored private var request: SFSpeechAudioBufferRecognitionRequest?
+    @ObservationIgnored private var task: SFSpeechRecognitionTask?
+    @ObservationIgnored private var lastWords = ""
+    @ObservationIgnored private var finish: ((String?) -> Void)?
+    @ObservationIgnored private let synth = AVSpeechSynthesizer()
+
+    override private init() {
+        super.init()
+        synth.delegate = self
+    }
+
+    /// Asks for speech and mic access if needed; answers whether both are allowed.
+    func allow() async -> Bool {
+        let speech: Bool = await withCheckedContinuation { done in
+            SFSpeechRecognizer.requestAuthorization { done.resume(returning: $0 == .authorized) }
+        }
+        guard speech else { return false }
+        return await AVAudioApplication.requestRecordPermission()
+    }
+
+    func listen(onWords: @escaping (String) -> Void, onDone: @escaping (String?) -> Void, onError: @escaping (String) -> Void) {
+        stopSpeaking()
+        guard let recognizer = SFSpeechRecognizer(), recognizer.isAvailable else {
+            onError("Speech recognition isn't available on this iPhone right now.")
+            return
+        }
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.record, mode: .measurement, options: .duckOthers)
+            try session.setActive(true, options: .notifyOthersOnDeactivation)
+            let request = SFSpeechAudioBufferRecognitionRequest()
+            request.shouldReportPartialResults = true
+            if recognizer.supportsOnDeviceRecognition { request.requiresOnDeviceRecognition = true }
+            self.request = request
+            lastWords = ""
+            finish = onDone
+            let input = engine.inputNode
+            let format = input.outputFormat(forBus: 0)
+            input.removeTap(onBus: 0)
+            input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
+                request.append(buffer)
+                let loud = Voice.loudness(buffer)
+                Task { @MainActor in self?.level = loud }
+            }
+            engine.prepare()
+            try engine.start()
+            listening = true
+            task = recognizer.recognitionTask(with: request) { [weak self] result, error in
+                let words = result?.bestTranscription.formattedString
+                let final = result?.isFinal ?? false
+                Task { @MainActor in
+                    guard let self else { return }
+                    if let words { self.lastWords = words; onWords(words) }
+                    if final || error != nil { self.end(error != nil && self.lastWords.isEmpty ? nil : self.lastWords) }
+                }
+            }
+        } catch {
+            end(nil)
+            onError("The mic couldn't start. Try again.")
+        }
+    }
+
+    func stopListening() {
+        guard listening else { return }
+        request?.endAudio()
+        // The recogniser sends its final words shortly; end anyway if it doesn't.
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(1.5))
+            if self.listening { self.end(self.lastWords.isEmpty ? nil : self.lastWords) }
+        }
+    }
+
+    private func end(_ words: String?) {
+        guard listening || finish != nil else { return }
+        engine.stop()
+        engine.inputNode.removeTap(onBus: 0)
+        task?.cancel()
+        task = nil
+        request = nil
+        listening = false
+        level = 0
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        let done = finish
+        finish = nil
+        done?(words?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false ? words : nil)
+    }
+
+    nonisolated private static func loudness(_ buffer: AVAudioPCMBuffer) -> Float {
+        guard let data = buffer.floatChannelData?[0] else { return 0 }
+        let n = Int(buffer.frameLength)
+        guard n > 0 else { return 0 }
+        var sum: Float = 0
+        for i in 0..<n { sum += data[i] * data[i] }
+        let rms = (sum / Float(n)).squareRoot()
+        return min(1, rms * 12)
+    }
+
+    func speak(key: String, text: String) {
+        stopSpeaking()
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: .duckOthers)
+        try? AVAudioSession.sharedInstance().setActive(true)
+        let plain = text
+            .replacingOccurrences(of: "[*_`#>]+", with: "", options: .regularExpression)
+            .replacingOccurrences(of: "\\[([^\\]]+)\\]\\([^)]+\\)", with: "$1", options: .regularExpression)
+        let words = AVSpeechUtterance(string: plain)
+        words.voice = AVSpeechSynthesisVoice(language: Locale.current.identifier.replacingOccurrences(of: "_", with: "-"))
+            ?? AVSpeechSynthesisVoice(language: "en-US")
+        speaking = key
+        synth.speak(words)
+    }
+
+    func stopSpeaking() {
+        if synth.isSpeaking { synth.stopSpeaking(at: .immediate) }
+        speaking = nil
+    }
+}
+
+extension Voice: AVSpeechSynthesizerDelegate {
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        Task { @MainActor in
+            if !synthesizer.isSpeaking { self.speaking = nil }
+        }
+    }
+}
+
+/// Small choices about how the app looks and behaves. Nothing secret here.
+enum Prefs {
+    static let look = "ui.look"
+    static let setUp = "ui.setUp"
+    static let readAloud = "ui.readAloud"
+    static let mainChat = "ui.mainChat"
+}
