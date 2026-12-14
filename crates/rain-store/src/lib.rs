@@ -6,12 +6,13 @@
 //!
 //! Data access goes in modules here (one per table group) so no other crate
 //! writes SQL: [`users`], [`conversations`] and [`messages`] (plan task W1),
-//! and [`auth`] for logins and sessions (W2). Queries use `sqlx::query`/`query_as` with runtime checking for
+//! [`auth`] for logins and sessions (W2), and [`usage`] for model calls (W4). Queries use `sqlx::query`/`query_as` with runtime checking for
 //! now, so building never needs a live database.
 
 pub mod auth;
 pub mod conversations;
 pub mod messages;
+pub mod usage;
 pub mod users;
 
 use std::{path::Path, str::FromStr, time::Duration};

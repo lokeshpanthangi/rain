@@ -17,3 +17,27 @@ max_connections = 8
 [log]
 filter = "info"
 json = false
+
+[llm]
+# Models as "provider/model". Providers: anthropic, openai (any
+# OpenAI-compatible server, set OPENAI_BASE_URL), gemini.
+cheap = "anthropic/claude-haiku-5-5"
+strong = "anthropic/claude-opus-5-5"
+max_tokens = 16000
+
+# US dollars per million tokens, from each provider's price page
+# (Anthropic list prices as of December 2026). cached_input defaults to a
+# tenth of input and cache_write to 1.25 times input when left out.
+[llm.prices."claude-haiku-5-5"]
+input = 0.10
+output = 0.50
+
+[llm.prices."claude-sonnet-5-5"]
+input = 2.00
+cached_input = 0.10
+output = 10.00
+
+[llm.prices."claude-opus-5-5"]
+input = 4.00
+cached_input = 0.20
+output = 20.00

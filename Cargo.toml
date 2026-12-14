@@ -17,6 +17,7 @@ rain-types = { path = "crates/rain-types" }
 rain-config = { path = "crates/rain-config" }
 rain-store = { path = "crates/rain-store" }
 rain-gateway = { path = "crates/rain-gateway" }
+rain-llm = { path = "crates/rain-llm" }
 
 # Runtime and web
 tokio = { version = "1.54", features = ["macros", "rt-multi-thread", "signal", "net", "fs"] }
@@ -34,6 +35,10 @@ sha2 = "0.11.0"
 getrandom = { version = "0.4.4", features = ["std"] }
 form_urlencoded = "1.2"
 
+# Model access (W4)
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "http2", "json", "stream", "charset"] }
+futures-util = "0.3.34"
+
 # Config, serialisation, errors
 figment = { version = "0.10.19", features = ["toml", "env"] }
 dotenvy = "0.15.7"
@@ -49,6 +54,7 @@ tracing-subscriber = { version = "0.3.23", features = ["env-filter", "json"] }
 
 # Tests
 http-body-util = "0.1.5"
+wiremock = "0.6.5"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

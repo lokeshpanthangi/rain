@@ -11,6 +11,7 @@
 //! Secrets such as API keys only ever come from the environment (or a local
 //! `.env` file that is never committed). See `.env.example`.
 
+use std::collections::BTreeMap;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 
 use figment::{
@@ -25,12 +26,14 @@ pub const CONFIG_PATH_ENV: &str = "RAIN_CONFIG";
 pub const DEFAULT_CONFIG_PATH: &str = "rain.toml";
 
 /// Everything the server needs to start.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+// Not `Eq`: model prices are fractions of a dollar.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Config {
     pub server: ServerConfig,
     pub database: DatabaseConfig,
     pub log: LogConfig,
+    pub llm: LlmConfig,
 }
 
 /// Where the HTTP server listens.
@@ -67,6 +70,54 @@ pub struct LogConfig {
     pub filter: String,
     /// Log as JSON lines instead of human-readable text.
     pub json: bool,
+}
+
+/// Which models answer, and what they cost.
+///
+/// API keys are not here: they come only from the environment
+/// (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `GEMINI_API_KEY`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct LlmConfig {
+    /// The model used for most work, as `provider/model`, for example
+    /// `anthropic/claude-haiku-5-5`. Providers: `anthropic`, `openai`
+    /// (any OpenAI-compatible server) and `gemini`.
+    pub cheap: String,
+    /// The model used for planning, long writing and long tool runs.
+    pub strong: String,
+    /// Base URL of the Anthropic API. Change only to point at a proxy.
+    pub anthropic_base_url: String,
+    /// Most tokens a reply may use.
+    pub max_tokens: u32,
+    /// Prices per model name (without the provider), in US dollars per
+    /// million tokens. A model with no price is still used; its calls are
+    /// recorded with no cost.
+    pub prices: BTreeMap<String, ModelPrice>,
+}
+
+/// What one model charges, in US dollars per million tokens.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ModelPrice {
+    /// Prompt tokens that were not read from the cache.
+    pub input: f64,
+    /// Prompt tokens read from the cache. Unset means a tenth of `input`.
+    pub cached_input: Option<f64>,
+    /// Prompt tokens written to the cache. Unset means 1.25 times `input`.
+    pub cache_write: Option<f64>,
+    pub output: f64,
+}
+
+impl Default for LlmConfig {
+    fn default() -> Self {
+        Self {
+            cheap: "anthropic/claude-haiku-5-5".to_owned(),
+            strong: "anthropic/claude-opus-5-5".to_owned(),
+            anthropic_base_url: "https://api.anthropic.com".to_owned(),
+            max_tokens: 16_000,
+            prices: BTreeMap::new(),
+        }
+    }
 }
 
 impl Default for ServerConfig {
@@ -168,6 +219,29 @@ mod tests {
                 "file wins over default"
             );
             assert_eq!(config.log.filter, "info", "untouched default stays");
+            Ok(())
+        });
+    }
+
+    #[test]
+    fn model_prices_load_from_the_file() {
+        figment::Jail::expect_with(|jail| {
+            jail.create_file(
+                "rain.toml",
+                r#"
+                [llm]
+                cheap = "openai/gpt-cheap"
+                [llm.prices."claude-haiku-5-5"]
+                input = 0.10
+                output = 0.50
+                "#,
+            )?;
+            let llm = Config::load().expect("llm config").llm;
+            assert_eq!(llm.cheap, "openai/gpt-cheap");
+            assert_eq!(llm.strong, LlmConfig::default().strong);
+            let price = &llm.prices["claude-haiku-5-5"];
+            assert!((price.output - 0.50).abs() < f64::EPSILON);
+            assert_eq!(price.cached_input, None);
             Ok(())
         });
     }
