@@ -186,7 +186,7 @@ struct Home: View {
                             .font(.rain(16, .bold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.75)
                             .contentTransition(.opacity)
                         if asking.request != nil {
-                            HStack(spacing: 6) { LeafDot(size: 6); Text("1 needs you").font(.rain(13, .bold)).foregroundStyle(Theme.goInk) }
+                            HStack(spacing: 6) { LeafDot(size: 6); Text("1 needs you").font(.rain(13, .bold)).foregroundStyle(Theme.goInk).lineLimit(1).minimumScaleFactor(0.75) }
                                 .transition(.opacity)
                         }
                     }
@@ -443,7 +443,10 @@ struct Onboarding: View {
                 Text("Beta").font(.rain(13, .bold)).foregroundStyle(Theme.muted)
             }
             .padding(.horizontal, 22).padding(.bottom, 12)
-            .frame(width: geo.size.width, height: geo.size.height)
+            .frame(width: geo.size.width)
+            .frame(minHeight: geo.size.height)
+            // Fits on one screen; with very large text it scrolls rather than cutting off "Beta".
+            .scrollWrap()
         }
     }
 
@@ -548,5 +551,14 @@ struct WrapRow: Layout {
             x += size.width + spacing
             rowHeight = max(rowHeight, size.height)
         }
+    }
+}
+
+
+private extension View {
+    /// Wraps a full-height page in a scroll view that only bounces when the page is taller than the screen.
+    func scrollWrap() -> some View {
+        ScrollView(.vertical, showsIndicators: false) { self }
+            .scrollBounceBehavior(.basedOnSize)
     }
 }

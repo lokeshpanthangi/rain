@@ -78,6 +78,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -398,12 +399,14 @@ private fun TopBar(
                 if (needs > 0) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         LeafDot(size = 7.dp)
-                        Text(
+                        // Shrinks before it cuts, like the title, so large
+                        // text never leaves a half sentence like "1 needs".
+                        BasicText(
                             if (needs == 1) "1 needs you" else "$needs need you",
-                            color = Rain.goInk,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp,
+                            style = TextStyle(color = Rain.goInk, fontWeight = FontWeight.Bold, fontSize = 13.sp),
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 13.sp, stepSize = 0.5.sp),
                         )
                     }
                 }
@@ -667,7 +670,8 @@ private fun Sheet(open: Boolean, onClose: () -> Unit, content: @Composable () ->
                     Text("Settings", color = Rain.ink, fontWeight = FontWeight(800), fontSize = 28.sp, modifier = Modifier.weight(1f))
                     Pill("Done", onClose, kind = PillKind.Soft, height = 42.dp)
                 }
-                Box(Modifier.weight(1f)) { content() }
+                // Clipped, so nothing scrolled up passes over the title.
+                Box(Modifier.weight(1f).clipToBounds()) { content() }
             }
         }
     }

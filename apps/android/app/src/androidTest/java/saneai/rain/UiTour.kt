@@ -5,7 +5,9 @@ import android.graphics.Bitmap
 import android.os.Build
 import android.util.Log
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -148,6 +150,18 @@ class UiTour {
             val found = runCatching { lists[i].performScrollToNode(hasText(text)) }.isSuccess
             if (found) {
                 waitFor(text)
+                // A row "in view" can still sit under the floating tab bar;
+                // scroll on until it clears it, as a person would.
+                val floor = compose.onAllNodesWithContentDescription("Memory").fetchSemanticsNodes()
+                    .minOfOrNull { it.boundsInRoot.top }
+                if (floor != null) {
+                    val row = bounds(this.text(text))
+                    val past = row.bottom - (floor - 16f)
+                    if (past > 0f) {
+                        lists[i].performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, past) }
+                        compose.waitForIdle()
+                    }
+                }
                 return
             }
         }

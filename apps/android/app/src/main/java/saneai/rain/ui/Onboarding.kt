@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -108,7 +109,9 @@ fun Onboarding(app: RainApp, name: String, onName: (String) -> Unit, onDone: () 
 /**
  * The first screen fits on one page with no scrolling, small phones too:
  * the mark, the name and the promises sit in the space above, and the
- * button and "Beta" stay at the bottom, clear of the gesture bar.
+ * button and "Beta" stay at the bottom, clear of the gesture bar. With very
+ * large text it can't fit, so then (and only then) it scrolls rather than
+ * cutting off the bottom.
  */
 @Composable
 private fun Welcome(onStart: () -> Unit) {
@@ -117,7 +120,9 @@ private fun Welcome(onStart: () -> Unit) {
         val tiny = maxHeight < 580.dp
         Column(
             Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight)
                 .padding(horizontal = 24.dp, vertical = if (short) 12.dp else 20.dp),
         ) {
             Spacer(Modifier.weight(0.6f))
