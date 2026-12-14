@@ -1,0 +1,36 @@
+#!/bin/sh
+# Runs the UI walk-through (saneai.rain.UiTour) on a running emulator three
+# times: a 360dp phone in light, the same phone in dark with large text,
+# and a wide screen. Screenshots and results land in ui-shots/.
+set -u
+APP=in.saneai.rain
+APK=apps/android/app/build/outputs/apk/debug/app-debug.apk
+TEST_APK=apps/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+OUT=ui-shots
+mkdir -p "$OUT"
+adb install -r "$APK"
+adb install -r "$TEST_APK"
+status=0
+
+walk() {
+  name=$1 density=$2 font=$3 night=$4
+  echo "== Run $name: density $density, font $font, night $night"
+  adb shell pm clear "$APP" >/dev/null
+  adb shell wm density "$density"
+  adb shell settings put system font_scale "$font"
+  adb shell cmd uimode night "$night"
+  sleep 4
+  adb logcat -c
+  adb shell am instrument -w -e shots "$name" -e class saneai.rain.UiTour \
+    "$APP.test/androidx.test.runner.AndroidJUnitRunner" | tee "$OUT/$name-instrument.txt"
+  grep -q "OK (1 test)" "$OUT/$name-instrument.txt" || status=1
+  adb exec-out run-as "$APP" tar cf - files/shots | tar xf - -C "$OUT" || status=1
+  adb logcat -d > "$OUT/$name-logcat.txt"
+}
+
+walk a 480 1.0 no
+walk b 480 1.3 yes
+walk c 280 1.0 no
+adb shell wm density reset
+ls -R "$OUT" | head -100
+exit $status

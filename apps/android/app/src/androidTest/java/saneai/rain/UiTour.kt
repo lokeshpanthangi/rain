@@ -1,0 +1,248 @@
+package saneai.rain
+
+import android.Manifest
+import android.graphics.Bitmap
+import android.os.Build
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.rule.GrantPermissionRule
+import org.junit.After
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.RuleChain
+import org.junit.rules.TestRule
+import org.junit.runner.RunWith
+import java.io.File
+
+/**
+ * Walks the whole app the way a person would, from the first screen to every
+ * page, with a real (fake) model answering: setup with a name and a model,
+ * the four suggestions, a streamed Markdown reply, a reminder and a routine
+ * set from chat (the routine asks first), the drawer, Routines, Memory,
+ * Connections, Settings with the Light and Dark switch, and the mic.
+ *
+ * Each step takes a screenshot into the app's files/shots folder, which CI
+ * pulls out. A failed step is recorded and the walk goes on, so one problem
+ * doesn't hide the rest; the test fails at the end if any step did.
+ *
+ * Run it on a freshly cleared app: CI clears the app's data before each run.
+ */
+@RunWith(AndroidJUnit4::class)
+class UiTour {
+    private val compose = createAndroidComposeRule<MainActivity>()
+
+    @get:Rule
+    val rules: TestRule = RuleChain
+        .outerRule(
+            if (Build.VERSION.SDK_INT >= 33) GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS)
+            else TestRule { base, _ -> base },
+        )
+        .around(compose)
+
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val run = InstrumentationRegistry.getArguments().getString("shots") ?: "a"
+    private val folder = File(instrumentation.targetContext.filesDir, "shots").apply { mkdirs() }
+    private val log = StringBuilder()
+    private val failures = mutableListOf<String>()
+    private var count = 0
+    private val model = FakeModel()
+
+    @After
+    fun closeModel() = model.close()
+
+    private fun settle() {
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(900)
+        compose.waitForIdle()
+    }
+
+    private fun shot(name: String) {
+        val image: Bitmap = instrumentation.uiAutomation.takeScreenshot() ?: return
+        count += 1
+        File(folder, "$run-%02d-$name.png".format(count)).outputStream().use {
+            image.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
+
+    /** One step of the walk: do it, settle, take its picture. A failure is noted, not fatal. */
+    private fun step(name: String, block: () -> Unit) {
+        try {
+            block()
+            settle()
+            shot(name)
+            log.appendLine("PASS $name")
+        } catch (t: Throwable) {
+            log.appendLine("FAIL $name: ${t.message?.lineSequence()?.firstOrNull()}")
+            failures += "$name: ${t.message?.lineSequence()?.firstOrNull()}"
+            runCatching { shot("FAIL-$name") }
+        }
+    }
+
+    private fun waitFor(text: String, substring: Boolean = false, seconds: Long = 15) {
+        compose.waitUntil(seconds * 1000) {
+            compose.onAllNodesWithText(text, substring = substring, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    private fun text(text: String, substring: Boolean = false): SemanticsNodeInteraction =
+        compose.onAllNodesWithText(text, substring = substring)[0]
+
+    private fun bounds(node: SemanticsNodeInteraction): Rect = node.fetchSemanticsNode().boundsInRoot
+
+    private fun overlaps(a: Rect, b: Rect) = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+
+    private fun count(text: String) =
+        compose.onAllNodesWithText(text, substring = false, useUnmergedTree = true).fetchSemanticsNodes().size
+
+    private fun send(words: String) {
+        compose.onNode(hasSetTextAction()).performTextInput(words)
+        compose.onNodeWithContentDescription("Send").performClick()
+    }
+
+    @Test
+    fun walkTheWholeApp() {
+        step("welcome") {
+            waitFor("Set up RAIN")
+            text("Beta").assertIsDisplayed()
+        }
+        step("name") {
+            text("Set up RAIN").performClick()
+            waitFor("What would you like to call your assistant?")
+            text("Juno").performClick()
+        }
+        step("brain") {
+            text("Continue").performClick()
+            waitFor("Pick a brain for Juno")
+        }
+        step("brain-own-server") {
+            text("OpenAI-compatible").performScrollTo().performClick()
+            compose.onNode(hasSetTextAction() and hasText("Address")).performScrollTo().performTextInput(model.address)
+            compose.onNode(hasSetTextAction() and hasText("Model name")).performScrollTo().performTextInput("fake-model")
+            text("Continue").performScrollTo()
+        }
+        step("voice") {
+            text("Continue").performClick()
+            waitFor("How Juno talks with you")
+        }
+        step("home-empty") {
+            text("Start with Juno").performClick()
+            waitFor("What should Juno do?")
+            // All four suggestions show, none under the message bar.
+            val bar = bounds(compose.onNodeWithContentDescription("Speak"))
+            listOf("Plan my day", "Draft a polite reply", "Remember that I'm vegetarian", "What's in the news today?").forEach {
+                val chip = text(it)
+                chip.assertIsDisplayed()
+                check(bounds(chip).bottom <= bar.top) { "\"$it\" sits under the message bar" }
+            }
+        }
+        step("suggestion-typing-in") {
+            compose.mainClock.autoAdvance = false
+            text("Plan my day").performClick()
+            compose.mainClock.advanceTimeBy(48)
+            shot("suggestion-mid-typing")
+            compose.mainClock.autoAdvance = true
+            compose.waitUntil(5000) { compose.onAllNodes(hasSetTextAction() and hasText("Plan my day")).fetchSemanticsNodes().isNotEmpty() }
+        }
+        step("reply-markdown") {
+            compose.onNodeWithContentDescription("Send").performClick()
+            waitFor("Your day", seconds = 30)
+            waitFor("More at", substring = true, seconds = 30)
+            compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("Speak and send").fetchSemanticsNodes().isNotEmpty() }
+            check(count("Plan my day") == 1) { "My message shows ${count("Plan my day")} times" }
+            check(!overlaps(bounds(text("Plan my day")), bounds(text("Your day")))) { "My bubble and the reply overlap" }
+            check(count("Your day") == 1) { "The reply shows ${count("Your day")} times" }
+        }
+        step("reminder-from-chat") {
+            send("Remind me tomorrow at 9 to call the bank")
+            waitFor("to call the bank.", substring = true, seconds = 30)
+            check(count("Remind me tomorrow at 9 to call the bank") == 1) { "My message is doubled" }
+        }
+        step("routine-asks-first") {
+            send("Add a routine for the morning news")
+            waitFor("Allow", seconds = 30)
+        }
+        step("routine-added") {
+            text("Allow").performClick()
+            waitFor("will run every day", substring = true, seconds = 30)
+        }
+        step("drawer") {
+            compose.onNodeWithContentDescription("Spaces").performClick()
+            waitFor("New space")
+        }
+        step("new-space") {
+            text("New space").performClick()
+            waitFor("What should Juno do?")
+        }
+        step("back-to-everything") {
+            compose.onNodeWithContentDescription("Spaces").performClick()
+            waitFor("Everything")
+            text("Everything").performClick()
+            waitFor("Your day")
+        }
+        step("routines") {
+            compose.mainClock.autoAdvance = false
+            text("Routines").performClick()
+            compose.mainClock.advanceTimeBy(140)
+            shot("routines-mid-slide")
+            compose.mainClock.autoAdvance = true
+            waitFor("Add routine")
+            waitFor("Call the bank")
+            waitFor("Morning news")
+        }
+        step("routines-lower") {
+            text("Morning news").performScrollTo()
+        }
+        step("memory") {
+            compose.onNodeWithContentDescription("Memory").performClick()
+            waitFor("Search notes")
+        }
+        step("connections") {
+            compose.onNodeWithContentDescription("Connections").performClick()
+            waitFor("Internet")
+        }
+        step("chat-again") {
+            text("Chat").performClick()
+            waitFor("Your day")
+        }
+        step("settings") {
+            compose.onNodeWithContentDescription("Settings").performClick()
+            waitFor("Done")
+        }
+        step("settings-dark") {
+            text("Dark").performClick()
+        }
+        step("settings-always-on") {
+            text("Always on").performScrollTo()
+        }
+        step("chat-dark") {
+            text("Done").performClick()
+        }
+        step("mic-asks") {
+            compose.onNodeWithContentDescription("Speak").performClick()
+            waitFor("Let Juno hear you?")
+        }
+        step("back-to-phone-look") {
+            text("Not now").performClick()
+            compose.onNodeWithContentDescription("Settings").performClick()
+            waitFor("Done")
+            text("Phone").performClick()
+            text("Done").performClick()
+        }
+
+        File(folder, "$run-results.txt").writeText(log.toString())
+        if (failures.isNotEmpty()) throw AssertionError("Steps that failed:\n" + failures.joinToString("\n"))
+    }
+}

@@ -19,6 +19,7 @@ android {
         targetSdk = 36
         versionCode = (System.getenv("RAIN_VERSION_CODE") ?: "1").toInt()
         versionName = "0.1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
         }
@@ -83,4 +84,13 @@ dependencies {
     implementation("net.java.dev.jna:jna:5.17.0@aar")
     // Gemini Nano on the phone, through ML Kit's Prompt API.
     implementation("com.google.mlkit:genai-prompt:1.0.0-alpha1")
+
+    // The UI walk-through on an emulator (androidTest) and plain unit tests.
+    androidTestImplementation(composeBom)
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test:rules:1.6.1")
+    testImplementation("junit:junit:4.13.2")
 }
