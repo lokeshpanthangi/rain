@@ -3,7 +3,6 @@ package saneai.rain.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,9 +48,11 @@ fun AskFirstDialog() {
                             .background(Rain.field, RoundedCornerShape(18.dp))
                             .padding(14.dp),
                     )
-                    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Pill("Don't allow", { ask.refuse() }, Modifier.weight(1f), PillKind.Outline)
-                        Pill("Allow", { ask.allow() }, Modifier.weight(1f), PillKind.Go)
+                    // Stacked, full width: both labels fit at any text size,
+                    // and the yes sits where the thumb lands first.
+                    Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Pill("Allow", { ask.allow() }, Modifier.fillMaxWidth(), PillKind.Go)
+                        Pill("Don't allow", { ask.refuse() }, Modifier.fillMaxWidth(), PillKind.Outline)
                     }
                 }
             }

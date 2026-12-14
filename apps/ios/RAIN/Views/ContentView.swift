@@ -46,9 +46,10 @@ struct AskFirstCard: View {
                 Text(request.action).font(.rain(17, .bold)).foregroundStyle(Theme.ink)
                 ScrollView { Text(request.details).font(.rain(15)).foregroundStyle(Theme.ink2).frame(maxWidth: .infinity, alignment: .leading) }
                     .frame(maxHeight: 220)
-                HStack(spacing: 10) {
-                    Button("Don't allow") { answer(false) }.buttonStyle(PillStyle(kind: .outline, wide: true))
+                // Stacked, full width: both labels fit at any text size.
+                VStack(spacing: 10) {
                     Button("Allow") { answer(true) }.buttonStyle(PillStyle(kind: .go, wide: true))
+                    Button("Don't allow") { answer(false) }.buttonStyle(PillStyle(kind: .outline, wide: true))
                 }
             }
             .padding(22)
@@ -182,7 +183,7 @@ struct Home: View {
                     CurlMark(size: 24, motion: chat.busy ? .thinking : .still)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(title)
-                            .font(.rain(16, .bold)).foregroundStyle(Theme.ink).lineLimit(1)
+                            .font(.rain(16, .bold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.75)
                             .contentTransition(.opacity)
                         if asking.request != nil {
                             HStack(spacing: 6) { LeafDot(size: 6); Text("1 needs you").font(.rain(13, .bold)).foregroundStyle(Theme.goInk) }

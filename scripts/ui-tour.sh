@@ -8,6 +8,11 @@ APK=apps/android/app/build/outputs/apk/debug/app-debug.apk
 TEST_APK=apps/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 OUT=ui-shots
 mkdir -p "$OUT"
+# A cold emulator's System UI often posts "isn't responding" while the
+# first app starts; hide those dialogs so screenshots show only the app.
+adb shell settings put global hide_error_dialogs 1
+adb shell settings put global anr_show_background 0
+sleep 20
 adb install -r "$APK"
 adb install -r "$TEST_APK"
 status=0
@@ -19,6 +24,7 @@ walk() {
   adb shell wm density "$density"
   adb shell settings put system font_scale "$font"
   adb shell cmd uimode night "$night"
+  adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
   sleep 4
   adb logcat -c
   # A walk takes about a minute; one that hangs is stopped after eight.

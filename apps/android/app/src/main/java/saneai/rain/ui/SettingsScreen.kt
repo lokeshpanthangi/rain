@@ -347,8 +347,13 @@ fun SettingsContent(
                     Note("No model calls yet.")
                 } else {
                     Text("${u.calls} replies, ${u.inputTokens + u.outputTokens} tokens", color = Rain.ink)
-                    val dollars = u.costMicroUsd.toDouble() / 1_000_000
-                    Text(String.format(Locale.US, "About $%.4f", dollars), color = Rain.ink)
+                    // Only replies with a known price add up to a cost; a
+                    // month of free or unpriced models shows no dollar line.
+                    if (u.unpricedCalls < u.calls) {
+                        val dollars = u.costMicroUsd.toDouble() / 1_000_000
+                        val cost = if (dollars < 0.01) "Under $0.01" else String.format(Locale.US, "About $%.2f", dollars)
+                        Text(cost, color = Rain.ink)
+                    }
                     if (u.unpricedCalls > 0uL) Note("${u.unpricedCalls} replies came from models $name has no price for.")
                 }
             }

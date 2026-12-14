@@ -83,6 +83,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
@@ -288,10 +291,12 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
             Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
+                // Measured with the keyboard, the gesture bar and the margin
+                // under it, so pages end above everything the dock covers.
+                .onSizeChanged { dockPx = it.height }
                 .imePadding()
                 .navigationBarsPadding()
-                .padding(start = 12.dp, end = 12.dp, bottom = 10.dp)
-                .onSizeChanged { dockPx = it.height },
+                .padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             AnimatedVisibility(
@@ -378,7 +383,15 @@ private fun TopBar(
             }
             HGap(10.dp)
             Column(Modifier.weight(1f)) {
-                Text(title, color = Rain.ink, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // Shrinks a step or two before it cuts off, so "Connections"
+                // or a space's name still reads with large text.
+                BasicText(
+                    title,
+                    style = TextStyle(color = Rain.ink, fontWeight = FontWeight.Bold, fontSize = 16.sp),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 16.sp, stepSize = 1.sp),
+                )
                 if (needs > 0) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         LeafDot(size = 7.dp)
