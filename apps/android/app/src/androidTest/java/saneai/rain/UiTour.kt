@@ -73,6 +73,10 @@ class UiTour {
     }
 
     private fun shot(name: String) {
+        // The test clock runs ahead of the screen on a slow emulator; give
+        // the display time to draw the frame the test is already on.
+        compose.waitForIdle()
+        Thread.sleep(700)
         val image: Bitmap = instrumentation.uiAutomation.takeScreenshot() ?: return
         count += 1
         File(folder, "$run-%02d-$name.png".format(count)).outputStream().use {
