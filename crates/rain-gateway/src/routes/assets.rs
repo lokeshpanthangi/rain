@@ -1,7 +1,7 @@
 //! Static files compiled into the binary, so a deploy is one file.
 //!
 //! Our own CSS and JS change with each release, so browsers keep them for an
-//! hour. Vendored files (fonts, Three.js) carry their version in the path and
+//! hour. Vendored files (fonts, Three.js, htmx) carry their version in the path and
 //! never change, so browsers may keep them for a year. Large vendored scripts
 //! are also stored gzipped and sent that way when the browser accepts it.
 
@@ -55,11 +55,13 @@ macro_rules! asset {
 static ASSETS: &[Asset] = &[
     asset!("app.css", CSS, SHORT_CACHE),
     asset!("app.js", JS, SHORT_CACHE),
+    asset!("chat.js", JS, SHORT_CACHE),
     asset!("water.js", JS, SHORT_CACHE),
     asset!("favicon.svg", SVG, SHORT_CACHE),
     asset!("fonts/atkinson-hyperlegible-next.woff2", WOFF2, LONG_CACHE),
     asset!("vendor/three-0.187.0/three.module.js", JS, LONG_CACHE, gz),
     asset!("vendor/three-0.187.0/three.core.js", JS, LONG_CACHE, gz),
+    asset!("vendor/htmx-2.0.11/htmx.min.js", JS, LONG_CACHE, gz),
 ];
 
 pub fn router() -> Router<AppState> {

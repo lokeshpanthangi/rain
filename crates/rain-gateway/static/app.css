@@ -1222,6 +1222,109 @@ html:not(.js) .ask-actions {
   margin-top: var(--s-2);
 }
 
+.composer .form-error {
+  margin-bottom: var(--s-3);
+}
+
+/* On the chat index the list is the way into old chats, so it shows on
+   every screen size, under the composer on narrow ones. */
+.chat-index .chat-list {
+  display: block;
+}
+
+.back-link {
+  justify-self: start;
+  margin-bottom: var(--s-3);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  color: var(--c-ink-soft);
+}
+
+.chat-title {
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 1180px) {
+  .back-link {
+    display: none;
+  }
+}
+
+/* Messages: yours sit on a raised panel, RAIN's on the page itself, all
+   left aligned. Line breaks are kept as typed. */
+.messages {
+  display: grid;
+  gap: var(--s-5);
+  max-width: 48em;
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--c-rule);
+}
+
+.msg {
+  display: grid;
+  gap: var(--s-1);
+}
+
+.msg-who {
+  font-size: var(--fs-tiny);
+  font-weight: 700;
+  color: var(--c-ink-soft);
+}
+
+.msg-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: var(--measure);
+}
+
+.msg-user .msg-text {
+  justify-self: start;
+  padding: var(--s-3) var(--s-4);
+  background: var(--c-paper);
+  border: 1px solid var(--c-rule);
+  border-radius: var(--r-l);
+}
+
+.msg-reply .msg-text {
+  padding: 0 var(--s-1);
+}
+
+/* The conversation list */
+.convo-list {
+  display: grid;
+  gap: 2px;
+}
+
+.convo-link {
+  display: block;
+  padding: var(--s-3);
+  line-height: 20px;
+  border-radius: var(--r-s);
+  color: var(--c-ink);
+  font-size: var(--fs-small);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.convo-link[aria-current="page"] {
+  background: var(--c-paper);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px var(--c-rule);
+}
+
+.convo-new {
+  font-weight: 700;
+  color: var(--c-ink-soft);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .convo-link:hover {
+    background: rgb(22 24 20 / .05);
+  }
+}
+
 /* Settings */
 .settings-list {
   max-width: 52em;

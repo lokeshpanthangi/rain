@@ -180,6 +180,23 @@ right, a message box at the bottom.
 **Tests:** send a message, see it stored and rendered; snapshot the fragment
 with `insta`.
 
+**How it was handled (done):**
+- htmx 2.0.11 is vendored at `static/vendor/htmx-2.0.11/htmx.min.js` (with a
+  pre-gzipped copy and its licence), taken from the npm registry and checked
+  against npm's sha512. The versioned folder lets it be cached for a year.
+- `POST /chat` starts a conversation with its first message, titled from that
+  message. `GET /chat/{id}` and `POST /chat/{id}/messages` as planned. An id
+  that is malformed or belongs to someone else is a 404, never a 403.
+- Without JS the form posts and redirects to `/chat/{id}#latest`. With htmx the
+  reply is just the two new `<li>` items, appended to the list. An empty or
+  over-long message is a 422 with a plain reason (shown under the box by
+  `static/chat.js`, which also adds Ctrl/Cmd+Enter to send).
+- The CSRF token rides in an `hx-headers` attribute on `<body>` for htmx and
+  in a hidden field for plain forms.
+- Tests are plain asserts in `tests/chat.rs` rather than `insta` snapshots, to
+  keep the dependency list short; they cover storing, rendering, escaping,
+  the fragment, the redirect, 404s across users, 422s and list order.
+
 ### W4 — Model access (`rain-llm`)
 
 **What:** call cheap cloud models first, stronger ones on escalation, and

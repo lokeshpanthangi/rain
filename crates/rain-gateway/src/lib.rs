@@ -36,6 +36,7 @@ pub fn router(state: AppState) -> Router {
     Router::new()
         .merge(routes::pages::router())
         .merge(routes::auth::router())
+        .merge(routes::chat::router())
         .merge(routes::health::router())
         .merge(routes::assets::router())
         .fallback(routes::pages::not_found)

@@ -2,6 +2,11 @@
 {% block body_class %}app-body{% endblock %}
 {#- htmx copies this header onto every request it makes, for the CSRF check. -#}
 {% block body_attrs %} hx-headers='{"X-CSRF-Token": "{{ csrf }}"}'{% endblock %}
+{% block head %}
+  {#- htmx adds no inline styles, so the page can keep a strict CSP (W12). -#}
+  <meta name="htmx-config" content='{"includeIndicatorStyles": false}'>
+  <script src="/static/vendor/htmx-2.0.11/htmx.min.js" defer></script>
+{% endblock %}
 {% block chrome %}
 <div class="app">
   <aside class="rail">

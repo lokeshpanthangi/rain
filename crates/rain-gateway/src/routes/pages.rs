@@ -1,7 +1,7 @@
 //! Server-rendered HTML pages.
 //!
-//! The home page is the public face of RAIN. The app pages (chat, memory,
-//! routines, settings) share `app.html`, the layout with the side rail on
+//! The home page is the public face of RAIN. The app pages (memory,
+//! routines, settings here; chat in `chat.rs`) share `app.html`, the layout with the side rail on
 //! wide screens and the tab bar on phones. They need a signed-in user; for
 //! now they are shells that show where each feature will live.
 
@@ -19,7 +19,6 @@ use crate::{AppError, AppState, auth::CurrentUser};
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/", get(home))
-        .route("/chat", get(chat))
         .route("/memory", get(memory))
         .route("/routines", get(routines))
         .route("/settings", get(settings))
@@ -65,7 +64,6 @@ macro_rules! app_page {
     };
 }
 
-app_page!(ChatPage, "chat.html", chat, "chat");
 app_page!(MemoryPage, "memory.html", memory, "memory");
 app_page!(RoutinesPage, "routines.html", routines, "routines");
 app_page!(SettingsPage, "settings.html", settings, "settings");
