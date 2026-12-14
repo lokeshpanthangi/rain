@@ -26,7 +26,6 @@ enum Reminders {
                     content.title = reminder.text
                     content.subtitle = name
                     content.sound = .default
-                    content.interruptionLevel = .timeSensitive
                     let when = Date(timeIntervalSince1970: TimeInterval(reminder.dueAt))
                     let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: when)
                     let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)

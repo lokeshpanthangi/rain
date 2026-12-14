@@ -29,7 +29,7 @@ enum Routines {
     }
 
     static func cancel() {
-        BGTaskScheduler.shared.cancel(taskRequest: task)
+        BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: task)
     }
 
     static func askToNotify() {
