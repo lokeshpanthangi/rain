@@ -69,8 +69,8 @@ fun CurlMark(
         // Centred on the canvas and a touch smaller than the box, so a turning
         // mark never pokes out of its space or sits off to one side.
         val b = curlBounds
-        val w = size.width
-        val h = size.height
+        val w = this.size.width
+        val h = this.size.height
         val fit = w * 0.9f / maxOf(b.width, b.height)
         withTransform({
             translate(w / 2f, h / 2f)

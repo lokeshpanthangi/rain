@@ -915,9 +915,9 @@ impl RainCore {
                 reason: reason.into(),
             };
             match err {
-                LlmError::Rejected { status: 401 | 403, .. } => {
-                    plain("That key wasn't accepted. Check it and try again.")
-                }
+                LlmError::Rejected {
+                    status: 401 | 403, ..
+                } => plain("That key wasn't accepted. Check it and try again."),
                 LlmError::Rejected { status: 404, .. } => {
                     plain("That model wasn't found there. Check the model name and address.")
                 }
