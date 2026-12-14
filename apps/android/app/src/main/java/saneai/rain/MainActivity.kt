@@ -1,0 +1,118 @@
+package saneai.rain
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import saneai.rain.ui.ChatScreen
+import saneai.rain.ui.ChatsScreen
+import saneai.rain.ui.MemoryScreen
+import saneai.rain.ui.Rain
+import saneai.rain.ui.RainTheme
+import saneai.rain.ui.RoutinesScreen
+import saneai.rain.ui.SettingsScreen
+
+/** Where the person is. A chat sits over the tab it was opened from. */
+sealed interface Place {
+    data object Chats : Place
+    data object Memory : Place
+    data object Routines : Place
+    data object Settings : Place
+    data class Chat(val id: String, val from: Place) : Place
+}
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.light(Rain.mist.toArgb(), Rain.mist.toArgb()),
+            navigationBarStyle = SystemBarStyle.light(Rain.mist.toArgb(), Rain.mist.toArgb()),
+        )
+        super.onCreate(savedInstanceState)
+        val app = application as RainApp
+        setContent { RainTheme { RainScreens(app) } }
+    }
+}
+
+@Composable
+private fun RainScreens(app: RainApp) {
+    var place by remember { mutableStateOf<Place>(Place.Chats) }
+    val open: (String) -> Unit = { id -> place = Place.Chat(id, place) }
+
+    val current = place
+    BackHandler(enabled = current != Place.Chats) {
+        place = if (current is Place.Chat) current.from else Place.Chats
+    }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(Rain.mist)
+            .navigationBarsPadding()
+            .imePadding(),
+    ) {
+        Box(Modifier.weight(1f)) {
+            when (current) {
+                Place.Chats -> ChatsScreen(app, onOpen = open)
+                Place.Memory -> MemoryScreen(app)
+                Place.Routines -> RoutinesScreen(app, onOpen = open)
+                Place.Settings -> SettingsScreen(app)
+                is Place.Chat -> ChatScreen(app, current.id, onBack = { place = current.from })
+            }
+        }
+        if (current !is Place.Chat) {
+            Tabs(current) { place = it }
+        }
+    }
+}
+
+@Composable
+private fun Tabs(current: Place, go: (Place) -> Unit) {
+    HorizontalDivider(color = Rain.line)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(56.dp)
+            .background(Rain.paper)
+            .padding(horizontal = 4.dp),
+    ) {
+        listOf(
+            Place.Chats to "Chats",
+            Place.Memory to "Memory",
+            Place.Routines to "Routines",
+            Place.Settings to "Settings",
+        ).forEach { (tab, label) ->
+            val here = tab == current
+            TextButton(onClick = { go(tab) }, modifier = Modifier.weight(1f)) {
+                Text(
+                    label,
+                    color = if (here) Rain.ink else Rain.inkSoft,
+                    fontWeight = if (here) FontWeight.Bold else FontWeight.Normal,
+                )
+            }
+        }
+    }
+}

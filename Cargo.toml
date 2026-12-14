@@ -90,4 +90,4 @@ strip = true
 inherits = "release"
 lto = "fat"
 opt-level = "s"
-panic = "abort"
+panic = "unwind"

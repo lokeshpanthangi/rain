@@ -3347,10 +3347,10 @@ sealed class RainException: kotlin.Exception() {
     
     class Storage(
         
-        val `message`: kotlin.String
+        val `reason`: kotlin.String
         ) : RainException() {
         override val message
-            get() = "message=${ `message` }"
+            get() = "reason=${ `reason` }"
     }
     
     class NotFound(
@@ -3361,36 +3361,36 @@ sealed class RainException: kotlin.Exception() {
     
     class InvalidInput(
         
-        val `message`: kotlin.String
+        val `reason`: kotlin.String
         ) : RainException() {
         override val message
-            get() = "message=${ `message` }"
+            get() = "reason=${ `reason` }"
     }
     
     class RateLimited(
         
-        val `message`: kotlin.String, 
+        val `reason`: kotlin.String, 
         
         val `retryAfterSecs`: kotlin.ULong?
         ) : RainException() {
         override val message
-            get() = "message=${ `message` }, retryAfterSecs=${ `retryAfterSecs` }"
+            get() = "reason=${ `reason` }, retryAfterSecs=${ `retryAfterSecs` }"
     }
     
     class Model(
         
-        val `message`: kotlin.String
+        val `reason`: kotlin.String
         ) : RainException() {
         override val message
-            get() = "message=${ `message` }"
+            get() = "reason=${ `reason` }"
     }
     
     class Network(
         
-        val `message`: kotlin.String
+        val `reason`: kotlin.String
         ) : RainException() {
         override val message
-            get() = "message=${ `message` }"
+            get() = "reason=${ `reason` }"
     }
     
     class NoLocalModel(
@@ -3401,10 +3401,10 @@ sealed class RainException: kotlin.Exception() {
     
     class Callback(
         
-        val `message`: kotlin.String
+        val `reason`: kotlin.String
         ) : RainException() {
         override val message
-            get() = "message=${ `message` }"
+            get() = "reason=${ `reason` }"
     }
     
 
@@ -3456,7 +3456,7 @@ public object FfiConverterTypeRainError : FfiConverterRustBuffer<RainException> 
             is RainException.Storage -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
                 4UL
-                + FfiConverterString.allocationSize(value.`message`)
+                + FfiConverterString.allocationSize(value.`reason`)
             )
             is RainException.NotFound -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
@@ -3465,23 +3465,23 @@ public object FfiConverterTypeRainError : FfiConverterRustBuffer<RainException> 
             is RainException.InvalidInput -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
                 4UL
-                + FfiConverterString.allocationSize(value.`message`)
+                + FfiConverterString.allocationSize(value.`reason`)
             )
             is RainException.RateLimited -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
                 4UL
-                + FfiConverterString.allocationSize(value.`message`)
+                + FfiConverterString.allocationSize(value.`reason`)
                 + FfiConverterOptionalULong.allocationSize(value.`retryAfterSecs`)
             )
             is RainException.Model -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
                 4UL
-                + FfiConverterString.allocationSize(value.`message`)
+                + FfiConverterString.allocationSize(value.`reason`)
             )
             is RainException.Network -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
                 4UL
-                + FfiConverterString.allocationSize(value.`message`)
+                + FfiConverterString.allocationSize(value.`reason`)
             )
             is RainException.NoLocalModel -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
@@ -3490,7 +3490,7 @@ public object FfiConverterTypeRainError : FfiConverterRustBuffer<RainException> 
             is RainException.Callback -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
                 4UL
-                + FfiConverterString.allocationSize(value.`message`)
+                + FfiConverterString.allocationSize(value.`reason`)
             )
         }
     }
@@ -3499,7 +3499,7 @@ public object FfiConverterTypeRainError : FfiConverterRustBuffer<RainException> 
         when(value) {
             is RainException.Storage -> {
                 buf.putInt(1)
-                FfiConverterString.write(value.`message`, buf)
+                FfiConverterString.write(value.`reason`, buf)
                 Unit
             }
             is RainException.NotFound -> {
@@ -3508,23 +3508,23 @@ public object FfiConverterTypeRainError : FfiConverterRustBuffer<RainException> 
             }
             is RainException.InvalidInput -> {
                 buf.putInt(3)
-                FfiConverterString.write(value.`message`, buf)
+                FfiConverterString.write(value.`reason`, buf)
                 Unit
             }
             is RainException.RateLimited -> {
                 buf.putInt(4)
-                FfiConverterString.write(value.`message`, buf)
+                FfiConverterString.write(value.`reason`, buf)
                 FfiConverterOptionalULong.write(value.`retryAfterSecs`, buf)
                 Unit
             }
             is RainException.Model -> {
                 buf.putInt(5)
-                FfiConverterString.write(value.`message`, buf)
+                FfiConverterString.write(value.`reason`, buf)
                 Unit
             }
             is RainException.Network -> {
                 buf.putInt(6)
-                FfiConverterString.write(value.`message`, buf)
+                FfiConverterString.write(value.`reason`, buf)
                 Unit
             }
             is RainException.NoLocalModel -> {
@@ -3533,7 +3533,7 @@ public object FfiConverterTypeRainError : FfiConverterRustBuffer<RainException> 
             }
             is RainException.Callback -> {
                 buf.putInt(8)
-                FfiConverterString.write(value.`message`, buf)
+                FfiConverterString.write(value.`reason`, buf)
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }

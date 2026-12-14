@@ -323,10 +323,10 @@ fn rate_limits_come_back_with_the_wait() {
         .expect_err("limited");
     match err {
         RainError::RateLimited {
-            message,
+            reason,
             retry_after_secs,
         } => {
-            assert!(message.contains("slow down"));
+            assert!(reason.contains("slow down"));
             assert_eq!(retry_after_secs, Some(7));
         }
         other => panic!("expected a rate limit, got {other:?}"),

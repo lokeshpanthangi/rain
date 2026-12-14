@@ -43,25 +43,25 @@ this chat; if they ask for that, tell them what to do instead.";
 /// Why a call failed. Every variant carries text that can be shown as is.
 #[derive(Debug, thiserror::Error, uniffi::Error)]
 pub enum RainError {
-    #[error("{message}")]
-    Storage { message: String },
+    #[error("{reason}")]
+    Storage { reason: String },
     #[error("That item no longer exists.")]
     NotFound,
-    #[error("{message}")]
-    InvalidInput { message: String },
-    #[error("{message}")]
+    #[error("{reason}")]
+    InvalidInput { reason: String },
+    #[error("{reason}")]
     RateLimited {
-        message: String,
+        reason: String,
         retry_after_secs: Option<u64>,
     },
-    #[error("{message}")]
-    Model { message: String },
-    #[error("{message}")]
-    Network { message: String },
+    #[error("{reason}")]
+    Model { reason: String },
+    #[error("{reason}")]
+    Network { reason: String },
     #[error("This phone has no on-device model. Pick a cloud model in Settings.")]
     NoLocalModel,
-    #[error("{message}")]
-    Callback { message: String },
+    #[error("{reason}")]
+    Callback { reason: String },
 }
 
 impl From<rusqlite::Error> for RainError {
@@ -69,7 +69,7 @@ impl From<rusqlite::Error> for RainError {
         match err {
             rusqlite::Error::QueryReturnedNoRows => Self::NotFound,
             other => Self::Storage {
-                message: format!("Couldn't read or save on this phone: {other}"),
+                reason: format!("Couldn't read or save on this phone: {other}"),
             },
         }
     }
@@ -77,22 +77,20 @@ impl From<rusqlite::Error> for RainError {
 
 impl From<uniffi::UnexpectedUniFFICallbackError> for RainError {
     fn from(err: uniffi::UnexpectedUniFFICallbackError) -> Self {
-        Self::Callback {
-            message: err.reason,
-        }
+        Self::Callback { reason: err.reason }
     }
 }
 
 impl From<LlmError> for RainError {
     fn from(err: LlmError) -> Self {
-        let message = err.to_string();
+        let reason = err.to_string();
         match err {
             LlmError::RateLimited { retry_after, .. } => Self::RateLimited {
-                message,
+                reason,
                 retry_after_secs: retry_after.map(|d| d.as_secs()),
             },
-            LlmError::Network(_) | LlmError::Timeout => Self::Network { message },
-            _ => Self::Model { message },
+            LlmError::Network(_) | LlmError::Timeout => Self::Network { reason },
+            _ => Self::Model { reason },
         }
     }
 }
@@ -290,7 +288,7 @@ fn not_blank(text: &str, what: &str) -> Result<String, RainError> {
     let trimmed = text.trim();
     if trimmed.is_empty() {
         Err(RainError::InvalidInput {
-            message: format!("{what} can't be empty."),
+            reason: format!("{what} can't be empty."),
         })
     } else {
         Ok(trimmed.to_owned())
@@ -479,7 +477,7 @@ impl RainCore {
 
         if reply.text.trim().is_empty() {
             return Err(RainError::Model {
-                message: if reply.cancelled {
+                reason: if reply.cancelled {
                     "The reply was stopped before it started.".into()
                 } else {
                     "The model sent an empty reply.".into()
@@ -768,7 +766,7 @@ impl RainCore {
     pub fn set_setting(&self, key: String, value: String) -> Result<(), RainError> {
         if looks_secret(&key) {
             return Err(RainError::InvalidInput {
-                message: "Keys belong in the phone's secure store, not in settings.".into(),
+                reason: "Keys belong in the phone's secure store, not in settings.".into(),
             });
         }
         self.db().execute(
@@ -831,7 +829,7 @@ fn exists(db: &Connection, conversation_id: &str) -> Result<(), RainError> {
 fn check_interval(every_minutes: u32) -> Result<(), RainError> {
     if every_minutes < MIN_ROUTINE_MINUTES {
         return Err(RainError::InvalidInput {
-            message: format!("A routine can run every {MIN_ROUTINE_MINUTES} minutes at most."),
+            reason: format!("A routine can run every {MIN_ROUTINE_MINUTES} minutes at most."),
         });
     }
     Ok(())
@@ -956,20 +954,20 @@ fn wire_for(choice: &ModelChoice) -> Result<Option<model::Wire>, RainError> {
     let key = clean(&choice.api_key);
     let base = clean(&choice.base_url);
     let need_key = |name: &str| RainError::InvalidInput {
-        message: format!("Add your {name} key in Settings first."),
+        reason: format!("Add your {name} key in Settings first."),
     };
     if let Some(url) = &base
         && !(url.starts_with("https://") || url.starts_with("http://"))
     {
         return Err(RainError::InvalidInput {
-            message: "The server address must start with https://".into(),
+            reason: "The server address must start with https://".into(),
         });
     }
     if matches!(choice.provider, Provider::OpenAi | Provider::Gemini)
         && choice.model.trim().is_empty()
     {
         return Err(RainError::InvalidInput {
-            message: "Pick a model name in Settings first.".into(),
+            reason: "Pick a model name in Settings first.".into(),
         });
     }
     Ok(match choice.provider {

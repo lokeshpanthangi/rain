@@ -2169,19 +2169,19 @@ enum RainError: Swift.Error, Equatable, Hashable, Foundation.LocalizedError {
 
     
     
-    case Storage(message: String
+    case Storage(reason: String
     )
     case NotFound
-    case InvalidInput(message: String
+    case InvalidInput(reason: String
     )
-    case RateLimited(message: String, retryAfterSecs: UInt64?
+    case RateLimited(reason: String, retryAfterSecs: UInt64?
     )
-    case Model(message: String
+    case Model(reason: String
     )
-    case Network(message: String
+    case Network(reason: String
     )
     case NoLocalModel
-    case Callback(message: String
+    case Callback(reason: String
     )
 
     
@@ -2213,25 +2213,25 @@ public struct FfiConverterTypeRainError: FfiConverterRustBuffer {
 
         
         case 1: return .Storage(
-            message: try FfiConverterString.read(from: &buf)
+            reason: try FfiConverterString.read(from: &buf)
             )
         case 2: return .NotFound
         case 3: return .InvalidInput(
-            message: try FfiConverterString.read(from: &buf)
+            reason: try FfiConverterString.read(from: &buf)
             )
         case 4: return .RateLimited(
-            message: try FfiConverterString.read(from: &buf), 
+            reason: try FfiConverterString.read(from: &buf), 
             retryAfterSecs: try FfiConverterOptionUInt64.read(from: &buf)
             )
         case 5: return .Model(
-            message: try FfiConverterString.read(from: &buf)
+            reason: try FfiConverterString.read(from: &buf)
             )
         case 6: return .Network(
-            message: try FfiConverterString.read(from: &buf)
+            reason: try FfiConverterString.read(from: &buf)
             )
         case 7: return .NoLocalModel
         case 8: return .Callback(
-            message: try FfiConverterString.read(from: &buf)
+            reason: try FfiConverterString.read(from: &buf)
             )
 
          default: throw UniffiInternalError.unexpectedEnumCase
@@ -2245,43 +2245,43 @@ public struct FfiConverterTypeRainError: FfiConverterRustBuffer {
 
         
         
-        case let .Storage(message):
+        case let .Storage(reason):
             writeInt(&buf, Int32(1))
-            FfiConverterString.write(message, into: &buf)
+            FfiConverterString.write(reason, into: &buf)
             
         
         case .NotFound:
             writeInt(&buf, Int32(2))
         
         
-        case let .InvalidInput(message):
+        case let .InvalidInput(reason):
             writeInt(&buf, Int32(3))
-            FfiConverterString.write(message, into: &buf)
+            FfiConverterString.write(reason, into: &buf)
             
         
-        case let .RateLimited(message,retryAfterSecs):
+        case let .RateLimited(reason,retryAfterSecs):
             writeInt(&buf, Int32(4))
-            FfiConverterString.write(message, into: &buf)
+            FfiConverterString.write(reason, into: &buf)
             FfiConverterOptionUInt64.write(retryAfterSecs, into: &buf)
             
         
-        case let .Model(message):
+        case let .Model(reason):
             writeInt(&buf, Int32(5))
-            FfiConverterString.write(message, into: &buf)
+            FfiConverterString.write(reason, into: &buf)
             
         
-        case let .Network(message):
+        case let .Network(reason):
             writeInt(&buf, Int32(6))
-            FfiConverterString.write(message, into: &buf)
+            FfiConverterString.write(reason, into: &buf)
             
         
         case .NoLocalModel:
             writeInt(&buf, Int32(7))
         
         
-        case let .Callback(message):
+        case let .Callback(reason):
             writeInt(&buf, Int32(8))
-            FfiConverterString.write(message, into: &buf)
+            FfiConverterString.write(reason, into: &buf)
             
         }
     }

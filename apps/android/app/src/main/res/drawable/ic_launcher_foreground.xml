@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The R of RAIN, drawn from Atkinson Hyperlegible Next Bold. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#161814" android:pathData="M36.74 74V34H54.35Q58.56 34 61.98 35.28Q65.39 36.56 67.44 39.28Q69.49 42.01 69.49 46.37Q69.49 51.32 66.75 54.18Q64.01 57.03 59.72 57.98L71.26 74H60.98L50.26 58.73H45.48V74ZM45.48 51.3H53.98Q55.82 51.3 57.26 50.81Q58.7 50.32 59.52 49.24Q60.34 48.15 60.34 46.37Q60.34 44.57 59.52 43.49Q58.7 42.41 57.26 41.92Q55.82 41.43 53.98 41.43H45.48Z" />
+</vector>
