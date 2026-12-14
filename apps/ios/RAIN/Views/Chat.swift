@@ -244,15 +244,16 @@ struct ChatPane: View {
         ScrollViewReader { reader in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 12) {
-                    if model.loaded && model.lines.isEmpty { empty }
-                    ForEach(Array(model.lines.enumerated()), id: \.element.id) { i, line in
+                    let shown = model.lines
+                    if model.loaded && shown.isEmpty { empty }
+                    ForEach(Array(shown.enumerated()), id: \.element.id) { i, line in
                         Group {
                             if line.mine {
                                 MineBubble(line: line)
                             } else {
                                 ReplyView(
                                     line: line, name: name,
-                                    showName: i == 0 || model.lines[i - 1].mine,
+                                    showName: i == 0 || shown[i - 1].mine,
                                     status: status, voice: voice
                                 )
                             }
