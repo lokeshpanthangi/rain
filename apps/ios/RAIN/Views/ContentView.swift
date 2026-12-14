@@ -58,16 +58,19 @@ struct AskFirstCard: View {
     }
 }
 
-private enum Tab { case chat, routines }
-private enum Page { case none, memory, connections }
+/// The four places on the home screen, in the order they sit left to right,
+/// so a change of place can slide the right way.
+private enum Screen: Int { case chat, routines, memory, connections }
 
 /// The home screen: the chat or a page between a floating top bar and the dock.
+/// Both bars sit on a solid band of the background with a short fade at the
+/// inner edge, so nothing scrolls visibly under a button.
 struct Home: View {
     @Binding var name: String
     @State private var chat = ChatModel()
     @State private var asking = Asking.shared
-    @State private var tab: Tab = .chat
-    @State private var page: Page = .none
+    @State private var screen: Screen = .chat
+    @State private var forward = true
     @State private var drawer = false
     @State private var settings = false
     @State private var top: CGFloat = 80
@@ -76,21 +79,37 @@ struct Home: View {
 
     private var motion: Animation? { still ? nil : Theme.ease(0.36) }
 
+    private var slide: AnyTransition {
+        if still { return .opacity }
+        let step: CGFloat = forward ? 36 : -36
+        return .asymmetric(
+            insertion: .opacity.combined(with: .offset(x: step)),
+            removal: .opacity.combined(with: .offset(x: -step))
+        )
+    }
+
     var body: some View {
         ZStack(alignment: .top) {
-            Group {
-                switch (page, tab) {
-                case (.memory, _): MemoryView(name: name, top: top, bottom: bottom)
-                case (.connections, _): ConnectionsPage(top: top, bottom: bottom)
-                case (.none, .routines): RoutinesView(name: name, top: top, bottom: bottom) { id in
-                    chat.open(id); go(.chat)
-                }
-                case (.none, .chat): ChatPane(model: chat, name: name, top: top, bottom: bottom)
+            ZStack {
+                switch screen {
+                case .chat:
+                    ChatPane(model: chat, name: name, top: top, bottom: bottom)
+                        .id(chat.opened)
+                        .transition(.opacity)
+                case .routines:
+                    RoutinesView(name: name, top: top, bottom: bottom) { id in
+                        chat.open(id); go(.chat)
+                    }
+                    .transition(slide)
+                case .memory:
+                    MemoryView(name: name, top: top, bottom: bottom).transition(slide)
+                case .connections:
+                    ConnectionsPage(top: top, bottom: bottom).transition(slide)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .ignoresSafeArea(.container, edges: .vertical)
-            .transition(.opacity)
+            .animation(motion, value: chat.opened)
 
             topBar
             VStack { Spacer(); dock }
@@ -99,30 +118,28 @@ struct Home: View {
                 Theme.scrim.ignoresSafeArea()
                     .onTapGesture { withAnimation(still ? nil : Theme.ease(0.28)) { drawer = false } }
                     .transition(.opacity)
+                    .zIndex(1)
                 HStack(spacing: 0) {
                     SpacesDrawer(chat: chat, name: name) { pick in
-                        withAnimation(still ? nil : Theme.ease(0.38)) {
-                            drawer = false
-                            switch pick {
-                            case .everything: chat.open(nil)
-                            case .space(let id): chat.open(id)
-                            case .new: chat.startNew()
-                            case .settings: settings = true
-                            }
-                            tab = .chat; page = .none
+                        withAnimation(still ? nil : Theme.ease(0.38)) { drawer = false }
+                        switch pick {
+                        case .everything: chat.open(nil)
+                        case .space(let id): chat.open(id)
+                        case .new: chat.startNew()
+                        case .settings: settings = true; return
                         }
+                        go(.chat)
                     }
-                    .transition(.move(edge: .leading))
                     Spacer(minLength: 0)
                 }
+                .transition(.move(edge: .leading))
+                .zIndex(2)
             }
         }
-        .animation(motion, value: page)
-        .animation(motion, value: tab)
         .sheet(isPresented: $settings) {
             SettingsSheet(name: $name) {
                 settings = false
-                withAnimation(motion) { page = .connections }
+                go(.connections)
             }
             .presentationDetents([.fraction(0.93)])
             .presentationCornerRadius(34)
@@ -131,45 +148,66 @@ struct Home: View {
         .onAppear { chat.open(nil) }
     }
 
-    private func go(_ to: Tab) {
-        withAnimation(motion) { tab = to; page = .none }
+    private func go(_ to: Screen) {
+        guard to != screen else { return }
+        forward = to.rawValue > screen.rawValue
+        withAnimation(motion) { screen = to }
     }
 
-    // The floating top bar: menu, the space with what needs you, Connections and Settings.
+    private var title: String {
+        switch screen {
+        case .chat: return chat.label
+        case .routines: return "Routines"
+        case .memory: return "Memory"
+        case .connections: return "Connections"
+        }
+    }
+
+    // The floating top bar: menu or back, the space with what needs you, Connections and Settings.
     private var topBar: some View {
         HStack(spacing: 8) {
-            if page == .none {
+            if screen == .connections || screen == .memory {
+                CircleIcon(symbol: "chevron.left", label: "Back", size: 52) { go(.chat) }
+                    .transition(.opacity)
+            } else {
                 CircleIcon(symbol: "line.3.horizontal", label: "Spaces", size: 52) {
                     withAnimation(still ? nil : Theme.ease(0.38)) { drawer = true }
                 }
-            } else {
-                CircleIcon(symbol: "chevron.left", label: "Back", size: 52) { withAnimation(motion) { page = .none } }
+                .transition(.opacity)
             }
-            HStack(spacing: 10) {
-                CurlMark(size: 24, motion: chat.busy ? .thinking : .still)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(page == .memory ? "Memory" : page == .connections ? "Connections" : tab == .routines ? "Routines" : chat.label)
-                        .font(.rain(16, .bold)).foregroundStyle(Theme.ink).lineLimit(1)
-                    if asking.request != nil {
-                        HStack(spacing: 6) { LeafDot(size: 6); Text("1 needs you").font(.rain(13, .bold)).foregroundStyle(Theme.goInk) }
-                    } else if let doing = asking.doing, chat.busy {
-                        Text(doing).font(.rain(13)).foregroundStyle(Theme.muted).lineLimit(1)
+            Button {
+                withAnimation(still ? nil : Theme.ease(0.38)) { drawer = true }
+            } label: {
+                HStack(spacing: 10) {
+                    CurlMark(size: 24, motion: chat.busy ? .thinking : .still)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(title)
+                            .font(.rain(16, .bold)).foregroundStyle(Theme.ink).lineLimit(1)
+                            .contentTransition(.opacity)
+                        if asking.request != nil {
+                            HStack(spacing: 6) { LeafDot(size: 6); Text("1 needs you").font(.rain(13, .bold)).foregroundStyle(Theme.goInk) }
+                                .transition(.opacity)
+                        }
                     }
-                    // With nothing waiting, the title stands alone.
+                    Spacer(minLength: 0)
                 }
-                Spacer(minLength: 0)
+                .padding(.horizontal, 14)
+                .frame(height: 52)
+                .background(Theme.s1, in: Capsule())
+                .overlay(Capsule().stroke(Theme.line, lineWidth: 1))
+                .contentShape(Capsule())
             }
-            .padding(.horizontal, 14)
-            .frame(height: 52)
-            .background(Theme.s1, in: Capsule())
-            .overlay(Capsule().stroke(Theme.line, lineWidth: 1))
+            .buttonStyle(Pressable())
+            .accessibilityLabel("\(title). Open spaces")
             HStack(spacing: 0) {
-                Button { withAnimation(motion) { page = .connections } } label: {
+                Button { go(screen == .connections ? .chat : .connections) } label: {
                     Image(systemName: "square.grid.2x2").font(.system(size: 17, weight: .semibold)).frame(width: 46, height: 52)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel("Connections")
                 Button { settings = true } label: {
                     Image(systemName: "person").font(.system(size: 17, weight: .semibold)).frame(width: 46, height: 52)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel("Settings")
             }
@@ -178,12 +216,17 @@ struct Home: View {
             .background(Theme.s1, in: Capsule())
             .overlay(Capsule().stroke(Theme.line, lineWidth: 1))
         }
+        .animation(motion, value: screen)
+        .animation(motion, value: asking.request != nil)
         .padding(.horizontal, 12)
         .padding(.top, 6)
-        .padding(.bottom, 14)
+        .padding(.bottom, 16)
         .background(alignment: .top) {
-            LinearGradient(colors: [Theme.bg, Theme.bg.opacity(0)], startPoint: .top, endPoint: .bottom)
-                .ignoresSafeArea(edges: .top)
+            VStack(spacing: 0) {
+                Theme.bg
+                LinearGradient(colors: [Theme.bg, Theme.bg.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 16)
+            }
+            .ignoresSafeArea(edges: .top)
         }
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { top = $0 }
     }
@@ -191,32 +234,36 @@ struct Home: View {
     // The message bar, then the tab pill and the Memory circle.
     private var dock: some View {
         VStack(spacing: 10) {
-            if tab == .chat && page == .none {
+            if screen == .chat {
                 MessageBar(model: chat, name: name)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .transition(still ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
             HStack(spacing: 10) {
                 HStack(spacing: 4) {
-                    tabButton("Chat", symbol: "bubble.left", here: tab == .chat && page == .none) { go(.chat) }
-                    tabButton("Routines", symbol: "clock", here: tab == .routines && page == .none) { go(.routines) }
+                    tabButton("Chat", symbol: "bubble.left", here: screen == .chat) { go(.chat) }
+                    tabButton("Routines", symbol: "clock", here: screen == .routines) { go(.routines) }
                 }
                 .padding(5)
                 .background(Theme.s1, in: Capsule())
                 .overlay(Capsule().stroke(Theme.line, lineWidth: 1))
                 Spacer(minLength: 0)
                 CircleIcon(symbol: "note.text", label: "Memory", size: 62,
-                           fill: page == .memory ? Theme.ink : Theme.s1, edge: Theme.line,
-                           tint: page == .memory ? Theme.bg : Theme.ink) {
-                    withAnimation(motion) { page = page == .memory ? .none : .memory }
+                           fill: screen == .memory ? Theme.ink : Theme.s1, edge: Theme.line,
+                           tint: screen == .memory ? Theme.bg : Theme.ink) {
+                    go(screen == .memory ? .chat : .memory)
                 }
             }
         }
+        .animation(motion, value: screen)
         .padding(.horizontal, 12)
         .padding(.top, 18)
         .padding(.bottom, 6)
         .background(alignment: .bottom) {
-            LinearGradient(colors: [Theme.bg.opacity(0), Theme.bg], startPoint: .top, endPoint: .bottom)
-                .ignoresSafeArea(edges: .bottom)
+            VStack(spacing: 0) {
+                LinearGradient(colors: [Theme.bg.opacity(0), Theme.bg], startPoint: .top, endPoint: .bottom).frame(height: 18)
+                Theme.bg
+            }
+            .ignoresSafeArea(edges: .bottom)
         }
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.height + proxy.safeAreaInsets.bottom
@@ -232,6 +279,7 @@ struct Home: View {
             .padding(.horizontal, 18).frame(height: 50)
             .foregroundStyle(here ? Theme.bg : Theme.ink)
             .background(here ? Theme.ink : Color.clear, in: Capsule())
+            .contentShape(Capsule())
         }
         .buttonStyle(Pressable())
         .accessibilityAddTraits(here ? .isSelected : [])

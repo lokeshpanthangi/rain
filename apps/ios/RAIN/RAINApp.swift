@@ -8,6 +8,8 @@ struct RAINApp: App {
 
     init() {
         Routines.register()
+        PhoneClock.sync()
+        Reminders.sync()
     }
 
     var body: some Scene {
@@ -21,7 +23,10 @@ struct RAINApp: App {
         .onChange(of: phase) { _, now in
             switch now {
             case .background: Routines.schedule()
-            case .active: Task.detached { await Routines.runDue() }
+            case .active:
+                PhoneClock.sync()
+                Reminders.sync()
+                Task.detached { await Routines.runDue() }
             default: break
             }
         }

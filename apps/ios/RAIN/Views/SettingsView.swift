@@ -241,6 +241,7 @@ struct SettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage(Prefs.look) private var lookRaw = Look.phone.rawValue
     @AppStorage(Prefs.readAloud) private var readAloud = false
+    @AppStorage(Prefs.alwaysOn) private var alwaysOn = true
     @State private var usage: UsageTotals?
     @State private var told = ""
     @State private var showTold = false
@@ -267,6 +268,20 @@ struct SettingsSheet: View {
                         InkToggle(title: "Read replies aloud",
                                   sub: "With your iPhone's own voice. You can also hold any reply and tap Read aloud.",
                                   on: $readAloud)
+                    }
+                    GroupLabel("Always on")
+                    RowGroup {
+                        InkToggle(title: "Keep \(name) working in the background",
+                                  sub: "Routines run while the app is closed and you get a notification when a reply is ready. iPhone decides the exact times, so they can run late. Off, they run when you open the app. Reminders always ring on time.",
+                                  on: Binding(get: { alwaysOn }, set: { on in
+                                      alwaysOn = on
+                                      if on {
+                                          Routines.askToNotify()
+                                          Routines.schedule()
+                                      } else {
+                                          Routines.cancel()
+                                      }
+                                  }))
                     }
                     GroupLabel("Apps and the internet")
                     RowGroup {

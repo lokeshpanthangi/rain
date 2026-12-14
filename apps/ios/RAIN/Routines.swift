@@ -18,10 +18,18 @@ enum Routines {
         }
     }
 
+    /// Background runs while Always on is on in Settings (it starts on).
+    static var allowed: Bool { UserDefaults.standard.object(forKey: Prefs.alwaysOn) as? Bool ?? true }
+
     static func schedule() {
+        guard allowed else { return }
         let request = BGAppRefreshTaskRequest(identifier: task)
         request.earliestBeginDate = Date(timeIntervalSinceNow: 15 * 60)
         try? BGTaskScheduler.shared.submit(request)
+    }
+
+    static func cancel() {
+        BGTaskScheduler.shared.cancel(taskRequest: task)
     }
 
     static func askToNotify() {
@@ -30,6 +38,7 @@ enum Routines {
 
     /// Runs every routine that is due, one at a time.
     static func runDue() async {
+        PhoneClock.sync()
         let now = Int64(Date().timeIntervalSince1970)
         let due = (try? Store.core.dueRoutines(now: now)) ?? []
         for routine in due {

@@ -147,5 +147,6 @@ enum Prefs {
     static let look = "ui.look"
     static let setUp = "ui.setUp"
     static let readAloud = "ui.readAloud"
+    static let alwaysOn = "ui.alwaysOn"
     static let mainChat = "ui.mainChat"
 }

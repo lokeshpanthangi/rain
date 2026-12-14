@@ -12,9 +12,7 @@ struct MemoryView: View {
     @State private var error: String?
 
     var body: some View {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    PageTitle("Memory")
+            PageScroll(top: top, bottom: bottom) {
                     Note("Notes \(name) reads before every reply. They stay on this iPhone.")
                     Card {
                         Field(label: "Something \(name) should remember", text: $draft, lines: 2...6)
@@ -56,12 +54,7 @@ struct MemoryView: View {
                             }
                         }
                     }
-                }
-                .padding(.horizontal, 16)
-                .padding(.top, top)
-                .padding(.bottom, bottom)
             }
-            .scrollDismissesKeyboard(.interactively)
             .task(id: query) { await reload() }
     }
 

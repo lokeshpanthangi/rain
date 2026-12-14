@@ -292,6 +292,13 @@ typedef void (*UniffiCallbackInterfaceToolHostMethod3)(uint64_t, RustBuffer, voi
     );
 
 #endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD4
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD4
+typedef void (*UniffiCallbackInterfaceToolHostMethod4)(uint64_t, void* _Nonnull, 
+        RustCallStatus *_Nonnull uniffiCallStatus
+    );
+
+#endif
 #ifndef UNIFFI_FFIDEF_V_TABLE_CALLBACK_INTERFACE_LOCAL_MODEL
 #define UNIFFI_FFIDEF_V_TABLE_CALLBACK_INTERFACE_LOCAL_MODEL
 typedef struct UniffiVTableCallbackInterfaceLocalModel {
@@ -320,6 +327,7 @@ typedef struct UniffiVTableCallbackInterfaceToolHost {
     UniffiCallbackInterfaceToolHostMethod1 _Nonnull saveSecret;
     UniffiCallbackInterfaceToolHostMethod2 _Nonnull approve;
     UniffiCallbackInterfaceToolHostMethod3 _Nonnull onActivity;
+    UniffiCallbackInterfaceToolHostMethod4 _Nonnull remindersChanged;
 } UniffiVTableCallbackInterfaceToolHost;
 
 #endif
@@ -373,6 +381,11 @@ RustBuffer uniffi_rain_core_fn_method_raincore_add_mcp_server(uint64_t ptr, Rust
 RustBuffer uniffi_rain_core_fn_method_raincore_add_memory(uint64_t ptr, RustBuffer text, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_ADD_REMINDER
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_ADD_REMINDER
+RustBuffer uniffi_rain_core_fn_method_raincore_add_reminder(uint64_t ptr, RustBuffer text, int64_t due_at, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_ADD_ROUTINE
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_ADD_ROUTINE
 RustBuffer uniffi_rain_core_fn_method_raincore_add_routine(uint64_t ptr, RustBuffer title, RustBuffer prompt, uint32_t every_minutes, RustCallStatus *_Nonnull out_status
@@ -413,6 +426,11 @@ void uniffi_rain_core_fn_method_raincore_delete_conversation(uint64_t ptr, RustB
 void uniffi_rain_core_fn_method_raincore_delete_memory(uint64_t ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_DELETE_REMINDER
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_DELETE_REMINDER
+void uniffi_rain_core_fn_method_raincore_delete_reminder(uint64_t ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_DELETE_ROUTINE
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_DELETE_ROUTINE
 void uniffi_rain_core_fn_method_raincore_delete_routine(uint64_t ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
@@ -448,6 +466,11 @@ RustBuffer uniffi_rain_core_fn_method_raincore_memory_notes(uint64_t ptr, RustCa
 RustBuffer uniffi_rain_core_fn_method_raincore_messages(uint64_t ptr, RustBuffer conversation_id, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_REMINDERS
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_REMINDERS
+RustBuffer uniffi_rain_core_fn_method_raincore_reminders(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_REMOVE_MCP_SERVER
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_REMOVE_MCP_SERVER
 void uniffi_rain_core_fn_method_raincore_remove_mcp_server(uint64_t ptr, RustBuffer id, uint64_t host, RustCallStatus *_Nonnull out_status
@@ -481,6 +504,11 @@ RustBuffer uniffi_rain_core_fn_method_raincore_send_message(uint64_t ptr, RustBu
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SET_ASSISTANT_NAME
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SET_ASSISTANT_NAME
 RustBuffer uniffi_rain_core_fn_method_raincore_set_assistant_name(uint64_t ptr, RustBuffer name, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SET_CLOCK
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SET_CLOCK
+void uniffi_rain_core_fn_method_raincore_set_clock(uint64_t ptr, RustBuffer zone, int32_t offset_minutes, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SET_MCP_SERVER
@@ -576,6 +604,11 @@ int8_t uniffi_rain_core_fn_method_toolhost_approve(uint64_t ptr, RustBuffer requ
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_ON_ACTIVITY
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_ON_ACTIVITY
 void uniffi_rain_core_fn_method_toolhost_on_activity(uint64_t ptr, RustBuffer text, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_REMINDERS_CHANGED
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_REMINDERS_CHANGED
+void uniffi_rain_core_fn_method_toolhost_reminders_changed(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_CORE_VERSION
@@ -898,6 +931,12 @@ uint16_t uniffi_rain_core_checksum_method_raincore_add_memory(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_ADD_REMINDER
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_ADD_REMINDER
+uint16_t uniffi_rain_core_checksum_method_raincore_add_reminder(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_ADD_ROUTINE
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_ADD_ROUTINE
 uint16_t uniffi_rain_core_checksum_method_raincore_add_routine(void
@@ -946,6 +985,12 @@ uint16_t uniffi_rain_core_checksum_method_raincore_delete_memory(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_DELETE_REMINDER
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_DELETE_REMINDER
+uint16_t uniffi_rain_core_checksum_method_raincore_delete_reminder(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_DELETE_ROUTINE
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_DELETE_ROUTINE
 uint16_t uniffi_rain_core_checksum_method_raincore_delete_routine(void
@@ -988,6 +1033,12 @@ uint16_t uniffi_rain_core_checksum_method_raincore_messages(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_REMINDERS
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_REMINDERS
+uint16_t uniffi_rain_core_checksum_method_raincore_reminders(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_REMOVE_MCP_SERVER
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_REMOVE_MCP_SERVER
 uint16_t uniffi_rain_core_checksum_method_raincore_remove_mcp_server(void
@@ -1027,6 +1078,12 @@ uint16_t uniffi_rain_core_checksum_method_raincore_send_message(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SET_ASSISTANT_NAME
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SET_ASSISTANT_NAME
 uint16_t uniffi_rain_core_checksum_method_raincore_set_assistant_name(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SET_CLOCK
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SET_CLOCK
+uint16_t uniffi_rain_core_checksum_method_raincore_set_clock(void
     
 );
 #endif
@@ -1105,6 +1162,12 @@ uint16_t uniffi_rain_core_checksum_method_toolhost_approve(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_ON_ACTIVITY
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_ON_ACTIVITY
 uint16_t uniffi_rain_core_checksum_method_toolhost_on_activity(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_REMINDERS_CHANGED
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_REMINDERS_CHANGED
+uint16_t uniffi_rain_core_checksum_method_toolhost_reminders_changed(void
     
 );
 #endif

@@ -213,26 +213,27 @@ struct ConnectionsPage: View {
     var top: CGFloat
     var bottom: CGFloat
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                PageTitle("Connections")
+        PageScroll(top: top, bottom: bottom) {
                 Note("Services you add here work from this iPhone. Anything that sends, changes or deletes waits for your yes.")
                 ConnectionsCard()
                 InternetCard()
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, top)
-            .padding(.bottom, bottom)
         }
-        .scrollDismissesKeyboard(.interactively)
     }
 }
 
-/// A big page title, as on every page of the mock-up.
-struct PageTitle: View {
-    var text: String
-    init(_ text: String) { self.text = text }
+/// A page under the floating bars. The top bar already names the page, so
+/// pages start with their content, with a little air below the bar.
+struct PageScroll<Content: View>: View {
+    var top: CGFloat
+    var bottom: CGFloat
+    @ViewBuilder var content: Content
     var body: some View {
-        Text(text).font(.rain(34, .heavy)).foregroundStyle(Theme.ink).padding(.bottom, 4)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) { content }
+                .padding(.horizontal, 16)
+                .padding(.top, top + 12)
+                .padding(.bottom, bottom + 24)
+        }
+        .scrollDismissesKeyboard(.interactively)
     }
 }

@@ -509,6 +509,22 @@ fileprivate struct FfiConverterUInt32: FfiConverterPrimitive {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterInt32: FfiConverterPrimitive {
+    typealias FfiType = Int32
+    typealias SwiftType = Int32
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Int32 {
+        return try lift(readInt(&buf))
+    }
+
+    public static func write(_ value: Int32, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterUInt64: FfiConverterPrimitive {
     typealias FfiType = UInt64
     typealias SwiftType = UInt64
@@ -892,6 +908,12 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
     func addMemory(text: String) throws  -> MemoryNote
     
     /**
+     * A reminder at `due_at` (Unix seconds), which must be in the future
+     * and within a year. The app schedules the notification.
+     */
+    func addReminder(text: String, dueAt: Int64) throws  -> Reminder
+    
+    /**
      * A routine sends `prompt` to RAIN every `every_minutes` (15 at least).
      * Its first run is one interval from now.
      */
@@ -930,6 +952,8 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
     
     func deleteMemory(id: String) throws 
     
+    func deleteReminder(id: String) throws 
+    
     func deleteRoutine(id: String) throws 
     
     /**
@@ -952,6 +976,11 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
     func memoryNotes() throws  -> [MemoryNote]
     
     func messages(conversationId: String) throws  -> [Message]
+    
+    /**
+     * Reminders still to come, soonest first.
+     */
+    func reminders() throws  -> [Reminder]
     
     /**
      * Remove a connection and its sign-in.
@@ -989,6 +1018,13 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
      * could pass for instructions, and is at most 24 characters.
      */
     func setAssistantName(name: String) throws  -> String
+    
+    /**
+     * Where the person is: the zone's name (like "Asia/Kolkata") and its
+     * offset from UTC now, in minutes. The app sets it when it starts and
+     * before each message, so "tomorrow morning" means their morning.
+     */
+    func setClock(zone: String, offsetMinutes: Int32) 
     
     /**
      * Turn a connection on or off, and choose whether its actions ask first.
@@ -1124,6 +1160,21 @@ open func addMemory(text: String)throws  -> MemoryNote  {
 }
     
     /**
+     * A reminder at `due_at` (Unix seconds), which must be in the future
+     * and within a year. The app schedules the notification.
+     */
+open func addReminder(text: String, dueAt: Int64)throws  -> Reminder  {
+    return try  FfiConverterTypeReminder_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_add_reminder(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(text),
+        FfiConverterInt64.lower(dueAt),uniffiCallStatus
+    )
+})
+}
+    
+    /**
      * A routine sends `prompt` to RAIN every `every_minutes` (15 at least).
      * Its first run is one interval from now.
      */
@@ -1222,6 +1273,15 @@ open func deleteMemory(id: String)throws   {try rustCallWithError(FfiConverterTy
 }
 }
     
+open func deleteReminder(id: String)throws   {try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_delete_reminder(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),uniffiCallStatus
+    )
+}
+}
+    
 open func deleteRoutine(id: String)throws   {try rustCallWithError(FfiConverterTypeRainError_lift) {
         uniffiCallStatus in
     uniffi_rain_core_fn_method_raincore_delete_routine(
@@ -1294,6 +1354,18 @@ open func messages(conversationId: String)throws  -> [Message]  {
     uniffi_rain_core_fn_method_raincore_messages(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(conversationId),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Reminders still to come, soonest first.
+     */
+open func reminders()throws  -> [Reminder]  {
+    return try  FfiConverterSequenceTypeReminder.lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_reminders(
+            self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
 }
@@ -1397,6 +1469,21 @@ open func setAssistantName(name: String)throws  -> String  {
         FfiConverterString.lower(name),uniffiCallStatus
     )
 })
+}
+    
+    /**
+     * Where the person is: the zone's name (like "Asia/Kolkata") and its
+     * offset from UTC now, in minutes. The app sets it when it starts and
+     * before each message, so "tomorrow morning" means their morning.
+     */
+open func setClock(zone: String, offsetMinutes: Int32)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_set_clock(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(zone),
+        FfiConverterInt32.lower(offsetMinutes),uniffiCallStatus
+    )
+}
 }
     
     /**
@@ -1792,6 +1879,12 @@ public protocol ToolHost: AnyObject, Sendable {
      */
     func onActivity(text: String) 
     
+    /**
+     * The reminders changed: schedule the phone's notifications again from
+     * [`RainCore::reminders`].
+     */
+    func remindersChanged() 
+    
 }
 /**
  * What the core needs from the app to use tools: the phone's secure store
@@ -1898,6 +1991,18 @@ open func onActivity(text: String)  {try! rustCall() {
     uniffi_rain_core_fn_method_toolhost_on_activity(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(text),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * The reminders changed: schedule the phone's notifications again from
+     * [`RainCore::reminders`].
+     */
+open func remindersChanged()  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_toolhost_reminders_changed(
+            self.uniffiCloneHandle(),uniffiCallStatus
     )
 }
 }
@@ -2026,6 +2131,29 @@ fileprivate struct UniffiCallbackInterfaceToolHost {
                 }
                 return uniffiObj.onActivity(
                      text: try FfiConverterString.lift(text)
+                )
+            }
+
+            
+            let writeReturn = { () }
+            uniffiTraitInterfaceCall(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn
+            )
+        },
+        remindersChanged: { (
+            uniffiHandle: UInt64,
+            uniffiOutReturn: UnsafeMutableRawPointer,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+
+            let makeCall: @Sendable () throws -> () = {
+                () throws -> () in
+                guard let uniffiObj = try? FfiConverterTypeToolHost.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return uniffiObj.remindersChanged(
                 )
             }
 
@@ -2539,6 +2667,73 @@ public func FfiConverterTypeModelChoice_lift(_ buf: RustBuffer) throws -> ModelC
 #endif
 @Sendable public func FfiConverterTypeModelChoice_lower(_ value: ModelChoice) -> RustBuffer {
     return FfiConverterTypeModelChoice.lower(value)
+}
+
+
+/**
+ * A one-off notification at a set time.
+ */
+public struct Reminder: Equatable, Hashable {
+    public var id: String
+    public var text: String
+    /**
+     * Unix seconds.
+     */
+    public var dueAt: Int64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, text: String, 
+        /**
+         * Unix seconds.
+         */dueAt: Int64) {
+        self.id = id
+        self.text = text
+        self.dueAt = dueAt
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension Reminder: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeReminder: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Reminder {
+        return
+            try Reminder(
+                id: FfiConverterString.read(from: &buf), 
+                text: FfiConverterString.read(from: &buf), 
+                dueAt: FfiConverterInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: Reminder, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.text, into: &buf)
+        FfiConverterInt64.write(value.dueAt, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeReminder_lift(_ buf: RustBuffer) throws -> Reminder {
+    return try FfiConverterTypeReminder.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeReminder_lower(_ value: Reminder) -> RustBuffer {
+    return FfiConverterTypeReminder.lower(value)
 }
 
 
@@ -3457,6 +3652,31 @@ fileprivate struct FfiConverterSequenceTypeMessage: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeReminder: FfiConverterRustBuffer {
+    typealias SwiftType = [Reminder]
+
+    public static func write(_ value: [Reminder], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeReminder.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [Reminder] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [Reminder]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeReminder.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeRoutine: FfiConverterRustBuffer {
     typealias SwiftType = [Routine]
 
@@ -3547,6 +3767,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_rain_core_checksum_method_raincore_add_memory() != 16962) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_rain_core_checksum_method_raincore_add_reminder() != 22008) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_rain_core_checksum_method_raincore_add_routine() != 14404) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -3571,6 +3794,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_rain_core_checksum_method_raincore_delete_memory() != 9614) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_rain_core_checksum_method_raincore_delete_reminder() != 14945) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_rain_core_checksum_method_raincore_delete_routine() != 11080) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -3592,6 +3818,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_rain_core_checksum_method_raincore_messages() != 63082) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_rain_core_checksum_method_raincore_reminders() != 5804) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_rain_core_checksum_method_raincore_remove_mcp_server() != 25307) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -3611,6 +3840,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_set_assistant_name() != 2187) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_set_clock() != 7137) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_set_mcp_server() != 60346) {
@@ -3650,6 +3882,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_toolhost_on_activity() != 61355) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_toolhost_reminders_changed() != 37429) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_constructor_raincore_open() != 36938) {

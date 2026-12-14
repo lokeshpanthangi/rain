@@ -16,6 +16,7 @@ struct RoutinesView: View {
     var bottom: CGFloat
     var onOpen: (String) -> Void
     @State private var routines: [Routine]?
+    @State private var reminders: [Reminder] = []
     @State private var title = ""
     @State private var prompt = ""
     @State private var every: UInt32 = 60
@@ -23,9 +24,28 @@ struct RoutinesView: View {
     @State private var error: String?
 
     var body: some View {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    PageTitle("Routines")
+            PageScroll(top: top, bottom: bottom) {
+                    Text("Reminders").font(.rain(20, .heavy)).padding(.top, 4)
+                    if reminders.isEmpty {
+                        Note("Ask \(name) in chat, like \"remind me tomorrow at 9 to call the bank\". Reminders ring on the minute.")
+                    }
+                    ForEach(reminders, id: \.id) { reminder in
+                        HStack(alignment: .center, spacing: 12) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(reminder.text).font(.rain(17, .medium))
+                                Text(dateTimeText(reminder.dueAt)).font(.rain(13)).foregroundStyle(Theme.muted)
+                            }
+                            Spacer(minLength: 0)
+                            Button("Remove") {
+                                let id = reminder.id
+                                act { try Store.core.deleteReminder(id: id) }
+                            }
+                            .buttonStyle(QuietButtonStyle())
+                        }
+                        .padding(16)
+                        .background(Theme.s1, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+                    }
+                    Text("Routines").font(.rain(20, .heavy)).padding(.top, 14)
                     Note("\(name) runs these on its own and lets you know when a reply is ready. iOS picks the exact times, so they can run a little late.")
                     Card {
                         Field(label: "Name", text: $title)
@@ -47,13 +67,9 @@ struct RoutinesView: View {
                     ErrorLine(text: error)
                     if let routines, routines.isEmpty { Note("No routines yet.") }
                     ForEach(routines ?? [], id: \.id) { routine in row(routine) }
-                }
-                .padding(.horizontal, 16)
-                .padding(.top, top)
-                .padding(.bottom, bottom)
             }
-            .scrollDismissesKeyboard(.interactively)
             .task { await reload() }
+            .onReceive(NotificationCenter.default.publisher(for: Reminders.changed)) { _ in Task { await reload() } }
     }
 
     @ViewBuilder
@@ -101,8 +117,10 @@ struct RoutinesView: View {
     }
 
     private func reload() async {
-        switch await work({ try Store.core.routines() }) {
-        case .success(let list): routines = list
+        switch await work({ (try Store.core.routines(), try Store.core.reminders()) }) {
+        case .success(let (list, due)):
+            routines = list
+            reminders = due
         case .failure(let e): error = friendly(e)
         }
     }
@@ -110,7 +128,7 @@ struct RoutinesView: View {
     private func act(_ block: @escaping @Sendable () throws -> Void) {
         Task {
             switch await work(block) {
-            case .success: error = nil; await reload()
+            case .success: error = nil; Reminders.sync(); await reload()
             case .failure(let e): error = friendly(e)
             }
         }

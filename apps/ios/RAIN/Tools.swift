@@ -69,6 +69,8 @@ final class AppTools: ToolHost, @unchecked Sendable {
         return box.get()
     }
 
+    func remindersChanged() { Reminders.sync() }
+
     func onActivity(text: String) {
         guard !background else { return }
         DispatchQueue.main.async { MainActor.assumeIsolated { Asking.shared.doing = text } }
