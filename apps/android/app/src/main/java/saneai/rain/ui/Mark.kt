@@ -16,7 +16,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.semantics.contentDescription
@@ -26,6 +26,9 @@ import androidx.compose.ui.unit.dp
 
 private val curl: Path by lazy { PathParser().parsePathString(CURL_PATH).toPath() }
 
+/** Where the glyph sits in its 48 box, so it can be drawn centred and turn on its own middle. */
+private val curlBounds by lazy { curl.getBounds() }
+
 /** How the mark moves: still, breathing slowly, or spinning while RAIN thinks. */
 enum class MarkMotion { Still, Idle, Thinking }
 
@@ -33,7 +36,7 @@ private val ThinkEase = CubicBezierEasing(0.55f, 0.15f, 0.45f, 0.85f)
 
 /**
  * The Curl, RAIN's mark: the glyph alone, no box, in ink. It breathes when
- * idle (1 to 1.045 over 4.5 s) and turns once every 1.4 s around (24, 25)
+ * idle (1 to 1.045 over 4.5 s) and turns once every 1.4 s on its own centre
  * while RAIN is thinking. Still when the phone asks for less motion.
  */
 @Composable
@@ -55,7 +58,7 @@ fun CurlMark(
             .size(size)
             .then(described)
             .graphicsLayer {
-                transformOrigin = TransformOrigin(0.5f, 25f / 48f)
+                transformOrigin = TransformOrigin.Center
                 turn?.let { rotationZ = it.value }
                 breathe?.let {
                     scaleX = it.value
@@ -63,7 +66,17 @@ fun CurlMark(
                 }
             },
     ) {
-        scale(this.size.width / 48f, pivot = Offset.Zero) { drawPath(curl, color) }
+        // Centred on the canvas and a touch smaller than the box, so a turning
+        // mark never pokes out of its space or sits off to one side.
+        val b = curlBounds
+        val w = size.width
+        val h = size.height
+        val fit = w * 0.9f / maxOf(b.width, b.height)
+        withTransform({
+            translate(w / 2f, h / 2f)
+            scale(fit, fit, pivot = Offset.Zero)
+            translate(-b.center.x, -b.center.y)
+        }) { drawPath(curl, color) }
     }
 }
 

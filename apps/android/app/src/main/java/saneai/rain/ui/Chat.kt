@@ -262,13 +262,15 @@ fun ChatPane(chat: ChatController, app: RainApp, name: String, top: androidx.com
     val lines = buildList {
         chat.saved.forEach { add(Line(it.id, it.role, it.text)) }
         chat.pending?.let { add(Line("pending", Role.USER, it, live = true)) }
-        chat.streaming?.takeIf { it.isNotEmpty() }?.let { add(Line("streaming", Role.ASSISTANT, it, live = true)) }
+        // One live row for the answer: it reads "is thinking" until the first
+        // words arrive, then the same row becomes the reply. Never two rows.
+        if (chat.busy || !chat.streaming.isNullOrEmpty()) {
+            add(Line("streaming", Role.ASSISTANT, chat.streaming.orEmpty(), live = true))
+        }
     }
-    val thinking = chat.busy && chat.streaming.isNullOrEmpty()
 
-    LaunchedEffect(lines.size, chat.streaming?.length, thinking) {
-        val count = lines.size + if (thinking) 1 else 0
-        if (count > 0) listState.animateScrollToItem(count - 1)
+    LaunchedEffect(lines.size, chat.streaming?.length) {
+        if (lines.isNotEmpty()) listState.animateScrollToItem(lines.size - 1)
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -284,14 +286,13 @@ fun ChatPane(chat: ChatController, app: RainApp, name: String, top: androidx.com
             items(lines.size, key = { lines[it].key }) { i ->
                 val line = lines[i]
                 val first = line.role == Role.ASSISTANT && (i == 0 || lines[i - 1].role != Role.ASSISTANT)
-                EnterOnce(line.live, Modifier.animateItem()) {
-                    Bubble(line, app, name, showName = first, streaming = line.key == "streaming")
-                }
-            }
-            if (thinking) {
-                item(key = "thinking") {
-                    EnterOnce(true, Modifier.animateItem()) {
+                // No fades in or out: a row that leaves is gone at once, so the
+                // finished reply never sits on top of the live one.
+                EnterOnce(line.live, Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)) {
+                    if (line.key == "streaming" && line.text.isEmpty()) {
                         Thinking(if (asking != null) "Waiting for your yes" else doing ?: "$name is thinking")
+                    } else {
+                        Bubble(line, app, name, showName = first, streaming = line.key == "streaming")
                     }
                 }
             }
@@ -354,8 +355,14 @@ private fun EmptyChat(name: String, top: androidx.compose.ui.unit.Dp, bottom: an
 /** The Curl turning, and what is happening, with a soft shine across the words. */
 @Composable
 private fun Thinking(label: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        CurlMark(30.dp, motion = MarkMotion.Thinking, label = "Thinking")
+    // Same place and size as the name row above a reply, so the label turns
+    // into the name without anything jumping.
+    Row(
+        Modifier.padding(start = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        CurlMark(22.dp, motion = MarkMotion.Thinking, label = "Thinking")
         Muse(label)
     }
 }
@@ -381,7 +388,8 @@ private fun Muse(text: String) {
     Text(
         buildAnnotatedString { withStyle(SpanStyle(brush = brush)) { append(text) } },
         fontWeight = FontWeight.Bold,
-        fontSize = 16.sp,
+        fontSize = 15.sp,
+        maxLines = 1,
     )
 }
 
@@ -400,8 +408,8 @@ private fun Bubble(line: Line, app: RainApp, name: String, showName: Boolean, st
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                CurlMark(18.dp, motion = if (streaming) MarkMotion.Thinking else MarkMotion.Still)
-                Text(name, color = Rain.muted, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                CurlMark(22.dp, motion = if (streaming) MarkMotion.Thinking else MarkMotion.Still)
+                Text(name, color = Rain.muted, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
             }
         }
         Box {

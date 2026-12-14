@@ -151,6 +151,7 @@ fun Pill(
     enabled: Boolean = true,
     height: Dp = 52.dp,
     icon: ImageVector? = null,
+    padH: Dp = 22.dp,
 ) {
     val c = Rain.c
     val (bg, fg, edge) = when (kind) {
@@ -168,13 +169,14 @@ fun Pill(
             .clip(shape)
             .background(if (enabled) bg else c.s2)
             .then(if (edge != null) Modifier.border(1.dp, edge, shape) else Modifier)
-            .padding(horizontal = 22.dp),
+            .padding(horizontal = padH),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
         val color = if (enabled) fg else c.faint
         if (icon != null) Icon(icon, null, tint = color, modifier = Modifier.size(20.dp))
-        Text(text, color = color, fontWeight = Heavy, fontSize = 17.sp)
+        // One line, never squeezed: a pill is as wide as its label.
+        Text(text, color = color, fontWeight = Heavy, fontSize = 17.sp, maxLines = 1, softWrap = false)
     }
 }
 

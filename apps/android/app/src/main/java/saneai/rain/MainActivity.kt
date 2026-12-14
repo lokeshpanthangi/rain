@@ -350,11 +350,12 @@ private fun TopBar(
                             color = Rain.goInk,
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
+                            maxLines = 1,
                         )
                     }
-                } else {
-                    Text("Nothing needs you", color = Rain.muted, fontSize = 13.sp)
                 }
+                // With nothing waiting, the title stands alone: a cut-off
+                // "Nothing" read like an error on narrow phones.
             }
         }
         Row(

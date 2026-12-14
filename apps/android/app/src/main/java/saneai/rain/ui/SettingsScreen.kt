@@ -37,7 +37,6 @@ import kotlinx.coroutines.launch
 import saneai.rain.Models
 import saneai.rain.OnDeviceModel
 import saneai.rain.RainApp
-import uniffi.rain_core.Provider
 import uniffi.rain_core.UsageTotals
 import java.time.LocalDate
 import java.time.ZoneId
@@ -107,28 +106,49 @@ fun NameEditor(app: RainApp, name: String, onName: (String) -> Unit) {
 }
 
 /**
- * Which model answers and with which key. Used in Settings and in setup.
- * [onSaved] hears when a choice is saved, so setup can move on.
+ * Which model answers and with which key: pick a kind, pick a model from a
+ * short list (or type one), and one button that tests the choice with a tiny
+ * request before saving it. Used in Settings and in setup; [onSaved] hears
+ * when a choice is tested and saved, so setup can move on.
  */
 @Composable
-fun BrainSettings(app: RainApp, name: String, onSaved: () -> Unit = {}) {
+fun BrainSettings(app: RainApp, name: String, actionLabel: String = "Save", onSaved: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
-    var provider by remember { mutableStateOf(Provider.ECHO) }
+    var kind by remember { mutableStateOf(Models.Kind.TRY) }
+    var savedKind by remember { mutableStateOf(Models.Kind.TRY) }
+    var savedModel by remember { mutableStateOf("") }
     var model by remember { mutableStateOf("") }
+    var other by remember { mutableStateOf(false) }
     var address by remember { mutableStateOf("") }
     var key by remember { mutableStateOf("") }
     var hasKey by remember { mutableStateOf(false) }
     var onDevice by remember { mutableStateOf("Checking…") }
+    var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
 
+    fun pick(next: Models.Kind) {
+        kind = next
+        val options = Models.options(next)
+        model = when {
+            next == savedKind -> savedModel
+            options.isNotEmpty() -> options[1.coerceAtMost(options.size - 1)].id
+            else -> ""
+        }
+        other = options.isNotEmpty() && options.none { it.id == model }
+        key = ""
+        hasKey = app.keys.has(Models.keyName(next))
+        note = null
+        error = null
+    }
+
     LaunchedEffect(Unit) {
-        io { Triple(Models.provider(app.core), Models.name(app.core), Models.address(app.core)) }
-            .onSuccess { (p, n, a) ->
-                provider = p
-                model = n
+        io { Triple(Models.kind(app.core), Models.name(app.core), Models.address(app.core)) }
+            .onSuccess { (k, n, a) ->
+                savedKind = k
+                savedModel = n
                 address = a
-                hasKey = app.keys.has(Models.keyName(p))
+                pick(k)
             }
             .onFailure { error = it.friendly() }
         io { OnDeviceModel.describe() }.onSuccess { onDevice = it }
@@ -136,65 +156,116 @@ fun BrainSettings(app: RainApp, name: String, onSaved: () -> Unit = {}) {
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Group {
-            Provider.entries.forEachIndexed { i, option ->
+            Models.Kind.entries.forEachIndexed { i, option ->
                 if (i > 0) RowLine()
-                GroupRow(
-                    title = Models.label(option),
-                    onClick = {
-                        provider = option
-                        hasKey = app.keys.has(Models.keyName(option))
-                        note = null
-                    },
-                ) {
-                    if (provider == option) Icon(RainIcons.Check, "Chosen", tint = Rain.ink, modifier = Modifier.size(22.dp))
+                GroupRow(title = option.label, sub = option.sub, onClick = { pick(option) }) {
+                    if (kind == option) Icon(RainIcons.Check, "Chosen", tint = Rain.ink, modifier = Modifier.size(22.dp))
                 }
             }
         }
-        when (provider) {
-            Provider.ECHO -> Note("$name repeats what you say, so you can try the app without a model.")
-            Provider.ON_DEVICE -> Note(onDevice)
-            else -> Note("Replies come from this provider with your own key. Messages go straight from this phone to them.")
-        }
-        if (Models.needsKey(provider)) {
-            Field(model, { model = it }, Models.placeholder(provider), label = "Model")
-            Field(
-                key,
-                { key = it },
-                placeholder = if (hasKey) "Key saved. Type a new one to replace it" else "Paste your key",
-                label = "Your key",
-                secret = true,
-                keyboard = KeyboardType.Password,
-            )
-            if (provider == Provider.OPEN_AI || provider == Provider.GEMINI) {
-                Field(address, { address = it }, "https://…/v1/", label = "Address (optional)", keyboard = KeyboardType.Uri)
+
+        when (kind) {
+            Models.Kind.TRY -> Note("$name repeats what you say, so you can try the app without a model.")
+            Models.Kind.PHONE -> {
+                Note("Built into this phone: $onDevice")
+                GroupLabel("Coming soon to RAIN")
+                Group {
+                    Models.local.forEachIndexed { i, option ->
+                        if (i > 0) RowLine()
+                        GroupRow(title = option.name, sub = "${option.size}. ${option.note}.", titleColor = Rain.muted) {
+                            Text("Soon", color = Rain.muted, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
             }
-            Note("Your key is locked in this phone's secure store. It is never saved with your chats.")
+            else -> {
+                val options = Models.options(kind)
+                if (options.isNotEmpty()) {
+                    Group {
+                        options.forEachIndexed { i, option ->
+                            if (i > 0) RowLine()
+                            GroupRow(title = option.name, sub = option.note, onClick = { model = option.id; other = false }) {
+                                if (!other && model == option.id) {
+                                    Icon(RainIcons.Check, "Chosen", tint = Rain.ink, modifier = Modifier.size(22.dp))
+                                }
+                            }
+                        }
+                        RowLine()
+                        GroupRow(title = "Other model", sub = "Type its name", onClick = {
+                            if (!other) model = ""
+                            other = true
+                        }) {
+                            if (other) Icon(RainIcons.Check, "Chosen", tint = Rain.ink, modifier = Modifier.size(22.dp))
+                        }
+                    }
+                }
+                if (kind == Models.Kind.COMPATIBLE) {
+                    Field(address, { address = it }, "https://…/v1/", label = "Address", keyboard = KeyboardType.Uri)
+                }
+                if (options.isEmpty() || other) {
+                    Field(model, { model = it }, Models.placeholder(kind), label = "Model name", keyboard = KeyboardType.Uri)
+                }
+                Field(
+                    key,
+                    { key = it },
+                    placeholder = if (hasKey) "Key saved. Type a new one to replace it" else "Paste your key",
+                    label = if (kind == Models.Kind.COMPATIBLE) "Key, if your server needs one" else "Your key",
+                    secret = true,
+                    keyboard = KeyboardType.Password,
+                )
+                Note("Your key is locked in this phone's secure store. It is never saved with your chats, and messages go straight from this phone to the model.")
+            }
         }
+
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Pill("Save", onClick = {
-                val chosen = provider
-                val typedKey = key
+            Pill(if (busy) "Checking…" else actionLabel, enabled = !busy, onClick = save@{
+                val chosen = kind
+                val typedKey = key.trim()
+                val chosenModel = model.trim()
+                val chosenAddress = address.trim()
+                error = null
+                note = null
+                val problem = when {
+                    Models.needsKey(chosen) && typedKey.isEmpty() && !hasKey -> "Paste your key first."
+                    Models.takesKey(chosen) && chosenModel.isEmpty() -> "Pick a model or type its name."
+                    chosen == Models.Kind.COMPATIBLE && chosenAddress.isEmpty() -> "Type your server's address."
+                    chosen == Models.Kind.PHONE && onDevice.startsWith("This phone doesn't") ->
+                        "This phone doesn't have a built-in model yet. Pick Try it or a model with your own key."
+                    else -> null
+                }
+                if (problem != null) {
+                    error = problem
+                    return@save
+                }
+                busy = true
                 scope.launch {
                     io {
-                        Models.save(app.core, chosen, model, address)
-                        if (typedKey.isNotBlank()) app.keys.put(Models.keyName(chosen), typedKey)
+                        val useKey = typedKey.ifEmpty { app.keys.get(Models.keyName(chosen)).orEmpty() }
+                        app.core.testModel(Models.choiceOf(chosen, chosenModel, chosenAddress, useKey))
+                        if (typedKey.isNotEmpty()) app.keys.put(Models.keyName(chosen), typedKey)
+                        Models.save(app.core, chosen, chosenModel, chosenAddress)
                     }.onSuccess {
+                        busy = false
                         key = ""
+                        savedKind = chosen
+                        savedModel = chosenModel
                         hasKey = app.keys.has(Models.keyName(chosen))
-                        error = null
-                        note = "Saved."
+                        note = if (Models.takesKey(chosen)) "It works. Saved." else "Saved."
                         onSaved()
-                    }.onFailure { error = it.friendly(); note = null }
+                    }.onFailure {
+                        busy = false
+                        error = it.friendly()
+                    }
                 }
-            }, height = 46.dp)
-            if (Models.needsKey(provider) && hasKey) {
+            }, height = 48.dp)
+            if (Models.takesKey(kind) && hasKey && !busy) {
                 Pill("Remove key", onClick = {
-                    app.keys.put(Models.keyName(provider), null)
+                    app.keys.put(Models.keyName(kind), null)
                     hasKey = false
-                }, kind = PillKind.Danger, height = 46.dp)
+                }, kind = PillKind.Danger, height = 48.dp, padH = 18.dp)
             }
-            note?.let { Text(it, color = Rain.muted, fontWeight = FontWeight.Bold) }
         }
+        note?.let { Text(it, color = Rain.muted, fontWeight = FontWeight.Bold) }
         ErrorLine(error)
     }
 }
