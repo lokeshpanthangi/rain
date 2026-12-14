@@ -21,11 +21,14 @@ walk() {
   adb shell cmd uimode night "$night"
   sleep 4
   adb logcat -c
-  adb shell am instrument -w -e shots "$name" -e class saneai.rain.UiTour \
+  # A walk takes about a minute; one that hangs is stopped after eight.
+  timeout 480 adb shell am instrument -w -e shots "$name" -e class saneai.rain.UiTour \
     "$APP.test/androidx.test.runner.AndroidJUnitRunner" | tee "$OUT/$name-instrument.txt"
   grep -q "OK (1 test)" "$OUT/$name-instrument.txt" || status=1
   adb exec-out run-as "$APP" tar cf - files/shots | tar xf - -C "$OUT" || status=1
   adb logcat -d > "$OUT/$name-logcat.txt"
+  grep "UiTour" "$OUT/$name-logcat.txt" | grep -E "START|PASS|FAIL|DID" | tail -40
+  adb shell am force-stop "$APP"
 }
 
 walk a 480 1.0 no

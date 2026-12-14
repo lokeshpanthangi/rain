@@ -3,6 +3,7 @@ package saneai.rain
 import android.Manifest
 import android.graphics.Bitmap
 import android.os.Build
+import android.util.Log
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
@@ -81,12 +82,16 @@ class UiTour {
 
     /** One step of the walk: do it, settle, take its picture. A failure is noted, not fatal. */
     private fun step(name: String, block: () -> Unit) {
+        Log.i("UiTour", "START $name")
         try {
             block()
+            Log.i("UiTour", "DID $name")
             settle()
             shot(name)
             log.appendLine("PASS $name")
+            Log.i("UiTour", "PASS $name")
         } catch (t: Throwable) {
+            Log.i("UiTour", "FAIL $name", t)
             log.appendLine("FAIL $name: ${t.message?.lineSequence()?.firstOrNull()}")
             failures += "$name: ${t.message?.lineSequence()?.firstOrNull()}"
             runCatching { shot("FAIL-$name") }
