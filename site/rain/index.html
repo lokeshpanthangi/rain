@@ -35,295 +35,196 @@
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <div class="progress" aria-hidden="true"><span data-progress></span></div>
 
   <header class="bar" data-bar>
     <a class="brand" href="/rain/" aria-label="RAIN home"><span class="word">R<span class="ai">AI</span>N</span></a>
     <a class="by" href="/">by sane.ai</a>
-    <nav class="links" aria-label="Main">
-      <a href="#try">Try it</a>
-      <a href="#how">How it works</a>
-      <a href="#inside">Inside</a>
-      <a href="#promises">Promises</a>
-    </nav>
-    <a class="btn btn-go btn-sm" href="#download">Get the app</a>
+    <a class="btn btn-ink btn-sm" href="#download">Download</a>
   </header>
 
   <main id="main">
 
-    <!-- 1. Hero with the typeable demo -->
-    <section id="try" class="sec hero">
-      <div class="hero-text">
-        <p class="kicker" data-reveal>RAIN <span class="beta">Beta</span></p>
-        <h1 class="display" data-reveal>A private assistant that asks before it acts.</h1>
-        <p class="lede" data-reveal>
-          RAIN plans each task, does the small steps itself, and stops for your
-          yes before anything is sent, paid or deleted. It runs on your own
-          phone and gets better with every run.
+    <!-- The show: hero and four steps on the left, one phone pinned on the
+         right that acts out each step as it scrolls past. -->
+    <section class="show" aria-label="RAIN, and how a task runs">
+
+      <div class="hero">
+        <p class="tag"><span class="word">R<span class="ai">AI</span>N</span> is in Beta</p>
+        <h1 class="display">A private assistant that asks before it acts.</h1>
+        <p class="lede">
+          RAIN plans each task, does the small steps itself, and stops for
+          your yes before anything is sent, paid or deleted. It lives on your
+          phone.
         </p>
-        <div class="actions" data-reveal>
-          <a class="btn btn-go" href="#download">
+        <div class="actions">
+          <a class="btn btn-ink" href="#download">
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             Download for Android
           </a>
-          <a class="btn btn-quiet" href="#how">See how it works</a>
+          <a class="text-link" href="#run">See a task run</a>
         </div>
-        <p class="hint" data-reveal>Type in the phone to try it. Pick a suggestion or write your own.</p>
       </div>
 
-      <div class="stage" data-reveal>
-        <div class="theme-switch" role="group" aria-label="Phone theme">
-          <button type="button" class="seg" data-theme-pick="light" aria-pressed="true">Light</button>
-          <button type="button" class="seg" data-theme-pick="dark" aria-pressed="false">Dark</button>
-        </div>
+      <div class="rig" id="try">
+        <div class="stick">
+          <div class="phone th-light" data-phone>
+            <div class="screen">
+              <div class="ph-top">
+                <span class="ph-round" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 7h16M4 12h11M4 17h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                </span>
+                <span class="ph-title">
+                  <b>Chat with RAIN</b>
+                  <small data-need>Demo, scripted replies</small>
+                </span>
+              </div>
 
-        <div class="phone th-light" data-phone>
-          <div class="screen">
-            <div class="ph-top">
-              <span class="ph-round" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 7h16M4 12h11M4 17h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-              </span>
-              <span class="ph-title">
-                <b>Chat with RAIN</b>
-                <small data-need>Demo, scripted replies</small>
-              </span>
-            </div>
+              <div class="ph-log" role="log" aria-live="polite" aria-label="Demo conversation" data-log>
+                <p class="ph-day">Today</p>
+                <div class="msg msg-rain">
+                  <p>Hi. Ask me to sort something out, like moving a booking or replying to someone. I'll show you each step and stop for your yes.</p>
+                </div>
+              </div>
 
-            <div class="ph-log" role="log" aria-live="polite" aria-label="Demo conversation" data-log>
-              <p class="ph-day">Today</p>
-              <div class="msg msg-rain">
-                <p>Hi. Ask me to sort something out, like moving a booking or replying to someone. I'll show you each step and stop for your yes.</p>
+              <div class="ph-dock">
+                <div class="chips" data-chips>
+                  <button type="button" class="chip" data-prompt="Move my gym to the evening and let the trainer know">Move my gym to the evening</button>
+                  <button type="button" class="chip" data-prompt="What needs me today?">What needs me today?</button>
+                  <button type="button" class="chip" data-prompt="Remind me to pay the power bill">Remind me to pay the power bill</button>
+                  <button type="button" class="chip" data-prompt="Reply to Priya about Friday">Reply to Priya about Friday</button>
+                </div>
+                <form class="composer" data-form action="#try">
+                  <span class="ph-ico" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                  </span>
+                  <label class="sr-only" for="demo-input">Message RAIN</label>
+                  <input id="demo-input" name="q" type="text" autocomplete="off" maxlength="160" placeholder="Turn on JavaScript to try the demo" disabled data-input>
+                  <span class="ph-ico" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="21" height="21"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+                  </span>
+                  <button type="submit" class="send" aria-label="Send" disabled data-send>
+                    <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </button>
+                </form>
               </div>
             </div>
+          </div>
 
-            <div class="ph-dock">
-              <div class="chips" data-chips>
-                <button type="button" class="chip" data-prompt="Move my gym to the evening and let the trainer know">Move my gym to the evening</button>
-                <button type="button" class="chip" data-prompt="What needs me today?">What needs me today?</button>
-                <button type="button" class="chip" data-prompt="Remind me to pay the power bill">Remind me to pay the power bill</button>
-                <button type="button" class="chip" data-prompt="Reply to Priya about Friday">Reply to Priya about Friday</button>
-              </div>
-              <form class="composer" data-form action="#try">
-                <span class="ph-ico" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-                </span>
-                <label class="sr-only" for="demo-input">Message RAIN</label>
-                <input id="demo-input" name="q" type="text" autocomplete="off" maxlength="160" placeholder="Turn on JavaScript to try the demo" disabled data-input>
-                <span class="ph-ico" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" width="21" height="21"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
-                </span>
-                <button type="submit" class="send" aria-label="Send" disabled data-send>
-                  <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                </button>
-              </form>
+          <div class="under">
+            <p class="note">This phone is a demo. Type in it or tap a suggestion. The replies are written ahead, the names are made up, and nothing you type leaves this page.</p>
+            <div class="look" role="group" aria-label="Phone theme">
+              <button type="button" data-theme-pick="light" aria-pressed="true">Light</button>
+              <button type="button" data-theme-pick="dark" aria-pressed="false">Dark</button>
             </div>
           </div>
         </div>
-
-        <p class="note">A demo with scripted replies and made-up names. Nothing you type leaves this page. In the app, RAIN answers with the AI model you pick.</p>
       </div>
-    </section>
 
-    <!-- 2. How a run goes, step by step on scroll -->
-    <section id="how" class="sec">
-      <div class="sec-head">
-        <p class="kicker" data-reveal>How it works</p>
-        <h2 class="title" data-reveal>Every task is a run you can see.</h2>
-        <p class="lede" data-reveal>
-          RAIN makes a plan, reads only what it needs, drafts the words, and
-          stops before anything leaves your phone. Scroll through one.
+      <article class="step" id="run" data-step="ask">
+        <h2 class="step-title">Ask the way you'd text a friend.</h2>
+        <p class="step-text">
+          Type it or say it. RAIN makes a plan, then reads only what the task
+          needs: your calendar, one mail, a note it kept from last time.
         </p>
-      </div>
-      <ol class="run" data-run>
-        <li class="run-line" aria-hidden="true"><span data-run-fill></span></li>
-        <li class="card step" data-step>
-          <span class="tag">Plan</span>
-          <p><b>You:</b> "Move my gym to the evening and let the trainer know."</p>
-          <p class="sub">Find Saturday's booking, pick an evening slot, write a note to the trainer.</p>
-        </li>
-        <li class="card step" data-step>
-          <span class="tag">Read</span>
-          <p>Calendar: gym at 6:00 AM on Saturday, and 6:30 PM is free.</p>
-        </li>
-        <li class="card step" data-step>
-          <span class="tag">Read</span>
-          <p>Mail: Arjun said the 6:30 PM class still has space.</p>
-        </li>
-        <li class="card step" data-step>
-          <span class="tag">Draft</span>
-          <p>To Arjun: "Can we move Saturday to 6:30 PM? Thanks!"</p>
-        </li>
-        <li class="card step step-yes" data-step>
-          <span class="tag tag-yes">Your yes</span>
-          <p>Move the booking and send the note to Arjun?</p>
-          <p class="sub">Nothing goes out until you say so. Say not now, and the draft waits in your chat.</p>
-        </li>
-      </ol>
-      <p class="note" data-reveal>Example run with made-up names and times.</p>
-    </section>
+        <button type="button" class="text-link play" data-play="ask">Play it in the phone</button>
+      </article>
 
-    <!-- 3. What's inside the app -->
-    <section id="inside" class="sec">
-      <div class="sec-head">
-        <p class="kicker" data-reveal>Inside the app</p>
-        <h2 class="title" data-reveal>One chat for everything you hand over.</h2>
-        <p class="lede" data-reveal>
-          The step that needs you is pinned at the top. Pick light or dark in
-          Settings, or follow your phone.
+      <article class="step" data-step="yes">
+        <h2 class="step-title">Nothing happens without your yes.</h2>
+        <p class="step-text">
+          Anything that sends, pays, books or deletes stops and waits for you,
+          with the one fact you need to decide. Say not now, and it waits.
         </p>
-      </div>
-      <ul class="cards">
-        <li class="card" data-reveal>
-          <span class="num" aria-hidden="true">01</span>
-          <h3>Your pick of brain.</h3>
-          <p>Claude, OpenAI or Gemini with your own key, any server that speaks the OpenAI format (OpenRouter, Groq, Ollama and the like), or the model built into some Android phones. Your key stays on the phone.</p>
-        </li>
-        <li class="card" data-reveal>
-          <span class="num" aria-hidden="true">02</span>
-          <h3>Talk to it.</h3>
-          <p>Tap the mic to speak instead of typing, and have replies read aloud.</p>
-        </li>
-        <li class="card" data-reveal>
-          <span class="num" aria-hidden="true">03</span>
-          <h3>Name it.</h3>
-          <p>RAIN is the default. Call your assistant whatever you like, and it answers to that name.</p>
-        </li>
-        <li class="card" data-reveal>
-          <span class="num" aria-hidden="true">04</span>
-          <h3>Memory and routines.</h3>
-          <p>Read and edit every note it keeps, and set routines that run on a schedule and still ask before they act.</p>
-        </li>
-      </ul>
-    </section>
+        <button type="button" class="text-link play" data-play="yes">Play it in the phone</button>
+      </article>
 
-    <!-- 4. The four promises -->
-    <section id="promises" class="sec">
-      <div class="sec-head">
-        <p class="kicker" data-reveal>Promises</p>
-        <h2 class="title" data-reveal>Four promises the code is built around.</h2>
-      </div>
-      <ul class="cards">
-        <li class="card" data-reveal>
-          <span class="num" aria-hidden="true">01</span>
-          <h3>Private by default.</h3>
-          <p>Your chats, notes and keys live in one database on your own device. Nothing is shared unless a task needs it and you said yes.</p>
-        </li>
-        <li class="card" data-reveal>
-          <span class="num" aria-hidden="true">02</span>
-          <h3>Runs on your phone.</h3>
-          <p>RAIN is one small Rust program. A model on the device handles quick tasks, even offline; bigger tasks go to a cloud model you choose.</p>
-        </li>
-        <li class="card" data-reveal>
-          <span class="num" aria-hidden="true">03</span>
-          <h3>Cheap to run.</h3>
-          <p>Each step goes to the smallest model that can do it, and routines check for changes before they wake a model at all.</p>
-        </li>
-        <li class="card card-yes" data-reveal>
-          <span class="num" aria-hidden="true">04</span>
-          <h3>You approve every action.</h3>
-          <p>Anything that sends, pays, books or deletes stops and waits for your yes. You can see every step it took to get there.</p>
-        </li>
-      </ul>
-    </section>
-
-    <!-- 5. Recursion -->
-    <section id="recursive" class="sec">
-      <div class="sec-head">
-        <p class="kicker" data-reveal>Why recursive</p>
-        <h2 class="title" data-reveal>Each run leaves a note for the next one.</h2>
-        <p class="lede" data-reveal>
-          When a task ends, RAIN writes down what it learned, like which
-          booking you mean or how you word a message. The next run reads those
-          notes first, so it asks less and uses fewer steps. It still asks for
-          your yes every time.
+      <article class="step" data-step="draft">
+        <h2 class="step-title">Messages wait for your Send.</h2>
+        <p class="step-text">
+          RAIN writes the note the way you write. Read it, change a word, and
+          send it yourself with one tap.
         </p>
-      </div>
-      <ol class="cards cards-3">
-        <li class="card mini" data-reveal>
-          <h3>First time <span class="count">6 steps</span></h3>
-          <ul class="mini-steps">
-            <li><span class="tag">Plan</span> Work out what "gym" means</li>
-            <li><span class="tag">Ask</span> Saturday's class or Sunday's?</li>
-            <li><span class="tag">Read</span> Calendar</li>
-            <li><span class="tag">Read</span> Mail, to find the trainer</li>
-            <li><span class="tag">Draft</span> Note to Arjun</li>
-            <li><span class="tag tag-yes">Your yes</span> Move and send</li>
-          </ul>
-          <p class="learned">Learns: gym means Saturday, the trainer is Arjun.</p>
-        </li>
-        <li class="card mini" data-reveal>
-          <h3>Second time <span class="count">4 steps</span></h3>
-          <ul class="mini-steps">
-            <li><span class="tag">Plan</span> Saturday's class</li>
-            <li><span class="tag">Read</span> Calendar</li>
-            <li><span class="tag">Draft</span> Note to Arjun</li>
-            <li><span class="tag tag-yes">Your yes</span> Move and send</li>
-          </ul>
-          <p class="learned">Learns: you always pick 6:30 PM.</p>
-        </li>
-        <li class="card mini" data-reveal>
-          <h3>Tenth time <span class="count">2 steps</span></h3>
-          <ul class="mini-steps">
-            <li><span class="tag">Read</span> Calendar: 6:30 PM is free</li>
-            <li><span class="tag tag-yes">Your yes</span> Move and send</li>
-          </ul>
-          <p class="learned">Two steps, no questions.</p>
-        </li>
-      </ol>
-      <p class="note" data-reveal>Example with made-up names. You can read and edit every note RAIN keeps.</p>
+        <button type="button" class="text-link play" data-play="draft">Play it in the phone</button>
+      </article>
+
+      <article class="step" data-step="note">
+        <h2 class="step-title">Each run makes the next one shorter.</h2>
+        <p class="step-text">
+          After every task RAIN keeps a short note on what it learned, so the
+          same task takes fewer steps and fewer questions next time. You can
+          read and edit every note.
+        </p>
+        <button type="button" class="text-link play" data-play="note">Play it in the phone</button>
+      </article>
     </section>
 
-    <!-- 6. Download -->
-    <section id="download" class="sec">
-      <div class="sec-head">
-        <p class="kicker" data-reveal>Get the app</p>
-        <h2 class="title" data-reveal>Get RAIN on your phone.</h2>
-        <p class="lede" data-reveal>
-          The whole app runs on the phone, with no server of ours in between.
-          Your chats, notes and keys stay on the device.
-        </p>
-      </div>
-      <ul class="cards cards-2">
-        <li class="card" data-reveal>
-          <h3>Android <span class="beta">Beta</span></h3>
-          <p>Android 8 or later. Open the file on your phone and allow the install when Android asks; it comes from us, not the Play Store.</p>
-          <a class="btn btn-go" href="/download/rain-android.apk" download type="application/vnd.android.package-archive">
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            Download for Android
-          </a>
-        </li>
-        <li class="card" data-reveal>
-          <h3>iPhone</h3>
-          <p>Coming through the App Store once Apple has reviewed it. Write to us and we'll tell you the day it's out.</p>
-          <a class="btn btn-quiet" href="mailto:hello@saneai.in?subject=RAIN%20for%20iPhone">Tell me when it's out</a>
-        </li>
-      </ul>
-    </section>
-
-    <!-- 7. Closing -->
-    <section id="contact" class="sec">
-      <div class="card closing" data-reveal>
-        <h2 class="title">RAIN is in Beta.</h2>
-        <p class="lede">
-          The phone app has chat, memory, routines, voice and your pick of AI
-          model, built on one small Rust core. Write to us with anything you'd
-          like it to do next.
-        </p>
-        <div class="actions">
-          <a class="btn btn-ink" href="mailto:hello@saneai.in">Write to hello@saneai.in</a>
-          <a class="btn btn-quiet" href="/">Back to sane.ai</a>
+    <!-- Promises: a plain list in large type, one hairline between rows. -->
+    <section class="sec" id="promises" aria-labelledby="promises-title">
+      <h2 class="sec-title" id="promises-title">Four promises the code is built around.</h2>
+      <dl class="rows">
+        <div class="row">
+          <dt>Private by default.</dt>
+          <dd>Your chats, notes and keys live in one database on your own phone. Nothing is shared unless a task needs it and you said yes.</dd>
         </div>
-      </div>
+        <div class="row">
+          <dt>Runs on your phone.</dt>
+          <dd>RAIN is one small Rust program with no server of ours in between. A model on the phone handles quick tasks, even offline.</dd>
+        </div>
+        <div class="row">
+          <dt>Cheap to run.</dt>
+          <dd>Each step goes to the smallest model that can do it, and routines check for changes before they wake a model at all.</dd>
+        </div>
+        <div class="row">
+          <dt>You approve every action.</dt>
+          <dd>Anything that sends, pays, books or deletes waits for your yes, and you can see every step it took to get there.</dd>
+        </div>
+      </dl>
+    </section>
+
+    <!-- Brains and the rest of the app, told as sentences. -->
+    <section class="sec" id="inside" aria-labelledby="brain-title">
+      <h2 class="sec-title" id="brain-title">Bring the brain you trust.</h2>
+      <p class="big">
+        Claude, OpenAI or Gemini with your own key. OpenRouter, Groq, Ollama
+        or any server that speaks the OpenAI format. Or the model already
+        inside some Android phones.
+      </p>
+      <p class="small">Your key stays on the phone, and you can switch models any time in Settings.</p>
+
+      <dl class="trio">
+        <div>
+          <dt>Talk to it</dt>
+          <dd>Tap the mic to speak instead of typing, and have replies read aloud.</dd>
+        </div>
+        <div>
+          <dt>Name it</dt>
+          <dd>RAIN is the default. Call your assistant whatever you like.</dd>
+        </div>
+        <div>
+          <dt>Memory and routines</dt>
+          <dd>Read every note it keeps, and set routines that still ask before they act.</dd>
+        </div>
+      </dl>
+    </section>
+
+    <!-- Download: one centred block, the only big button on the page. -->
+    <section class="get" id="download" aria-labelledby="get-title">
+      <h2 class="get-title" id="get-title">Get <span class="word">R<span class="ai">AI</span>N</span> on your phone.</h2>
+      <a class="btn btn-ink btn-lg" href="/download/rain-android.apk" download type="application/vnd.android.package-archive">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Download for Android
+      </a>
+      <p class="small">Beta, for Android 8 or later. Open the file on your phone and allow the install when Android asks; it comes from us, not the Play Store.</p>
+      <p class="small">iPhone comes through the App Store once Apple has reviewed it. <a href="mailto:hello@saneai.in?subject=RAIN%20for%20iPhone">Ask us to tell you the day it's out.</a></p>
     </section>
   </main>
 
   <footer class="foot">
-    <span class="word">R<span class="ai">AI</span>N</span>
-    <span>Recursive Artificial Intelligence</span>
-    <span class="foot-links">
-      <a href="/">sane.ai</a>
+    <div class="foot-line">
+      <span>RAIN, Recursive Artificial Intelligence, by <a href="/">sane.ai</a></span>
       <a href="mailto:hello@saneai.in">hello@saneai.in</a>
-    </span>
+    </div>
+    <p class="huge" aria-hidden="true"><span class="word">R<span class="ai">AI</span>N</span></p>
   </footer>
 </body>
 </html>

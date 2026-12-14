@@ -1,7 +1,7 @@
-// RAIN's product page (/rain/): the typeable demo phone, the scroll
-// animations and the theme switch. The page reads fine without this file:
-// every block shows, the run line is full, and the demo input says to turn
-// on JavaScript.
+// RAIN's product page (/rain/): the typeable demo phone, the story that the
+// phone acts out as you scroll, and the theme switch. The page reads fine
+// without this file: every step shows in full, and the demo input says to
+// turn on JavaScript.
 //
 // The demo is scripted. Nothing a visitor types is sent anywhere; the
 // replies are picked from a few written examples below.
@@ -10,81 +10,24 @@
   "use strict";
 
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var wide = window.matchMedia("(min-width: 900px)");
 
-  // ---------- Scroll: reveal, progress, the run line, the top bar ----------
+  // ---------- The top bar gets its ground once the page moves ----------
 
-  function setUpScroll() {
-    var groups = new Map();
-    document.querySelectorAll("[data-reveal]").forEach(function (el) {
-      var parent = el.parentElement;
-      var n = groups.get(parent) || 0;
-      el.style.setProperty("--i", String(Math.min(n, 6)));
-      groups.set(parent, n + 1);
-    });
-    document.querySelectorAll(".mini-steps").forEach(function (list) {
-      Array.prototype.forEach.call(list.children, function (li, j) {
-        li.style.setProperty("--j", String(j));
-      });
-    });
-
-    var reveal = document.querySelectorAll("[data-reveal]");
-    if (!("IntersectionObserver" in window)) {
-      reveal.forEach(function (el) { el.classList.add("is-in"); });
-    } else {
-      var io = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-in");
-            io.unobserve(entry.target);
-          }
-        });
-      }, { rootMargin: "0px 0px -8% 0px", threshold: 0.12 });
-      reveal.forEach(function (el) { io.observe(el); });
-    }
-
+  function setUpBar() {
     var bar = document.querySelector("[data-bar]");
-    var progress = document.querySelector("[data-progress]");
-    var run = document.querySelector("[data-run]");
-    var fill = document.querySelector("[data-run-fill]");
-    var steps = run ? run.querySelectorAll("[data-step]") : [];
+    if (!bar) return;
     var ticking = false;
-
     function update() {
       ticking = false;
-      var doc = document.documentElement;
-      var max = doc.scrollHeight - window.innerHeight;
-      var y = window.scrollY;
-      if (progress) {
-        progress.style.transform = "scaleX(" + (max > 0 ? Math.min(1, y / max) : 0) + ")";
-      }
-      if (bar) {
-        bar.classList.toggle("is-scrolled", y > 12);
-      }
-      if (run && fill) {
-        // The line fills as the run passes the middle of the screen, and
-        // each step lights up when the line reaches it.
-        var mark = window.innerHeight * 0.62;
-        var box = run.getBoundingClientRect();
-        var share = (mark - box.top) / Math.max(1, box.height);
-        share = Math.max(0, Math.min(1, share));
-        if (reduce.matches) share = 1;
-        run.style.setProperty("--fill", share.toFixed(3));
-        steps.forEach(function (step) {
-          var top = step.getBoundingClientRect().top + 30;
-          step.classList.toggle("is-on", reduce.matches || top < mark);
-        });
-      }
+      bar.classList.toggle("is-scrolled", window.scrollY > 12);
     }
-
-    function onScroll() {
+    window.addEventListener("scroll", function () {
       if (!ticking) {
         ticking = true;
         window.requestAnimationFrame(update);
       }
-    }
-
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
+    }, { passive: true });
     update();
   }
 
@@ -179,6 +122,58 @@
     return fallback(text);
   }
 
+  // The four scenes the phone acts out beside the story, one per step.
+  var YOU_GYM = "Move my gym to the evening and let the trainer know";
+  var FREE = "6:30 PM is free on Saturday, and Arjun said the evening class still has space.";
+  var SCENES = {
+    ask: [
+      { you: YOU_GYM },
+      { think: "Reading your calendar" },
+      { think: "Checking your mail" },
+      { say: FREE }
+    ],
+    yes: [
+      { you: YOU_GYM },
+      { say: FREE },
+      {
+        ask: "Move Saturday's gym from 6:00 AM to 6:30 PM?",
+        yes: "Move it",
+        no: "Not now",
+        then: [{ say: "Moved. Next, a note for Arjun." }],
+        done: "Gym moved to 6:30 PM on Saturday"
+      }
+    ],
+    draft: [
+      { you: YOU_GYM },
+      { note: "Gym moved to 6:30 PM on Saturday" },
+      { say: "Here's a note for Arjun. It goes when you tap Send." },
+      {
+        draft: "Hi Arjun, can we move Saturday to the 6:30 PM class? Thanks!",
+        to: "Arjun",
+        via: "WhatsApp"
+      }
+    ],
+    note: [
+      { you: "Move my gym to the evening again" },
+      { think: "Reading my notes" },
+      { note: "From my notes: gym means Saturday, your trainer is Arjun, you pick 6:30 PM." },
+      { say: "Same as last time, so no questions about the slot." },
+      {
+        ask: "Move Saturday's gym to 6:30 PM and write the usual note to Arjun?",
+        yes: "Do both",
+        no: "Not now",
+        then: [
+          {
+            draft: "Hi Arjun, can we move Saturday to the 6:30 PM class? Thanks!",
+            to: "Arjun",
+            via: "WhatsApp"
+          }
+        ],
+        done: "Gym moved to 6:30 PM on Saturday"
+      }
+    ]
+  };
+
   function setUpDemo() {
     var phone = document.querySelector("[data-phone]");
     if (!phone) return;
@@ -190,6 +185,9 @@
     var chips = phone.querySelector("[data-chips]");
     var busy = false;
     var waiting = 0;
+    // Every run of steps carries the number it started with. A new scene
+    // bumps the number, and the old run stops at its next step.
+    var runNo = 0;
 
     input.disabled = false;
     input.placeholder = "Message RAIN";
@@ -257,6 +255,7 @@
     }
 
     function say(text) {
+      var mine = runNo;
       var bubble = el("div", "msg msg-rain");
       var p = el("p");
       bubble.appendChild(p);
@@ -275,6 +274,10 @@
       var at = 0;
       return new Promise(function (done) {
         (function tick() {
+          if (mine !== runNo) {
+            done();
+            return;
+          }
           at = Math.min(text.length, at + 3);
           shown.data = text.slice(0, at);
           if (at % 30 < 3) scrollDown();
@@ -381,31 +384,70 @@
       return Promise.resolve();
     }
 
+    function youSay(text) {
+      var you = el("div", "msg msg-you");
+      you.appendChild(el("p", null, text));
+      log.appendChild(you);
+      scrollDown();
+      return Promise.resolve();
+    }
+
+    function noteRow(text) {
+      var row = el("div", "msg msg-note");
+      sentNote(row, text, null);
+      log.appendChild(row);
+      scrollDown();
+      return Promise.resolve();
+    }
+
     function play(steps) {
+      var mine = runNo;
       busy = true;
       refreshSend();
       var chain = Promise.resolve();
       steps.forEach(function (step) {
         chain = chain.then(function () {
+          if (mine !== runNo) return null;
+          if (step.you) return youSay(step.you);
+          if (step.note) return noteRow(step.note);
           if (step.think) return think(step.think);
           if (step.say) return say(step.say);
           if (step.ask) return ask(step);
           if (step.draft) return draft(step);
           return null;
-        }).then(function () { return wait(260); });
+        }).then(function () {
+          return mine === runNo ? wait(260) : null;
+        });
       });
       return chain.then(function () {
+        if (mine !== runNo) return;
         busy = false;
         refreshSend();
       });
     }
 
+    // Clear the chat and act out one scene of the story.
+    var taken = false;
+    var current = "";
+    function scene(name) {
+      if (!SCENES[name]) return;
+      runNo += 1;
+      current = name;
+      busy = false;
+      waiting = 0;
+      setNeed();
+      log.textContent = "";
+      log.appendChild(el("p", "ph-day", "Today"));
+      play(SCENES[name]);
+    }
+
     function submit(text) {
       text = text.trim().slice(0, 160);
       if (!text || busy) return;
-      var you = el("div", "msg msg-you");
-      you.appendChild(el("p", null, text));
-      log.appendChild(you);
+      // From the first message on, the phone is the visitor's: scrolling
+      // no longer replaces the chat.
+      taken = true;
+      youSay(text);
       input.value = "";
       refreshSend();
       scrollDown();
@@ -423,6 +465,40 @@
     });
     refreshSend();
 
+    // The story: on wide screens the phone plays each step as it reaches
+    // the middle of the screen, until the visitor writes their own message.
+    // On narrow screens each step has a button that plays it instead.
+    var show = document.querySelector(".show");
+    var steps = document.querySelectorAll("[data-step]");
+    function live() {
+      if (show) show.classList.toggle("is-live", wide.matches);
+    }
+    live();
+    if (wide.addEventListener) wide.addEventListener("change", live);
+
+    if ("IntersectionObserver" in window && steps.length) {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          steps.forEach(function (step) {
+            step.classList.toggle("is-on", step === entry.target);
+          });
+          var name = entry.target.getAttribute("data-step");
+          if (wide.matches && !taken && name !== current) scene(name);
+        });
+      }, { rootMargin: "-45% 0px -45% 0px" });
+      steps.forEach(function (step) { io.observe(step); });
+    } else if (show) {
+      show.classList.remove("is-live");
+    }
+
+    document.querySelectorAll("[data-play]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        scene(button.getAttribute("data-play"));
+        phone.scrollIntoView({ behavior: reduce.matches ? "auto" : "smooth", block: "center" });
+      });
+    });
+
     // Light and dark, like Settings > Look in the app.
     var picks = document.querySelectorAll("[data-theme-pick]");
     picks.forEach(function (button) {
@@ -438,7 +514,7 @@
   }
 
   function start() {
-    setUpScroll();
+    setUpBar();
     setUpDemo();
   }
 
