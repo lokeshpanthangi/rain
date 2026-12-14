@@ -893,6 +893,40 @@ impl RainCore {
         Ok(assistant_name(&self.db())?)
     }
 
+    /// Checks that a model choice works before it is saved: sends a tiny
+    /// request with no tools and returns the model's short reply. Nothing is
+    /// stored and the key is never logged. Echo and on-device need no check.
+    pub fn test_model(&self, choice: ModelChoice) -> Result<String, RainError> {
+        let Some(wire) = wire_for(&choice)? else {
+            return Ok("OK".into());
+        };
+        let name = model_name(&choice);
+        if name.is_empty() {
+            return Err(RainError::InvalidInput {
+                reason: "Pick a model name first.".into(),
+            });
+        }
+        let mut request = Request::new(vec![Turn::user("Reply with the word OK.")]);
+        request.model = name;
+        request.max_tokens = 64;
+        let mut ignore = |_: &str| true;
+        let reply = model::call(&self.http, &wire, &request, &mut ignore).map_err(|err| {
+            let plain = |reason: &str| RainError::Model {
+                reason: reason.into(),
+            };
+            match err {
+                LlmError::Rejected { status: 401 | 403, .. } => {
+                    plain("That key wasn't accepted. Check it and try again.")
+                }
+                LlmError::Rejected { status: 404, .. } => {
+                    plain("That model wasn't found there. Check the model name and address.")
+                }
+                other => other.into(),
+            }
+        })?;
+        Ok(reply.text.trim().chars().take(40).collect())
+    }
+
     /// Give the assistant a name. Spaces are trimmed and runs of spaces
     /// joined; the name can't be empty, has no line breaks or symbols that
     /// could pass for instructions, and is at most 24 characters.

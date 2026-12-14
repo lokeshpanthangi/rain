@@ -503,6 +503,11 @@ RustBuffer uniffi_rain_core_fn_method_raincore_setting(uint64_t ptr, RustBuffer 
 RustBuffer uniffi_rain_core_fn_method_raincore_start_mcp_sign_in(uint64_t ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_TEST_MODEL
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_TEST_MODEL
+RustBuffer uniffi_rain_core_fn_method_raincore_test_model(uint64_t ptr, RustBuffer choice, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_UPDATE_MEMORY
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_UPDATE_MEMORY
 void uniffi_rain_core_fn_method_raincore_update_memory(uint64_t ptr, RustBuffer id, RustBuffer text, RustCallStatus *_Nonnull out_status
@@ -1046,6 +1051,12 @@ uint16_t uniffi_rain_core_checksum_method_raincore_setting(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_START_MCP_SIGN_IN
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_START_MCP_SIGN_IN
 uint16_t uniffi_rain_core_checksum_method_raincore_start_mcp_sign_in(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_TEST_MODEL
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_TEST_MODEL
+uint16_t uniffi_rain_core_checksum_method_raincore_test_model(void
     
 );
 #endif

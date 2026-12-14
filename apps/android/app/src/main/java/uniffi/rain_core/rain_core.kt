@@ -889,6 +889,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_start_mcp_sign_in(
     ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_test_model(
+    ): Int
     external fun uniffi_rain_core_checksum_method_raincore_update_memory(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_update_routine(
@@ -1002,6 +1004,8 @@ internal object UniffiLib {
     external fun uniffi_rain_core_fn_method_raincore_setting(`ptr`: Long,`key`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_start_mcp_sign_in(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_test_model(`ptr`: Long,`choice`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_update_memory(`ptr`: Long,`id`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
@@ -1253,6 +1257,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_start_mcp_sign_in() and 0xFFFF) != 63750) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_test_model() and 0xFFFF) != 20477) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_update_memory() and 0xFFFF) != 16971) {
@@ -2224,6 +2231,13 @@ public interface RainCoreInterface {
      */
     fun `startMcpSignIn`(`id`: kotlin.String): kotlin.String
     
+    /**
+     * Checks that a model choice works before it is saved: sends a tiny
+     * request with no tools and returns the model's short reply. Nothing is
+     * stored and the key is never logged. Echo and on-device need no check.
+     */
+    fun `testModel`(`choice`: ModelChoice): kotlin.String
+    
     fun `updateMemory`(`id`: kotlin.String, `text`: kotlin.String)
     
     fun `updateRoutine`(`id`: kotlin.String, `title`: kotlin.String, `prompt`: kotlin.String, `everyMinutes`: kotlin.UInt, `enabled`: kotlin.Boolean)
@@ -2835,6 +2849,26 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
         it,
         
         FfiConverterString.lower(`id`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Checks that a model choice works before it is saved: sends a tiny
+     * request with no tools and returns the model's short reply. Nothing is
+     * stored and the key is never logged. Echo and on-device need no check.
+     */
+    @Throws(RainException::class)override fun `testModel`(`choice`: ModelChoice): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_test_model(
+        it,
+        
+        FfiConverterTypeModelChoice.lower(`choice`),_status)
 }
     }
     )

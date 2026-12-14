@@ -1009,6 +1009,13 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
      */
     func startMcpSignIn(id: String) throws  -> String
     
+    /**
+     * Checks that a model choice works before it is saved: sends a tiny
+     * request with no tools and returns the model's short reply. Nothing is
+     * stored and the key is never logged. Echo and on-device need no check.
+     */
+    func testModel(choice: ModelChoice) throws  -> String
+    
     func updateMemory(id: String, text: String) throws 
     
     func updateRoutine(id: String, title: String, prompt: String, everyMinutes: UInt32, enabled: Bool) throws 
@@ -1440,6 +1447,21 @@ open func startMcpSignIn(id: String)throws  -> String  {
     uniffi_rain_core_fn_method_raincore_start_mcp_sign_in(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(id),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Checks that a model choice works before it is saved: sends a tiny
+     * request with no tools and returns the model's short reply. Nothing is
+     * stored and the key is never logged. Echo and on-device need no check.
+     */
+open func testModel(choice: ModelChoice)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_test_model(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeModelChoice_lower(choice),uniffiCallStatus
     )
 })
 }
@@ -3601,6 +3623,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_start_mcp_sign_in() != 63750) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_test_model() != 20477) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_update_memory() != 16971) {
