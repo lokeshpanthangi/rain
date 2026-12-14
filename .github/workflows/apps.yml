@@ -85,22 +85,38 @@ jobs:
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 50
       - uses: actions/download-artifact@v4
         with:
           name: rain-android
-          path: site/download
+          path: ${{ runner.temp }}/apk
+      # Starts from the branch as it is now each try, so two builds finishing
+      # close together never meet in a merge of the binary file; an older
+      # build never replaces a newer one's APK.
       - name: Commit the APK
+        env:
+          BUILD: ${{ github.run_number }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site/download/rain-android.apk
-          if git diff --cached --quiet; then
-            echo "The APK is unchanged."
-            exit 0
-          fi
-          git commit -m "Site: Android app from build ${{ github.run_number }}"
-          for attempt in 1 2 3; do
-            git pull --rebase origin on-device-app && git push origin HEAD:on-device-app && exit 0
+          for attempt in 1 2 3 4 5; do
+            git fetch -q origin on-device-app
+            git reset -q --hard origin/on-device-app
+            latest=$(git log -1 --format=%s --grep='^Site: Android app from build ' | sed -n 's/.*build \([0-9]*\).*/\1/p')
+            if [ -n "$latest" ] && [ "$latest" -gt "$BUILD" ]; then
+              echo "Build $latest's APK is newer; nothing to do."
+              exit 0
+            fi
+            mkdir -p site/download
+            cp "$RUNNER_TEMP/apk/rain-android.apk" site/download/rain-android.apk
+            git add site/download/rain-android.apk
+            if git diff --cached --quiet; then
+              echo "The APK is unchanged."
+              exit 0
+            fi
+            git commit -q -m "Site: Android app from build $BUILD"
+            git push origin HEAD:on-device-app && exit 0
             sleep 5
           done
           exit 1
