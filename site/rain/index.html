@@ -44,6 +44,7 @@
     <a class="from-sane" href="/">by sane.ai</a>
     <nav class="site-links" aria-label="Main">
       <a href="#run">Try a run</a>
+      <a href="#app">The app</a>
       <a href="#values">What it promises</a>
       <a href="#recursive">Why recursive</a>
     </nav>
@@ -119,6 +120,74 @@
       <button type="button" class="btn btn-quiet btn-sm" data-replay hidden>Run it again</button>
     </div>
   </div>
+</section><section id="app" class="section app-section">
+  <h2 class="h1 section-title">The app, as it looks today.</h2>
+  <p class="lede">
+    One chat for everything you hand over, with the step that needs you
+    pinned at the top. Pick light or dark in Settings, or follow your phone.
+  </p>
+  <div class="phones" aria-label="Two pictures of the RAIN chat screen, in light and dark">
+      <figure class="phone phone-light">
+        <div class="phone-screen">
+          <div class="ph-bar">
+            <span class="ph-round" aria-hidden="true"></span>
+            <span class="ph-title"><b>Gym on Saturday</b><small>1 needs you</small></span>
+            <span class="ph-need">1</span>
+          </div>
+          <div class="ph-chat">
+            <p class="ph-you">Move my gym to the evening and let the trainer know.</p>
+            <p class="ph-who">RAIN</p>
+            <p class="ph-text">6:30 PM is free on Saturday, and Arjun says the class has space. Here's the note.</p>
+            <div class="ph-ask">
+              <p>Move the booking and send the note to Arjun?</p>
+              <div class="ph-acts"><span class="ph-yes">Yes, send</span><span class="ph-no">Not now</span></div>
+            </div>
+          </div>
+          <div class="ph-input"><span>Message RAIN</span><span class="ph-mic" aria-hidden="true"></span></div>
+        </div>
+        <figcaption>Light</figcaption>
+      </figure>
+      <figure class="phone phone-dark">
+        <div class="phone-screen">
+          <div class="ph-bar">
+            <span class="ph-round" aria-hidden="true"></span>
+            <span class="ph-title"><b>Gym on Saturday</b><small>1 needs you</small></span>
+            <span class="ph-need">1</span>
+          </div>
+          <div class="ph-chat">
+            <p class="ph-you">Move my gym to the evening and let the trainer know.</p>
+            <p class="ph-who">RAIN</p>
+            <p class="ph-text">6:30 PM is free on Saturday, and Arjun says the class has space. Here's the note.</p>
+            <div class="ph-ask">
+              <p>Move the booking and send the note to Arjun?</p>
+              <div class="ph-acts"><span class="ph-yes">Yes, send</span><span class="ph-no">Not now</span></div>
+            </div>
+          </div>
+          <div class="ph-input"><span>Message RAIN</span><span class="ph-mic" aria-hidden="true"></span></div>
+        </div>
+        <figcaption>Dark</figcaption>
+      </figure>
+  </div>
+  <p class="sample-note">Example chat with made-up names and times.</p>
+
+  <ul class="values app-points">
+    <li class="value">
+      <h3 class="h2">Your pick of brain.</h3>
+      <p>Claude, OpenAI or Gemini with your own key, any server that speaks the OpenAI format (OpenRouter, Groq, Ollama and the like), or the model built into some Android phones. Your key stays on the phone.</p>
+    </li>
+    <li class="value">
+      <h3 class="h2">Talk to it.</h3>
+      <p>Tap the mic to speak instead of typing, and have replies read aloud.</p>
+    </li>
+    <li class="value">
+      <h3 class="h2">Name it.</h3>
+      <p>RAIN is the default. Call your assistant whatever you like, and it answers to that name.</p>
+    </li>
+    <li class="value">
+      <h3 class="h2">Memory and routines.</h3>
+      <p>Read and edit every note it keeps, and set routines that run on a schedule and still ask before they act.</p>
+    </li>
+  </ul>
 </section><section id="values" class="section">
   <h2 class="h1 section-title">Four promises the code is built around.</h2>
   <ul class="values">
@@ -211,8 +280,9 @@
 </section><section id="contact" class="section closing">
   <h2 class="h1">RAIN is in Beta.</h2>
   <p class="lede">
-    The phone app has chat, memory, routines and settings, built on one
-    small Rust core. Write to us with anything you'd like it to do next.
+    The phone app has chat, memory, routines, voice and your pick of AI
+    model, built on one small Rust core. Write to us with anything you'd
+    like it to do next.
   </p>
   <div class="actions">
     <a class="btn btn-primary" href="mailto:hello@saneai.in">Write to hello@saneai.in</a>
