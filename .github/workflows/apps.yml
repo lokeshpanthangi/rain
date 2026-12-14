@@ -70,6 +70,41 @@ jobs:
           path: rain-android.apk
           if-no-files-found: error
 
+  # Puts the newest APK in site/download/ on the branch, so the site build
+  # (Netlify, linked to this repository) serves it at /download/. A push made
+  # with the workflow's own token starts no new workflow run, so this can't loop.
+  publish-apk:
+    name: Save the APK for the site
+    needs: android
+    if: github.event_name == 'push' && github.ref == 'refs/heads/on-device-app'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-apk-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: rain-android
+          path: site/download
+      - name: Commit the APK
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/download/rain-android.apk
+          if git diff --cached --quiet; then
+            echo "The APK is unchanged."
+            exit 0
+          fi
+          git commit -m "Site: Android app from build ${{ github.run_number }}"
+          for attempt in 1 2 3; do
+            git pull --rebase origin on-device-app && git push origin HEAD:on-device-app && exit 0
+            sleep 5
+          done
+          exit 1
+
   ios:
     name: iPhone app (simulator build)
     runs-on: macos-latest
