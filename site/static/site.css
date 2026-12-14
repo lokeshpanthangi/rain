@@ -54,3 +54,19 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+
+/* RAIN page: phone downloads. */
+.download-body {
+  display: grid;
+  gap: var(--s-4);
+  justify-items: start;
+}
+
+.download-body p {
+  max-width: 36em;
+  color: var(--c-ink-soft);
+}
+
+.download-icon {
+  flex: none;
+}

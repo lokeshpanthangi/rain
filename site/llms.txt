@@ -12,7 +12,7 @@
 
 ## Products
 
-- [RAIN](https://saneai.in/rain/): the first sane.ai product. RAIN stands for Recursive Artificial Intelligence. It is a private personal assistant that plans each task, does the small steps itself, and stops for your yes before anything is sent, paid or deleted. Each run leaves a short note for the next run, so it asks less over time. RAIN is an early build: a web app comes first, then a phone app built on the same Rust core.
+- [RAIN](https://saneai.in/rain/): the first sane.ai product. RAIN stands for Recursive Artificial Intelligence. It is a private personal assistant that plans each task, does the small steps itself, and stops for your yes before anything is sent, paid or deleted. Each run leaves a short note for the next run, so it asks less over time. RAIN runs entirely on the phone. The Android app downloads from https://saneai.in/download/rain-android.apk; the iPhone app comes through the App Store after Apple's review.
 - Two more products are planned and not yet announced.
 
 ## Pages

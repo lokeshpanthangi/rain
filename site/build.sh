@@ -21,6 +21,13 @@ for page in rain talk imprint privacy; do
   cp "$here/$page/index.html" "$out/$page/"
 done
 cp "$here/static/"* "$out/static/"
+# The Android app, built by the Phone apps workflow on GitHub.
+if [ -f "$here/download/rain-android.apk" ]; then
+  mkdir -p "$out/download"
+  cp "$here/download/rain-android.apk" "$out/download/"
+else
+  echo "Note: site/download/rain-android.apk is missing, so the download link will 404." >&2
+fi
 cp "$app/app.css" "$app/app.js" "$app/water.js" "$app/favicon.svg" "$out/static/"
 cp "$app/fonts/"* "$out/static/fonts/"
 cp "$app/vendor/three-0.187.0/three.module.js" \
