@@ -6,6 +6,7 @@ import android.os.Build
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -97,6 +99,24 @@ class UiTour {
         }
     }
 
+    /**
+     * Scrolls whichever list holds [text] until it is on screen. Lazy lists
+     * only build the rows in view, so a row further down isn't in the tree
+     * until its list is scrolled to it.
+     */
+    private fun reveal(text: String) {
+        val lists = compose.onAllNodes(hasScrollToNodeAction())
+        val n = lists.fetchSemanticsNodes().size
+        for (i in 0 until n) {
+            val found = runCatching { lists[i].performScrollToNode(hasText(text)) }.isSuccess
+            if (found) {
+                waitFor(text)
+                return
+            }
+        }
+        throw AssertionError("No list on screen holds \"$text\"")
+    }
+
     private fun text(text: String, substring: Boolean = false): SemanticsNodeInteraction =
         compose.onAllNodesWithText(text, substring = substring)[0]
 
@@ -140,10 +160,12 @@ class UiTour {
         step("home-empty") {
             text("Start with Juno").performClick()
             waitFor("What should Juno do?")
-            // All four suggestions show, none under the message bar.
+            // All four suggestions can be reached, and none sits under the
+            // message bar (with large text the welcome scrolls instead).
             val bar = bounds(compose.onNodeWithContentDescription("Speak"))
             listOf("Plan my day", "Draft a polite reply", "Remember that I'm vegetarian", "What's in the news today?").forEach {
                 val chip = text(it)
+                chip.performScrollTo()
                 chip.assertIsDisplayed()
                 check(bounds(chip).bottom <= bar.top) { "\"$it\" sits under the message bar" }
             }
@@ -199,11 +221,10 @@ class UiTour {
             shot("routines-mid-slide")
             compose.mainClock.autoAdvance = true
             waitFor("Add routine")
-            waitFor("Call the bank")
-            waitFor("Morning news")
+            reveal("Call the bank")
         }
         step("routines-lower") {
-            text("Morning news").performScrollTo()
+            reveal("Morning news")
         }
         step("memory") {
             compose.onNodeWithContentDescription("Memory").performClick()
@@ -225,7 +246,7 @@ class UiTour {
             text("Dark").performClick()
         }
         step("settings-always-on") {
-            text("Always on").performScrollTo()
+            reveal("Always on")
         }
         step("chat-dark") {
             text("Done").performClick()

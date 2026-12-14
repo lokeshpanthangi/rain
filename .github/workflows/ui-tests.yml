@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ui-tests-${{ github.ref }}
@@ -82,3 +82,16 @@ jobs:
           name: ui-shots
           path: ui-shots
           if-no-files-found: warn
+      - name: Keep the screenshots on the ui-shots branch
+        if: always()
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          [ -d ui-shots ] || exit 0
+          cd ui-shots
+          git init -q -b ui-shots
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "UI screenshots from ${GITHUB_SHA}"
+          git push -fq "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:ui-shots

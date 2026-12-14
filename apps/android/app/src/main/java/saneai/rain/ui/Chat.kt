@@ -28,8 +28,11 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -44,6 +47,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -359,8 +363,12 @@ fun ChatPane(chat: ChatController, app: RainApp, name: String, top: Dp, bottom: 
     val doing by AppTools.doing.collectAsState()
     val asking by AppTools.asking.collectAsState()
     val reduced = LocalReducedMotion.current
-    val lines = chat.lines
-    val count = lines.size
+    // One copy of the list per change, newest first. The keys below are read
+    // later, while the list lays out, so they must come from this copy and
+    // not from the live list, which may have been cleared in the meantime
+    // (opening another space, starting a new chat).
+    val shown = chat.lines.asReversed().toList()
+    val count = shown.size
 
     // A new message: bring the bottom into view. Words arriving don't scroll.
     LaunchedEffect(count) {
@@ -375,10 +383,9 @@ fun ChatPane(chat: ChatController, app: RainApp, name: String, top: Dp, bottom: 
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = top + 12.dp, bottom = bottom + 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.Bottom),
         ) {
-            items(count, key = { lines[count - 1 - it].key }, contentType = { lines[count - 1 - it].role }) { r ->
-                val i = count - 1 - r
-                val line = lines[i]
-                val first = line.role == Role.ASSISTANT && (i == 0 || lines[i - 1].role != Role.ASSISTANT)
+            itemsIndexed(shown, key = { _, line -> line.key }, contentType = { _, line -> line.role }) { r, line ->
+                val older = shown.getOrNull(r + 1)
+                val first = line.role == Role.ASSISTANT && older?.role != Role.ASSISTANT
                 Box(
                     Modifier.animateItem(
                         fadeInSpec = if (reduced) null else tween(320, easing = RainEase),
@@ -408,31 +415,36 @@ fun ChatPane(chat: ChatController, app: RainApp, name: String, top: Dp, bottom: 
 @Composable
 private fun EmptyChat(chat: ChatController, name: String, top: Dp, bottom: Dp) {
     val reduced = LocalReducedMotion.current
-    Column(
-        Modifier
-            .fillMaxSize()
-            .padding(top = top, bottom = bottom)
-            .padding(horizontal = 24.dp),
-        verticalArrangement = Arrangement.Center,
-    ) {
-        CurlMark(56.dp, motion = MarkMotion.Idle)
-        Gap(20.dp)
-        Text("What should $name do?", style = MaterialTheme.typography.headlineMedium, color = Rain.ink)
-        Gap(8.dp)
-        Note("$name plans it, does the small steps, and stops for your yes before anything is sent, paid or deleted.")
-        Gap(20.dp)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            suggestions.forEach { s ->
-                Box(
-                    Modifier
-                        .press(haptic = true) { chat.typeTo(s, reduced) }
-                        .heightIn(min = 44.dp)
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(Rain.s1)
-                        .border(1.dp, Rain.line, RoundedCornerShape(22.dp))
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    contentAlignment = Alignment.Center,
-                ) { Text(s, color = Rain.ink, fontWeight = FontWeight.Bold, fontSize = 15.sp) }
+    // Between the two bars, centred when it fits; with large text or a short
+    // screen it scrolls instead of sliding under the message bar.
+    BoxWithConstraints(Modifier.fillMaxSize().padding(top = top, bottom = bottom)) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight)
+                .padding(horizontal = 24.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            CurlMark(56.dp, motion = MarkMotion.Idle)
+            Gap(20.dp)
+            Text("What should $name do?", style = MaterialTheme.typography.headlineMedium, color = Rain.ink)
+            Gap(8.dp)
+            Note("$name plans it, does the small steps, and stops for your yes before anything is sent, paid or deleted.")
+            Gap(20.dp)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                suggestions.forEach { s ->
+                    Box(
+                        Modifier
+                            .press(haptic = true) { chat.typeTo(s, reduced) }
+                            .heightIn(min = 44.dp)
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(Rain.s1)
+                            .border(1.dp, Rain.line, RoundedCornerShape(22.dp))
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) { Text(s, color = Rain.ink, fontWeight = FontWeight.Bold, fontSize = 15.sp) }
+                }
             }
         }
     }
