@@ -678,23 +678,18 @@
   border-left-color: var(--c-accent);
 }
 
-.k-stepbtn {
+.k-stephead {
   display: flex;
   align-items: center;
   gap: var(--s-3);
-  width: 100%;
   min-height: 52px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
+  font-size: inherit;
   font-weight: 600;
   color: var(--k-muted);
-  text-align: left;
-  cursor: pointer;
+  transition: color var(--t-ui) ease;
 }
 
-.k-stepitem.is-open .k-stepbtn {
+.k-stepitem.is-open .k-stephead {
   color: var(--k-text);
 }
 
@@ -719,10 +714,8 @@
   color: var(--k-text);
 }
 
-/* Without JavaScript every step stays open; with it, one at a time. */
-.js .k-stepitem:not(.is-open) .k-stepbody {
-  display: none;
-}
+/* Every step stays open, so the whole run reads as you scroll. The step in
+   the middle of the screen gets the green line, and its card shows beside it. */
 
 .k-run-view {
   position: relative;
@@ -757,6 +750,19 @@
 .k-card.is-shown {
   opacity: 1;
   transform: none;
+}
+
+/* On narrow screens the cards sit under the steps, so show all three. */
+@media (max-width: 959px) {
+  .k-cards {
+    gap: var(--s-4);
+  }
+
+  .k-card {
+    grid-area: auto;
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .k-card-head,

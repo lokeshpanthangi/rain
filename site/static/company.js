@@ -320,50 +320,26 @@
 
   /* ---------- Inside a run ---------- */
 
-  // One step open at a time, with its card shown beside it. The steps move
-  // on by themselves while the panel is on screen, until someone picks one.
+  // Every step is open. The one in the middle of the screen gets the green
+  // line, and its card shows beside it, so the run follows the scroll.
   function makeRun(root) {
     const items = [...root.querySelectorAll("[data-step]")];
     const cards = [...root.querySelectorAll("[data-card]")];
     if (!items.length) return;
-    let current = 0;
-    let timer = 0;
-    let picked = false;
-    let visible = false;
 
     function show(i) {
-      current = i;
-      items.forEach((item, n) => {
-        item.classList.toggle("is-open", n === i);
-        item.querySelector("button").setAttribute("aria-expanded", String(n === i));
-      });
+      items.forEach((item, n) => item.classList.toggle("is-open", n === i));
       cards.forEach((card, n) => card.classList.toggle("is-shown", n === i));
     }
 
-    function stop() {
-      clearInterval(timer);
-      timer = 0;
+    if ("IntersectionObserver" in window) {
+      const watch = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) show(items.indexOf(entry.target));
+        });
+      }, { rootMargin: "-45% 0px -45% 0px" });
+      items.forEach((item) => watch.observe(item));
     }
-
-    function start() {
-      if (timer || picked || still() || !visible || document.hidden) return;
-      timer = setInterval(() => show((current + 1) % items.length), 5500);
-    }
-
-    items.forEach((item, n) => {
-      item.querySelector("button").addEventListener("click", () => {
-        picked = true;
-        stop();
-        show(n);
-      });
-    });
-
-    new IntersectionObserver((entries) => {
-      visible = entries[0].isIntersecting;
-      if (visible) start();
-      else stop();
-    }, { threshold: 0.4 }).observe(root);
-    document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
     show(0);
   }
 
