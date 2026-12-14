@@ -1,9 +1,12 @@
 //! Route tests run against an in-memory database; no network, no files.
 
+mod common;
+
 use axum::{
     body::Body,
     http::{Request, StatusCode, header},
 };
+use common::TestApp;
 use http_body_util::BodyExt;
 use rain_gateway::{AppState, router};
 use tower::ServiceExt;
@@ -104,6 +107,12 @@ async fn home_page_works_without_javascript() {
 #[tokio::test]
 async fn web_pages_carry_no_author_name() {
     // The author is credited in the README and on GitHub only.
+    let signed_out = TestApp::new().await;
+    let (app, cookie, _) = TestApp::signed_in().await;
+    let mut pages = vec![
+        ("/setup", signed_out.get("/setup", None).await.body),
+        ("/login", app.get("/login", None).await.body),
+    ];
     for path in [
         "/",
         "/chat",
@@ -112,7 +121,11 @@ async fn web_pages_carry_no_author_name() {
         "/settings",
         "/no-such-page",
     ] {
-        let (_, _, body) = get(path).await;
+        let reply = app.get(path, Some(&cookie)).await;
+        assert!(!reply.body.is_empty(), "{path} is empty");
+        pages.push((path, reply.body));
+    }
+    for (path, body) in pages {
         assert!(
             !body.to_lowercase().contains("nani"),
             "{path} names the author"
@@ -182,13 +195,15 @@ async fn unknown_paths_get_the_not_found_page() {
 
 #[tokio::test]
 async fn app_pages_render_with_the_app_nav() {
+    let (app, cookie, _) = TestApp::signed_in().await;
     for (path, title) in [
         ("/chat", "Chat"),
         ("/memory", "Memory"),
         ("/routines", "Routines"),
         ("/settings", "Settings"),
     ] {
-        let (status, _, body) = get(path).await;
+        let reply = app.get(path, Some(&cookie)).await;
+        let (status, body) = (reply.status, reply.body);
         assert_eq!(status, StatusCode::OK, "{path}");
         assert!(body.contains("aria-label=\"App\""), "{path} has no app nav");
         assert!(
@@ -207,7 +222,9 @@ async fn home_page_loads_the_water_only_there() {
     let (_, _, home) = get("/").await;
     assert!(home.contains("/static/water.js"));
     assert!(home.contains("data-water"));
-    let (_, _, chat) = get("/chat").await;
+    let (app, cookie, _) = TestApp::signed_in().await;
+    let chat = app.get("/chat", Some(&cookie)).await.body;
+    assert!(chat.contains("aria-label=\"App\""));
     assert!(!chat.contains("water.js"), "app pages must stay light");
 }
 

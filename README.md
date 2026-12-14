@@ -25,6 +25,16 @@ Then open <http://127.0.0.1:3000/>. The health check is at
 
 The database (`data/rain.db`) is created and migrated on first start.
 
+The app pages need an account. On a new server, `rain-server` writes a
+one-time setup code to its log (`no owner account yet: ... enter the setup
+code ABCD-...`). Open <http://127.0.0.1:3000/setup>, enter the code and
+make the owner account. The setup page closes once an account exists, and
+only someone who can read the server's log can use it.
+
+The sign-in cookie is `Secure`, which browsers accept over HTTPS and on
+`localhost`/`127.0.0.1`. To try it over plain HTTP from another machine,
+set `RAIN_SERVER__SECURE_COOKIES=false`.
+
 ## Check it
 
 ```sh

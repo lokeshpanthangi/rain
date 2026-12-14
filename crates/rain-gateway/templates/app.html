@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 {% block body_class %}app-body{% endblock %}
+{#- htmx copies this header onto every request it makes, for the CSRF check. -#}
+{% block body_attrs %} hx-headers='{"X-CSRF-Token": "{{ csrf }}"}'{% endblock %}
 {% block chrome %}
 <div class="app">
   <aside class="rail">
@@ -24,7 +26,13 @@
         <span>Settings</span>
       </a>
     </nav>
-    <p class="rail-note">Early build, version {{ version }}</p>
+    <div class="rail-foot">
+      <p class="rail-note">Early build, version {{ version }}</p>
+      <form method="post" action="/logout">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button type="submit" class="btn btn-quiet btn-sm">Sign out</button>
+      </form>
+    </div>
   </aside>
   <main id="main" class="app-main">
     {% block page %}{% endblock %}

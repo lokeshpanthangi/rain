@@ -11,6 +11,8 @@ pub enum AppError {
     Render(#[from] askama::Error),
     #[error(transparent)]
     Store(#[from] rain_store::StoreError),
+    #[error("password hashing failed: {0}")]
+    Hash(String),
 }
 
 impl IntoResponse for AppError {

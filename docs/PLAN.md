@@ -131,6 +131,37 @@ conversation removes its messages (foreign keys).
 **Tests:** login success and failure, protected route redirects, POST without
 a CSRF token is rejected.
 
+**How it was handled (done):**
+- First-run setup needs a one-time code (16 Crockford base32 characters)
+  that `rain-server` writes to its log while no account exists. Without it,
+  anyone who reached a freshly deployed server first could claim it. The
+  owner insert is a single `INSERT ... WHERE NOT EXISTS (SELECT 1 FROM
+  users)`, so two people racing the page can't both become owner.
+- Migration `0003_auth.sql`: `logins` (username, case-insensitive, and the
+  Argon2id PHC string) kept apart from `users`, and `sessions` (SHA-256 of
+  the token, per-session CSRF token, `last_seen_at`). A session ends after
+  30 idle days; `last_seen_at` is bumped at most once an hour. Setting a new
+  password ends every session for that user. Idle sessions are swept on
+  start.
+- Cookie: `__Host-rain_session`, `HttpOnly; Secure; SameSite=Lax; Path=/`.
+  `server.secure_cookies = false` drops `Secure` (and the `__Host-` prefix)
+  for testing over plain HTTP.
+- CSRF middleware (`csrf.rs`) on every non-GET request: the `Origin` must
+  name this host (or, without `Origin`, `Sec-Fetch-Site` may not be
+  `cross-site`); with a live session, the token must match from the
+  `X-CSRF-Token` header (htmx, via `hx-headers` on `<body>`) or the `csrf`
+  form field. The middleware stores the session it found so the
+  `CurrentUser` extractor doesn't look it up twice.
+- `CurrentUser` redirects to `/login?next=...` (or answers htmx with
+  `HX-Redirect`). `next` is only ever a path on this site.
+- Sign-in rate limit (`limiter.rs`): 10 failures per address per 15 minutes,
+  in memory. The address is the TCP peer, or the last `X-Forwarded-For`
+  entry when `server.trust_forwarded_for` is on (only behind Caddy). An
+  unknown username still runs one Argon2 check, so timing doesn't reveal
+  which usernames exist.
+- Argon2 runs on a blocking thread; dev builds optimise `argon2` and
+  `blake2` so tests stay fast.
+
 ### W3 — Chat page (echo first)
 
 **What:** the main screen: conversation list on the left, messages on the
@@ -164,7 +195,7 @@ record what every call costs.
   list, memory snapshot) and puts the cache marker after it.
 - `Router`: picks the cheap default model unless the task is flagged as
   planning, long writing or many tool steps.
-- Cost meter: a `usage` table (migration `0003_usage.sql`) with model, input,
+- Cost meter: a `usage` table (migration `0004_usage.sql`) with model, input,
   cached and output tokens and cost in micro-dollars per call. Prices come
   from config, not code.
 - Keys from env only: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`,

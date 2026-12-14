@@ -28,6 +28,12 @@ askama = "0.16.1"
 # Storage
 sqlx = { version = "0.9.1", default-features = false, features = ["sqlite", "runtime-tokio", "migrate", "macros"] }
 
+# Sign-in and sessions (W2)
+argon2 = "0.6.0"
+sha2 = "0.11.0"
+getrandom = { version = "0.4.4", features = ["std"] }
+form_urlencoded = "1.2"
+
 # Config, serialisation, errors
 figment = { version = "0.10.19", features = ["toml", "env"] }
 dotenvy = "0.15.7"
@@ -53,6 +59,13 @@ all = { level = "warn", priority = -1 }
 dbg_macro = "warn"
 todo = "warn"
 unwrap_used = "warn"
+
+# Password hashing is deliberately slow; unoptimised it makes debug runs and
+# tests crawl. Optimise just these crates in dev builds.
+[profile.dev.package.argon2]
+opt-level = 3
+[profile.dev.package.blake2]
+opt-level = 3
 
 [profile.release]
 lto = "thin"

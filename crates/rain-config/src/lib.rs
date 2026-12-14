@@ -39,6 +39,14 @@ pub struct Config {
 pub struct ServerConfig {
     pub host: IpAddr,
     pub port: u16,
+    /// Mark the sign-in cookie `Secure`, so browsers send it only over
+    /// HTTPS (and to `localhost`). Turn off only to test over plain HTTP on
+    /// another machine.
+    pub secure_cookies: bool,
+    /// Take the client's address from the last `X-Forwarded-For` entry.
+    /// Turn on only behind a reverse proxy (Caddy) that sets it, or anyone
+    /// could dodge the sign-in rate limit by sending the header themselves.
+    pub trust_forwarded_for: bool,
 }
 
 /// SQLite settings.
@@ -66,6 +74,8 @@ impl Default for ServerConfig {
         Self {
             host: IpAddr::V4(Ipv4Addr::LOCALHOST),
             port: 3000,
+            secure_cookies: true,
+            trust_forwarded_for: false,
         }
     }
 }

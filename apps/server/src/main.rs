@@ -6,7 +6,9 @@
 
 use anyhow::Context;
 use rain_config::Config;
-use rain_gateway::AppState;
+use std::net::SocketAddr;
+
+use rain_gateway::{AppState, AuthSettings};
 use rain_store::StoreOptions;
 use tracing_subscriber::{EnvFilter, fmt, prelude::*};
 
@@ -28,17 +30,45 @@ async fn main() -> anyhow::Result<()> {
         .await
         .context("running migrations")?;
 
-    let app = rain_gateway::router(AppState::new(db.clone()));
+    let swept = rain_store::auth::delete_idle_sessions(&db)
+        .await
+        .context("removing idle sessions")?;
+    if swept > 0 {
+        tracing::info!(sessions = swept, "removed idle sign-in sessions");
+    }
+
+    let state = AppState::with_settings(
+        db.clone(),
+        AuthSettings {
+            secure_cookies: config.server.secure_cookies,
+            trust_forwarded_for: config.server.trust_forwarded_for,
+        },
+    );
     let addr = config.server.addr();
+    if rain_store::users::count_users(&db)
+        .await
+        .context("counting users")?
+        == 0
+    {
+        // Only someone who can read this log can claim the new server.
+        tracing::warn!(
+            "no owner account yet: open http://{addr}/setup and enter the setup code {}",
+            state.auth.setup_code()
+        );
+    }
+    let app = rain_gateway::router(state);
     let listener = tokio::net::TcpListener::bind(addr)
         .await
         .with_context(|| format!("binding {addr}"))?;
     tracing::info!(%addr, version = env!("CARGO_PKG_VERSION"), "rAIn is listening");
 
-    axum::serve(listener, app)
-        .with_graceful_shutdown(shutdown_signal())
-        .await
-        .context("serving HTTP")?;
+    axum::serve(
+        listener,
+        app.into_make_service_with_connect_info::<SocketAddr>(),
+    )
+    .with_graceful_shutdown(shutdown_signal())
+    .await
+    .context("serving HTTP")?;
 
     db.close().await;
     tracing::info!("rAIn stopped");

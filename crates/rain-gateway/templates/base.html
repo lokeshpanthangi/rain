@@ -14,7 +14,7 @@
   <script src="/static/app.js?v={{ version }}" defer></script>
   {% block head %}{% endblock %}
 </head>
-<body class="{% block body_class %}site{% endblock %}">
+<body class="{% block body_class %}site{% endblock %}"{% block body_attrs %}{% endblock %}>
   <a class="skip-link" href="#main">Skip to content</a>
   {% block chrome %}
   <header class="site-bar">

@@ -2,8 +2,8 @@
 //!
 //! The home page is the public face of RAIN. The app pages (chat, memory,
 //! routines, settings) share `app.html`, the layout with the side rail on
-//! wide screens and the tab bar on phones. For now they are shells: each shows
-//! where its feature will live and what to do first.
+//! wide screens and the tab bar on phones. They need a signed-in user; for
+//! now they are shells that show where each feature will live.
 
 use askama::Template;
 use axum::{
@@ -14,7 +14,7 @@ use axum::{
     routing::get,
 };
 
-use crate::{AppError, AppState};
+use crate::{AppError, AppState, auth::CurrentUser};
 
 pub fn router() -> Router<AppState> {
     Router::new()
@@ -39,7 +39,8 @@ async fn home(State(state): State<AppState>) -> Result<Html<String>, AppError> {
 }
 
 /// Fields every app page needs: the version for the footer and asset URLs,
-/// and which rail item to mark as the current page.
+/// which rail item to mark as the current page, and the session's CSRF token
+/// for forms and htmx.
 macro_rules! app_page {
     ($name:ident, $path:literal, $handler:ident, $active:literal) => {
         #[derive(Template)]
@@ -47,12 +48,17 @@ macro_rules! app_page {
         struct $name {
             version: &'static str,
             active: &'static str,
+            csrf: String,
         }
 
-        async fn $handler(State(state): State<AppState>) -> Result<Html<String>, AppError> {
+        async fn $handler(
+            State(state): State<AppState>,
+            current: CurrentUser,
+        ) -> Result<Html<String>, AppError> {
             let page = $name {
                 version: state.version,
                 active: $active,
+                csrf: current.csrf_token,
             };
             Ok(Html(page.render()?))
         }
