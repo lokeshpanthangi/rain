@@ -318,6 +318,56 @@ fn no_blue_or_violet_in_the_design() {
     assert!(found.is_empty(), "blue or violet colours: {found:?}");
 }
 
+/// The one exception Nani allowed ("Yes, logos only"): real company marks
+/// on the RAIN page keep their own colours. Only these files may do so, each
+/// with exactly its brand's colour, and the brands folder holds nothing else.
+#[test]
+fn only_brand_marks_keep_their_own_colours() {
+    let marks = [
+        (
+            "claude.svg",
+            include_str!("../../../site/static/brands/claude.svg"),
+            "#D97757",
+        ),
+        (
+            "gemini.svg",
+            include_str!("../../../site/static/brands/gemini.svg"),
+            "#8E75B2",
+        ),
+        (
+            "openrouter.svg",
+            include_str!("../../../site/static/brands/openrouter.svg"),
+            "#94A3B8",
+        ),
+        (
+            "ollama.svg",
+            include_str!("../../../site/static/brands/ollama.svg"),
+            "#000000",
+        ),
+    ];
+    for (file, text, hex) in marks {
+        let colours: Vec<String> = colours_in(text).into_iter().map(|(c, _)| c).collect();
+        assert_eq!(colours, vec![hex.to_string()], "{file}");
+    }
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../site/static/brands");
+    let mut names: Vec<String> = std::fs::read_dir(dir)
+        .expect("brands folder")
+        .map(|entry| {
+            entry
+                .expect("entry")
+                .file_name()
+                .to_string_lossy()
+                .into_owned()
+        })
+        .collect();
+    names.sort();
+    assert_eq!(
+        names,
+        ["claude.svg", "gemini.svg", "ollama.svg", "openrouter.svg"],
+        "only the four brand marks belong in site/static/brands"
+    );
+}
+
 #[test]
 fn the_hue_check_catches_blue_and_violet() {
     for (r, g, b) in [

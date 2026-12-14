@@ -293,9 +293,9 @@ its own files, `site/static/rain.css` and `site/static/rain.js`.
 
 - The phone is the only framed object. Everything else is large type on the
   ground, with hairlines only where rows need splitting.
-- Headline: "asks" and "acts" carry a leaf-green marker band that draws in
-  left to right on load (asking before acting is what green means). In dark
-  the band is a soft green wash under green-tinted text.
+- Headline: "asks" and "acts" are set in green text, no underline or band
+  (Nani, Dec 14). The words turn from ink to green once on load. Light uses
+  #4f8a22 so the words stay readable on stone; dark uses leaf green #9fd36a.
 - Wide screens (900px and up): the phone sits beside the hero and stays
   pinned while four steps scroll past; each step plays its scene in the
   phone, the others fade back. Once a visitor types, the phone is theirs.
@@ -318,11 +318,21 @@ its own files, `site/static/rain.css` and `site/static/rain.js`.
   edge and glow only on cards that wait for a yes.
 - Brains: heading, then one name at a time (Claude, OpenAI, Gemini,
   OpenRouter, Groq, Ollama, any OpenAI-format server, the model on your
-  phone) rising in and out. It stops off screen, and shows as a plain list
-  without JS or with reduced motion. Logos: Nani said real logos may keep
-  their own colours, blue and violet included (logos only). Not added yet:
-  Anthropic and Groq allow their logos only with written permission, and
-  the logo files could not be fetched from this environment.
+  phone) rising in and out, each with its company's real mark beside it. It
+  stops off screen, and shows as a plain list without JS or with reduced
+  motion. Marks come unaltered from Simple Icons 16.41.0 (CC0) in each
+  brand's own colour, as files in `site/static/brands/`; Nani allowed real
+  logos to keep their colours, blue and violet included ("Yes, logos
+  only"), and the test only_brand_marks_keep_their_own_colours keeps that
+  exception to those four files. Simple Icons has no OpenAI or Groq mark,
+  so those two show the name only. The black Ollama mark turns white in
+  dark. "Any server" and "the model on your phone" get plain ink line icons
+  of our own. The line under the list says the names belong to their
+  owners, who don't endorse RAIN.
+- Every button and pill centres its text (snippet buttons are spans, so
+  they are inline-flex). The chat list never stops the page from scrolling:
+  its overscroll is auto, so a swipe it can't use moves the page.
+- Footer: the big RAIN is one plain grey, no green on "AI" (Nani, Dec 14).
 - No visible text calls the phone a demo or the replies scripted. A message
   it has no script for gets an honest answer: how it would take the task,
   and that the app runs it on your own calendar and mail.

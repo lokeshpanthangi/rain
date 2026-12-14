@@ -20,7 +20,7 @@ for page in rain talk imprint privacy; do
   mkdir -p "$out/$page"
   cp "$here/$page/index.html" "$out/$page/"
 done
-cp "$here/static/"* "$out/static/"
+cp -R "$here/static/"* "$out/static/"
 # The Android app, built by the Phone apps workflow on GitHub.
 if [ -f "$here/download/rain-android.apk" ]; then
   mkdir -p "$out/download"

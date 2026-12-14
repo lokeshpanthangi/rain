@@ -38,8 +38,7 @@
   --huge: #c3c7bc;
   --ai-a: #44701c;
   --ai-b: #9fd36a;
-  --mark: #9fd36a;
-  --mark-ink: inherit;
+  --mark-ink: #4f8a22;
 
   /* The phone: the same tokens as the app's light theme. */
   --p-bg: #e9ebe6;
@@ -81,8 +80,7 @@
   --huge: #20221e;
   --ai-a: #7fae4f;
   --ai-b: #cdeaaa;
-  --mark: rgb(159 211 106 / .26);
-  --mark-ink: #c4e79c;
+  --mark-ink: #9fd36a;
 
   --p-bg: #0a0b09;
   --p-bg0: rgb(10 11 9 / 0);
@@ -417,13 +415,7 @@ textarea {
 .mark {
   font-style: normal;
   color: var(--mark-ink);
-  background-image: linear-gradient(var(--mark), var(--mark));
-  background-repeat: no-repeat;
-  background-position: 0 86%;
-  background-size: 100% .34em;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
-  animation: mark-in .75s var(--ease) .35s both;
+  animation: mark-in .9s var(--ease) .35s both;
 }
 
 .mark-2 {
@@ -431,7 +423,7 @@ textarea {
 }
 
 @keyframes mark-in {
-  from { background-size: 0 .34em; }
+  from { color: var(--ink); }
 }
 
 .lede {
@@ -576,6 +568,24 @@ textarea {
   line-height: 1.12;
   letter-spacing: -.025em;
   color: var(--ink2);
+}
+
+.brains li {
+  display: inline-flex;
+  align-items: center;
+  gap: .32em;
+  min-width: 0;
+}
+
+/* Each company's own mark, from Simple Icons, in its own colour. */
+.brand-mark {
+  flex: none;
+  width: .8em;
+  height: .8em;
+}
+
+:root[data-theme="dark"] .brand-ollama {
+  filter: invert(1);
 }
 
 /* With JS and motion allowed, the names share one spot and take turns. */
@@ -863,7 +873,8 @@ textarea {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  /* auto, not contain: a swipe that the chat can't use moves the page. */
+  overscroll-behavior: auto;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -1041,6 +1052,11 @@ textarea {
 }
 
 .p-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.15;
   min-height: 46px;
   padding: 0 18px;
   border-radius: 99px;
@@ -1143,6 +1159,10 @@ textarea {
 
 .chip {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.15;
   min-height: 40px;
   padding: 0 14px;
   border: 1px solid var(--p-line);
@@ -1347,6 +1367,10 @@ textarea {
 }
 
 .seg button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.15;
   min-height: 34px;
   padding: 0 14px;
   border: 0;
