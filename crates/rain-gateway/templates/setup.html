@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Set up: RAIN{% endblock %}
+{% block body_class %}auth-body{% endblock %}
+{% block chrome %}
+<main id="main" class="auth">
+  <a class="wordmark" href="/" aria-label="RAIN home">
+    <span>R<span class="ai">AI</span>N</span>
+  </a>
+  <header class="page-head">
+    <h1 class="page-title">Set up this RAIN</h1>
+    <p class="page-desc">Make the owner account. This page works once, while no account exists.</p>
+  </header>
+  {% if let Some(error) = error %}
+  <p class="form-error" role="alert">{{ error }}</p>
+  {% endif %}
+  <form class="auth-form" method="post" action="/setup">
+    <div class="field">
+      <label class="label" for="setup_code">Setup code</label>
+      <input class="input" id="setup_code" name="setup_code" autocomplete="off"
+             autocapitalize="characters" spellcheck="false" required aria-describedby="setup-code-note">
+      <p id="setup-code-note" class="field-note">The server writes it to its log when it starts. It looks like ABCD-EFGH-JKMN-PQRS.</p>
+    </div>
+    <div class="field">
+      <label class="label" for="display_name">Your name</label>
+      <input class="input" id="display_name" name="display_name" value="{{ display_name }}"
+             autocomplete="name" maxlength="60" required>
+    </div>
+    <div class="field">
+      <label class="label" for="username">Username</label>
+      <input class="input" id="username" name="username" value="{{ username }}"
+             autocomplete="username" autocapitalize="none" spellcheck="false"
+             minlength="3" maxlength="32" pattern="[A-Za-z0-9._\-]+" required aria-describedby="username-note">
+      <p id="username-note" class="field-note">3 to 32 letters, digits, dots, dashes or underscores.</p>
+    </div>
+    <div class="field">
+      <label class="label" for="password">Password</label>
+      <input class="input" id="password" name="password" type="password"
+             autocomplete="new-password" minlength="{{ min_password }}" required aria-describedby="password-note">
+      <p id="password-note" class="field-note">At least {{ min_password }} characters. A few unrelated words work well.</p>
+    </div>
+    <div class="field">
+      <label class="label" for="password_again">Password again</label>
+      <input class="input" id="password_again" name="password_again" type="password"
+             autocomplete="new-password" minlength="{{ min_password }}" required>
+    </div>
+    <button type="submit" class="btn btn-primary">Create the owner account</button>
+  </form>
+</main>
+{% endblock %}

@@ -1,0 +1,7 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+# Built by cargo-ndk (scripts/android-lib.sh or CI); never committed.
+app/src/main/jniLibs/

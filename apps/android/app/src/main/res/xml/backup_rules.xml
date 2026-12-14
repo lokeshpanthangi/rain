@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keys are sealed with a key that never leaves this phone, so a backup of
+     them is useless elsewhere; leave them out. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="rain_keys.xml" />
+</full-backup-content>

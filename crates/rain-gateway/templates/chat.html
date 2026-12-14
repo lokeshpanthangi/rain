@@ -1,0 +1,63 @@
+{% extends "app.html" %}
+{% block title %}{% if let Some(c) = conversation %}{{ c.title }}: RAIN{% else %}Chat: RAIN{% endif %}{% endblock %}
+{% block head %}{{ super() }}
+  <script src="/static/chat.js?v={{ version }}" defer></script>
+{% endblock %}
+{% block page %}
+<div class="chat{% if conversation.is_none() %} chat-index{% endif %}">
+  <section class="chat-thread" aria-labelledby="chat-title">
+    {% if let Some(c) = conversation %}
+    <a class="back-link" href="/chat">All chats</a>
+    <header class="page-head">
+      <h1 id="chat-title" class="page-title chat-title">{{ c.title }}</h1>
+    </header>
+
+    <ol class="messages" id="messages" aria-label="Messages" aria-live="polite">
+      {% for message in messages %}{% include "partials/message.html" %}{% endfor %}
+    </ol>
+    <span id="latest"></span>
+
+    <form class="composer" method="post" action="/chat/{{ c.id }}/messages"
+          hx-post="/chat/{{ c.id }}/messages" hx-target="#messages" hx-swap="beforeend"
+          hx-disabled-elt="find button" data-composer>
+    {% else %}
+    <header class="page-head">
+      <h1 id="chat-title" class="page-title">Chat</h1>
+      <p class="page-desc">Ask RAIN for something. It shows each step, and anything that sends, pays or deletes waits for your yes.</p>
+    </header>
+
+    <form class="composer" method="post" action="/chat" data-composer>
+    {% endif %}
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      {% if let Some(error) = error %}
+      <p class="form-error" role="alert">{{ error }}</p>
+      {% endif %}
+      <p class="form-error" role="alert" data-composer-error hidden></p>
+      <label class="label" for="message">{% if conversation.is_some() %}Message{% else %}Start a new chat{% endif %}</label>
+      <div class="composer-row">
+        <textarea id="message" name="message" class="input composer-input" rows="2"
+                  maxlength="20000" required aria-describedby="composer-note">{{ draft }}</textarea>
+        <button type="submit" class="btn btn-primary">Send</button>
+      </div>
+      <p id="composer-note" class="field-note">RAIN repeats your message back for now. Real replies arrive once a model is connected.</p>
+    </form>
+  </section>
+
+  {#- After the thread in the page, so the h1 comes first; CSS puts it on the left. -#}
+  <section class="chat-list" aria-labelledby="chat-list-title">
+    <h2 id="chat-list-title" class="list-title">Conversations</h2>
+    {% if conversations.is_empty() %}
+    <p class="list-empty">Your conversations will be listed here.</p>
+    {% else %}
+    <ul class="convo-list">
+      {% if conversation.is_some() %}
+      <li><a class="convo-link convo-new" href="/chat">New chat</a></li>
+      {% endif %}
+      {% for item in conversations %}
+      <li><a class="convo-link" href="/chat/{{ item.id }}"{% if item.current %} aria-current="page"{% endif %}>{{ item.title }}</a></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

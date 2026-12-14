@@ -1,0 +1,14 @@
+# The sane.ai site at saneai.in. Netlify builds it from this repository.
+[build]
+  command = "sh site/build.sh"
+  publish = "site/dist"
+  # Skip the build when nothing the site uses changed (but always build the
+  # first time, when there is no earlier build to compare with).
+  ignore = "[ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ] && git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- site/ crates/rain-gateway/static/ netlify.toml"
+
+[[headers]]
+  for = "/download/*"
+  [headers.values]
+    Content-Type = "application/vnd.android.package-archive"
+    Content-Disposition = "attachment; filename=rain-android.apk"
+    Cache-Control = "public, max-age=0, must-revalidate"

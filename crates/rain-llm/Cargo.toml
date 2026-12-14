@@ -1,0 +1,29 @@
+[package]
+name = "rain-llm"
+description = "Provider trait, Anthropic and OpenAI-compatible clients, model router, cost meter."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+rain-config = { workspace = true, optional = true }
+reqwest = { workspace = true, optional = true }
+futures-util = { workspace = true, optional = true }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[features]
+default = ["client"]
+# The reqwest client, `Provider` and `Llm`. The phone core leaves this off and
+# uses only the wire formats.
+client = ["dep:reqwest", "dep:futures-util", "dep:rain-config"]
+
+[dev-dependencies]
+tokio.workspace = true
+wiremock.workspace = true
+
+[lints]
+workspace = true

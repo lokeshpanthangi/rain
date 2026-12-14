@@ -1,0 +1,69 @@
+package saneai.rain
+
+import android.content.Context
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import saneai.rain.ui.Look
+
+/**
+ * Small choices about how the app looks and behaves, kept in the phone's
+ * plain preferences so the first frame can use them. Nothing secret here.
+ */
+class Prefs(context: Context) {
+    private val store = context.getSharedPreferences("rain_ui", Context.MODE_PRIVATE)
+
+    private val lookFlow = MutableStateFlow(
+        store.getString(LOOK, null)?.let { saved -> Look.entries.firstOrNull { it.name == saved } } ?: Look.PHONE,
+    )
+    val look: StateFlow<Look> = lookFlow.asStateFlow()
+
+    fun setLook(look: Look) {
+        lookFlow.value = look
+        store.edit().putString(LOOK, look.name).apply()
+    }
+
+    private val setUpFlow = MutableStateFlow(store.getBoolean(SET_UP, false))
+    /** False until the welcome and setup steps are done once. */
+    val setUp: StateFlow<Boolean> = setUpFlow.asStateFlow()
+
+    fun finishSetUp() {
+        setUpFlow.value = true
+        store.edit().putBoolean(SET_UP, true).apply()
+    }
+
+    private val readAloudFlow = MutableStateFlow(store.getBoolean(READ_ALOUD, false))
+    /** Read each reply aloud when it finishes. Off unless the person turns it on. */
+    val readAloud: StateFlow<Boolean> = readAloudFlow.asStateFlow()
+
+    fun setReadAloud(on: Boolean) {
+        readAloudFlow.value = on
+        store.edit().putBoolean(READ_ALOUD, on).apply()
+    }
+
+    private val mainChatFlow = MutableStateFlow(store.getString(MAIN_CHAT, null))
+    /** The conversation behind "Everything", made on the first message. */
+    val mainChat: StateFlow<String?> = mainChatFlow.asStateFlow()
+
+    fun setMainChat(id: String?) {
+        mainChatFlow.value = id
+        store.edit().putString(MAIN_CHAT, id).apply()
+    }
+
+    private val alwaysOnFlow = MutableStateFlow(store.getBoolean(ALWAYS_ON, false))
+    /** Stay running in the background so routines run on time. Off unless the person turns it on. */
+    val alwaysOn: StateFlow<Boolean> = alwaysOnFlow.asStateFlow()
+
+    fun setAlwaysOn(on: Boolean) {
+        alwaysOnFlow.value = on
+        store.edit().putBoolean(ALWAYS_ON, on).apply()
+    }
+
+    private companion object {
+        const val LOOK = "look"
+        const val SET_UP = "set_up"
+        const val READ_ALOUD = "read_aloud"
+        const val MAIN_CHAT = "main_chat"
+        const val ALWAYS_ON = "always_on"
+    }
+}

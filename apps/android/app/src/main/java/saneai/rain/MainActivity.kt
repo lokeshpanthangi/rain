@@ -1,0 +1,678 @@
+package saneai.rain
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
+import kotlinx.coroutines.launch
+import saneai.rain.ui.AskFirstDialog
+import saneai.rain.ui.ChatController
+import saneai.rain.ui.ChatPane
+import saneai.rain.ui.CircleButton
+import saneai.rain.ui.ConnectionsPage
+import saneai.rain.ui.CurlMark
+import saneai.rain.ui.GroupLabel
+import saneai.rain.ui.HGap
+import saneai.rain.ui.LeafDot
+import saneai.rain.ui.MarkMotion
+import saneai.rain.ui.MemoryScreen
+import saneai.rain.ui.MessageBar
+import saneai.rain.ui.Onboarding
+import saneai.rain.ui.Pill
+import saneai.rain.ui.PillKind
+import saneai.rain.ui.Rain
+import saneai.rain.ui.RainEase
+import saneai.rain.ui.RainIcons
+import saneai.rain.ui.RainTheme
+import saneai.rain.ui.RoutinesScreen
+import saneai.rain.ui.SettingsContent
+import saneai.rain.ui.Wordmark
+import saneai.rain.ui.io
+import saneai.rain.ui.press
+import saneai.rain.ui.whenText
+import uniffi.rain_core.Conversation
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        val app = application as RainApp
+        handleSignIn(intent)
+        // Back in the app: make sure Always on is running if it should be.
+        if (app.prefs.alwaysOn.value) AlwaysOn.start(this)
+        setContent {
+            val look by app.prefs.look.collectAsState()
+            RainTheme(look) {
+                val dark = Rain.c.isDark
+                SideEffect {
+                    WindowCompat.getInsetsController(window, window.decorView).apply {
+                        isAppearanceLightStatusBars = !dark
+                        isAppearanceLightNavigationBars = !dark
+                    }
+                }
+                Root(app)
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleSignIn(intent)
+    }
+
+    /** A connection's sign-in page sent the person back: finish signing in. */
+    private fun handleSignIn(intent: Intent?) {
+        val data = intent?.data ?: return
+        if (data.scheme != "in.saneai.rain") return
+        val app = application as RainApp
+        SignIns.result.value = "Finishing sign-in…"
+        Thread {
+            val message = runCatching { app.core.finishMcpSignIn(data.toString(), AppTools(app)) }
+                .fold(
+                    onSuccess = { "Signed in to ${it.name}." },
+                    onFailure = { it.message ?: "Sign-in didn't finish." },
+                )
+            SignIns.result.value = message
+        }.start()
+        setIntent(Intent(intent).setData(null))
+    }
+}
+
+@Composable
+private fun Root(app: RainApp) {
+    val setUp by app.prefs.setUp.collectAsState()
+    var name by remember { mutableStateOf("RAIN") }
+    LaunchedEffect(Unit) { io { app.core.assistantName() }.onSuccess { name = it } }
+    val reduced = saneai.rain.ui.LocalReducedMotion.current
+
+    Box(Modifier.fillMaxSize().background(Rain.bg)) {
+        AnimatedContent(
+            targetState = setUp,
+            transitionSpec = {
+                if (reduced) fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                else (fadeIn(tween(360, easing = RainEase)) + slideInVertically(tween(360, easing = RainEase)) { 30 }) togetherWith
+                    fadeOut(tween(200))
+            },
+            label = "setup",
+        ) { done ->
+            if (done) {
+                Home(app, name) { name = it }
+            } else {
+                Onboarding(app, name, onName = { name = it }, onDone = { app.prefs.finishSetUp() })
+            }
+        }
+        AskFirstDialog()
+    }
+}
+
+/**
+ * The four places under the bars, in the order they sit side by side:
+ * moving to one further right slides in from the right, and back from the left.
+ */
+private enum class Screen(val label: String) { Chat("Chat"), Routines("Routines"), Memory("Memory"), Connections("Connections") }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
+    val scope = rememberCoroutineScope()
+    val chat = remember { ChatController(app, scope) }
+    var screen by rememberSaveable { mutableStateOf(Screen.Chat) }
+    var drawer by rememberSaveable { mutableStateOf(false) }
+    var settings by rememberSaveable { mutableStateOf(false) }
+    // The open space outlives a restart of the screen, like the tab does.
+    var openSpace by rememberSaveable { mutableStateOf<String?>(null) }
+    val look by app.prefs.look.collectAsState()
+    val asking by AppTools.asking.collectAsState()
+    val reduced = saneai.rain.ui.LocalReducedMotion.current
+    val density = LocalDensity.current
+    var topPx by remember { mutableIntStateOf(0) }
+    var dockPx by remember { mutableIntStateOf(0) }
+    val top = with(density) { topPx.toDp() }
+    val bottom = with(density) { dockPx.toDp() }
+    val keyboard = WindowInsets.isImeVisible
+
+    LaunchedEffect(Unit) { if (openSpace.isNullOrEmpty()) chat.open(null) else chat.open(openSpace) }
+    LaunchedEffect(chat.space) { openSpace = chat.space }
+
+    // A reminder was set but notifications are off: ask once, right then.
+    val needsNotes by Reminders.needsNotifications.collectAsState()
+    val askNotes = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(needsNotes) {
+        if (needsNotes) {
+            Reminders.needsNotifications.value = false
+            if (android.os.Build.VERSION.SDK_INT >= 33) askNotes.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    BackHandler(enabled = settings || drawer || screen != Screen.Chat) {
+        when {
+            settings -> settings = false
+            drawer -> drawer = false
+            else -> screen = Screen.Chat
+        }
+    }
+
+    Box(Modifier.fillMaxSize().background(Rain.bg)) {
+        // What the bars float over. The chat's key is the chat the person
+        // opened, not its id, so the first message in a new space doesn't
+        // swap the screen out from under the reply.
+        AnimatedContent(
+            targetState = screen to chat.opened,
+            transitionSpec = {
+                val (from, fromChat) = initialState
+                val (to, toChat) = targetState
+                when {
+                    reduced -> fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                    from == to && fromChat != toChat ->
+                        fadeIn(tween(260, 60, RainEase)) togetherWith fadeOut(tween(140))
+                    else -> {
+                        val dir = if (to.ordinal > from.ordinal) 1 else -1
+                        (fadeIn(tween(280, 70, RainEase)) + slideInHorizontally(tween(380, easing = RainEase)) { dir * it / 8 }) togetherWith
+                            (fadeOut(tween(150)) + slideOutHorizontally(tween(380, easing = RainEase)) { -dir * it / 12 })
+                    }
+                }.using(SizeTransform(clip = false))
+            },
+            contentKey = { (s, opened) -> if (s == Screen.Chat) "chat-$opened" else s.name },
+            label = "screen",
+        ) { (s, _) ->
+            when (s) {
+                Screen.Chat -> ChatPane(chat, app, name, top, bottom)
+                Screen.Routines -> RoutinesScreen(app, name, top, bottom) { id ->
+                    chat.open(id)
+                    screen = Screen.Chat
+                }
+                Screen.Memory -> MemoryScreen(app, name, top, bottom)
+                Screen.Connections -> ConnectionsPage(app, top, bottom)
+            }
+        }
+
+        // Behind each bar: solid right up to its edge, so nothing shows in
+        // the gaps between the pills, then a short fade into the page.
+        BarBackdrop(top, fromTop = true)
+        BarBackdrop(bottom, fromTop = false, modifier = Modifier.align(Alignment.BottomCenter))
+
+        TopBar(
+            title = if (screen == Screen.Chat) chat.label else screen.label,
+            needs = if (asking != null) 1 else 0,
+            busy = chat.busy,
+            onDrawer = { drawer = true },
+            onConnections = { screen = if (screen == Screen.Connections) Screen.Chat else Screen.Connections },
+            onSettings = { settings = true },
+            modifier = Modifier.onSizeChanged { topPx = it.height },
+        )
+
+        Column(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                // Measured with the keyboard, the gesture bar and the margin
+                // under it, so pages end above everything the dock covers.
+                .onSizeChanged { dockPx = it.height }
+                .imePadding()
+                .navigationBarsPadding()
+                .padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            AnimatedVisibility(
+                visible = screen == Screen.Chat,
+                enter = if (reduced) EnterTransition.None else fadeIn(tween(220, 80)) + expandVertically(tween(300, easing = RainEase), expandFrom = Alignment.Bottom),
+                exit = if (reduced) ExitTransition.None else fadeOut(tween(120)) + shrinkVertically(tween(260, easing = RainEase), shrinkTowards = Alignment.Bottom),
+            ) { MessageBar(chat, app, name) }
+            if (!keyboard) {
+                NavRow(screen = screen, onPick = { screen = it })
+            }
+        }
+
+        Drawer(
+            open = drawer,
+            app = app,
+            chat = chat,
+            onClose = { drawer = false },
+            onPick = { id ->
+                drawer = false
+                screen = Screen.Chat
+                if (id == null) chat.open(null) else if (id.isEmpty()) chat.startNew() else chat.open(id)
+            },
+            onSettings = { drawer = false; settings = true },
+        )
+
+        Sheet(open = settings, onClose = { settings = false }) {
+            SettingsContent(
+                app = app,
+                look = look,
+                onLook = { app.prefs.setLook(it) },
+                name = name,
+                onName = onName,
+                onConnections = { settings = false; screen = Screen.Connections },
+                bottom = 40.dp,
+            )
+        }
+    }
+}
+
+/** The page colour behind a floating bar of [height], fading out toward the page. */
+@Composable
+private fun BarBackdrop(height: Dp, fromTop: Boolean, modifier: Modifier = Modifier) {
+    val fade = 20.dp
+    Column(modifier.fillMaxWidth()) {
+        if (!fromTop) Box(Modifier.fillMaxWidth().height(fade).background(Brush.verticalGradient(listOf(Color.Transparent, Rain.bg))))
+        Box(Modifier.fillMaxWidth().height(height).background(Rain.bg))
+        if (fromTop) Box(Modifier.fillMaxWidth().height(fade).background(Brush.verticalGradient(listOf(Rain.bg, Color.Transparent))))
+    }
+}
+
+@Composable
+private fun TopBar(
+    title: String,
+    needs: Int,
+    busy: Boolean,
+    onDrawer: () -> Unit,
+    onConnections: () -> Unit,
+    onSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(start = 12.dp, end = 12.dp, top = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        CircleButton(RainIcons.Menu, "Spaces", onDrawer)
+        // The title opens Spaces too, as the menu button does.
+        Row(
+            Modifier
+                .weight(1f)
+                .height(56.dp)
+                .clip(RoundedCornerShape(28.dp))
+                .press(onClick = onDrawer)
+                .background(Rain.s1)
+                .border(1.dp, Rain.line, RoundedCornerShape(28.dp))
+                .padding(start = 8.dp, end = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(40.dp).clip(CircleShape).background(Rain.s3), contentAlignment = Alignment.Center) {
+                CurlMark(24.dp, motion = if (busy) MarkMotion.Thinking else MarkMotion.Still)
+            }
+            HGap(10.dp)
+            Column(Modifier.weight(1f)) {
+                // Shrinks a step or two before it cuts off, so "Connections"
+                // or a space's name still reads with large text.
+                BasicText(
+                    title,
+                    style = TextStyle(color = Rain.ink, fontWeight = FontWeight.Bold, fontSize = 16.sp),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 16.sp, stepSize = 1.sp),
+                )
+                if (needs > 0) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        LeafDot(size = 7.dp)
+                        // Shrinks before it cuts, like the title, so large
+                        // text never leaves a half sentence like "1 needs".
+                        BasicText(
+                            if (needs == 1) "1 needs you" else "$needs need you",
+                            style = TextStyle(color = Rain.goInk, fontWeight = FontWeight.Bold, fontSize = 13.sp),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 13.sp, stepSize = 0.5.sp),
+                        )
+                    }
+                }
+                // With nothing waiting, the title stands alone: a cut-off
+                // "Nothing" read like an error on narrow phones.
+            }
+        }
+        Row(
+            Modifier
+                .height(56.dp)
+                .clip(RoundedCornerShape(28.dp))
+                .background(Rain.s1)
+                .border(1.dp, Rain.line, RoundedCornerShape(28.dp))
+                .padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CircleButton(RainIcons.Apps, "Connections", onConnections, size = 46.dp, edge = null, iconSize = 22.dp)
+            CircleButton(RainIcons.Person, "Settings", onSettings, size = 46.dp, edge = null, iconSize = 22.dp)
+        }
+    }
+}
+
+/**
+ * Chat and Routines in one pill, Memory in its own circle. The light patch
+ * behind the chosen tab slides to the tab you pick.
+ */
+@Composable
+private fun NavRow(screen: Screen, onPick: (Screen) -> Unit) {
+    val reduced = saneai.rain.ui.LocalReducedMotion.current
+    val tabs = listOf(Screen.Chat, Screen.Routines)
+    val chosen = tabs.indexOf(screen)
+    val slide by animateFloatAsState(
+        targetValue = chosen.coerceAtLeast(0).toFloat(),
+        animationSpec = if (reduced) tween(0) else spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow),
+        label = "tab",
+    )
+    val patch by animateFloatAsState(
+        targetValue = if (chosen >= 0) 1f else 0f,
+        animationSpec = tween(if (reduced) 0 else 200),
+        label = "patch",
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        BoxWithConstraints(
+            Modifier
+                .weight(1f)
+                .height(68.dp)
+                .clip(RoundedCornerShape(34.dp))
+                .background(Rain.s1)
+                .border(1.dp, Rain.line, RoundedCornerShape(34.dp))
+                .padding(6.dp),
+        ) {
+            val half = maxWidth / 2
+            Box(
+                Modifier
+                    .offset(x = half * slide)
+                    .width(half)
+                    .fillMaxHeight()
+                    .graphicsLayer { alpha = patch }
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(Rain.s3)
+                    .border(1.dp, Rain.line2, RoundedCornerShape(28.dp)),
+            )
+            Row(Modifier.fillMaxSize()) {
+                tabs.forEach { t ->
+                    val here = t == screen
+                    val tint by animateColorAsState(if (here) Rain.ink else Rain.muted, tween(if (reduced) 0 else 200), label = "tint")
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(28.dp))
+                            .press(haptic = true) { onPick(t) }
+                            .semantics { selected = here },
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        val icon: ImageVector = if (t == Screen.Chat) RainIcons.Chat else RainIcons.Routines
+                        Icon(icon, null, tint = tint, modifier = Modifier.size(22.dp))
+                        Text(t.label, color = tint, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+        val memory = screen == Screen.Memory
+        CircleButton(
+            RainIcons.Memory,
+            "Memory",
+            { onPick(if (memory) Screen.Chat else Screen.Memory) },
+            size = 68.dp,
+            fill = if (memory) Rain.s3 else Rain.s1,
+            edge = if (memory) Rain.line2 else Rain.line,
+        )
+    }
+}
+
+/** Spaces: "Everything", then one per conversation, sliding in from the left. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun Drawer(
+    open: Boolean,
+    app: RainApp,
+    chat: ChatController,
+    onClose: () -> Unit,
+    onPick: (String?) -> Unit,
+    onSettings: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    val reduced = saneai.rain.ui.LocalReducedMotion.current
+    val mainChat by app.prefs.mainChat.collectAsState()
+    var spaces by remember { mutableStateOf<List<Conversation>>(emptyList()) }
+    var deleting by remember { mutableStateOf<Conversation?>(null) }
+
+    suspend fun reload() {
+        io { app.core.listConversations() }.onSuccess { list -> spaces = list.filter { it.id != mainChat } }
+    }
+    LaunchedEffect(open, mainChat) { if (open) reload() }
+
+    AnimatedVisibility(open, enter = fadeIn(tween(if (reduced) 0 else 280)), exit = fadeOut(tween(if (reduced) 0 else 220))) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Rain.scrim)
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose),
+        )
+    }
+    AnimatedVisibility(
+        open,
+        enter = slideInHorizontally(tween(if (reduced) 0 else 380, easing = RainEase)) { -it },
+        exit = slideOutHorizontally(tween(if (reduced) 0 else 260, easing = RainEase)) { -it },
+    ) {
+        Column(
+            Modifier
+                .width(318.dp)
+                .fillMaxHeight()
+                .clip(RoundedCornerShape(topEnd = 30.dp, bottomEnd = 30.dp))
+                .background(Rain.drawer)
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 14.dp, vertical = 16.dp),
+        ) {
+            Row(Modifier.padding(start = 8.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                CurlMark(32.dp, motion = MarkMotion.Idle)
+                HGap(12.dp)
+                Wordmark(size = 30)
+            }
+            SpaceRow("Everything", "Your main space", chat.space == null) { onPick(null) }
+            GroupLabel("Spaces")
+            LazyColumn(Modifier.weight(1f)) {
+                items(spaces, key = { it.id }) { space ->
+                    Box(
+                        Modifier.combinedClickable(
+                            onClick = { onPick(space.id) },
+                            onLongClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                deleting = space
+                            },
+                        ),
+                    ) {
+                        SpaceRow(space.title, whenText(space.updatedAt), chat.space == space.id, null)
+                    }
+                }
+                item {
+                    Pill(
+                        "New space",
+                        onClick = { onPick("") },
+                        kind = PillKind.Outline,
+                        icon = RainIcons.Plus,
+                        height = 48.dp,
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CircleButton(RainIcons.Person, "Settings", onSettings)
+                HGap(12.dp)
+                Text("Hold a space to delete it", color = Rain.faint, fontSize = 13.sp)
+            }
+        }
+    }
+
+    deleting?.let { space ->
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            containerColor = Rain.s1,
+            title = { Text("Delete \"${space.title}\"?", color = Rain.ink, fontWeight = FontWeight.Bold) },
+            text = { Text("Its messages are removed from this phone. This can't be undone.", color = Rain.ink2) },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleting = null
+                    scope.launch {
+                        io { app.core.deleteConversation(space.id) }.onSuccess {
+                            if (chat.space == space.id) chat.open(null)
+                            reload()
+                        }
+                    }
+                }) { Text("Delete", color = Rain.danger, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Keep", color = Rain.ink) } },
+        )
+    }
+}
+
+@Composable
+private fun SpaceRow(title: String, sub: String, here: Boolean, onClick: (() -> Unit)?) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(if (here) Rain.s2 else Color.Transparent)
+            .then(if (onClick != null) Modifier.press(onClick = onClick) else Modifier)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(40.dp).clip(CircleShape).background(Rain.s3), contentAlignment = Alignment.Center) {
+            Icon(RainIcons.Space, null, tint = Rain.ink, modifier = Modifier.size(20.dp))
+        }
+        HGap(12.dp)
+        Column(Modifier.weight(1f)) {
+            Text(title, color = Rain.ink, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(sub, color = Rain.muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** A sheet that rises from the bottom over a scrim, with a handle and Done. */
+@Composable
+private fun Sheet(open: Boolean, onClose: () -> Unit, content: @Composable () -> Unit) {
+    val reduced = saneai.rain.ui.LocalReducedMotion.current
+    AnimatedVisibility(open, enter = fadeIn(tween(if (reduced) 0 else 280)), exit = fadeOut(tween(if (reduced) 0 else 220))) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Rain.scrim)
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose),
+        )
+    }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        AnimatedVisibility(
+            open,
+            enter = slideInVertically(tween(if (reduced) 0 else 420, easing = RainEase)) { it },
+            exit = slideOutVertically(tween(if (reduced) 0 else 280, easing = RainEase)) { it },
+        ) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.93f)
+                    .clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
+                    .background(Rain.sheet2)
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
+                    .imePadding(),
+            ) {
+                Box(Modifier.fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(width = 40.dp, height = 5.dp).clip(CircleShape).background(Rain.line2))
+                }
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 22.dp, end = 14.dp, top = 10.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Settings", color = Rain.ink, fontWeight = FontWeight(800), fontSize = 28.sp, modifier = Modifier.weight(1f))
+                    Pill("Done", onClose, kind = PillKind.Soft, height = 42.dp)
+                }
+                // Clipped, so nothing scrolled up passes over the title.
+                Box(Modifier.weight(1f).clipToBounds()) { content() }
+            }
+        }
+    }
+}

@@ -1,0 +1,43 @@
+# Example rAIn config. Copy to ./rain.toml (git-ignored) or point RAIN_CONFIG at it.
+# Any value can also be set from the environment, e.g. RAIN_SERVER__PORT=8080.
+# Keep secrets out of this file; put them in .env instead.
+
+[server]
+host = "127.0.0.1"
+port = 3000
+# Browsers send the sign-in cookie only over HTTPS (localhost counts).
+secure_cookies = true
+# Set to true only behind a reverse proxy such as Caddy.
+trust_forwarded_for = false
+
+[database]
+url = "sqlite://data/rain.db"
+max_connections = 8
+
+[log]
+filter = "info"
+json = false
+
+[llm]
+# Models as "provider/model". Providers: anthropic, openai (any
+# OpenAI-compatible server, set OPENAI_BASE_URL), gemini.
+cheap = "anthropic/claude-haiku-5-5"
+strong = "anthropic/claude-opus-5-5"
+max_tokens = 16000
+
+# US dollars per million tokens, from each provider's price page
+# (Anthropic list prices as of December 2026). cached_input defaults to a
+# tenth of input and cache_write to 1.25 times input when left out.
+[llm.prices."claude-haiku-5-5"]
+input = 0.10
+output = 0.50
+
+[llm.prices."claude-sonnet-5-5"]
+input = 2.00
+cached_input = 0.10
+output = 10.00
+
+[llm.prices."claude-opus-5-5"]
+input = 4.00
+cached_input = 0.20
+output = 20.00

@@ -1,0 +1,85 @@
+import Foundation
+import Observation
+
+/// What the screens show while RAIN uses tools: the action waiting for a
+/// yes or no, and what RAIN is doing now.
+@MainActor @Observable
+final class Asking {
+    static let shared = Asking()
+
+    /// The action to ask about now, if any.
+    var request: ToolApproval?
+    /// What RAIN is doing now, like "Reading saneai.in".
+    var doing: String?
+
+    @ObservationIgnored fileprivate var answer: ((Bool) -> Void)?
+
+    func reply(_ yes: Bool) {
+        let send = answer
+        answer = nil
+        request = nil
+        send?(yes)
+    }
+}
+
+/// The setting that turns web search and page reading on or off.
+let webAccessSetting = "web_access"
+
+/// What the core asks of the app while it uses tools: the Keychain, the
+/// person's yes for actions, and what's happening now. Routines in the
+/// background use `quiet`, which never allows an action.
+final class AppTools: ToolHost, @unchecked Sendable {
+    static let shared = AppTools(background: false)
+    static let quiet = AppTools(background: true)
+    static let searchKey = webSearchSecretName()
+
+    private let background: Bool
+    private init(background: Bool) { self.background = background }
+
+    func secret(name: String) -> String? { Keys.get(name) }
+
+    func saveSecret(name: String, value: String?) { Keys.put(name, value) }
+
+    func approve(request: ToolApproval) -> Bool {
+        // The core always calls from a worker thread; waiting on the main
+        // thread would freeze the screen, so that counts as no.
+        if background || Thread.isMainThread { return false }
+        let done = DispatchSemaphore(value: 0)
+        let box = Answer()
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                let ask = Asking.shared
+                ask.reply(false)
+                ask.request = request
+                ask.answer = { yes in
+                    box.set(yes)
+                    done.signal()
+                }
+            }
+        }
+        // No answer in five minutes counts as no.
+        if done.wait(timeout: .now() + 300) == .timedOut {
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    if Asking.shared.request == request { Asking.shared.reply(false) }
+                }
+            }
+            return false
+        }
+        return box.get()
+    }
+
+    func remindersChanged() { Reminders.sync() }
+
+    func onActivity(text: String) {
+        guard !background else { return }
+        DispatchQueue.main.async { MainActor.assumeIsolated { Asking.shared.doing = text } }
+    }
+
+    private final class Answer: @unchecked Sendable {
+        private let lock = NSLock()
+        private var yes = false
+        func set(_ value: Bool) { lock.lock(); yes = value; lock.unlock() }
+        func get() -> Bool { lock.lock(); defer { lock.unlock() }; return yes }
+    }
+}

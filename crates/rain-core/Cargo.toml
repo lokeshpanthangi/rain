@@ -1,0 +1,35 @@
+[package]
+name = "rain-core"
+description = "RAIN on the phone: storage, model calls and the on-device model hook, exposed to Kotlin and Swift through UniFFI."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+# lib for tests and the binding generator, cdylib for Android, staticlib for iOS.
+crate-type = ["lib", "cdylib", "staticlib"]
+
+[dependencies]
+rain-llm.workspace = true
+rusqlite.workspace = true
+ureq.workspace = true
+uniffi.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+ulid.workspace = true
+# MCP sign-in: PKCE hashing, random codes, form encoding.
+sha2.workspace = true
+getrandom.workspace = true
+form_urlencoded.workspace = true
+
+# Not `[lints] workspace = true`: the workspace forbids unsafe code, and the
+# UniFFI scaffolding is generated FFI code. Everything else matches.
+[lints.rust]
+missing_debug_implementations = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+todo = "warn"
+unwrap_used = "warn"

@@ -1,0 +1,1413 @@
+/* RAIN's product page (/rain/) on the sane.ai site.
+   Few boxes on purpose: the only framed object is the demo phone. Large
+   type on the stone ground, hairlines where rows need splitting, and one
+   leaf green that means "waits for your yes": inside the phone, and as a
+   marker under "asks" and "acts" in the headline.
+   The phone stays pinned beside the story and acts out each step as it
+   scrolls past; that is the page's one moving moment.
+   Rules from docs/DESIGN.md: no blue, violet or purple in any shade (a test
+   reads every colour here), no yellow, one font. */
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("/static/fonts/atkinson-hyperlegible-next.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --bg: #e9ebe6;
+  --s1: #f7f8f4;
+  --s2: #e1e4dc;
+  --s3: #dcdfd6;
+  --line: #d3d6cc;
+  --line2: #c3c7bc;
+  --line3: #9fa398;
+  --ink: #161814;
+  --ink2: #383b34;
+  --muted: #585c53;
+  --go: #9fd36a;
+  --go-wash: #e8f5d8;
+  --go-deep: #44701c;
+  --shadow: 0 1px 2px rgb(22 24 20 / .05), 0 12px 32px -18px rgb(22 24 20 / .22);
+  --r-card: 28px;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --wrap: 1140px;
+  --pad: clamp(20px, 5vw, 56px);
+  --huge: #c3c7bc;
+  --ai-a: #44701c;
+  --ai-b: #9fd36a;
+  --mark-ink: #4f8a22;
+
+  /* The phone: the same tokens as the app's light theme. */
+  --p-bg: #e9ebe6;
+  --p-bg0: rgb(233 235 230 / 0);
+  --p-s1: #f7f8f4;
+  --p-s2: #e1e4dc;
+  --p-s3: #d6dad0;
+  --p-line: #d3d6cc;
+  --p-line3: #9fa398;
+  --p-ink: #161814;
+  --p-ink2: #383b34;
+  --p-muted: #585c53;
+  --p-go-ink: #44701c;
+  --p-go-wash: #e3f2d1;
+  --p-go-line: #b5db8d;
+  --p-field: #ffffff;
+  --p-lift: 0 1px 0 rgb(255 255 255 / .6) inset;
+  --frame: linear-gradient(155deg, #2b2e28 0%, #161814 34%, #0f100d 100%);
+  --frame-shadow: 0 1px 0 rgb(255 255 255 / .14) inset, 0 2px 4px rgb(22 24 20 / .12), 0 48px 90px -42px rgb(22 24 20 / .6);
+  color-scheme: light;
+}
+
+/* Dark: layered charcoal, lighter surfaces as they come forward, a soft
+   halo behind the phone, and green kept for what waits for a yes. */
+:root[data-theme="dark"] {
+  --bg: #0e0f0d;
+  --s1: #181916;
+  --s2: #20221e;
+  --s3: #2a2c27;
+  --line: #262823;
+  --line2: #30322d;
+  --line3: #565950;
+  --ink: #eef0ea;
+  --ink2: #c4c8be;
+  --muted: #9a9e94;
+  --go-wash: rgb(159 211 106 / .14);
+  --go-deep: #b7e08c;
+  --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 12px 32px -18px rgb(0 0 0 / .7);
+  --huge: #20221e;
+  --ai-a: #7fae4f;
+  --ai-b: #cdeaaa;
+  --mark-ink: #9fd36a;
+
+  --p-bg: #0a0b09;
+  --p-bg0: rgb(10 11 9 / 0);
+  --p-s1: #1a1b18;
+  --p-s2: #242622;
+  --p-s3: #31332d;
+  --p-line: #2a2c27;
+  --p-line3: #4d5048;
+  --p-ink: #f1f2ed;
+  --p-ink2: #c9cdc3;
+  --p-muted: #9a9e94;
+  --p-go-ink: #b7e08c;
+  --p-go-wash: rgb(159 211 106 / .15);
+  --p-go-line: rgb(159 211 106 / .38);
+  --p-field: #121310;
+  --p-lift: 0 1px 0 rgb(255 255 255 / .05) inset;
+  --frame: linear-gradient(155deg, #3a3d36 0%, #121310 30%, #050605 100%);
+  --frame-shadow: 0 0 0 1px rgb(255 255 255 / .07) inset, 0 1px 0 rgb(255 255 255 / .16) inset, 0 60px 120px -40px rgb(0 0 0 / .9);
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  overflow-x: clip;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 96px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color .35s ease, color .35s ease;
+}
+
+a {
+  color: inherit;
+}
+
+p {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  text-wrap: balance;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.skip {
+  position: absolute;
+  left: 16px;
+  top: -100px;
+  z-index: 50;
+  padding: 10px 18px;
+  border-radius: 99px;
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.skip:focus {
+  top: 16px;
+}
+
+/* ---------- Wordmark: RAIN in caps, the AI shimmers leaf green ---------- */
+
+.word {
+  font-weight: 800;
+  letter-spacing: -.02em;
+}
+
+.ai {
+  background: linear-gradient(100deg, var(--ai-a) 25%, var(--ai-b) 50%, var(--ai-a) 75%);
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shine 3.4s linear infinite;
+}
+
+@keyframes shine {
+  from { background-position: 130% 0; }
+  to { background-position: -130% 0; }
+}
+
+
+/* ---------- Buttons and links ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 24px;
+  border-radius: 99px;
+  font-weight: 800;
+  text-decoration: none;
+  transition: transform .16s var(--ease), background-color .2s ease;
+}
+
+.btn:active {
+  transform: scale(.97);
+}
+
+.btn-ink {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-ink:hover {
+    background: var(--ink2);
+  }
+}
+
+.btn-sm {
+  min-height: 42px;
+  padding: 0 18px;
+  font-size: .9375rem;
+}
+
+.btn-lg {
+  min-height: 64px;
+  padding: 0 34px;
+  font-size: 1.1875rem;
+}
+
+.text-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-weight: 800;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+  text-decoration-color: var(--line3);
+  cursor: pointer;
+  transition: text-decoration-color .2s ease;
+}
+
+.text-link:hover {
+  text-decoration-color: var(--ink);
+}
+
+/* ---------- Top bar ---------- */
+
+.bar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 68px;
+  padding: 0 var(--pad);
+  border-bottom: 1px solid transparent;
+  transition: background-color .25s ease, border-color .25s ease;
+}
+
+.bar.is-scrolled {
+  background: var(--bg);
+  border-bottom-color: var(--line);
+}
+
+.brand {
+  font-size: 1.5rem;
+  text-decoration: none;
+}
+
+.by {
+  color: var(--muted);
+  font-weight: 700;
+  font-size: .9375rem;
+  text-decoration: none;
+}
+
+.by:hover {
+  color: var(--ink);
+}
+
+.by {
+  margin-right: auto;
+}
+
+.mode {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid var(--line2);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color .2s ease, transform .16s var(--ease);
+}
+
+.mode[hidden] {
+  display: none;
+}
+
+.mode:active {
+  transform: scale(.94);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mode:hover {
+    background: var(--s2);
+  }
+}
+
+.mode .i-sun,
+[data-theme="dark"] .mode .i-moon {
+  display: none;
+}
+
+[data-theme="dark"] .mode .i-sun {
+  display: block;
+}
+
+/* ---------- The show: hero, steps, and the pinned phone ---------- */
+
+.show {
+  max-width: var(--wrap);
+  margin: 0 auto;
+  padding: 0 var(--pad);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 372px;
+  column-gap: clamp(40px, 7vw, 112px);
+}
+
+.hero,
+.step {
+  grid-column: 1;
+}
+
+.rig {
+  grid-column: 2;
+  grid-row: 1 / span 5;
+  min-width: 0;
+}
+
+.stick {
+  position: sticky;
+  top: max(84px, calc(50svh - 350px));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding-bottom: 40px;
+  isolation: isolate;
+}
+
+/* A soft halo behind the phone in the dark theme, for depth. */
+[data-theme="dark"] .stick::before {
+  content: "";
+  position: absolute;
+  inset: -6% -10%;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgb(238 240 234 / .075), rgb(238 240 234 / 0));
+  pointer-events: none;
+}
+
+.hero,
+.step,
+.stick,
+.phone,
+.screen {
+  min-width: 0;
+}
+
+.hero {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 28px;
+  padding: 120px 0 80px;
+}
+
+.tag {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.display {
+  font-size: clamp(3rem, 1.2rem + 5vw, 5.5rem);
+  font-weight: 780;
+  line-height: .95;
+  letter-spacing: -.04em;
+  max-width: 11ch;
+}
+
+.mark {
+  font-style: normal;
+  color: var(--mark-ink);
+  animation: mark-in .9s var(--ease) .35s both;
+}
+
+.mark-2 {
+  animation-delay: .8s;
+}
+
+@keyframes mark-in {
+  from { color: var(--ink); }
+}
+
+.lede {
+  max-width: 34ch;
+  font-size: clamp(1.125rem, 1rem + .4vw, 1.3125rem);
+  color: var(--ink2);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 28px;
+}
+
+.step {
+  min-height: 82svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 20px;
+  padding: 40px 0;
+}
+
+.step-title {
+  font-size: clamp(2.125rem, 1rem + 3.4vw, 3.75rem);
+  font-weight: 780;
+  line-height: 1;
+  letter-spacing: -.035em;
+  max-width: 13ch;
+}
+
+.step-text {
+  max-width: 36ch;
+  font-size: 1.1875rem;
+  color: var(--ink2);
+}
+
+/* With JS on wide screens, the step the phone is playing is in full ink and
+   the others step back. Without JS every step reads at full strength. */
+.js .show.is-live .step {
+  opacity: .35;
+  transition: opacity .3s ease-out;
+}
+
+.js .show.is-live .step.is-on {
+  opacity: 1;
+}
+
+/* ---------- Plain sections ---------- */
+
+.sec {
+  max-width: var(--wrap);
+  margin: 0 auto;
+  padding: clamp(96px, 14vw, 176px) var(--pad) 0;
+}
+
+.sec-title {
+  font-size: clamp(2.125rem, 1rem + 3.4vw, 3.75rem);
+  font-weight: 780;
+  line-height: 1;
+  letter-spacing: -.035em;
+  max-width: 16ch;
+  margin-bottom: clamp(40px, 6vw, 72px);
+}
+
+.rows {
+  margin: 0;
+  border-bottom: 1px solid var(--line2);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 12px 48px;
+  padding: clamp(24px, 3.4vw, 40px) 0;
+  border-top: 1px solid var(--line2);
+}
+
+.row dt {
+  font-size: clamp(1.5rem, 1rem + 1.6vw, 2.375rem);
+  font-weight: 760;
+  line-height: 1.1;
+  letter-spacing: -.025em;
+}
+
+.row dd {
+  margin: 0;
+  max-width: 40ch;
+  font-size: 1.125rem;
+  color: var(--ink2);
+}
+
+.big {
+  max-width: 26ch;
+  font-size: clamp(1.625rem, 1rem + 2vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -.02em;
+}
+
+.small {
+  max-width: 52ch;
+  color: var(--muted);
+}
+
+.sec > .small {
+  margin-top: 20px;
+}
+
+.trio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px clamp(24px, 4vw, 56px);
+  margin: clamp(56px, 8vw, 96px) 0 0;
+  padding-top: 28px;
+  border-top: 1px solid var(--line2);
+}
+
+.trio dt {
+  font-weight: 800;
+  font-size: 1.125rem;
+  margin-bottom: 6px;
+}
+
+.trio dd {
+  margin: 0;
+  color: var(--ink2);
+}
+
+/* ---------- Brains: one name at a time ---------- */
+
+.brains {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .1em .6em;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+  font-size: clamp(1.75rem, 1rem + 2.6vw, 3.25rem);
+  font-weight: 760;
+  line-height: 1.12;
+  letter-spacing: -.025em;
+  color: var(--ink2);
+}
+
+.brains li {
+  display: inline-flex;
+  align-items: center;
+  gap: .32em;
+  min-width: 0;
+}
+
+/* Each company's own mark, from Simple Icons, in its own colour. */
+.brand-mark {
+  flex: none;
+  width: .8em;
+  height: .8em;
+}
+
+:root[data-theme="dark"] .brand-ollama {
+  filter: invert(1);
+}
+
+/* With JS and motion allowed, the names share one spot and take turns. */
+.brains.is-turning {
+  display: grid;
+  min-height: 2.3em;
+  align-items: start;
+}
+
+.brains.is-turning li {
+  grid-area: 1 / 1;
+  color: var(--ink);
+  opacity: 0;
+  transform: translateY(.45em);
+  filter: blur(4px);
+  transition: opacity .5s var(--ease), transform .6s var(--ease), filter .5s var(--ease);
+}
+
+.brains.is-turning li.is-on {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+.brains.is-turning li.is-off {
+  transform: translateY(-.45em);
+}
+
+/* ---------- Step snippets: the chat under each step on phones ---------- */
+
+.snip {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 420px);
+  margin-top: 6px;
+  color: var(--p-ink);
+}
+
+.snip .msg {
+  animation: none;
+}
+
+.js .snip .msg {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity .5s var(--ease), transform .55s var(--ease);
+}
+
+.js .snip.is-in .msg {
+  opacity: 1;
+  transform: none;
+}
+
+.js .snip.is-in .msg:nth-child(2) { transition-delay: .14s; }
+.js .snip.is-in .msg:nth-child(3) { transition-delay: .28s; }
+
+@media (min-width: 900px) {
+  .js .snip {
+    display: none;
+  }
+}
+
+/* ---------- Download ---------- */
+
+.get {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: clamp(120px, 16vw, 200px) var(--pad) clamp(80px, 10vw, 120px);
+  display: grid;
+  justify-items: center;
+  gap: 24px;
+  text-align: center;
+}
+
+.get-title {
+  font-size: clamp(2.5rem, 1rem + 5vw, 5.25rem);
+  font-weight: 780;
+  line-height: .98;
+  letter-spacing: -.04em;
+  margin-bottom: 12px;
+}
+
+.get .small {
+  margin: 0 auto;
+}
+
+.get a:not(.btn) {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* ---------- Footer: the site's huge grey wordmark ---------- */
+
+.foot {
+  max-width: var(--wrap);
+  margin: 0 auto;
+  padding: 0 var(--pad);
+  overflow: hidden;
+}
+
+.foot-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 24px 0;
+  border-top: 1px solid var(--line2);
+  color: var(--muted);
+  font-size: .9375rem;
+}
+
+.foot-line a {
+  color: var(--ink);
+}
+
+.huge {
+  margin: 0 0 -.18em;
+  font-size: clamp(6rem, 30vw, 22rem);
+  line-height: 1;
+  color: var(--huge);
+  text-align: center;
+  user-select: none;
+}
+
+.huge .word {
+  letter-spacing: -.05em;
+}
+
+/* ---------- Narrow screens: no pinning, the phone follows the hero ---------- */
+
+@media (max-width: 899px) {
+  .show {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rig {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .stick {
+    position: relative;
+    top: auto;
+    justify-items: center;
+    padding-bottom: 8px;
+  }
+
+  .hero {
+    min-height: 0;
+    padding: 112px 0 48px;
+  }
+
+  .step {
+    min-height: 0;
+    padding: 56px 0 0;
+  }
+
+  .row,
+  .trio {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .screen {
+    height: min(620px, calc(100svh - 120px));
+    min-height: 500px;
+  }
+}
+
+@media (max-width: 420px) {
+  .bar {
+    gap: 10px;
+  }
+
+  .by {
+    font-size: .875rem;
+  }
+
+  .bar .btn-sm {
+    padding: 0 15px;
+  }
+
+  .phone {
+    border-radius: 42px;
+    padding: 8px;
+  }
+
+  .screen {
+    border-radius: 34px;
+  }
+}
+
+.phone {
+  width: 100%;
+  max-width: 372px;
+  padding: 10px;
+  border-radius: 48px;
+  background: var(--frame);
+  box-shadow: var(--frame-shadow);
+}
+
+.screen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: min(660px, 78svh);
+  min-height: 540px;
+  overflow: hidden;
+  border-radius: 38px;
+  background: var(--p-bg);
+  color: var(--p-ink);
+  transition: background-color .4s var(--ease), color .4s var(--ease);
+}
+
+.ph-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 12px 6px;
+}
+
+.ph-round {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--p-line);
+  background: var(--p-s1);
+  color: var(--p-ink);
+  box-shadow: var(--p-lift);
+  cursor: pointer;
+  transition: transform .16s var(--ease), background-color .2s;
+}
+
+.ph-round:disabled {
+  cursor: default;
+}
+
+.ph-round:not(:disabled):active {
+  transform: scale(.93);
+}
+
+.ph-round:focus-visible,
+.chip:focus-visible,
+.p-btn:focus-visible,
+.send:focus-visible,
+.side-new:focus-visible,
+.side-list button:focus-visible,
+.seg button:focus-visible {
+  outline: 2px solid var(--p-ink);
+  outline-offset: 2px;
+}
+
+.ph-title {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  padding: 6px 16px;
+  min-height: 46px;
+  align-content: center;
+  border: 1px solid var(--p-line);
+  border-radius: 99px;
+  background: var(--p-s1);
+  box-shadow: var(--p-lift);
+  line-height: 1.2;
+}
+
+.ph-title b {
+  font-size: .9375rem;
+}
+
+.ph-title small {
+  font-size: .8125rem;
+  font-weight: 700;
+  color: var(--p-muted);
+}
+
+.ph-title small.is-need {
+  color: var(--p-go-ink);
+}
+
+.ph-log {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  /* auto, not contain: a swipe that the chat can't use moves the page. */
+  overscroll-behavior: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 12px 18px;
+  scrollbar-width: none;
+}
+
+.ph-log::-webkit-scrollbar {
+  display: none;
+}
+
+.ph-day {
+  align-self: center;
+  font-size: .8125rem;
+  color: var(--p-muted);
+}
+
+.msg {
+  max-width: 100%;
+  font-size: .96875rem;
+  line-height: 1.45;
+  animation: msg-in .42s var(--ease) both;
+}
+
+.msg p {
+  color: inherit;
+  white-space: pre-line;
+}
+
+.msg-rain {
+  align-self: stretch;
+  padding: 13px 16px;
+  border-radius: 22px;
+  background: var(--p-s1);
+  box-shadow: var(--p-lift);
+}
+
+.msg-you {
+  align-self: flex-end;
+  max-width: 84%;
+  padding: 10px 16px;
+  border-radius: 22px 22px 8px 22px;
+  background: var(--p-s3);
+  overflow-wrap: anywhere;
+}
+
+.msg-think {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 6px;
+  font-size: .875rem;
+  font-weight: 700;
+}
+
+.think-label {
+  background: linear-gradient(90deg, var(--p-muted) 30%, var(--p-ink) 50%, var(--p-muted) 70%);
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shine 2.2s linear infinite;
+}
+
+.dots i {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: 3px;
+  border-radius: 50%;
+  background: var(--p-muted);
+  animation: dot 1.2s infinite;
+}
+
+.dots i:nth-child(2) { animation-delay: .15s; }
+.dots i:nth-child(3) { animation-delay: .3s; }
+
+@keyframes dot {
+  0%, 80%, 100% { opacity: .25; }
+  40% { opacity: 1; }
+}
+
+.caret {
+  display: inline-block;
+  width: 7px;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: -3px;
+  background: var(--p-ink);
+  animation: blink 1s steps(2) infinite;
+}
+
+@keyframes blink {
+  50% { opacity: 0; }
+}
+
+@keyframes msg-in {
+  from { opacity: 0; transform: translateY(12px) scale(.98); }
+  to { opacity: 1; transform: none; }
+}
+
+/* A card in the chat that waits for the visitor: a pick or a draft. */
+.msg-card {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--p-line);
+  border-radius: 24px;
+  background: var(--p-s1);
+  box-shadow: var(--p-lift);
+  transition: border-color .3s ease, box-shadow .3s ease;
+}
+
+/* A card that waits for a yes gets the green edge; it goes once answered. */
+.msg-card.is-waiting {
+  border-color: var(--p-go-line);
+}
+
+[data-theme="dark"] .msg-card.is-waiting {
+  box-shadow: var(--p-lift), 0 18px 44px -26px rgb(159 211 106 / .45);
+}
+
+.wait {
+  justify-self: start;
+  padding: 4px 11px;
+  border-radius: 99px;
+  background: var(--p-go-wash);
+  color: var(--p-go-ink);
+  font-size: .78125rem;
+  font-weight: 800;
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(159 211 106 / .5); }
+  50% { box-shadow: 0 0 0 5px rgb(159 211 106 / 0); }
+}
+
+.msg-card .q {
+  font-size: 1.0625rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.msg-card .to {
+  font-size: .8125rem;
+  color: var(--p-muted);
+}
+
+.msg-card .to b {
+  color: var(--p-ink);
+}
+
+.draft-text {
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--p-s2);
+  white-space: pre-line;
+}
+
+.draft-edit {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--p-ink);
+  border-radius: 18px;
+  background: var(--p-field);
+  color: var(--p-ink);
+  resize: none;
+}
+
+.card-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.p-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.15;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 99px;
+  border: 1px solid var(--p-line3);
+  background: transparent;
+  color: var(--p-ink);
+  font-weight: 800;
+  font-size: .9375rem;
+  cursor: pointer;
+  transition: transform .18s var(--ease), background-color .25s;
+}
+
+.p-btn:active {
+  transform: scale(.95);
+}
+
+.p-btn:hover {
+  background: var(--p-s2);
+}
+
+.p-btn-go {
+  flex: 1 1 auto;
+  border: 0;
+  background: #9fd36a;
+  color: #10120e;
+}
+
+.p-btn-go:hover {
+  background: #b2dd84;
+}
+
+.msg-note {
+  padding: 2px 6px;
+}
+
+.done {
+  display: grid;
+  gap: 2px;
+  color: var(--p-muted);
+  font-size: .9375rem;
+}
+
+.done b {
+  color: var(--p-ink);
+}
+
+.done .row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ph-dock {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 6px 10px 14px;
+  background: var(--p-bg);
+  transition: background-color .4s var(--ease);
+}
+
+/* No line between the chat and the bar: the chat fades out under it. */
+.ph-dock::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 22px;
+  background: linear-gradient(var(--p-bg0), var(--p-bg));
+  pointer-events: none;
+}
+
+/* The suggestions scroll sideways; a fade at the edge shows there's more. */
+.chips {
+  min-width: 0;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 36px), rgb(0 0 0 / 0) 100%);
+  mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 36px), rgb(0 0 0 / 0) 100%);
+}
+
+.chips.is-mid {
+  -webkit-mask-image: linear-gradient(90deg, rgb(0 0 0 / 0) 0, #000 28px, #000 calc(100% - 36px), rgb(0 0 0 / 0) 100%);
+  mask-image: linear-gradient(90deg, rgb(0 0 0 / 0) 0, #000 28px, #000 calc(100% - 36px), rgb(0 0 0 / 0) 100%);
+}
+
+.chips.is-end {
+  -webkit-mask-image: linear-gradient(90deg, rgb(0 0 0 / 0) 0, #000 28px);
+  mask-image: linear-gradient(90deg, rgb(0 0 0 / 0) 0, #000 28px);
+}
+
+.chips::-webkit-scrollbar {
+  display: none;
+}
+
+.chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.15;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--p-line);
+  border-radius: 99px;
+  background: var(--p-s1);
+  color: var(--p-ink);
+  font-size: .875rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color .2s, transform .18s var(--ease);
+}
+
+.chip:hover {
+  background: var(--p-s2);
+}
+
+.chip:active {
+  transform: scale(.95);
+}
+
+.composer {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 58px;
+  padding: 0 6px 0 4px;
+  border: 1px solid var(--p-line);
+  border-radius: 99px;
+  background: var(--p-s1);
+  box-shadow: var(--p-lift);
+}
+
+.composer:focus-within {
+  border-color: var(--p-ink);
+}
+
+.ph-ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--p-ink);
+}
+
+.composer input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--p-ink);
+  font-size: 1rem;
+  outline: none;
+}
+
+.composer input::placeholder {
+  color: var(--p-muted);
+}
+
+.send {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--p-ink);
+  color: var(--p-bg);
+  cursor: pointer;
+  transition: transform .18s var(--ease), opacity .2s;
+}
+
+.send:active {
+  transform: scale(.92);
+}
+
+.send:disabled {
+  opacity: .35;
+  cursor: default;
+}
+
+
+/* ---------- The phone's side menu ---------- */
+
+.ph-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: rgb(10 11 9 / .34);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .3s ease;
+}
+
+.ph-side {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 5;
+  width: 82%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 14px 18px;
+  background: var(--p-bg);
+  box-shadow: 18px 0 40px -24px rgb(10 11 9 / .5);
+  transform: translateX(-104%);
+  visibility: hidden;
+  transition: transform .34s var(--ease), visibility 0s linear .34s;
+}
+
+.screen.is-side .ph-scrim {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.screen.is-side .ph-side {
+  transform: none;
+  visibility: visible;
+  transition: transform .34s var(--ease), visibility 0s;
+}
+
+.side-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0 10px 6px;
+}
+
+.side-word {
+  font-size: 1.5rem;
+}
+
+.side-new {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--p-line);
+  border-radius: 99px;
+  background: var(--p-s1);
+  box-shadow: var(--p-lift);
+  color: var(--p-ink);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.side-head {
+  margin: 14px 6px 2px;
+  font-size: .8125rem;
+  font-weight: 700;
+  color: var(--p-muted);
+}
+
+.side-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+}
+
+.side-list button {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--p-ink);
+  font-size: .9375rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color .2s;
+}
+
+.side-list button:hover,
+.side-list button[aria-current="true"] {
+  background: var(--p-s2);
+}
+
+.side-look {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 6px 0;
+  font-size: .9375rem;
+  font-weight: 800;
+}
+
+.seg {
+  display: flex;
+  padding: 3px;
+  border: 1px solid var(--p-line);
+  border-radius: 99px;
+  background: var(--p-s1);
+}
+
+.seg button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.15;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 99px;
+  background: transparent;
+  color: var(--p-muted);
+  font-size: .875rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color .2s, color .2s;
+}
+
+.seg button[aria-pressed="true"] {
+  background: var(--p-ink);
+  color: var(--p-bg);
+}
+
+/* ---------- Reduced motion: everything still, scenes appear at once ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .ai {
+    background-position: 50% 0;
+  }
+
+  .js .snip .msg {
+    opacity: 1;
+    transform: none;
+  }
+}

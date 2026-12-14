@@ -1,0 +1,780 @@
+package saneai.rain.ui
+
+import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import saneai.rain.AppTools
+import saneai.rain.Models
+import saneai.rain.OnDeviceModel
+import saneai.rain.syncClock
+import saneai.rain.RainApp
+import uniffi.rain_core.ReplyListener
+import uniffi.rain_core.Role
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * One message on screen. [key] never changes while the message is shown:
+ * a message you just sent keeps the key it was given, even after the core
+ * saves it and gives it an id, so the list never swaps one row for another.
+ */
+@Immutable
+data class Line(
+    val key: String,
+    val role: Role,
+    val text: String,
+    /** The saved message's id, once it has one. Used for reading aloud. */
+    val id: String? = null,
+    /** The reply that is still arriving. */
+    val live: Boolean = false,
+)
+
+/**
+ * The chat on screen: which conversation, its lines, and the draft. One
+ * lives for the whole app, so the top bar, the message bar and the list all
+ * read the same state.
+ */
+@Stable
+class ChatController(private val app: RainApp, private val scope: CoroutineScope) {
+    /** Null means "Everything", the main chat; "" is a new space not yet made. */
+    var space by mutableStateOf<String?>(null)
+        private set
+    var conversationId by mutableStateOf<String?>(null)
+        private set
+    var title by mutableStateOf("")
+        private set
+
+    /** Goes up each time the person opens another chat, so the screen can cross-fade. */
+    var opened by mutableIntStateOf(0)
+        private set
+
+    val lines = mutableStateListOf<Line>()
+    var busy by mutableStateOf(false)
+        private set
+    var loaded by mutableStateOf(false)
+        private set
+    var draft by mutableStateOf("")
+        private set
+    var error by mutableStateOf<String?>(null)
+
+    private val tools = AppTools(app)
+    private var loading: Job? = null
+    private var typing: Job? = null
+    private var sent = 0
+
+    /** Open "Everything" (null) or a space by its conversation id. */
+    fun open(spaceId: String?) {
+        reset()
+        space = spaceId
+        conversationId = spaceId ?: app.prefs.mainChat.value
+        loading = scope.launch { load() }
+    }
+
+    /** A new space: nothing is made until the first message. */
+    fun startNew() {
+        reset()
+        space = ""
+        conversationId = null
+        loaded = true
+    }
+
+    private fun reset() {
+        if (busy) app.core.cancel()
+        loading?.cancel()
+        title = ""
+        lines.clear()
+        loaded = false
+        error = null
+        opened++
+    }
+
+    /** What the top bar calls this chat. */
+    val label: String
+        get() = when {
+            space == null -> "Everything"
+            title.isBlank() || conversationId == null -> "New space"
+            else -> title
+        }
+
+    private suspend fun load() {
+        val id = conversationId ?: run { loaded = true; return }
+        io {
+            val chat = app.core.listConversations().firstOrNull { it.id == id }
+            chat?.title to (if (chat != null) app.core.messages(id) else emptyList())
+        }.onSuccess { (t, m) ->
+            if (t == null && space == null) {
+                // The main chat was deleted: start a fresh one on the next message.
+                app.prefs.setMainChat(null)
+                conversationId = null
+            }
+            title = t.orEmpty()
+            lines.clear()
+            m.forEach { lines += Line(it.id, it.role, it.text, id = it.id) }
+        }.onFailure { error = it.friendly() }
+        loaded = true
+    }
+
+    /** The person typed: their words win over any words still being typed in. */
+    fun edit(text: String) {
+        typing?.cancel()
+        draft = text
+    }
+
+    /**
+     * Move the draft to [target] a few letters a frame, the way dictated
+     * words or a picked suggestion should arrive, then run [then]. Where the
+     * recogniser changed its mind about earlier words, those are taken back
+     * first. With reduced motion the words land at once.
+     */
+    fun typeTo(target: String, reduced: Boolean, then: (() -> Unit)? = null) {
+        typing?.cancel()
+        if (reduced) {
+            draft = target
+            then?.invoke()
+            return
+        }
+        typing = scope.launch {
+            while (draft != target) {
+                val keep = draft.commonPrefixWith(target).length
+                draft = if (keep < draft.length) {
+                    draft.substring(0, keep)
+                } else {
+                    // Faster when far behind, so speech never waits on the animation.
+                    val step = maxOf(1, (target.length - keep) / 6)
+                    target.substring(0, minOf(target.length, keep + step))
+                }
+                delay(18)
+            }
+            then?.invoke()
+        }
+    }
+
+    fun send(text: String = draft) {
+        val words = text.trim()
+        if (words.isEmpty() || busy) return
+        typing?.cancel()
+        if (text == draft) draft = ""
+        error = null
+        busy = true
+        sent++
+        val mine = Line("sent-u-$sent", Role.USER, words)
+        val reply = Line("sent-a-$sent", Role.ASSISTANT, "", live = true)
+        lines += mine
+        lines += reply
+        app.voice.stopSpeaking()
+        AppTools.clearActivity()
+        scope.launch {
+            val id = conversationId ?: io { app.core.createConversation().id }.getOrElse {
+                error = it.friendly()
+                lines.remove(reply)
+                busy = false
+                return@launch
+            }.also { newId ->
+                conversationId = newId
+                if (space == null) app.prefs.setMainChat(newId) else space = newId
+            }
+            val result = io {
+                app.syncClock()
+                app.core.sendMessage(id, words, Models.choice(app), Streamer(reply.key), OnDeviceModel, tools)
+            }
+            settle(id, mine.key, reply.key, result.exceptionOrNull())
+            busy = false
+            AppTools.clearActivity()
+            val answer = lines.lastOrNull { it.key == reply.key }
+            if (result.isSuccess && app.prefs.readAloud.value && answer?.id != null) {
+                app.voice.speak(answer.id, answer.text)
+            }
+        }
+    }
+
+    /**
+     * Passes the words to the screen as they come. Replies can arrive a few
+     * letters at a time; only the newest text is handed over, once a frame,
+     * instead of one screen update per piece.
+     */
+    private inner class Streamer(private val key: String) : ReplyListener {
+        private val sofar = StringBuilder()
+        @Volatile private var latest = ""
+        private val queued = AtomicBoolean(false)
+
+        override fun onText(text: String): Boolean {
+            sofar.append(text)
+            latest = sofar.toString()
+            if (queued.compareAndSet(false, true)) {
+                scope.launch(Dispatchers.Main) {
+                    queued.set(false)
+                    update(key) { it.copy(text = latest) }
+                }
+            }
+            return true
+        }
+    }
+
+    private fun update(key: String, change: (Line) -> Line) {
+        val i = lines.indexOfFirst { it.key == key }
+        if (i >= 0) lines[i] = change(lines[i])
+    }
+
+    /**
+     * The reply is over. Read what the core saved and give the two lines
+     * their ids and final words, in place, under the same keys.
+     */
+    private suspend fun settle(id: String, mineKey: String, replyKey: String, failure: Throwable?) {
+        failure?.let { error = it.friendly() }
+        val saved = io { app.core.messages(id) }.getOrNull()
+        if (title.isBlank()) io { app.core.listConversations().firstOrNull { it.id == id }?.title }.getOrNull()?.let { title = it }
+        val user = saved?.lastOrNull { it.role == Role.USER }
+        val answer = saved?.lastOrNull()?.takeIf { it.role == Role.ASSISTANT }
+        update(mineKey) { if (user != null) it.copy(id = user.id) else it }
+        if (answer != null) {
+            update(replyKey) { it.copy(text = answer.text, id = answer.id, live = false) }
+        } else {
+            val i = lines.indexOfFirst { it.key == replyKey }
+            if (i >= 0) {
+                if (lines[i].text.isBlank()) lines.removeAt(i) else lines[i] = lines[i].copy(live = false)
+            }
+        }
+    }
+
+    fun stop() = app.core.cancel()
+
+    fun delete(onDone: () -> Unit) {
+        val id = conversationId ?: return
+        scope.launch {
+            io { app.core.deleteConversation(id) }
+                .onSuccess {
+                    if (space == null) app.prefs.setMainChat(null)
+                    open(null)
+                    onDone()
+                }
+                .onFailure { error = it.friendly() }
+        }
+    }
+}
+
+private val suggestions = listOf(
+    "Plan my day",
+    "Draft a polite reply",
+    "Remember that I'm vegetarian",
+    "What's in the news today?",
+)
+
+/**
+ * The messages, under the floating top bar and over the floating message
+ * bar. [top] and [bottom] are the room those bars take.
+ *
+ * The list is laid out from the bottom up, so a reply that grows keeps its
+ * last line in view on its own, with no scrolling on every word.
+ */
+@Composable
+fun ChatPane(chat: ChatController, app: RainApp, name: String, top: Dp, bottom: Dp) {
+    val listState = rememberLazyListState()
+    val doing by AppTools.doing.collectAsState()
+    val asking by AppTools.asking.collectAsState()
+    val reduced = LocalReducedMotion.current
+    // One copy of the list per change, newest first. The keys below are read
+    // later, while the list lays out, so they must come from this copy and
+    // not from the live list, which may have been cleared in the meantime
+    // (opening another space, starting a new chat).
+    val shown = chat.lines.asReversed().toList()
+    val count = shown.size
+
+    // A new message: bring the bottom into view. Words arriving don't scroll.
+    LaunchedEffect(count) {
+        if (count > 0 && listState.firstVisibleItemIndex > 0) listState.animateScrollToItem(0)
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(
+            state = listState,
+            reverseLayout = true,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = top + 12.dp, bottom = bottom + 16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.Bottom),
+        ) {
+            itemsIndexed(shown, key = { _, line -> line.key }, contentType = { _, line -> line.role }) { r, line ->
+                val older = shown.getOrNull(r + 1)
+                val first = line.role == Role.ASSISTANT && older?.role != Role.ASSISTANT
+                Box(
+                    Modifier.animateItem(
+                        fadeInSpec = if (reduced) null else tween(320, easing = RainEase),
+                        placementSpec = if (reduced) null else spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold),
+                        fadeOutSpec = null,
+                    ),
+                ) {
+                    if (line.role == Role.USER) {
+                        Mine(line)
+                    } else {
+                        Reply(
+                            line = line,
+                            app = app,
+                            name = name,
+                            showName = first || line.live,
+                            status = if (asking != null) "Waiting for your yes" else doing ?: "$name is thinking",
+                        )
+                    }
+                }
+            }
+        }
+        if (chat.loaded && count == 0) EmptyChat(chat, name, top, bottom)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun EmptyChat(chat: ChatController, name: String, top: Dp, bottom: Dp) {
+    val reduced = LocalReducedMotion.current
+    // Between the two bars, centred when it fits; with large text or a short
+    // screen it scrolls instead of sliding under the message bar.
+    BoxWithConstraints(Modifier.fillMaxSize().padding(top = top, bottom = bottom)) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight)
+                .padding(horizontal = 24.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            CurlMark(56.dp, motion = MarkMotion.Idle)
+            Gap(20.dp)
+            Text("What should $name do?", style = MaterialTheme.typography.headlineMedium, color = Rain.ink)
+            Gap(8.dp)
+            Note("$name plans it, does the small steps, and stops for your yes before anything is sent, paid or deleted.")
+            Gap(20.dp)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                suggestions.forEach { s ->
+                    Box(
+                        Modifier
+                            .press(haptic = true) { chat.typeTo(s, reduced) }
+                            .heightIn(min = 44.dp)
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(Rain.s1)
+                            .border(1.dp, Rain.line, RoundedCornerShape(22.dp))
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) { Text(s, color = Rain.ink, fontWeight = FontWeight.Bold, fontSize = 15.sp) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Muse(text: String) {
+    val reduced = LocalReducedMotion.current
+    val c = Rain.c
+    val shine = if (reduced) null else rememberInfiniteTransition(label = "muse").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(2200, easing = LinearEasing), RepeatMode.Restart),
+        label = "shine",
+    )
+    val width = 600f
+    val x = (shine?.value ?: 0.5f) * width * 1.6f - width * 0.3f
+    val brush = Brush.linearGradient(
+        colors = listOf(c.muted, c.ink, c.muted),
+        start = Offset(x - 120f, 0f),
+        end = Offset(x + 120f, 0f),
+        tileMode = TileMode.Clamp,
+    )
+    Text(
+        buildAnnotatedString { withStyle(SpanStyle(brush = brush)) { append(text) } },
+        fontWeight = FontWeight.Bold,
+        fontSize = 15.sp,
+        maxLines = 1,
+    )
+}
+
+/** What the person sent: a bubble on the right. */
+@Composable
+private fun Mine(line: Line) {
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+        MessageMenu(line, app = null) { open ->
+            Box(
+                Modifier
+                    .widthIn(max = 300.dp)
+                    .clip(RoundedCornerShape(24.dp, 24.dp, 8.dp, 24.dp))
+                    .background(Rain.s3)
+                    .then(open)
+                    .padding(horizontal = 18.dp, vertical = 12.dp),
+            ) { Text(line.text, color = Rain.ink, fontSize = 17.sp, lineHeight = 25.sp) }
+        }
+    }
+}
+
+/**
+ * A reply: the Curl and the name, then the words. While nothing has come
+ * yet the name row reads what is happening and the bubble isn't there; the
+ * bubble then opens under the same row, so nothing jumps or doubles.
+ */
+@Composable
+private fun Reply(line: Line, app: RainApp, name: String, showName: Boolean, status: String) {
+    val waiting = line.live && line.text.isEmpty()
+    val reduced = LocalReducedMotion.current
+    Column(Modifier.fillMaxWidth()) {
+        if (showName) {
+            Row(
+                Modifier.padding(start = 6.dp, bottom = 8.dp).height(24.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                CurlMark(22.dp, motion = if (line.live) MarkMotion.Thinking else MarkMotion.Still)
+                Crossfade(waiting, animationSpec = tween(if (reduced) 0 else 240), label = "name") { w ->
+                    if (w) Muse(status) else Text(name, color = Rain.muted, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
+                }
+            }
+        }
+        AnimatedVisibility(
+            visible = !waiting,
+            enter = if (reduced) EnterTransition.None else fadeIn(tween(240)) + expandVertically(tween(280, easing = RainEase), expandFrom = Alignment.Top),
+            exit = ExitTransition.None,
+        ) {
+            MessageMenu(line, app) { open ->
+                Box(
+                    Modifier
+                        .widthIn(max = 360.dp)
+                        .clip(RoundedCornerShape(26.dp))
+                        .background(Rain.s1)
+                        .then(open)
+                        .padding(horizontal = 18.dp, vertical = 16.dp),
+                ) {
+                    MarkdownText(
+                        text = line.text,
+                        ink = Rain.ink,
+                        muted = Rain.muted,
+                        codeBg = Rain.s2,
+                        link = Rain.ink,
+                        tail = if (line.live) " ▍" else "",
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Long-press on a message for Copy, and on a finished reply, Read aloud.
+ * [content] gets the modifier that opens the menu.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun MessageMenu(line: Line, app: RainApp?, content: @Composable (Modifier) -> Unit) {
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    var menu by remember { mutableStateOf(false) }
+    val speaking = app?.voice?.speaking?.collectAsState()?.value
+    Box {
+        content(
+            Modifier.combinedClickable(
+                onClickLabel = null,
+                onLongClickLabel = "Message options",
+                onClick = {},
+                onLongClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    menu = true
+                },
+            ),
+        )
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = Rain.s1) {
+            DropdownMenuItem(
+                text = { Text("Copy", color = Rain.ink) },
+                leadingIcon = { Icon(RainIcons.Copy, null, tint = Rain.ink) },
+                onClick = {
+                    menu = false
+                    copy(context, line.text)
+                },
+            )
+            val id = line.id
+            if (app != null && id != null && !line.live) {
+                val reading = speaking == id
+                DropdownMenuItem(
+                    text = { Text(if (reading) "Stop reading" else "Read aloud", color = Rain.ink) },
+                    leadingIcon = { Icon(if (reading) RainIcons.Stop else RainIcons.Speaker, null, tint = Rain.ink) },
+                    onClick = {
+                        menu = false
+                        if (reading) app.voice.stopSpeaking() else app.voice.speak(id, line.text)
+                    },
+                )
+            }
+        }
+    }
+}
+
+private fun copy(context: Context, text: String) {
+    val clipboard = context.getSystemService(ClipboardManager::class.java)
+    clipboard?.setPrimaryClip(ClipData.newPlainText("Message", text))
+}
+
+/**
+ * The floating message bar: what you type, the mic, and one ink button that
+ * sends, or with nothing typed, listens and sends what you say. Spoken words
+ * are typed into the box as they are heard, a few letters a frame.
+ */
+@Composable
+fun MessageBar(chat: ChatController, app: RainApp, name: String) {
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    val reduced = LocalReducedMotion.current
+    val listening by app.voice.listening.collectAsState()
+    val level by app.voice.level.collectAsState()
+    var explainMic by remember { mutableStateOf(false) }
+    var wantSend by remember { mutableStateOf(false) }
+
+    fun startListening(send: Boolean) {
+        val before = chat.draft.trimEnd()
+        fun join(words: String) = listOf(before, words).filter { it.isNotBlank() }.joinToString(" ")
+        chat.error = null
+        app.voice.listen(
+            onWords = { words -> chat.typeTo(join(words), reduced) },
+            onDone = { words ->
+                if (words != null) chat.typeTo(join(words), reduced) { if (send) chat.send() }
+            },
+            onError = { chat.error = it },
+        )
+    }
+
+    val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) startListening(wantSend) else chat.error = "$name can't hear you without the microphone. You can allow it in the phone's settings."
+    }
+    fun micAllowed() = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+    fun listen(send: Boolean) {
+        if (!app.voice.canListen()) {
+            chat.error = "This phone has no speech recogniser turned on. You can turn one on in the phone's settings."
+            return
+        }
+        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        wantSend = send
+        if (micAllowed()) startListening(send) else explainMic = true
+    }
+
+    val hasInput = chat.draft.isNotBlank()
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Problems show right above the box, where the eyes already are.
+        AnimatedVisibility(
+            visible = chat.error != null,
+            enter = fadeIn(tween(200)) + expandVertically(tween(240, easing = RainEase)),
+            exit = fadeOut(tween(160)) + shrinkVertically(tween(200, easing = RainEase)),
+        ) {
+            var shown by remember { mutableStateOf("") }
+            chat.error?.let { shown = it }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Rain.s1)
+                    .border(1.dp, Rain.line, RoundedCornerShape(20.dp))
+                    .padding(start = 16.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(shown, color = Rain.danger, fontSize = 14.sp, lineHeight = 19.sp, modifier = Modifier.weight(1f))
+                CircleButton(RainIcons.Close, "Dismiss", { chat.error = null }, size = 36.dp, edge = null, iconSize = 18.dp)
+            }
+        }
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 62.dp)
+                .clip(RoundedCornerShape(31.dp))
+                .background(Rain.s1)
+                .border(1.dp, Rain.line, RoundedCornerShape(31.dp))
+                .padding(start = 20.dp, end = 7.dp, top = 7.dp, bottom = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                if (listening && chat.draft.isEmpty()) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Levels(level)
+                        Text("Listening", color = Rain.muted, fontSize = 18.sp)
+                    }
+                } else {
+                    if (chat.draft.isEmpty()) Text("Message", color = Rain.faint, fontSize = 18.sp)
+                    BasicTextField(
+                        value = chat.draft,
+                        onValueChange = chat::edit,
+                        textStyle = TextStyle(color = Rain.ink, fontSize = 18.sp, fontFamily = Atkinson, lineHeight = 24.sp),
+                        cursorBrush = SolidColor(Rain.ink),
+                        maxLines = 6,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+            if (!chat.busy) {
+                CircleButton(
+                    icon = if (listening) RainIcons.Stop else RainIcons.Mic,
+                    label = if (listening) "Stop listening" else "Speak",
+                    onClick = { if (listening) app.voice.stopListening() else listen(send = false) },
+                    size = 46.dp,
+                    fill = if (listening) Rain.s3 else Rain.s1,
+                    edge = null,
+                    iconSize = 22.dp,
+                )
+                HGap(4.dp)
+            }
+            val (icon, label) = when {
+                chat.busy -> RainIcons.Stop to "Stop"
+                hasInput -> RainIcons.Up to "Send"
+                listening -> RainIcons.Stop to "Stop listening"
+                else -> RainIcons.Wave to "Speak and send"
+            }
+            CircleButton(
+                icon = icon,
+                label = label,
+                onClick = {
+                    when {
+                        chat.busy -> chat.stop()
+                        hasInput -> {
+                            if (listening) app.voice.stopListening()
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            chat.send()
+                        }
+                        listening -> app.voice.stopListening()
+                        else -> listen(send = true)
+                    }
+                },
+                size = 48.dp,
+                fill = Rain.ink,
+                edge = null,
+                tint = Rain.bg,
+                iconSize = 22.dp,
+            )
+        }
+    }
+
+    if (explainMic) {
+        AlertDialog(
+            onDismissRequest = { explainMic = false },
+            containerColor = Rain.s1,
+            title = { Text("Let $name hear you?", color = Rain.ink, fontWeight = Heavy) },
+            text = {
+                Text(
+                    "The mic is only on while you speak. The phone turns your words into text, on the phone itself " +
+                        "where it can, and they go into the message box for you to send.",
+                    color = Rain.ink2,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    explainMic = false
+                    askMic.launch(Manifest.permission.RECORD_AUDIO)
+                }) { Text("Allow the mic", color = Rain.ink, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = { TextButton(onClick = { explainMic = false }) { Text("Not now", color = Rain.muted) } },
+        )
+    }
+}
+
+/** Five bars that follow how loud the person is speaking. */
+@Composable
+private fun Levels(level: Float) {
+    val reduced = LocalReducedMotion.current
+    val wobble = if (reduced) null else rememberInfiniteTransition(label = "levels").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Reverse),
+        label = "wobble",
+    )
+    Row(Modifier.height(22.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        listOf(0.5f, 0.85f, 1f, 0.7f, 0.45f).forEachIndexed { i, shape ->
+            val w = wobble?.value ?: 0.5f
+            val phase = if (i % 2 == 0) w else 1f - w
+            val h = (0.25f + 0.75f * (level * shape * (0.7f + 0.3f * phase))).coerceIn(0.2f, 1f)
+            Box(
+                Modifier
+                    .width(4.dp)
+                    .fillMaxHeight(h)
+                    .background(Rain.ink, CircleShape),
+            )
+        }
+    }
+}

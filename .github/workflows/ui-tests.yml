@@ -1,0 +1,97 @@
+name: Phone UI tests
+
+# Builds a debug app, then walks every screen on an Android emulator with a
+# fake model, taking screenshots at each step (uploaded as "ui-shots").
+on:
+  push:
+    branches: [main, on-device-app]
+    paths:
+      - "apps/android/**"
+      - "crates/rain-core/**"
+      - "crates/rain-llm/**"
+      - "scripts/ui-tour.sh"
+      - ".github/workflows/ui-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ui-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tour:
+    name: Walk the app on an emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Make room on the disk for the emulator
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost \
+            /usr/local/lib/node_modules /usr/share/swift /opt/hostedtoolcache/CodeQL
+          sudo docker image prune -af >/dev/null 2>&1 || true
+          df -h /
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: android-emulator
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+      - name: Build the core for the emulator
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          cargo ndk -t x86_64 --platform 26 -o apps/android/app/src/main/jniLibs \
+            build -p rain-core --lib --profile release-mobile
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Unit tests and the test apps
+        working-directory: apps/android
+        run: ./gradlew --no-daemon testDebugUnitTest assembleDebug assembleDebugAndroidTest
+      - name: Drop build caches the emulator doesn't need
+        run: |
+          rm -rf target
+          df -h /
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Walk the app
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disk-size: 4096M
+          emulator-boot-timeout: 900
+          disable-animations: false
+          script: sh scripts/ui-tour.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-shots
+          path: ui-shots
+          if-no-files-found: warn
+      - name: Keep the screenshots on the ui-shots branch
+        if: always()
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          [ -d ui-shots ] || exit 0
+          cd ui-shots
+          git init -q -b ui-shots
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "UI screenshots from ${GITHUB_SHA}"
+          git push -fq "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:ui-shots

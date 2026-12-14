@@ -1,0 +1,25 @@
+[package]
+name = "rain-server"
+description = "The one Rain server binary: gateway now; scheduler and channel workers later."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "rain-server"
+path = "src/main.rs"
+
+[dependencies]
+rain-config.workspace = true
+rain-store.workspace = true
+rain-gateway.workspace = true
+tokio.workspace = true
+axum.workspace = true
+anyhow.workspace = true
+dotenvy.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}RAIN: a private assistant that asks before it acts{% endblock %}
+{% block head %}<script type="module" src="/static/water.js?v={{ version }}"></script>{% endblock %}
+{% block body_class %}site home{% endblock %}
+{% block content %}
+
+{#- 1. Hero. The water is drawn by water.js with Three.js; the SVG ripples
+       stand in when WebGL, JavaScript or motion is not available. -#}
+<section class="hero" data-hero>
+  <div class="water" data-water aria-hidden="true">
+    <svg class="water-still" viewBox="0 0 1200 520" preserveAspectRatio="xMidYMax slice">
+      <g fill="none" stroke="currentColor">
+        <ellipse cx="780" cy="360" rx="40"  ry="9"   stroke-opacity=".5"/>
+        <ellipse cx="780" cy="360" rx="110" ry="25"  stroke-opacity=".34"/>
+        <ellipse cx="780" cy="360" rx="200" ry="45"  stroke-opacity=".24"/>
+        <ellipse cx="780" cy="360" rx="310" ry="70"  stroke-opacity=".16"/>
+        <ellipse cx="780" cy="360" rx="440" ry="99"  stroke-opacity=".1"/>
+        <ellipse cx="780" cy="360" rx="600" ry="135" stroke-opacity=".06"/>
+        <ellipse cx="300" cy="450" rx="30"  ry="7"   stroke-opacity=".4"/>
+        <ellipse cx="300" cy="450" rx="90"  ry="20"  stroke-opacity=".22"/>
+        <ellipse cx="300" cy="450" rx="170" ry="38"  stroke-opacity=".12"/>
+        <ellipse cx="1010" cy="300" rx="22" ry="5"   stroke-opacity=".3"/>
+        <ellipse cx="1010" cy="300" rx="64" ry="14"  stroke-opacity=".15"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="hero-text">
+    <h1 class="hero-title">A private assistant that asks before it acts.</h1>
+    <div class="hero-side">
+      <p class="lede">
+        RAIN plans each task, does the small steps itself, and stops for your
+        yes before anything is sent, paid or deleted. It runs on your own
+        phone and gets better with every run.
+      </p>
+      <div class="actions">
+        <a class="btn btn-primary" href="#run">Try a run</a>
+        <a class="btn btn-quiet" href="/chat">Open the app</a>
+      </div>
+    </div>
+  </div>
+  <p class="water-hint" data-water-hint hidden>Tap the water to make it rain.</p>
+</section>
+
+{#- 2. A run you can finish yourself. With JS the steps play in when the panel
+       comes into view and the visitor presses Approve; without JS the whole
+       run is shown, already approved. -#}
+<section id="run" class="section run-section">
+  <div class="run-intro">
+    <h2 class="h1">Try a run.</h2>
+    <p class="lede">
+      This is how RAIN handles a request. It makes a plan, reads only what it
+      needs, and stops before anything leaves your phone. Finish the run
+      yourself: approve it, or say not now.
+    </p>
+  </div>
+
+  <div class="run-panel" data-demo>
+    <p class="request"><span class="who">You</span> Move my gym to the evening and let the trainer know.</p>
+    <ol class="run" data-run>
+      <li class="step is-done"><span class="tag">Plan</span><span class="step-text">Find Saturday's gym booking, pick an evening slot, write a note to the trainer</span></li>
+      <li class="step is-done"><span class="tag">Read</span><span class="step-text">Calendar: gym at 6:00 AM on Saturday, and 6:30 PM is free</span></li>
+      <li class="step is-done"><span class="tag">Read</span><span class="step-text">Mail: Arjun said the 6:30 PM class still has space</span></li>
+      <li class="step is-done"><span class="tag">Draft</span><span class="step-text">To Arjun: "Can we move Saturday to 6:30 PM? Thanks!"</span></li>
+      <li class="step is-wait" data-ask>
+        <span class="tag tag-yes">Your yes</span>
+        <span class="step-text">Move the booking and send the note to Arjun?</span>
+        <span class="ask-actions" data-ask-actions>
+          <button type="button" class="btn btn-primary btn-sm" data-approve>Approve and send</button>
+          <button type="button" class="btn btn-quiet btn-sm" data-hold>Not now</button>
+        </span>
+        <span class="step-state" data-ask-state></span>
+      </li>
+    </ol>
+    <p class="answer" data-answer="approved">Done. Saturday's gym is now at 6:30 PM, and Arjun has your note.</p>
+    <p class="answer" data-answer="held" hidden>Nothing was sent. The draft stays in your chat if you change your mind.</p>
+    <p class="sr-only" role="status" data-status></p>
+    <div class="run-foot">
+      <p class="sample-note">Example run with made-up names and times.</p>
+      <button type="button" class="btn btn-quiet btn-sm" data-replay hidden>Run it again</button>
+    </div>
+  </div>
+</section>
+
+{#- 3. The four values, as plain rows. Only the approval row is green,
+       because the leaf green means "waits for you". -#}
+<section id="values" class="section">
+  <h2 class="h1 section-title">Four promises the code is built around.</h2>
+  <ul class="values">
+    <li class="value">
+      <h3 class="h2">Private by default.</h3>
+      <p>Your chats, notes and keys live in one database on your own device. Nothing is shared unless a task needs it and you said yes.</p>
+    </li>
+    <li class="value">
+      <h3 class="h2">Runs on your phone.</h3>
+      <p>RAIN is one small Rust program. A model on the device handles quick tasks, even offline; bigger tasks go to a cloud model you choose.</p>
+    </li>
+    <li class="value">
+      <h3 class="h2">Cheap to run.</h3>
+      <p>Each step goes to the smallest model that can do it, and routines check for changes before they wake a model at all.</p>
+    </li>
+    <li class="value value-yes">
+      <h3 class="h2">You approve every action.</h3>
+      <p>Anything that sends, pays, books or deletes stops and waits for your yes. You can see every step it took to get there.</p>
+    </li>
+  </ul>
+</section>
+
+{#- 4. Why "recursive": the same request three times, getting shorter. -#}
+<section id="recursive" class="section">
+  <div class="recursive-intro">
+    <h2 class="h1">Each run leaves a note for the next one.</h2>
+    <p class="lede">
+      That is the recursive part of the name. When a task ends, RAIN writes
+      down what it learned, like which booking you mean or how you word a
+      message. The next run reads those notes first, so it asks less and
+      uses fewer steps. It still asks for your yes every time.
+    </p>
+  </div>
+
+  <ol class="runs-compare">
+    <li class="mini-run">
+      <h3 class="mini-title">First time</h3>
+      <ul class="mini-steps">
+        <li><span class="tag">Plan</span> Work out what "gym" means</li>
+        <li><span class="tag">Ask</span> Saturday's class or Sunday's?</li>
+        <li><span class="tag">Read</span> Calendar</li>
+        <li><span class="tag">Read</span> Mail, to find the trainer</li>
+        <li><span class="tag">Draft</span> Note to Arjun</li>
+        <li><span class="tag tag-yes">Your yes</span> Move and send</li>
+      </ul>
+      <p class="mini-learned">Learns: gym means Saturday, the trainer is Arjun.</p>
+    </li>
+    <li class="mini-run">
+      <h3 class="mini-title">Second time</h3>
+      <ul class="mini-steps">
+        <li><span class="tag">Plan</span> Saturday's class</li>
+        <li><span class="tag">Read</span> Calendar</li>
+        <li><span class="tag">Draft</span> Note to Arjun</li>
+        <li><span class="tag tag-yes">Your yes</span> Move and send</li>
+      </ul>
+      <p class="mini-learned">Learns: you always pick 6:30 PM.</p>
+    </li>
+    <li class="mini-run">
+      <h3 class="mini-title">Tenth time</h3>
+      <ul class="mini-steps">
+        <li><span class="tag">Read</span> Calendar: 6:30 PM is free</li>
+        <li><span class="tag tag-yes">Your yes</span> Move and send</li>
+      </ul>
+      <p class="mini-learned">Two steps, no questions.</p>
+    </li>
+  </ol>
+  <p class="sample-note">Example with made-up names. You can read and edit every note RAIN keeps.</p>
+</section>
+
+{#- 5. Where the build stands. -#}
+<section class="section closing">
+  <h2 class="h1">RAIN is an early build.</h2>
+  <p class="lede">
+    The web app comes first: chat, memory, routines and settings. The phone
+    app follows, built on the same Rust core.
+  </p>
+  <div class="actions">
+    <a class="btn btn-primary" href="/chat">Open the app</a>
+  </div>
+</section>
+{% endblock %}

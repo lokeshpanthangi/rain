@@ -1,0 +1,466 @@
+package saneai.rain.ui
+
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import saneai.rain.AlwaysOn
+import saneai.rain.Reminders
+import saneai.rain.RoutineRunner
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
+import saneai.rain.Models
+import saneai.rain.OnDeviceModel
+import saneai.rain.RainApp
+import uniffi.rain_core.UsageTotals
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.Locale
+
+/** Light, Dark or Phone, as three segments with the current one raised. */
+@Composable
+fun LookPicker(look: Look, onLook: (Look) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(26.dp))
+            .background(Rain.s2)
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Look.entries.forEach { option ->
+            val here = option == look
+            Row(
+                Modifier
+                    .weight(1f)
+                    .press { onLook(option) }
+                    .height(46.dp)
+                    .clip(RoundedCornerShape(23.dp))
+                    .background(if (here) Rain.s1 else Rain.s2)
+                    .then(if (here) Modifier.border(1.dp, Rain.line2, RoundedCornerShape(23.dp)) else Modifier),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            ) {
+                val icon = when (option) {
+                    Look.LIGHT -> RainIcons.Sun
+                    Look.DARK -> RainIcons.Moon
+                    Look.PHONE -> RainIcons.Phone
+                }
+                Icon(icon, null, tint = if (here) Rain.ink else Rain.muted, modifier = Modifier.size(18.dp))
+                Text(option.label, color = if (here) Rain.ink else Rain.muted, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            }
+        }
+    }
+}
+
+/** The assistant's name, saved in the core when the field loses its last change. */
+@Composable
+fun NameEditor(app: RainApp, name: String, onName: (String) -> Unit) {
+    val scope = rememberCoroutineScope()
+    var draft by remember(name) { mutableStateOf(name) }
+    var error by remember { mutableStateOf<String?>(null) }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Field(
+            value = draft,
+            onChange = { draft = it.take(32); error = null },
+            placeholder = "RAIN",
+            label = "Your assistant's name",
+        )
+        if (draft.trim() != name) {
+            Pill("Save name", onClick = {
+                val typed = draft
+                scope.launch {
+                    io { app.core.setAssistantName(typed.ifBlank { "RAIN" }) }
+                        .onSuccess { saved -> draft = saved; onName(saved) }
+                        .onFailure { error = it.friendly() }
+                }
+            }, height = 44.dp, kind = PillKind.Outline)
+        }
+        ErrorLine(error)
+    }
+}
+
+/**
+ * Which model answers and with which key: pick a kind, pick a model from a
+ * short list (or type one), and one button that tests the choice with a tiny
+ * request before saving it. Used in Settings and in setup; [onSaved] hears
+ * when a choice is tested and saved, so setup can move on.
+ */
+@Composable
+fun BrainSettings(app: RainApp, name: String, actionLabel: String = "Save", onSaved: () -> Unit = {}) {
+    val scope = rememberCoroutineScope()
+    var kind by remember { mutableStateOf(Models.Kind.TRY) }
+    var savedKind by remember { mutableStateOf(Models.Kind.TRY) }
+    var savedModel by remember { mutableStateOf("") }
+    var model by remember { mutableStateOf("") }
+    var other by remember { mutableStateOf(false) }
+    var address by remember { mutableStateOf("") }
+    var key by remember { mutableStateOf("") }
+    var hasKey by remember { mutableStateOf(false) }
+    var onDevice by remember { mutableStateOf("Checking…") }
+    var busy by remember { mutableStateOf(false) }
+    var note by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    fun pick(next: Models.Kind) {
+        kind = next
+        val options = Models.options(next)
+        model = when {
+            next == savedKind -> savedModel
+            options.isNotEmpty() -> options[1.coerceAtMost(options.size - 1)].id
+            else -> ""
+        }
+        other = options.isNotEmpty() && options.none { it.id == model }
+        key = ""
+        hasKey = app.keys.has(Models.keyName(next))
+        note = null
+        error = null
+    }
+
+    LaunchedEffect(Unit) {
+        io { Triple(Models.kind(app.core), Models.name(app.core), Models.address(app.core)) }
+            .onSuccess { (k, n, a) ->
+                savedKind = k
+                savedModel = n
+                address = a
+                pick(k)
+            }
+            .onFailure { error = it.friendly() }
+        io { OnDeviceModel.describe() }.onSuccess { onDevice = it }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Group {
+            Models.Kind.entries.forEachIndexed { i, option ->
+                if (i > 0) RowLine()
+                GroupRow(title = option.label, sub = option.sub, onClick = { pick(option) }) {
+                    if (kind == option) Icon(RainIcons.Check, "Chosen", tint = Rain.ink, modifier = Modifier.size(22.dp))
+                }
+            }
+        }
+
+        when (kind) {
+            Models.Kind.TRY -> Note("$name repeats what you say, so you can try the app without a model.")
+            Models.Kind.PHONE -> {
+                Note("Built into this phone: $onDevice")
+                GroupLabel("Coming soon to RAIN")
+                Group {
+                    Models.local.forEachIndexed { i, option ->
+                        if (i > 0) RowLine()
+                        GroupRow(title = option.name, sub = "${option.size}. ${option.note}.", titleColor = Rain.muted) {
+                            Text("Soon", color = Rain.muted, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+            else -> {
+                val options = Models.options(kind)
+                if (options.isNotEmpty()) {
+                    Group {
+                        options.forEachIndexed { i, option ->
+                            if (i > 0) RowLine()
+                            GroupRow(title = option.name, sub = option.note, onClick = { model = option.id; other = false }) {
+                                if (!other && model == option.id) {
+                                    Icon(RainIcons.Check, "Chosen", tint = Rain.ink, modifier = Modifier.size(22.dp))
+                                }
+                            }
+                        }
+                        RowLine()
+                        GroupRow(title = "Other model", sub = "Type its name", onClick = {
+                            if (!other) model = ""
+                            other = true
+                        }) {
+                            if (other) Icon(RainIcons.Check, "Chosen", tint = Rain.ink, modifier = Modifier.size(22.dp))
+                        }
+                    }
+                }
+                if (kind == Models.Kind.COMPATIBLE) {
+                    Field(address, { address = it }, "https://…/v1/", label = "Address", keyboard = KeyboardType.Uri)
+                }
+                if (options.isEmpty() || other) {
+                    Field(model, { model = it }, Models.placeholder(kind), label = "Model name", keyboard = KeyboardType.Uri)
+                }
+                Field(
+                    key,
+                    { key = it },
+                    placeholder = if (hasKey) "Key saved. Type a new one to replace it" else "Paste your key",
+                    label = if (kind == Models.Kind.COMPATIBLE) "Key, if your server needs one" else "Your key",
+                    secret = true,
+                    keyboard = KeyboardType.Password,
+                )
+                Note("Your key is locked in this phone's secure store. It is never saved with your chats, and messages go straight from this phone to the model.")
+            }
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Pill(if (busy) "Checking…" else actionLabel, enabled = !busy, onClick = save@{
+                val chosen = kind
+                val typedKey = key.trim()
+                val chosenModel = model.trim()
+                val chosenAddress = address.trim()
+                error = null
+                note = null
+                val problem = when {
+                    Models.needsKey(chosen) && typedKey.isEmpty() && !hasKey -> "Paste your key first."
+                    Models.takesKey(chosen) && chosenModel.isEmpty() -> "Pick a model or type its name."
+                    chosen == Models.Kind.COMPATIBLE && chosenAddress.isEmpty() -> "Type your server's address."
+                    chosen == Models.Kind.PHONE && onDevice.startsWith("This phone doesn't") ->
+                        "This phone doesn't have a built-in model yet. Pick Try it or a model with your own key."
+                    else -> null
+                }
+                if (problem != null) {
+                    error = problem
+                    return@save
+                }
+                busy = true
+                scope.launch {
+                    io {
+                        val useKey = typedKey.ifEmpty { app.keys.get(Models.keyName(chosen)).orEmpty() }
+                        app.core.testModel(Models.choiceOf(chosen, chosenModel, chosenAddress, useKey))
+                        if (typedKey.isNotEmpty()) app.keys.put(Models.keyName(chosen), typedKey)
+                        Models.save(app.core, chosen, chosenModel, chosenAddress)
+                    }.onSuccess {
+                        busy = false
+                        key = ""
+                        savedKind = chosen
+                        savedModel = chosenModel
+                        hasKey = app.keys.has(Models.keyName(chosen))
+                        note = if (Models.takesKey(chosen)) "It works. Saved." else "Saved."
+                        onSaved()
+                    }.onFailure {
+                        busy = false
+                        error = it.friendly()
+                    }
+                }
+            }, height = 48.dp)
+            if (Models.takesKey(kind) && hasKey && !busy) {
+                Pill("Remove key", onClick = {
+                    app.keys.put(Models.keyName(kind), null)
+                    hasKey = false
+                }, kind = PillKind.Danger, height = 48.dp, padH = 18.dp)
+            }
+        }
+        note?.let { Text(it, color = Rain.muted, fontWeight = FontWeight.Bold) }
+        ErrorLine(error)
+    }
+}
+
+/** Everything in Settings, as the content of the sheet. */
+@Composable
+fun SettingsContent(
+    app: RainApp,
+    look: Look,
+    onLook: (Look) -> Unit,
+    name: String,
+    onName: (String) -> Unit,
+    onConnections: () -> Unit,
+    bottom: Dp,
+) {
+    val readAloud by app.prefs.readAloud.collectAsState()
+    var usage by remember { mutableStateOf<UsageTotals?>(null) }
+    var told by remember { mutableStateOf("") }
+    var showTold by remember { mutableStateOf(false) }
+
+    LaunchedEffect(name) {
+        io {
+            val monthStart = LocalDate.now().withDayOfMonth(1).atStartOfDay(ZoneId.systemDefault()).toEpochSecond()
+            app.core.usageSince(monthStart) to app.core.currentInstructions()
+        }.onSuccess { (u, t) -> usage = u; told = t }
+    }
+
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = bottom),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        item { GroupLabel("Look") }
+        item {
+            LookPicker(look, onLook)
+            Note("Phone follows your phone's light or dark setting.", Modifier.padding(start = 18.dp, top = 8.dp))
+        }
+        item { GroupLabel("Name") }
+        item { Card { NameEditor(app, name, onName) } }
+        item { GroupLabel("Brain") }
+        item { BrainSettings(app, name) }
+        item { GroupLabel("When $name speaks") }
+        item {
+            Group {
+                ToggleRow(
+                    "Read replies aloud",
+                    readAloud,
+                    { app.prefs.setReadAloud(it) },
+                    sub = "With your phone's own voice, on the phone. You can also hold any reply and tap Read aloud.",
+                    icon = RainIcons.Speaker,
+                )
+            }
+        }
+        item { GroupLabel("In the background") }
+        item { AlwaysOnRow(app, name) }
+        item { GroupLabel("Apps and the internet") }
+        item {
+            Group {
+                GroupRow("Connections", "Services and the internet $name can use", RainIcons.Apps, onClick = onConnections) {
+                    Icon(RainIcons.Forward, null, tint = Rain.muted, modifier = Modifier.size(20.dp))
+                }
+            }
+        }
+        item { GroupLabel("This month") }
+        item {
+            Card {
+                val u = usage
+                if (u == null || u.calls == 0uL) {
+                    Note("No model calls yet.")
+                } else {
+                    Text("${u.calls} replies, ${u.inputTokens + u.outputTokens} tokens", color = Rain.ink)
+                    // Only replies with a known price add up to a cost; a
+                    // month of free or unpriced models shows no dollar line.
+                    if (u.unpricedCalls < u.calls) {
+                        val dollars = u.costMicroUsd.toDouble() / 1_000_000
+                        val cost = if (dollars < 0.01) "Under $0.01" else String.format(Locale.US, "About $%.2f", dollars)
+                        Text(cost, color = Rain.ink)
+                    }
+                    if (u.unpricedCalls > 0uL) Note("${u.unpricedCalls} replies came from models $name has no price for.")
+                }
+            }
+        }
+        item { GroupLabel("Privacy") }
+        item {
+            Group {
+                GroupRow("Everything stays on this phone", "Chats, memory and routines live here. There is no RAIN server.", RainIcons.Lock)
+                RowLine()
+                GroupRow(
+                    "What $name is told",
+                    if (showTold) "Tap to hide" else "The words read before every reply, then your memory notes",
+                    RainIcons.Memory,
+                    onClick = { showTold = !showTold },
+                )
+                if (showTold) {
+                    Text(told, color = Rain.ink2, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp))
+                }
+            }
+        }
+        item {
+            Column(
+                Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                CurlMark(28.dp, motion = MarkMotion.Still, color = Rain.muted)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Wordmark(size = 16)
+                    Text("by sane.ai", color = Rain.muted, fontSize = 14.sp)
+                    Box(
+                        Modifier
+                            .clip(CircleShape)
+                            .background(Rain.s3)
+                            .padding(horizontal = 10.dp, vertical = 3.dp),
+                    ) { Text("Beta", color = Rain.ink2, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Always on. Turning it on asks for the two things it needs, one after the
+ * other: the notification (Android 13 and later), then to be left out of
+ * battery saving. Coming back to the app re-checks the battery answer.
+ */
+@Composable
+private fun AlwaysOnRow(app: RainApp, name: String) {
+    val context = LocalContext.current
+    val on by app.prefs.alwaysOn.collectAsState()
+    var batteryFree by remember { mutableStateOf(AlwaysOn.batteryFree(context)) }
+    var onTheMinute by remember { mutableStateOf(Reminders.exactAllowed(context)) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        lifecycle.currentStateFlow.collect {
+            if (it == Lifecycle.State.RESUMED) {
+                batteryFree = AlwaysOn.batteryFree(context)
+                val exact = Reminders.exactAllowed(context)
+                // Just allowed: set the reminders' alarms again, now exact.
+                if (exact && !onTheMinute) Reminders.sync(app)
+                onTheMinute = exact
+            }
+        }
+    }
+
+    fun turnOn() {
+        app.prefs.setAlwaysOn(true)
+        AlwaysOn.start(context)
+        if (!AlwaysOn.batteryFree(context)) AlwaysOn.askBattery(context)
+    }
+    val askNotes = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { turnOn() }
+
+    Group {
+        ToggleRow(
+            "Always on",
+            on,
+            { want ->
+                if (!want) {
+                    app.prefs.setAlwaysOn(false)
+                    AlwaysOn.stop(context)
+                } else if (!RoutineRunner.notesAllowed(context) && Build.VERSION.SDK_INT >= 33) {
+                    askNotes.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    turnOn()
+                }
+            },
+            sub = "$name keeps running in the background with a small notification, so routines run when they're due.",
+            icon = RainIcons.Routines,
+        )
+        if (on && !batteryFree) {
+            RowLine()
+            GroupRow(
+                "Let $name skip battery saving",
+                "Without this the phone may still pause $name for a while.",
+                RainIcons.Gauge,
+                onClick = { AlwaysOn.askBattery(context) },
+            ) { Icon(RainIcons.Forward, null, tint = Rain.muted, modifier = Modifier.size(20.dp)) }
+        }
+        if (!onTheMinute) {
+            RowLine()
+            GroupRow(
+                "Ring reminders on time",
+                "Allow alarms, or the phone may show reminders a few minutes late.",
+                RainIcons.Routines,
+                onClick = { Reminders.askExact(context) },
+            ) { Icon(RainIcons.Forward, null, tint = Rain.muted, modifier = Modifier.size(20.dp)) }
+        }
+    }
+}
