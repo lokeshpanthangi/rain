@@ -6,6 +6,8 @@
 set -eu
 cd "$(dirname "$0")/.."
 profile=release-mobile
+# One deployment target for Rust and the C code it builds (SQLite, aws-lc).
+export IPHONEOS_DEPLOYMENT_TARGET=17.0
 for t in aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios; do
   cargo build -p rain-core --lib --profile "$profile" --target "$t"
 done
