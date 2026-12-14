@@ -327,13 +327,57 @@
     const cards = [...root.querySelectorAll("[data-card]")];
     if (!items.length) return;
 
+    // On phones the panel pins under the bar and the scroll through its
+    // tall wrapper picks the step, so only the inside of the panel changes.
+    const wrap = root.closest("[data-run-wrap]");
+    const narrow = window.matchMedia("(max-width: 959px) and (min-height: 560px)");
+    let pinned = false;
+    let dots = null;
+    let at = -1;
+
     function show(i) {
+      if (i === at) return;
+      at = i;
       items.forEach((item, n) => item.classList.toggle("is-open", n === i));
       cards.forEach((card, n) => card.classList.toggle("is-shown", n === i));
+      if (dots) [...dots.children].forEach((dot, n) => dot.classList.toggle("is-on", n === i));
     }
+
+    if (wrap && CSS.supports("position", "sticky")) {
+      dots = document.createElement("div");
+      dots.className = "k-run-dots";
+      dots.setAttribute("aria-hidden", "true");
+      items.forEach(() => dots.appendChild(document.createElement("i")));
+      root.querySelector(".k-steps").after(dots);
+    }
+
+    let ticking = false;
+    function fromScroll() {
+      ticking = false;
+      if (!pinned) return;
+      const box = wrap.getBoundingClientRect();
+      const travel = box.height - root.offsetHeight;
+      const done = Math.min(1, Math.max(0, (84 - box.top) / Math.max(1, travel)));
+      show(Math.min(items.length - 1, Math.floor(done * items.length)));
+    }
+
+    function mode() {
+      pinned = Boolean(dots) && narrow.matches;
+      if (wrap) wrap.classList.toggle("is-pinned", pinned);
+      if (pinned) fromScroll();
+    }
+
+    window.addEventListener("scroll", () => {
+      if (pinned && !ticking) {
+        ticking = true;
+        requestAnimationFrame(fromScroll);
+      }
+    }, { passive: true });
+    if (narrow.addEventListener) narrow.addEventListener("change", mode);
 
     if ("IntersectionObserver" in window) {
       const watch = new IntersectionObserver((entries) => {
+        if (pinned) return;
         entries.forEach((entry) => {
           if (entry.isIntersecting) show(items.indexOf(entry.target));
         });
@@ -341,6 +385,7 @@
       items.forEach((item) => watch.observe(item));
     }
     show(0);
+    mode();
   }
 
   document.querySelectorAll("[data-run]").forEach(makeRun);

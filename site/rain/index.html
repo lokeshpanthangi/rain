@@ -30,7 +30,7 @@
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/static/fonts/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/static/rain.css">
-  <script>document.documentElement.classList.add("js")</script>
+  <script>(function(d){d.classList.add("js");try{if(localStorage.getItem("rain-theme")==="dark"){d.setAttribute("data-theme","dark")}}catch(e){}})(document.documentElement)</script>
   <script src="/static/rain.js" defer></script>
 </head>
 <body>
@@ -39,6 +39,10 @@
   <header class="bar" data-bar>
     <a class="brand" href="/rain/" aria-label="RAIN home"><span class="word">R<span class="ai">AI</span>N</span></a>
     <a class="by" href="/">by sane.ai</a>
+    <button type="button" class="mode" data-mode aria-label="Dark theme" aria-pressed="false" hidden>
+      <svg class="i-moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+      <svg class="i-sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
     <a class="btn btn-ink btn-sm" href="#download">Download</a>
   </header>
 
@@ -50,7 +54,7 @@
 
       <div class="hero">
         <p class="tag"><span class="word">R<span class="ai">AI</span>N</span> is in Beta</p>
-        <h1 class="display">A private assistant that asks before it acts.</h1>
+        <h1 class="display">A private assistant that <em class="mark">asks</em> before it <em class="mark mark-2">acts</em>.</h1>
         <p class="lede">
           RAIN plans each task, does the small steps itself, and stops for
           your yes before anything is sent, paid or deleted. It lives on your
@@ -67,19 +71,19 @@
 
       <div class="rig" id="try">
         <div class="stick">
-          <div class="phone th-light" data-phone>
-            <div class="screen">
+          <div class="phone" data-phone>
+            <div class="screen" data-screen>
               <div class="ph-top">
-                <span class="ph-round" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 7h16M4 12h11M4 17h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-                </span>
+                <button type="button" class="ph-round" data-menu aria-label="Open menu" aria-expanded="false" aria-controls="ph-side" disabled>
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h11M4 17h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                </button>
                 <span class="ph-title">
                   <b>Chat with RAIN</b>
-                  <small data-need>Demo, scripted replies</small>
+                  <small data-need>Private, on your phone</small>
                 </span>
               </div>
 
-              <div class="ph-log" role="log" aria-live="polite" aria-label="Demo conversation" data-log>
+              <div class="ph-log" role="log" aria-live="polite" aria-label="Conversation with RAIN" data-log>
                 <p class="ph-day">Today</p>
                 <div class="msg msg-rain">
                   <p>Hi. Ask me to sort something out, like moving a booking or replying to someone. I'll show you each step and stop for your yes.</p>
@@ -98,7 +102,7 @@
                     <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
                   </span>
                   <label class="sr-only" for="demo-input">Message RAIN</label>
-                  <input id="demo-input" name="q" type="text" autocomplete="off" maxlength="160" placeholder="Turn on JavaScript to try the demo" disabled data-input>
+                  <input id="demo-input" name="q" type="text" autocomplete="off" maxlength="160" placeholder="Message RAIN" disabled data-input>
                   <span class="ph-ico" aria-hidden="true">
                     <svg viewBox="0 0 24 24" width="21" height="21"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
                   </span>
@@ -107,14 +111,34 @@
                   </button>
                 </form>
               </div>
-            </div>
-          </div>
 
-          <div class="under">
-            <p class="note">This phone is a demo. Type in it or tap a suggestion. The replies are written ahead, the names are made up, and nothing you type leaves this page.</p>
-            <div class="look" role="group" aria-label="Phone theme">
-              <button type="button" data-theme-pick="light" aria-pressed="true">Light</button>
-              <button type="button" data-theme-pick="dark" aria-pressed="false">Dark</button>
+              <div class="ph-scrim" data-scrim></div>
+              <nav class="ph-side" id="ph-side" aria-label="Chats and look" data-side inert>
+                <div class="side-top">
+                  <span class="word side-word">R<span class="ai">AI</span>N</span>
+                  <button type="button" class="ph-round" data-close aria-label="Close menu">
+                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+                  </button>
+                </div>
+                <button type="button" class="side-new" data-new>
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+                  New chat
+                </button>
+                <p class="side-head">Chats</p>
+                <ul class="side-list">
+                  <li><button type="button" data-open="gym">Gym with Arjun</button></li>
+                  <li><button type="button" data-open="today">What needs me today</button></li>
+                  <li><button type="button" data-open="remind">Power bill</button></li>
+                  <li><button type="button" data-open="reply">Friday with Priya</button></li>
+                </ul>
+                <div class="side-look">
+                  <span>Look</span>
+                  <div class="seg" role="group" aria-label="Look">
+                    <button type="button" data-theme-pick="light" aria-pressed="true">Light</button>
+                    <button type="button" data-theme-pick="dark" aria-pressed="false">Dark</button>
+                  </div>
+                </div>
+              </nav>
             </div>
           </div>
         </div>
@@ -126,7 +150,11 @@
           Type it or say it. RAIN makes a plan, then reads only what the task
           needs: your calendar, one mail, a note it kept from last time.
         </p>
-        <button type="button" class="text-link play" data-play="ask">Play it in the phone</button>
+        <div class="snip" aria-hidden="true">
+          <div class="msg msg-you"><p>Move my gym to the evening and let the trainer know</p></div>
+          <div class="msg msg-think"><span class="think-label">Reading your calendar</span></div>
+          <div class="msg msg-rain"><p>6:30 PM is free on Saturday, and Arjun said the evening class still has space.</p></div>
+        </div>
       </article>
 
       <article class="step" data-step="yes">
@@ -135,7 +163,13 @@
           Anything that sends, pays, books or deletes stops and waits for you,
           with the one fact you need to decide. Say not now, and it waits.
         </p>
-        <button type="button" class="text-link play" data-play="yes">Play it in the phone</button>
+        <div class="snip" aria-hidden="true">
+          <div class="msg msg-card">
+            <span class="wait">Waits for your yes</span>
+            <p class="q">Move Saturday's gym from 6:00 AM to 6:30 PM?</p>
+            <div class="card-acts"><span class="p-btn p-btn-go">Move it</span><span class="p-btn">Not now</span></div>
+          </div>
+        </div>
       </article>
 
       <article class="step" data-step="draft">
@@ -144,7 +178,14 @@
           RAIN writes the note the way you write. Read it, change a word, and
           send it yourself with one tap.
         </p>
-        <button type="button" class="text-link play" data-play="draft">Play it in the phone</button>
+        <div class="snip" aria-hidden="true">
+          <div class="msg msg-card">
+            <span class="wait">Draft, waits for your yes</span>
+            <p class="to">To <b>Arjun</b> on WhatsApp</p>
+            <p class="draft-text">Hi Arjun, can we move Saturday to the 6:30 PM class? Thanks!</p>
+            <div class="card-acts"><span class="p-btn p-btn-go">Send to Arjun</span><span class="p-btn">Edit</span></div>
+          </div>
+        </div>
       </article>
 
       <article class="step" data-step="note">
@@ -154,7 +195,11 @@
           same task takes fewer steps and fewer questions next time. You can
           read and edit every note.
         </p>
-        <button type="button" class="text-link play" data-play="note">Play it in the phone</button>
+        <div class="snip" aria-hidden="true">
+          <div class="msg msg-you"><p>Move my gym to the evening again</p></div>
+          <div class="msg msg-note"><div class="done"><span class="row"><b>From my notes: gym means Saturday, your trainer is Arjun, you pick 6:30 PM.</b></span></div></div>
+          <div class="msg msg-rain"><p>Same as last time, so no questions about the slot.</p></div>
+        </div>
       </article>
     </section>
 
@@ -184,12 +229,17 @@
     <!-- Brains and the rest of the app, told as sentences. -->
     <section class="sec" id="inside" aria-labelledby="brain-title">
       <h2 class="sec-title" id="brain-title">Bring the brain you trust.</h2>
-      <p class="big">
-        Claude, OpenAI or Gemini with your own key. OpenRouter, Groq, Ollama
-        or any server that speaks the OpenAI format. Or the model already
-        inside some Android phones.
-      </p>
-      <p class="small">Your key stays on the phone, and you can switch models any time in Settings.</p>
+      <ul class="brains" aria-label="Models RAIN works with" data-brains>
+        <li>Claude</li>
+        <li>OpenAI</li>
+        <li>Gemini</li>
+        <li>OpenRouter</li>
+        <li>Groq</li>
+        <li>Ollama</li>
+        <li>Any OpenAI-format server</li>
+        <li>The model on your phone</li>
+      </ul>
+      <p class="small">Use your own key, which stays on the phone, and switch any time in Settings. These names belong to their owners, who don't endorse RAIN.</p>
 
       <dl class="trio">
         <div>

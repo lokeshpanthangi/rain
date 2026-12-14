@@ -18,7 +18,7 @@
 ## Pages
 
 - [Home](https://saneai.in/): what sane.ai makes, how a run works, and the rules every product keeps.
-- [RAIN](https://saneai.in/rain/): the RAIN assistant, a demo chat you can type into (scripted replies), its four promises, how its notes shorten each run, and the Android download.
+- [RAIN](https://saneai.in/rain/): the RAIN assistant, a chat you can type into that shows how a task runs, its four promises, how its notes shorten each run, and the Android download.
 - [Talk to us](https://saneai.in/talk/): how to write to sane.ai.
 - [Imprint](https://saneai.in/imprint/): company and contact details.
 - [Privacy](https://saneai.in/privacy/): how saneai.in handles personal data.

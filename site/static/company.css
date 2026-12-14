@@ -123,11 +123,21 @@
   width: max-content;
   max-width: calc(100% - 2 * var(--s-4));
   padding: var(--s-1) var(--s-1) var(--s-1) var(--s-5);
-  background: rgb(22 24 20 / .92);
+  background: rgb(22 24 20 / .97);
   border: 1px solid var(--k-line-strong);
   border-radius: var(--round);
   box-shadow: 0 18px 40px -20px rgb(0 0 0 / .7);
   transform: translateX(-50%);
+}
+
+/* Where the browser can blur what's behind, the bar frosts it so text
+   underneath never shows through sharp. */
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .float-bar {
+    background: rgb(22 24 20 / .82);
+    -webkit-backdrop-filter: blur(18px) saturate(1.2);
+    backdrop-filter: blur(18px) saturate(1.2);
+  }
 }
 
 .float-bar .sane-mark {
@@ -787,6 +797,122 @@
   gap: var(--s-2);
 }
 
+/* Phones: the run panel stays put under the bar while you scroll, and only
+   the step and its card change inside it. JS turns this on, and only where
+   the screen is tall enough to hold the whole panel. */
+@media (max-width: 959px) and (min-height: 560px) {
+  .k-run-wrap.is-pinned {
+    height: 250svh;
+  }
+
+  .is-pinned .k-run {
+    position: sticky;
+    top: 84px;
+    height: calc(100svh - 100px);
+    min-height: 0;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .is-pinned .k-run-side {
+    padding: var(--s-5) var(--s-5) var(--s-2);
+  }
+
+  .is-pinned .k-run-intro {
+    margin: var(--s-2) 0 var(--s-4);
+    font-size: var(--fs-small);
+  }
+
+  .is-pinned .k-steps {
+    grid-template-areas: "step";
+  }
+
+  .is-pinned .k-stepitem {
+    grid-area: step;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(10px);
+    transition: opacity 280ms var(--ease-out), transform 280ms var(--ease-out), visibility 0s linear 280ms;
+  }
+
+  .is-pinned .k-stepitem.is-open {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition: opacity 280ms var(--ease-out), transform 280ms var(--ease-out), visibility 0s;
+  }
+
+  .is-pinned .k-stepbody {
+    padding-bottom: var(--s-2);
+  }
+
+  .is-pinned .k-run-view {
+    min-height: 0;
+    padding: var(--s-4);
+  }
+
+  .is-pinned .k-cards {
+    gap: 0;
+  }
+
+  .is-pinned .k-card {
+    grid-area: 1 / 1;
+    opacity: 0;
+    transform: translateY(8px) scale(.98);
+  }
+
+  .is-pinned .k-card.is-shown {
+    opacity: 1;
+    transform: none;
+  }
+
+  .is-pinned .k-card {
+    padding: var(--s-4);
+    font-size: .9375rem;
+  }
+
+  .is-pinned .k-card-head {
+    margin-bottom: var(--s-3);
+  }
+
+  .is-pinned .k-rows li {
+    padding: var(--s-2) 0;
+  }
+
+  .is-pinned .k-stephead {
+    min-height: 44px;
+  }
+
+  .k-run-dots {
+    display: flex;
+    gap: 6px;
+    margin-top: var(--s-3);
+  }
+
+  .k-run-dots i {
+    width: 22px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--k-line-strong);
+    transition: background-color var(--t-ui) ease;
+  }
+
+  .k-run-dots i.is-on {
+    background: var(--c-accent);
+  }
+}
+
+@media (max-width: 959px) and (max-height: 720px) {
+  .is-pinned .k-run-intro {
+    display: none;
+  }
+}
+
+@media (min-width: 960px) {
+  .k-run-dots {
+    display: none;
+  }
+}
+
 /* ---------- 3. Products ---------- */
 
 .k-platform {
@@ -1158,7 +1284,12 @@
 /* ---------- 5. Results ---------- */
 
 .k-proof {
-  padding: var(--s-10) 0;
+  padding: var(--s-10) 0 0;
+}
+
+.k-proof .k-head {
+  gap: var(--s-4);
+  margin-bottom: 0;
 }
 
 .k-case {
@@ -1304,10 +1435,12 @@
 
 .k-cta {
   overflow: hidden;
-  padding: var(--s-10) 0 var(--s-9);
+  padding: var(--s-9) 0 var(--s-9);
   text-align: center;
+  /* The glow is one ellipse cut in two: its top half here, its bottom half
+     at the top of the footer, so the colour runs on with no edge. */
   background:
-    radial-gradient(60% 50% at 50% 100%, rgb(159 211 106 / .1), rgb(159 211 106 / 0) 70%),
+    radial-gradient(min(900px, 120vw) 340px at 50% 100%, rgb(159 211 106 / .1), rgb(159 211 106 / 0) 70%),
     var(--k-night);
 }
 
@@ -1341,8 +1474,11 @@
 .k-foot {
   overflow: hidden;
   padding: var(--s-7) 0 0;
-  border-top: 1px solid var(--k-line);
+  background:
+    radial-gradient(min(900px, 120vw) 340px at 50% 0%, rgb(159 211 106 / .1), rgb(159 211 106 / 0) 70%),
+    var(--k-night);
 }
+
 
 /* The company name, as big as the page is wide, closing the page. Grey
    shades only: a mid grey at the top darkening into the night below. */

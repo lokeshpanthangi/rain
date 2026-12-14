@@ -268,39 +268,68 @@ footer links, and `site/static/company.css` plus `company.js` for the rest.
 - The same rules hold: no blue, violet or purple (the colour test reads the
   site's files too), and no page names the author.
 
-## RAIN's page on the site (/rain/, Dec 14 redesign, second version)
+### Home page fixes (Dec 14, Nani's phone review)
 
-Nani turned down the first redesign ("too many cards"). The page now has
-almost no boxes. It stands on its own files, `site/static/rain.css` and
-`site/static/rain.js`, and does not load `app.css`, `site.css` or the water.
+- The closing call and the footer share one ellipse of green glow, cut in
+  two at their border, and the footer has no top line, so the colour runs
+  into the footer with no edge.
+- "Why we ask" sits close to the closing call: no bottom padding on the
+  section and no margin under its heading.
+- Inside a run on phones (under 960px wide, 560px tall or more): the panel
+  pins under the floating bar inside a 250svh wrapper, and the scroll
+  through the wrapper picks the step, so only the step text, its card and
+  three small progress dashes change. Wider screens keep the two columns.
+- The floating bar frosts what is behind it (backdrop blur), or is near
+  solid where blur isn't supported, so page text never shows through.
 
-- The demo phone is the only framed object. Everything else is large type
-  on the stone ground, with hairlines only where rows need splitting.
-  Headlines are Atkinson at 780 with tight tracking; body text is ink2.
-- The phone sits beside the hero and stays pinned (CSS sticky) while four
-  story steps scroll past on the left: ask, the yes card, the draft that
-  waits for Send, and the note that makes the next run shorter. On wide
-  screens each step plays its scene in the phone as it reaches the middle of
-  the screen, and the other steps fade back. Once a visitor sends their own
-  message the phone is theirs and scrolling stops replacing the chat. That
-  is the page's one moving moment; nothing else slides in.
-- Narrow screens (under 900px): no pinning; the phone follows the hero and
-  each step has a "Play it in the phone" button.
-- Visitors can type or tap a suggestion and get a streamed, scripted reply.
-  The page says plainly that it is a demo, the names are made up and nothing
-  typed leaves the page. No AI runs on the page.
-- Below the story: the four promises as a hairline list in big type, the
-  brains as one large sentence with three short notes under a hairline, one
-  centred download block (the only big button), and the site's huge grey
-  wordmark in the footer.
-- Green means only "waits for your yes" and lives inside the phone; the
-  download buttons are ink.
-- Without JavaScript every step shows at full strength, the phone shows the
-  welcome message and the input says to turn JavaScript on. With reduced
-  motion nothing moves and scenes appear at once.
-- Inspiration (read Dec 14): granola.ai (big headline beside the product,
-  features as text over hairlines), poke.com (one phone carries the pitch),
-  culturedcode.com/things (lots of air, one big download block at the end).
+## RAIN's page on the site (/rain/, Dec 14 redesign, third version)
+
+Nani turned down the first redesign ("too many cards"), liked the second
+version's phone, and asked for this round: fit phones, no play buttons, no
+"demo" wording anywhere, a working side menu, no line between the chat and
+the input bar, "asks" and "acts" highlighted, a real dark theme, and the
+brains section cut to its heading plus one name at a time. The page stands on
+its own files, `site/static/rain.css` and `site/static/rain.js`.
+
+- The phone is the only framed object. Everything else is large type on the
+  ground, with hairlines only where rows need splitting.
+- Headline: "asks" and "acts" carry a leaf-green marker band that draws in
+  left to right on load (asking before acting is what green means). In dark
+  the band is a soft green wash under green-tinted text.
+- Wide screens (900px and up): the phone sits beside the hero and stays
+  pinned while four steps scroll past; each step plays its scene in the
+  phone, the others fade back. Once a visitor types, the phone is theirs.
+- Narrow screens: no pinning. The phone follows the hero, sized to the page
+  margins (max 372px), and each step has its chat as plain bubbles under it
+  that slide in once. Nothing in the phone may set its width: the dock is a
+  `minmax(0, 1fr)` grid and the suggestion row scrolls inside it with an
+  edge fade that moves to show which way there is more. `html, body` clip
+  sideways overflow as a last guard.
+- The phone: no line under the top bar or above the input bar; the chat
+  fades out under the bar instead. The menu button opens a side panel (new
+  chat, four chats that each play their run, and Look: Light or Dark) that
+  slides in over a dim layer; Escape, the close button or the layer close
+  it, and focus goes back to the menu button.
+- Light and dark: one switch in the top bar and the Look control in the
+  phone set the same theme for the page and the phone, kept in local
+  storage; default is light. Dark is layered charcoal (#0e0f0d ground,
+  lighter surfaces as they come forward, faint inner highlights), a soft
+  light halo behind the phone, a phone frame with a lit edge, and a green
+  edge and glow only on cards that wait for a yes.
+- Brains: heading, then one name at a time (Claude, OpenAI, Gemini,
+  OpenRouter, Groq, Ollama, any OpenAI-format server, the model on your
+  phone) rising in and out. It stops off screen, and shows as a plain list
+  without JS or with reduced motion. Logos: Nani said real logos may keep
+  their own colours, blue and violet included (logos only). Not added yet:
+  Anthropic and Groq allow their logos only with written permission, and
+  the logo files could not be fetched from this environment.
+- No visible text calls the phone a demo or the replies scripted. A message
+  it has no script for gets an honest answer: how it would take the task,
+  and that the app runs it on your own calendar and mail.
+- Green means only "waits for your yes"; the download buttons are ink.
+- Without JavaScript every step shows at full strength with its chat, the
+  menu button is disabled and the theme switch is hidden.
+- Inspiration (read Dec 14): granola.ai, poke.com, culturedcode.com/things.
 
 ## Rules for new pages
 

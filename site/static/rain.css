@@ -1,7 +1,8 @@
 /* RAIN's product page (/rain/) on the sane.ai site.
    Few boxes on purpose: the only framed object is the demo phone. Large
    type on the stone ground, hairlines where rows need splitting, and one
-   leaf green that means "waits for your yes" (it lives inside the phone).
+   leaf green that means "waits for your yes": inside the phone, and as a
+   marker under "asks" and "acts" in the headline.
    The phone stays pinned beside the story and acts out each step as it
    scrolls past; that is the page's one moving moment.
    Rules from docs/DESIGN.md: no blue, violet or purple in any shade (a test
@@ -34,13 +35,84 @@
   --ease: cubic-bezier(.2, .8, .2, 1);
   --wrap: 1140px;
   --pad: clamp(20px, 5vw, 56px);
+  --huge: #c3c7bc;
+  --ai-a: #44701c;
+  --ai-b: #9fd36a;
+  --mark: #9fd36a;
+  --mark-ink: inherit;
+
+  /* The phone: the same tokens as the app's light theme. */
+  --p-bg: #e9ebe6;
+  --p-bg0: rgb(233 235 230 / 0);
+  --p-s1: #f7f8f4;
+  --p-s2: #e1e4dc;
+  --p-s3: #d6dad0;
+  --p-line: #d3d6cc;
+  --p-line3: #9fa398;
+  --p-ink: #161814;
+  --p-ink2: #383b34;
+  --p-muted: #585c53;
+  --p-go-ink: #44701c;
+  --p-go-wash: #e3f2d1;
+  --p-go-line: #b5db8d;
+  --p-field: #ffffff;
+  --p-lift: 0 1px 0 rgb(255 255 255 / .6) inset;
+  --frame: linear-gradient(155deg, #2b2e28 0%, #161814 34%, #0f100d 100%);
+  --frame-shadow: 0 1px 0 rgb(255 255 255 / .14) inset, 0 2px 4px rgb(22 24 20 / .12), 0 48px 90px -42px rgb(22 24 20 / .6);
   color-scheme: light;
+}
+
+/* Dark: layered charcoal, lighter surfaces as they come forward, a soft
+   halo behind the phone, and green kept for what waits for a yes. */
+:root[data-theme="dark"] {
+  --bg: #0e0f0d;
+  --s1: #181916;
+  --s2: #20221e;
+  --s3: #2a2c27;
+  --line: #262823;
+  --line2: #30322d;
+  --line3: #565950;
+  --ink: #eef0ea;
+  --ink2: #c4c8be;
+  --muted: #9a9e94;
+  --go-wash: rgb(159 211 106 / .14);
+  --go-deep: #b7e08c;
+  --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 12px 32px -18px rgb(0 0 0 / .7);
+  --huge: #20221e;
+  --ai-a: #7fae4f;
+  --ai-b: #cdeaaa;
+  --mark: rgb(159 211 106 / .26);
+  --mark-ink: #c4e79c;
+
+  --p-bg: #0a0b09;
+  --p-bg0: rgb(10 11 9 / 0);
+  --p-s1: #1a1b18;
+  --p-s2: #242622;
+  --p-s3: #31332d;
+  --p-line: #2a2c27;
+  --p-line3: #4d5048;
+  --p-ink: #f1f2ed;
+  --p-ink2: #c9cdc3;
+  --p-muted: #9a9e94;
+  --p-go-ink: #b7e08c;
+  --p-go-wash: rgb(159 211 106 / .15);
+  --p-go-line: rgb(159 211 106 / .38);
+  --p-field: #121310;
+  --p-lift: 0 1px 0 rgb(255 255 255 / .05) inset;
+  --frame: linear-gradient(155deg, #3a3d36 0%, #121310 30%, #050605 100%);
+  --frame-shadow: 0 0 0 1px rgb(255 255 255 / .07) inset, 0 1px 0 rgb(255 255 255 / .16) inset, 0 60px 120px -40px rgb(0 0 0 / .9);
+  color-scheme: dark;
 }
 
 *,
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+html,
+body {
+  overflow-x: clip;
 }
 
 html {
@@ -57,6 +129,7 @@ body {
   font-size: 1.0625rem;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  transition: background-color .35s ease, color .35s ease;
 }
 
 a {
@@ -103,7 +176,7 @@ textarea {
   padding: 10px 18px;
   border-radius: 99px;
   background: var(--ink);
-  color: var(--s1);
+  color: var(--bg);
 }
 
 .skip:focus {
@@ -118,7 +191,7 @@ textarea {
 }
 
 .ai {
-  background: linear-gradient(100deg, #44701c 25%, #9fd36a 50%, #44701c 75%);
+  background: linear-gradient(100deg, var(--ai-a) 25%, var(--ai-b) 50%, var(--ai-a) 75%);
   background-size: 240% 100%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -153,7 +226,7 @@ textarea {
 
 .btn-ink {
   background: var(--ink);
-  color: var(--s1);
+  color: var(--bg);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -228,8 +301,46 @@ textarea {
   color: var(--ink);
 }
 
-.bar .btn {
-  margin-left: auto;
+.by {
+  margin-right: auto;
+}
+
+.mode {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid var(--line2);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color .2s ease, transform .16s var(--ease);
+}
+
+.mode[hidden] {
+  display: none;
+}
+
+.mode:active {
+  transform: scale(.94);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mode:hover {
+    background: var(--s2);
+  }
+}
+
+.mode .i-sun,
+[data-theme="dark"] .mode .i-moon {
+  display: none;
+}
+
+[data-theme="dark"] .mode .i-sun {
+  display: block;
 }
 
 /* ---------- The show: hero, steps, and the pinned phone ---------- */
@@ -251,14 +362,34 @@ textarea {
 .rig {
   grid-column: 2;
   grid-row: 1 / span 5;
+  min-width: 0;
 }
 
 .stick {
   position: sticky;
-  top: max(84px, calc(50svh - 370px));
+  top: max(84px, calc(50svh - 350px));
   display: grid;
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
   padding-bottom: 40px;
+  isolation: isolate;
+}
+
+/* A soft halo behind the phone in the dark theme, for depth. */
+[data-theme="dark"] .stick::before {
+  content: "";
+  position: absolute;
+  inset: -6% -10%;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgb(238 240 234 / .075), rgb(238 240 234 / 0));
+  pointer-events: none;
+}
+
+.hero,
+.step,
+.stick,
+.phone,
+.screen {
+  min-width: 0;
 }
 
 .hero {
@@ -281,6 +412,26 @@ textarea {
   line-height: .95;
   letter-spacing: -.04em;
   max-width: 11ch;
+}
+
+.mark {
+  font-style: normal;
+  color: var(--mark-ink);
+  background-image: linear-gradient(var(--mark), var(--mark));
+  background-repeat: no-repeat;
+  background-position: 0 86%;
+  background-size: 100% .34em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  animation: mark-in .75s var(--ease) .35s both;
+}
+
+.mark-2 {
+  animation-delay: .8s;
+}
+
+@keyframes mark-in {
+  from { background-size: 0 .34em; }
 }
 
 .lede {
@@ -328,43 +479,6 @@ textarea {
 
 .js .show.is-live .step.is-on {
   opacity: 1;
-}
-
-.play {
-  display: none;
-  align-self: start;
-}
-
-.under {
-  display: grid;
-  gap: 12px;
-  width: min(100%, 372px);
-}
-
-.note {
-  font-size: .875rem;
-  color: var(--muted);
-}
-
-.look {
-  display: flex;
-  gap: 18px;
-}
-
-.look button {
-  padding: 4px 0;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: none;
-  color: var(--muted);
-  font-size: .875rem;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.look button[aria-pressed="true"] {
-  color: var(--ink);
-  border-bottom-color: var(--ink);
 }
 
 /* ---------- Plain sections ---------- */
@@ -448,6 +562,82 @@ textarea {
   color: var(--ink2);
 }
 
+/* ---------- Brains: one name at a time ---------- */
+
+.brains {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .1em .6em;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+  font-size: clamp(1.75rem, 1rem + 2.6vw, 3.25rem);
+  font-weight: 760;
+  line-height: 1.12;
+  letter-spacing: -.025em;
+  color: var(--ink2);
+}
+
+/* With JS and motion allowed, the names share one spot and take turns. */
+.brains.is-turning {
+  display: grid;
+  min-height: 2.3em;
+  align-items: start;
+}
+
+.brains.is-turning li {
+  grid-area: 1 / 1;
+  color: var(--ink);
+  opacity: 0;
+  transform: translateY(.45em);
+  filter: blur(4px);
+  transition: opacity .5s var(--ease), transform .6s var(--ease), filter .5s var(--ease);
+}
+
+.brains.is-turning li.is-on {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+.brains.is-turning li.is-off {
+  transform: translateY(-.45em);
+}
+
+/* ---------- Step snippets: the chat under each step on phones ---------- */
+
+.snip {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 420px);
+  margin-top: 6px;
+  color: var(--p-ink);
+}
+
+.snip .msg {
+  animation: none;
+}
+
+.js .snip .msg {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity .5s var(--ease), transform .55s var(--ease);
+}
+
+.js .snip.is-in .msg {
+  opacity: 1;
+  transform: none;
+}
+
+.js .snip.is-in .msg:nth-child(2) { transition-delay: .14s; }
+.js .snip.is-in .msg:nth-child(3) { transition-delay: .28s; }
+
+@media (min-width: 900px) {
+  .js .snip {
+    display: none;
+  }
+}
+
 /* ---------- Download ---------- */
 
 .get {
@@ -505,7 +695,7 @@ textarea {
   margin: 0 0 -.18em;
   font-size: clamp(6rem, 30vw, 22rem);
   line-height: 1;
-  color: #c3c7bc;
+  color: var(--huge);
   text-align: center;
   user-select: none;
 }
@@ -527,9 +717,10 @@ textarea {
   }
 
   .stick {
-    position: static;
+    position: relative;
+    top: auto;
     justify-items: center;
-    padding-bottom: 24px;
+    padding-bottom: 8px;
   }
 
   .hero {
@@ -542,55 +733,47 @@ textarea {
     padding: 56px 0 0;
   }
 
-  .js .play {
-    display: inline-block;
-  }
-
   .row,
   .trio {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  .screen {
+    height: min(620px, calc(100svh - 120px));
+    min-height: 500px;
+  }
 }
 
-/* The phone has its own two themes, the same tokens as the app. */
-.th-light {
-  --p-bg: #e9ebe6;
-  --p-bg0: rgb(233 235 230 / 0);
-  --p-s1: #f7f8f4;
-  --p-s2: #e1e4dc;
-  --p-s3: #d6dad0;
-  --p-line: #d3d6cc;
-  --p-line3: #9fa398;
-  --p-ink: #161814;
-  --p-ink2: #383b34;
-  --p-muted: #585c53;
-  --p-go-ink: #44701c;
-  --p-go-wash: #e3f2d1;
-  --p-field: #ffffff;
-}
+@media (max-width: 420px) {
+  .bar {
+    gap: 10px;
+  }
 
-.th-dark {
-  --p-bg: #0d0e0c;
-  --p-bg0: rgb(13 14 12 / 0);
-  --p-s1: #1c1d1a;
-  --p-s2: #262724;
-  --p-s3: #2e302b;
-  --p-line: #2f312c;
-  --p-line3: #4a4c45;
-  --p-ink: #f1f2ed;
-  --p-ink2: #c9cdc3;
-  --p-muted: #a9ada3;
-  --p-go-ink: #9fd36a;
-  --p-go-wash: rgb(159 211 106 / .14);
-  --p-field: #141513;
+  .by {
+    font-size: .875rem;
+  }
+
+  .bar .btn-sm {
+    padding: 0 15px;
+  }
+
+  .phone {
+    border-radius: 42px;
+    padding: 8px;
+  }
+
+  .screen {
+    border-radius: 34px;
+  }
 }
 
 .phone {
-  width: min(100%, 372px);
+  width: 100%;
+  max-width: 372px;
   padding: 10px;
   border-radius: 48px;
-  background: #161814;
-  box-shadow: 0 2px 4px rgb(22 24 20 / .12), 0 40px 80px -40px rgb(22 24 20 / .55);
+  background: var(--frame);
+  box-shadow: var(--frame-shadow);
 }
 
 .screen {
@@ -610,8 +793,7 @@ textarea {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 14px 12px 10px;
-  border-bottom: 1px solid var(--p-line);
+  padding: 14px 12px 6px;
 }
 
 .ph-round {
@@ -620,9 +802,33 @@ textarea {
   place-items: center;
   width: 46px;
   height: 46px;
+  padding: 0;
   border-radius: 50%;
   border: 1px solid var(--p-line);
   background: var(--p-s1);
+  color: var(--p-ink);
+  box-shadow: var(--p-lift);
+  cursor: pointer;
+  transition: transform .16s var(--ease), background-color .2s;
+}
+
+.ph-round:disabled {
+  cursor: default;
+}
+
+.ph-round:not(:disabled):active {
+  transform: scale(.93);
+}
+
+.ph-round:focus-visible,
+.chip:focus-visible,
+.p-btn:focus-visible,
+.send:focus-visible,
+.side-new:focus-visible,
+.side-list button:focus-visible,
+.seg button:focus-visible {
+  outline: 2px solid var(--p-ink);
+  outline-offset: 2px;
 }
 
 .ph-title {
@@ -635,6 +841,7 @@ textarea {
   border: 1px solid var(--p-line);
   border-radius: 99px;
   background: var(--p-s1);
+  box-shadow: var(--p-lift);
   line-height: 1.2;
 }
 
@@ -691,6 +898,7 @@ textarea {
   padding: 13px 16px;
   border-radius: 22px;
   background: var(--p-s1);
+  box-shadow: var(--p-lift);
 }
 
 .msg-you {
@@ -765,6 +973,17 @@ textarea {
   border: 1px solid var(--p-line);
   border-radius: 24px;
   background: var(--p-s1);
+  box-shadow: var(--p-lift);
+  transition: border-color .3s ease, box-shadow .3s ease;
+}
+
+/* A card that waits for a yes gets the green edge; it goes once answered. */
+.msg-card.is-waiting {
+  border-color: var(--p-go-line);
+}
+
+[data-theme="dark"] .msg-card.is-waiting {
+  box-shadow: var(--p-lift), 0 18px 44px -26px rgb(159 211 106 / .45);
 }
 
 .wait {
@@ -817,6 +1036,7 @@ textarea {
 
 .card-acts {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -842,7 +1062,7 @@ textarea {
 }
 
 .p-btn-go {
-  flex: 1;
+  flex: 1 1 auto;
   border: 0;
   background: #9fd36a;
   color: #10120e;
@@ -874,19 +1094,47 @@ textarea {
 }
 
 .ph-dock {
+  position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
-  padding: 10px 10px 14px;
-  border-top: 1px solid var(--p-line);
+  padding: 6px 10px 14px;
   background: var(--p-bg);
   transition: background-color .4s var(--ease);
 }
 
+/* No line between the chat and the bar: the chat fades out under it. */
+.ph-dock::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 22px;
+  background: linear-gradient(var(--p-bg0), var(--p-bg));
+  pointer-events: none;
+}
+
+/* The suggestions scroll sideways; a fade at the edge shows there's more. */
 .chips {
+  min-width: 0;
   display: flex;
   gap: 8px;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 36px), rgb(0 0 0 / 0) 100%);
+  mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 36px), rgb(0 0 0 / 0) 100%);
+}
+
+.chips.is-mid {
+  -webkit-mask-image: linear-gradient(90deg, rgb(0 0 0 / 0) 0, #000 28px, #000 calc(100% - 36px), rgb(0 0 0 / 0) 100%);
+  mask-image: linear-gradient(90deg, rgb(0 0 0 / 0) 0, #000 28px, #000 calc(100% - 36px), rgb(0 0 0 / 0) 100%);
+}
+
+.chips.is-end {
+  -webkit-mask-image: linear-gradient(90deg, rgb(0 0 0 / 0) 0, #000 28px);
+  mask-image: linear-gradient(90deg, rgb(0 0 0 / 0) 0, #000 28px);
 }
 
 .chips::-webkit-scrollbar {
@@ -924,6 +1172,7 @@ textarea {
   border: 1px solid var(--p-line);
   border-radius: 99px;
   background: var(--p-s1);
+  box-shadow: var(--p-lift);
 }
 
 .composer:focus-within {
@@ -978,6 +1227,143 @@ textarea {
 }
 
 
+/* ---------- The phone's side menu ---------- */
+
+.ph-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: rgb(10 11 9 / .34);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .3s ease;
+}
+
+.ph-side {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 5;
+  width: 82%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 14px 18px;
+  background: var(--p-bg);
+  box-shadow: 18px 0 40px -24px rgb(10 11 9 / .5);
+  transform: translateX(-104%);
+  visibility: hidden;
+  transition: transform .34s var(--ease), visibility 0s linear .34s;
+}
+
+.screen.is-side .ph-scrim {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.screen.is-side .ph-side {
+  transform: none;
+  visibility: visible;
+  transition: transform .34s var(--ease), visibility 0s;
+}
+
+.side-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0 10px 6px;
+}
+
+.side-word {
+  font-size: 1.5rem;
+}
+
+.side-new {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--p-line);
+  border-radius: 99px;
+  background: var(--p-s1);
+  box-shadow: var(--p-lift);
+  color: var(--p-ink);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.side-head {
+  margin: 14px 6px 2px;
+  font-size: .8125rem;
+  font-weight: 700;
+  color: var(--p-muted);
+}
+
+.side-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+}
+
+.side-list button {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--p-ink);
+  font-size: .9375rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color .2s;
+}
+
+.side-list button:hover,
+.side-list button[aria-current="true"] {
+  background: var(--p-s2);
+}
+
+.side-look {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 6px 0;
+  font-size: .9375rem;
+  font-weight: 800;
+}
+
+.seg {
+  display: flex;
+  padding: 3px;
+  border: 1px solid var(--p-line);
+  border-radius: 99px;
+  background: var(--p-s1);
+}
+
+.seg button {
+  min-height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 99px;
+  background: transparent;
+  color: var(--p-muted);
+  font-size: .875rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color .2s, color .2s;
+}
+
+.seg button[aria-pressed="true"] {
+  background: var(--p-ink);
+  color: var(--p-bg);
+}
+
 /* ---------- Reduced motion: everything still, scenes appear at once ---------- */
 
 @media (prefers-reduced-motion: reduce) {
@@ -994,5 +1380,10 @@ textarea {
 
   .ai {
     background-position: 50% 0;
+  }
+
+  .js .snip .msg {
+    opacity: 1;
+    transform: none;
   }
 }
