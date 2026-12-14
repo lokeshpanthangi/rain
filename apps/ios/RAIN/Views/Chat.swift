@@ -139,11 +139,13 @@ struct ChatPane: View {
     private var lines: [Line] {
         var out = model.saved.map { Line(id: $0.id, mine: $0.role == .user, text: $0.text) }
         if let p = model.pending { out.append(Line(id: "pending", mine: true, text: p)) }
-        if let s = model.streaming, !s.isEmpty { out.append(Line(id: "streaming", mine: false, text: s)) }
+        // One live row for the answer: it reads "is thinking" until the first
+        // words arrive, then the same row becomes the reply. Never two rows.
+        if model.busy || !(model.streaming ?? "").isEmpty {
+            out.append(Line(id: "streaming", mine: false, text: model.streaming ?? ""))
+        }
         return out
     }
-
-    private var thinking: Bool { model.busy && (model.streaming ?? "").isEmpty }
 
     var body: some View {
         ScrollViewReader { reader in
@@ -152,18 +154,20 @@ struct ChatPane: View {
                     if model.loaded && lines.isEmpty && !model.busy { empty }
                     ForEach(Array(lines.enumerated()), id: \.element.id) { i, line in
                         let first = !line.mine && (i == 0 || lines[i - 1].mine)
-                        Bubble(line: line, name: name, showName: first, streaming: line.id == "streaming", voice: voice)
-                            .id(line.id)
-                            .transition(still ? .opacity : .opacity.combined(with: .offset(y: 14)).combined(with: .scale(scale: 0.98)))
-                    }
-                    if thinking {
-                        HStack(spacing: 12) {
-                            CurlMark(size: 30, motion: .thinking)
-                            Text(asking.request != nil ? "Waiting for your yes" : asking.doing ?? "\(name) is thinking")
-                                .font(.rain(16, .bold)).foregroundStyle(Theme.muted)
+                        Group {
+                            if line.id == "streaming" && line.text.isEmpty {
+                                ThinkingRow(label: asking.request != nil ? "Waiting for your yes" : asking.doing ?? "\(name) is thinking")
+                            } else {
+                                Bubble(line: line, name: name, showName: first, streaming: line.id == "streaming", voice: voice)
+                            }
                         }
-                        .id("thinking")
-                        .transition(.opacity)
+                        .id(line.id)
+                        // Rows arrive with a rise but leave at once, so a
+                        // finished reply never sits on top of the live one.
+                        .transition(.asymmetric(
+                            insertion: still ? .opacity : .opacity.combined(with: .offset(y: 14)),
+                            removal: .identity
+                        ))
                     }
                     ErrorLine(text: model.error)
                 }
@@ -175,7 +179,6 @@ struct ChatPane: View {
             .scrollDismissesKeyboard(.interactively)
             .onChange(of: lines.count) { _, _ in scrollDown(reader) }
             .onChange(of: model.streaming?.count) { _, _ in scrollDown(reader) }
-            .onChange(of: thinking) { _, _ in scrollDown(reader) }
         }
     }
 
@@ -199,9 +202,21 @@ struct ChatPane: View {
     }
 
     private func scrollDown(_ reader: ScrollViewProxy) {
-        let target = thinking ? "thinking" : lines.last?.id
-        guard let target else { return }
+        guard let target = lines.last?.id else { return }
         withAnimation(still ? nil : Theme.ease(0.3)) { reader.scrollTo(target, anchor: .bottom) }
+    }
+}
+
+/// "Juno is thinking", in the same place and size as the name above a reply,
+/// so the label turns into the name without anything jumping.
+private struct ThinkingRow: View {
+    let label: String
+    var body: some View {
+        HStack(spacing: 8) {
+            CurlMark(size: 22, motion: .thinking)
+            Text(label).font(.rain(15, .bold)).foregroundStyle(Theme.muted).lineLimit(1)
+        }
+        .padding(.leading, 6)
     }
 }
 
@@ -216,8 +231,8 @@ private struct Bubble: View {
         VStack(alignment: line.mine ? .trailing : .leading, spacing: 6) {
             if showName {
                 HStack(spacing: 8) {
-                    CurlMark(size: 18, motion: streaming ? .thinking : .still)
-                    Text(name).font(.rain(14, .bold)).foregroundStyle(Theme.muted)
+                    CurlMark(size: 22, motion: streaming ? .thinking : .still)
+                    Text(name).font(.rain(15, .bold)).foregroundStyle(Theme.muted).lineLimit(1)
                 }
                 .padding(.leading, 6)
             }

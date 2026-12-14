@@ -49,13 +49,92 @@ enum Keys {
     static func has(_ name: String) -> Bool { get(name) != nil }
 }
 
-/// Which model answers, kept in RAIN's settings; the key comes from [Keys].
-enum Models {
-    static let all: [Provider] = [.echo, .onDevice, .anthropic, .openAi, .gemini]
+/// One model to pick from a list: its id, a short name, and a line on what it's for.
+struct ModelOption: Identifiable, Hashable {
+    let id: String
+    let name: String
+    let note: String
+}
 
+/// A small model that could run on the phone, with what it needs.
+struct LocalOption: Identifiable, Hashable {
+    var id: String { name }
+    let name: String
+    let size: String
+    let note: String
+}
+
+/// Which model answers, kept in RAIN's settings; the key comes from [Keys].
+///
+/// The picker shows six kinds. "OpenAI-compatible" is the OpenAI wire format
+/// at an address the person types, with its own key.
+enum Models {
+    enum Kind: String, CaseIterable, Identifiable {
+        case tryIt = "TRY", phone = "PHONE", anthropic = "ANTHROPIC", openAi = "OPENAI", compatible = "COMPATIBLE", gemini = "GEMINI"
+        var id: String { rawValue }
+        var label: String {
+            switch self {
+            case .tryIt: return "Try it"
+            case .phone: return "On this iPhone"
+            case .anthropic: return "Claude"
+            case .openAi: return "OpenAI"
+            case .compatible: return "OpenAI-compatible"
+            case .gemini: return "Gemini"
+            }
+        }
+        var sub: String {
+            switch self {
+            case .tryIt: return "Repeats what you say, no model needed"
+            case .phone: return "Apple Intelligence, nothing leaves the iPhone"
+            case .anthropic: return "Anthropic, with your own key"
+            case .openAi: return "With your own key"
+            case .compatible: return "Your own address, like OpenRouter, Groq or Ollama"
+            case .gemini: return "Google, with your own key"
+            }
+        }
+    }
+
+    private static let kindKey = "model.kind"
     private static let providerKey = "model.provider"
     private static let nameKey = "model.name"
     private static let addressKey = "model.address"
+
+    static let claude = [
+        ModelOption(id: "claude-opus-5-5", name: "Opus", note: "Most capable, for hard thinking"),
+        ModelOption(id: "claude-sonnet-5-5", name: "Sonnet", note: "Balanced, for everyday work"),
+        ModelOption(id: "claude-haiku-5-5", name: "Haiku", note: "Fastest and cheapest"),
+    ]
+
+    static let openAiModels = [
+        ModelOption(id: "gpt-6.3-astra", name: "GPT-6.3 Astra", note: "Most capable, for hard thinking"),
+        ModelOption(id: "gpt-6.2-sol", name: "GPT-6.2 Sol", note: "Balanced, for everyday work"),
+        ModelOption(id: "gpt-6-luna", name: "GPT-6 Luna", note: "Fastest and cheapest"),
+    ]
+
+    /// Small open models RAIN can run on the phone in a later beta.
+    static let local = [
+        LocalOption(name: "Gemma 3n E2B", size: "about 1.5 GB", note: "Needs 6 GB of memory"),
+        LocalOption(name: "Qwen 3 1.7B", size: "about 1.1 GB", note: "Needs 4 GB of memory"),
+        LocalOption(name: "Llama 3.2 3B", size: "about 2 GB", note: "Needs 8 GB of memory"),
+    ]
+
+    static func options(_ k: Kind) -> [ModelOption] {
+        switch k {
+        case .anthropic: return claude
+        case .openAi: return openAiModels
+        default: return []
+        }
+    }
+
+    static func provider(_ k: Kind) -> Provider {
+        switch k {
+        case .tryIt: return .echo
+        case .phone: return .onDevice
+        case .anthropic: return .anthropic
+        case .openAi, .compatible: return .openAi
+        case .gemini: return .gemini
+        }
+    }
 
     static func code(_ p: Provider) -> String {
         switch p {
@@ -67,41 +146,66 @@ enum Models {
         }
     }
 
-    static func provider() -> Provider {
-        let saved = (try? Store.core.setting(key: providerKey)) ?? nil
-        return all.first { code($0) == saved } ?? .echo
-    }
+    private static func setting(_ key: String) -> String { ((try? Store.core.setting(key: key)) ?? nil) ?? "" }
 
-    static func name() -> String { ((try? Store.core.setting(key: nameKey)) ?? nil) ?? "" }
-    static func address() -> String { ((try? Store.core.setting(key: addressKey)) ?? nil) ?? "" }
-
-    static func save(_ p: Provider, name: String, address: String) throws {
-        try Store.core.setSetting(key: providerKey, value: code(p))
-        try Store.core.setSetting(key: nameKey, value: name.trimmingCharacters(in: .whitespaces))
-        try Store.core.setSetting(key: addressKey, value: address.trimmingCharacters(in: .whitespaces))
-    }
-
-    static func keyName(_ p: Provider) -> String { "key." + code(p).lowercased() }
-
-    static func choice() -> ModelChoice {
-        let p = provider()
-        let address = address()
-        return ModelChoice(provider: p, model: name(), apiKey: Keys.get(keyName(p)), baseUrl: address.isEmpty ? nil : address)
-    }
-
-    static func label(_ p: Provider) -> String {
-        switch p {
-        case .echo: return "Try it (echo)"
-        case .onDevice: return "On this iPhone"
-        case .anthropic: return "Claude (Anthropic)"
-        case .openAi: return "OpenAI or compatible"
-        case .gemini: return "Gemini (Google)"
+    static func kind() -> Kind {
+        if let k = Kind(rawValue: setting(kindKey)) { return k }
+        // Saved before the picker: work it out from the provider.
+        switch setting(providerKey) {
+        case "ON_DEVICE": return .phone
+        case "ANTHROPIC": return .anthropic
+        case "OPEN_AI": return address().isEmpty ? .openAi : .compatible
+        case "GEMINI": return .gemini
+        default: return .tryIt
         }
     }
 
-    static func needsKey(_ p: Provider) -> Bool { p == .anthropic || p == .openAi || p == .gemini }
+    static func name() -> String { setting(nameKey) }
+    static func address() -> String { setting(addressKey) }
 
-    static func placeholder(_ p: Provider) -> String { p == .anthropic ? "claude-haiku-5-5" : "Model name" }
+    static func needsKey(_ k: Kind) -> Bool { k == .anthropic || k == .openAi || k == .gemini }
+    static func takesKey(_ k: Kind) -> Bool { needsKey(k) || k == .compatible }
+
+    static func keyName(_ k: Kind) -> String {
+        k == .compatible ? "key.compatible" : "key." + code(provider(k)).lowercased()
+    }
+
+    static func placeholder(_ k: Kind) -> String {
+        switch k {
+        case .anthropic: return "claude-…"
+        case .openAi: return "gpt-…"
+        case .gemini: return "gemini-…"
+        case .compatible: return "For example llama3.2"
+        default: return ""
+        }
+    }
+
+    /// The choice as it would be sent, for a test before saving.
+    static func choice(_ k: Kind, model: String, address: String, key: String?) -> ModelChoice {
+        let a = address.trimmingCharacters(in: .whitespaces)
+        let typed = key?.trimmingCharacters(in: .whitespaces) ?? ""
+        return ModelChoice(
+            provider: provider(k),
+            model: model.trimmingCharacters(in: .whitespaces),
+            apiKey: typed.isEmpty ? nil : typed,
+            baseUrl: k == .compatible && !a.isEmpty ? a : nil
+        )
+    }
+
+    static func save(_ k: Kind, name: String, address: String) throws {
+        try Store.core.setSetting(key: kindKey, value: k.rawValue)
+        try Store.core.setSetting(key: providerKey, value: code(provider(k)))
+        try Store.core.setSetting(key: nameKey, value: name.trimmingCharacters(in: .whitespaces))
+        try Store.core.setSetting(key: addressKey, value: k == .compatible ? address.trimmingCharacters(in: .whitespaces) : "")
+    }
+
+    /// The model for the next call, with its key read from the Keychain.
+    static func choice() -> ModelChoice {
+        let k = kind()
+        // A server saved before the picker kept its key under OpenAI's name.
+        let key = Keys.get(keyName(k)) ?? (k == .compatible ? Keys.get("key.open_ai") : nil)
+        return choice(k, model: name(), address: address(), key: key)
+    }
 }
 
 /// Text that can be shown as is.

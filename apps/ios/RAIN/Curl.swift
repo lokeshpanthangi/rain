@@ -3,9 +3,11 @@ import SwiftUI
 /// RAIN's mark: one bold filled spiral on a 48 by 48 grid.
 struct CurlShape: Shape {
     func path(in rect: CGRect) -> Path {
-        let s = min(rect.width, rect.height) / 48
-        let dx = rect.midX - 24 * s
-        let dy = rect.midY - 24 * s
+        // Centred on the frame and a touch smaller than it, so a turning mark
+        // never pokes out of its space or sits off to one side.
+        let s = min(rect.width, rect.height) * 0.9 / curlBox.extent
+        let dx = rect.midX - curlBox.midX * s
+        let dy = rect.midY - curlBox.midY * s
         var path = Path()
         var i = 0
         while i + 1 < curlPoints.count {
@@ -18,9 +20,17 @@ struct CurlShape: Shape {
     }
 }
 
+/// Where the glyph sits on its 48 grid: its middle and its larger side.
+private let curlBox: (midX: CGFloat, midY: CGFloat, extent: CGFloat) = {
+    let xs = stride(from: 0, to: curlPoints.count, by: 2).map { CGFloat(curlPoints[$0]) }
+    let ys = stride(from: 1, to: curlPoints.count, by: 2).map { CGFloat(curlPoints[$0]) }
+    let minX = xs.min() ?? 0, maxX = xs.max() ?? 48, minY = ys.min() ?? 0, maxY = ys.max() ?? 48
+    return ((minX + maxX) / 2, (minY + maxY) / 2, max(maxX - minX, maxY - minY))
+}()
+
 enum MarkMotion { case still, idle, thinking }
 
-/// The Curl in the ink colour. Idle breathes; thinking turns around (24, 25).
+/// The Curl in the ink colour. Idle breathes; thinking turns on its own centre.
 /// With Reduce Motion on, it stays still.
 struct CurlMark: View {
     var size: CGFloat
@@ -34,8 +44,8 @@ struct CurlMark: View {
             CurlShape()
                 .fill(color)
                 .frame(width: size, height: size)
-                .scaleEffect(scale(t), anchor: UnitPoint(x: 0.5, y: 25.0 / 48))
-                .rotationEffect(.degrees(angle(t)), anchor: UnitPoint(x: 0.5, y: 25.0 / 48))
+                .scaleEffect(scale(t))
+                .rotationEffect(.degrees(angle(t)))
         }
         .accessibilityHidden(true)
     }

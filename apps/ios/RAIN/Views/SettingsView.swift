@@ -53,92 +53,183 @@ struct NameEditor: View {
     }
 }
 
-/// Which model answers and with which key. Used in Settings and in setup.
+/// Which model answers and with which key: pick a kind, pick a model from a
+/// short list (or type one), and one button that tests the choice with a tiny
+/// request before saving it. Used in Settings and in setup.
 struct BrainSettings: View {
     var name: String
+    var actionLabel: String = "Save"
     var onSaved: () -> Void = {}
-    @State private var provider: Provider = .echo
+    @State private var kind: Models.Kind = .tryIt
+    @State private var savedKind: Models.Kind = .tryIt
+    @State private var savedModel = ""
     @State private var model = ""
+    @State private var other = false
     @State private var address = ""
     @State private var key = ""
     @State private var hasKey = false
+    @State private var busy = false
     @State private var note: String?
     @State private var error: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             RowGroup {
-                ForEach(Array(Models.all.enumerated()), id: \.offset) { i, option in
+                ForEach(Array(Models.Kind.allCases.enumerated()), id: \.offset) { i, option in
                     if i > 0 { Divider().overlay(Theme.line).padding(.leading, 18) }
-                    Button {
-                        provider = option
-                        hasKey = Keys.has(Models.keyName(option))
-                        note = nil
-                    } label: {
-                        HStack {
-                            Text(Models.label(option)).font(.rain(17, .bold)).foregroundStyle(Theme.ink)
-                            Spacer()
-                            if provider == option { Image(systemName: "checkmark").font(.system(size: 16, weight: .bold)).foregroundStyle(Theme.ink) }
-                        }
-                        .padding(.horizontal, 18).frame(minHeight: 56)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
+                    choiceRow(option.label, sub: option.sub, chosen: kind == option) { pick(option) }
                 }
             }
-            switch provider {
-            case .echo: Note("\(name) repeats what you say, so you can try the app without a model.")
-            case .onDevice: Note(OnDeviceModel.shared.describe())
-            default: Note("Replies come from this provider with your own key. Messages go straight from this iPhone to them.")
-            }
-            if Models.needsKey(provider) {
-                Field(label: "Model, like \(Models.placeholder(provider))", text: $model)
-                    .textInputAutocapitalization(.never).autocorrectionDisabled()
-                SecureField(hasKey ? "Key saved. Type a new one to replace it" : "Paste your key", text: $key)
+            switch kind {
+            case .tryIt:
+                Note("\(name) repeats what you say, so you can try the app without a model.")
+            case .phone:
+                Note(OnDeviceModel.shared.describe())
+                GroupLabel("Coming soon to RAIN")
+                RowGroup {
+                    ForEach(Array(Models.local.enumerated()), id: \.offset) { i, option in
+                        if i > 0 { Divider().overlay(Theme.line).padding(.leading, 18) }
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(option.name).font(.rain(17, .bold)).foregroundStyle(Theme.muted)
+                                Text("\(option.size). \(option.note).").font(.rain(14)).foregroundStyle(Theme.muted)
+                            }
+                            Spacer(minLength: 8)
+                            Text("Soon").font(.rain(13, .bold)).foregroundStyle(Theme.muted)
+                        }
+                        .padding(.horizontal, 18).padding(.vertical, 10).frame(minHeight: 56)
+                    }
+                }
+            default:
+                let options = Models.options(kind)
+                if !options.isEmpty {
+                    RowGroup {
+                        ForEach(Array(options.enumerated()), id: \.offset) { i, option in
+                            if i > 0 { Divider().overlay(Theme.line).padding(.leading, 18) }
+                            choiceRow(option.name, sub: option.note, chosen: !other && model == option.id) {
+                                model = option.id
+                                other = false
+                            }
+                        }
+                        Divider().overlay(Theme.line).padding(.leading, 18)
+                        choiceRow("Other model", sub: "Type its name", chosen: other) {
+                            if !other { model = "" }
+                            other = true
+                        }
+                    }
+                }
+                if kind == .compatible {
+                    Field(label: "Address, like https://…/v1/", text: $address)
+                        .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+                }
+                if options.isEmpty || other {
+                    Field(label: "Model name, like \(Models.placeholder(kind))", text: $model)
+                        .textInputAutocapitalization(.never).autocorrectionDisabled()
+                }
+                SecureField(hasKey ? "Key saved. Type a new one to replace it"
+                            : (kind == .compatible ? "Key, if your server needs one" : "Paste your key"), text: $key)
                     .font(.rain(17))
                     .padding(.horizontal, 18).padding(.vertical, 14)
                     .background(Theme.field, in: Capsule())
                     .overlay(Capsule().stroke(Theme.line2, lineWidth: 1))
-                if provider == .openAi || provider == .gemini {
-                    Field(label: "Address (optional)", text: $address)
-                        .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
-                }
-                Note("Your key is locked in this iPhone's Keychain. It is never saved with your chats.")
+                Note("Your key is locked in this iPhone's Keychain. It is never saved with your chats, and messages go straight from this iPhone to the model.")
             }
             HStack(spacing: 10) {
-                Button("Save", action: save).buttonStyle(PillStyle(kind: .ink, height: 46))
-                if Models.needsKey(provider) && hasKey {
+                Button(busy ? "Checking…" : actionLabel, action: save)
+                    .buttonStyle(PillStyle(kind: .ink, height: 48))
+                    .disabled(busy)
+                if Models.takesKey(kind) && hasKey && !busy {
                     Button("Remove key") {
-                        Keys.put(Models.keyName(provider), nil)
+                        Keys.put(Models.keyName(kind), nil)
                         hasKey = false
                     }
-                    .buttonStyle(PillStyle(kind: .danger, height: 46))
+                    .buttonStyle(PillStyle(kind: .danger, height: 48))
                 }
-                if let note { Text(note).font(.rain(15, .bold)).foregroundStyle(Theme.muted) }
             }
+            if let note { Text(note).font(.rain(15, .bold)).foregroundStyle(Theme.muted) }
             ErrorLine(text: error)
         }
         .task {
-            provider = Models.provider()
-            model = Models.name()
+            savedKind = Models.kind()
+            savedModel = Models.name()
             address = Models.address()
-            hasKey = Keys.has(Models.keyName(provider))
+            pick(savedKind)
         }
     }
 
+    private func choiceRow(_ title: String, sub: String, chosen: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.rain(17, .bold)).foregroundStyle(Theme.ink)
+                    Text(sub).font(.rain(14)).foregroundStyle(Theme.muted)
+                }
+                Spacer(minLength: 8)
+                if chosen {
+                    Image(systemName: "checkmark").font(.system(size: 16, weight: .bold)).foregroundStyle(Theme.ink)
+                }
+            }
+            .padding(.horizontal, 18).padding(.vertical, 10).frame(minHeight: 56)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func pick(_ next: Models.Kind) {
+        kind = next
+        let options = Models.options(next)
+        if next == savedKind {
+            model = savedModel
+        } else if !options.isEmpty {
+            model = options[min(1, options.count - 1)].id
+        } else {
+            model = ""
+        }
+        other = !options.isEmpty && !options.contains { $0.id == model }
+        key = ""
+        hasKey = Keys.has(Models.keyName(next))
+        note = nil
+        error = nil
+    }
+
     private func save() {
-        let chosen = provider, n = model, a = address, k = key
-        do {
-            try Models.save(chosen, name: n, address: a)
-            if !k.isEmpty { Keys.put(Models.keyName(chosen), k) }
-            key = ""
-            hasKey = Keys.has(Models.keyName(chosen))
-            error = nil
-            note = "Saved."
-            onSaved()
-        } catch {
-            self.error = friendly(error)
-            note = nil
+        let chosen = kind
+        let typedKey = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        let chosenModel = model.trimmingCharacters(in: .whitespaces)
+        let chosenAddress = address.trimmingCharacters(in: .whitespaces)
+        note = nil
+        error = nil
+        if Models.needsKey(chosen) && typedKey.isEmpty && !hasKey { error = "Paste your key first."; return }
+        if Models.takesKey(chosen) && chosenModel.isEmpty { error = "Pick a model or type its name."; return }
+        if chosen == .compatible && chosenAddress.isEmpty { error = "Type your server's address."; return }
+        if chosen == .phone && !OnDeviceModel.shared.isAvailable() {
+            error = "Apple Intelligence isn't ready on this iPhone. Pick Try it or a model with your own key."
+            return
+        }
+        busy = true
+        let useKey = typedKey.isEmpty ? (Keys.get(Models.keyName(chosen)) ?? "") : typedKey
+        Task {
+            let result = await work {
+                try Store.core.testModel(choice: Models.choice(chosen, model: chosenModel, address: chosenAddress, key: useKey))
+            }
+            busy = false
+            switch result {
+            case .success:
+                do {
+                    if !typedKey.isEmpty { Keys.put(Models.keyName(chosen), typedKey) }
+                    try Models.save(chosen, name: chosenModel, address: chosenAddress)
+                    key = ""
+                    savedKind = chosen
+                    savedModel = chosenModel
+                    hasKey = Keys.has(Models.keyName(chosen))
+                    note = Models.takesKey(chosen) ? "It works. Saved." : "Saved."
+                    onSaved()
+                } catch {
+                    self.error = friendly(error)
+                }
+            case .failure(let e):
+                error = friendly(e)
+            }
         }
     }
 }

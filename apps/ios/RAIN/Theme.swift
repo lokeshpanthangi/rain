@@ -154,6 +154,8 @@ struct PillStyle: ButtonStyle {
         }()
         configuration.label
             .font(.rain(17, .heavy))
+            .lineLimit(1)
+            .fixedSize(horizontal: !wide, vertical: false)
             .padding(.horizontal, 22)
             .frame(minHeight: height)
             .frame(maxWidth: wide ? .infinity : nil)

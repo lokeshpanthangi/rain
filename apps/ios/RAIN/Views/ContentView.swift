@@ -154,9 +154,8 @@ struct Home: View {
                         HStack(spacing: 6) { LeafDot(size: 6); Text("1 needs you").font(.rain(13, .bold)).foregroundStyle(Theme.goInk) }
                     } else if let doing = asking.doing, chat.busy {
                         Text(doing).font(.rain(13)).foregroundStyle(Theme.muted).lineLimit(1)
-                    } else {
-                        Text("Nothing needs you").font(.rain(13)).foregroundStyle(Theme.muted)
                     }
+                    // With nothing waiting, the title stands alone.
                 }
                 Spacer(minLength: 0)
             }
@@ -318,6 +317,8 @@ struct SpacesDrawer: View {
 }
 
 /// First run: welcome, then name, brain and voice. Every step can be skipped.
+/// The welcome fits one screen with no scrolling; the later steps keep their
+/// main button pinned at the bottom.
 struct Onboarding: View {
     @Binding var name: String
     var done: () -> Void
@@ -329,7 +330,9 @@ struct Onboarding: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if step > 0 {
+            if step == 0 {
+                welcome.transition(.opacity)
+            } else {
                 HStack(spacing: 10) {
                     CircleIcon(symbol: "chevron.left", label: "Back", size: 46) { move(step - 1) }
                     HStack(spacing: 6) {
@@ -340,21 +343,24 @@ struct Onboarding: View {
                     Button("Skip") { move(step + 1) }.buttonStyle(PillStyle(kind: .soft, height: 42))
                 }
                 .padding(.horizontal, 16).padding(.top, 8)
-            }
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    switch step {
-                    case 0: welcome
-                    case 1: nameStep
-                    case 2: brainStep
-                    default: voiceStep
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        switch step {
+                        case 1: nameStep
+                        case 2: brainStep
+                        default: voiceStep
+                        }
                     }
+                    .padding(22)
+                    .id(step)
+                    .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity))
                 }
-                .padding(22)
-                .id(step)
-                .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity))
+                .scrollDismissesKeyboard(.interactively)
+                if step != 2 {
+                    bottomButton
+                        .padding(.horizontal, 22).padding(.top, 8).padding(.bottom, 12)
+                }
             }
-            .scrollDismissesKeyboard(.interactively)
         }
         .background(Theme.bg.ignoresSafeArea())
         .animation(still ? nil : Theme.ease(0.36), value: step)
@@ -367,30 +373,63 @@ struct Onboarding: View {
     }
 
     private var welcome: some View {
-        VStack(spacing: 18) {
-            Spacer(minLength: 60)
-            CurlMark(size: 120, motion: .idle)
-            Wordmark(size: 54)
-            Text("A personal assistant that lives on this iPhone.")
-                .font(.rain(19)).foregroundStyle(Theme.ink2).multilineTextAlignment(.center)
-            VStack(alignment: .leading, spacing: 14) {
-                promise("lock", "Your chats, memory and routines stay on this iPhone.")
-                promise("hand.raised", "Anything that changes the world waits for your yes.")
-                promise("key", "Use the model on your phone, or your own key.")
+        GeometryReader { geo in
+            let short = geo.size.height < 640
+            let tiny = geo.size.height < 560
+            VStack(spacing: short ? 12 : 16) {
+                Spacer(minLength: 8)
+                CurlMark(size: tiny ? 56 : (short ? 68 : 84), motion: .idle)
+                Wordmark(size: short ? 40 : 48)
+                Text("A personal assistant that lives on this iPhone.")
+                    .font(.rain(short ? 16 : 18)).foregroundStyle(Theme.ink2)
+                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                VStack(spacing: 8) {
+                    promise("lock", "Stays on this iPhone", "Chats, memory and routines live here.", tiny: tiny)
+                    promise("hand.raised", "Waits for your yes", "Before anything is sent, paid or deleted.", tiny: tiny)
+                    promise("key", "Your pick of model", "The one on your phone, or your own key.", tiny: tiny)
+                }
+                .padding(.top, 4)
+                Spacer(minLength: 8)
+                Button("Set up RAIN") { move(1) }.buttonStyle(PillStyle(kind: .ink, wide: true))
+                Text("Beta").font(.rain(13, .bold)).foregroundStyle(Theme.muted)
             }
-            .padding(.vertical, 12)
-            Button("Set up RAIN") { move(1) }.buttonStyle(PillStyle(kind: .ink, wide: true))
-            Text("Beta").font(.rain(13, .bold)).foregroundStyle(Theme.muted)
+            .padding(.horizontal, 22).padding(.bottom, 12)
+            .frame(width: geo.size.width, height: geo.size.height)
         }
-        .frame(maxWidth: .infinity)
     }
 
-    private func promise(_ symbol: String, _ text: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: symbol).font(.system(size: 17, weight: .semibold)).frame(width: 24)
-            Text(text).font(.rain(17))
+    private func promise(_ symbol: String, _ title: String, _ sub: String, tiny: Bool) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol).font(.system(size: 16, weight: .semibold))
+                .frame(width: 36, height: 36).background(Theme.s3, in: Circle())
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.rain(16, .bold)).foregroundStyle(Theme.ink)
+                if !tiny { Text(sub).font(.rain(13)).foregroundStyle(Theme.muted) }
+            }
+            Spacer(minLength: 0)
         }
+        .padding(.horizontal, 14).padding(.vertical, tiny ? 8 : 12)
+        .background(Theme.s1, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Theme.line, lineWidth: 1))
         .foregroundStyle(Theme.ink)
+    }
+
+    @ViewBuilder private var bottomButton: some View {
+        if step == 1 {
+            Button("Continue", action: saveName).buttonStyle(PillStyle(kind: .ink, wide: true))
+        } else {
+            Button("Start with \(name)") { done() }.buttonStyle(PillStyle(kind: .ink, wide: true))
+        }
+    }
+
+    private func saveName() {
+        let typed = draft.trimmingCharacters(in: .whitespaces).isEmpty ? "RAIN" : draft
+        Task {
+            switch await work({ try Store.core.setAssistantName(name: typed) }) {
+            case .success(let saved): name = saved; draft = saved; error = nil; move(2)
+            case .failure(let e): error = friendly(e)
+            }
+        }
     }
 
     private var nameStep: some View {
@@ -398,30 +437,22 @@ struct Onboarding: View {
             Text("What would you like to call your assistant?").font(.rain(28, .heavy)).foregroundStyle(Theme.ink)
             Note("You can change it later in Settings.")
             Field(label: "RAIN", text: $draft)
-            HStack(spacing: 8) {
+            WrapRow(spacing: 8) {
                 ForEach(["RAIN", "Juno", "Atlas", "Mira"], id: \.self) { option in
-                    Button(option) { draft = option }.buttonStyle(PillStyle(kind: draft == option ? .ink : .outline, height: 40))
+                    Button(option) { draft = option }
+                        .buttonStyle(PillStyle(kind: draft == option ? .ink : .outline, height: 40))
+                        .fixedSize()
                 }
             }
             ErrorLine(text: error)
-            Button("Continue") {
-                let typed = draft.trimmingCharacters(in: .whitespaces).isEmpty ? "RAIN" : draft
-                Task {
-                    switch await work({ try Store.core.setAssistantName(name: typed) }) {
-                    case .success(let saved): name = saved; draft = saved; error = nil; move(2)
-                    case .failure(let e): error = friendly(e)
-                    }
-                }
-            }
-            .buttonStyle(PillStyle(kind: .ink, wide: true))
         }
     }
 
     private var brainStep: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Choose how \(name) thinks").font(.rain(28, .heavy)).foregroundStyle(Theme.ink)
-            Note("Use the model on this iPhone, or add your own key from a provider.")
-            BrainSettings(name: name) { move(3) }
+            Text("Pick a brain for \(name)").font(.rain(28, .heavy)).foregroundStyle(Theme.ink)
+            Note("Use the model on this iPhone, or your own key for Claude, OpenAI, or a server of your own. You can change it any time in Settings.")
+            BrainSettings(name: name, actionLabel: "Continue") { move(3) }
         }
     }
 
@@ -430,7 +461,43 @@ struct Onboarding: View {
             Text("Should \(name) speak?").font(.rain(28, .heavy)).foregroundStyle(Theme.ink)
             Note("You can talk with the mic in the message bar. Replies can be read aloud with your iPhone's own voice.")
             RowGroup { InkToggle(title: "Read replies aloud", sub: "You can change this in Settings.", on: $readAloud) }
-            Button("Start with \(name)") { done() }.buttonStyle(PillStyle(kind: .ink, wide: true))
+        }
+    }
+}
+
+/// Lays its children out in rows, wrapping to a new row when one is full.
+struct WrapRow: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? .infinity
+        var x: CGFloat = 0, y: CGFloat = 0, rowHeight: CGFloat = 0, widest: CGFloat = 0
+        for view in subviews {
+            let size = view.sizeThatFits(.unspecified)
+            if x > 0 && x + size.width > width {
+                y += rowHeight + spacing
+                x = 0
+                rowHeight = 0
+            }
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+            widest = max(widest, x - spacing)
+        }
+        return CGSize(width: min(widest, width), height: y + rowHeight)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX, y = bounds.minY, rowHeight: CGFloat = 0
+        for view in subviews {
+            let size = view.sizeThatFits(.unspecified)
+            if x > bounds.minX && x + size.width > bounds.maxX {
+                y += rowHeight + spacing
+                x = bounds.minX
+                rowHeight = 0
+            }
+            view.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
         }
     }
 }
