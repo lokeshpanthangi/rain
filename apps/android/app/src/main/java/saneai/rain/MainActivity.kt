@@ -206,8 +206,10 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     val chat = remember { ChatController(app, scope) }
     var screen by rememberSaveable { mutableStateOf(Screen.Chat) }
-    var drawer by remember { mutableStateOf(false) }
-    var settings by remember { mutableStateOf(false) }
+    var drawer by rememberSaveable { mutableStateOf(false) }
+    var settings by rememberSaveable { mutableStateOf(false) }
+    // The open space outlives a restart of the screen, like the tab does.
+    var openSpace by rememberSaveable { mutableStateOf<String?>(null) }
     val look by app.prefs.look.collectAsState()
     val asking by AppTools.asking.collectAsState()
     val reduced = saneai.rain.ui.LocalReducedMotion.current
@@ -218,7 +220,8 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
     val bottom = with(density) { dockPx.toDp() }
     val keyboard = WindowInsets.isImeVisible
 
-    LaunchedEffect(Unit) { chat.open(null) }
+    LaunchedEffect(Unit) { if (openSpace.isNullOrEmpty()) chat.open(null) else chat.open(openSpace) }
+    LaunchedEffect(chat.space) { openSpace = chat.space }
 
     // A reminder was set but notifications are off: ask once, right then.
     val needsNotes by Reminders.needsNotifications.collectAsState()

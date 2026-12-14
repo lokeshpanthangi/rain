@@ -19,6 +19,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
@@ -84,10 +87,35 @@ class UiTour {
         }
     }
 
+    private fun keyboardUp(): Boolean {
+        var up = false
+        compose.runOnUiThread {
+            up = ViewCompat.getRootWindowInsets(compose.activity.window.decorView)
+                ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+        }
+        return up
+    }
+
+    /**
+     * Puts the keyboard away, as a person does before tapping something it
+     * covers. A tap that lands on the keyboard goes to another app, which a
+     * test may not touch, so every step starts with the keyboard down.
+     */
+    private fun hideKeyboard() {
+        if (!keyboardUp()) return
+        compose.runOnUiThread {
+            val window = compose.activity.window
+            WindowCompat.getInsetsController(window, window.decorView).hide(WindowInsetsCompat.Type.ime())
+        }
+        compose.waitUntil(5_000) { !keyboardUp() }
+        compose.waitForIdle()
+    }
+
     /** One step of the walk: do it, settle, take its picture. A failure is noted, not fatal. */
     private fun step(name: String, block: () -> Unit) {
         Log.i("UiTour", "START $name")
         try {
+            hideKeyboard()
             block()
             Log.i("UiTour", "DID $name")
             settle()
@@ -224,6 +252,7 @@ class UiTour {
             waitFor("Your day")
         }
         step("routines") {
+            waitFor("Routines")
             compose.mainClock.autoAdvance = false
             text("Routines").performClick()
             compose.mainClock.advanceTimeBy(140)

@@ -39,6 +39,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,7 +58,9 @@ import saneai.rain.RainApp
  */
 @Composable
 fun Onboarding(app: RainApp, name: String, onName: (String) -> Unit, onDone: () -> Unit) {
-    var step by remember { mutableIntStateOf(0) }
+    // Saved, so a restart of the screen (a theme, font or language change)
+    // keeps the person on the step they were on.
+    var step by rememberSaveable { mutableIntStateOf(0) }
     val reduced = LocalReducedMotion.current
     Box(
         Modifier
@@ -216,7 +219,7 @@ private fun Step(
 @Composable
 private fun NameStep(app: RainApp, name: String, onName: (String) -> Unit, onBack: () -> Unit, next: () -> Unit) {
     val scope = rememberCoroutineScope()
-    var draft by remember { mutableStateOf(if (name == "RAIN") "" else name) }
+    var draft by rememberSaveable { mutableStateOf(if (name == "RAIN") "" else name) }
     var error by remember { mutableStateOf<String?>(null) }
     val save = {
         val typed = draft.ifBlank { "RAIN" }
