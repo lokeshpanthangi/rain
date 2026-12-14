@@ -24,6 +24,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import saneai.rain.AppTools
 import saneai.rain.Models
 import saneai.rain.OnDeviceModel
 import saneai.rain.RainApp
@@ -58,6 +60,8 @@ fun ChatScreen(app: RainApp, conversationId: String, onBack: () -> Unit) {
     var draft by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
+    val tools = remember { AppTools(app) }
+    val doing by AppTools.doing.collectAsState()
 
     suspend fun reload() {
         io {
@@ -91,6 +95,7 @@ fun ChatScreen(app: RainApp, conversationId: String, onBack: () -> Unit) {
         busy = true
         pending = text
         streaming = ""
+        AppTools.clearActivity()
         scope.launch {
             val listener = object : ReplyListener {
                 private val sofar = StringBuilder()
@@ -102,7 +107,7 @@ fun ChatScreen(app: RainApp, conversationId: String, onBack: () -> Unit) {
                 }
             }
             val result = io {
-                app.core.sendMessage(conversationId, text, Models.choice(app), listener, OnDeviceModel)
+                app.core.sendMessage(conversationId, text, Models.choice(app), listener, OnDeviceModel, tools)
             }
             withContext(Dispatchers.Main) {
                 result.onFailure { error = it.friendly() }
@@ -110,6 +115,7 @@ fun ChatScreen(app: RainApp, conversationId: String, onBack: () -> Unit) {
                 pending = null
                 streaming = null
                 busy = false
+                AppTools.clearActivity()
             }
         }
     }
@@ -145,6 +151,7 @@ fun ChatScreen(app: RainApp, conversationId: String, onBack: () -> Unit) {
             }
         }
 
+        if (busy) doing?.let { Note(it, Modifier.padding(horizontal = 16.dp)) }
         Box(Modifier.padding(horizontal = 16.dp)) { ErrorLine(error) }
 
         Row(

@@ -10,17 +10,36 @@ use std::io::Read;
 use std::time::Duration;
 
 use rain_llm::sse::{EventDecoder, SseParser};
-use rain_llm::{Delta, LlmError, Price, PriceTable, Request, StopReason, Usage, anthropic, openai};
+use rain_llm::{
+    Delta, LlmError, Price, PriceTable, Request, StopReason, ToolCall, Usage, anthropic, openai,
+};
 use serde_json::Value;
 
 /// What came back from one call.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Reply {
     pub text: String,
     pub usage: Usage,
     pub stop: StopReason,
     /// True when the reply was stopped early on the person's word.
     pub cancelled: bool,
+    /// Tools the model asked to run, in order.
+    pub tool_calls: Vec<ToolCall>,
+    /// The provider's own content blocks, to send back unchanged next round.
+    pub raw: Option<Value>,
+}
+
+impl Reply {
+    pub(crate) fn new(text: String, usage: Usage, stop: StopReason, cancelled: bool) -> Self {
+        Self {
+            text,
+            usage,
+            stop,
+            cancelled,
+            tool_calls: Vec::new(),
+            raw: None,
+        }
+    }
 }
 
 /// How to reach one HTTP model.
@@ -126,6 +145,8 @@ fn stream(
     let mut reader = response.into_body().into_reader();
     let mut parser = SseParser::new();
     let mut text = String::new();
+    let mut tool_calls = Vec::new();
+    let mut raw = None;
     let mut buf = [0u8; 8 * 1024];
     loop {
         let read = reader
@@ -142,20 +163,24 @@ fn stream(
                         if !on_text(&piece) {
                             // Dropping the reader closes the connection, which
                             // tells the provider to stop generating.
-                            return Ok(Reply {
+                            return Ok(Reply::new(
                                 text,
-                                usage: Usage::default(),
-                                stop: StopReason::Other("cancelled".into()),
-                                cancelled: true,
-                            });
+                                Usage::default(),
+                                StopReason::Other("cancelled".into()),
+                                true,
+                            ));
                         }
                     }
+                    Delta::ToolCall(call) => tool_calls.push(call),
+                    Delta::Raw(blocks) => raw = Some(blocks),
                     Delta::Finished { usage, stop } => {
                         return Ok(Reply {
                             text,
                             usage,
                             stop,
                             cancelled: false,
+                            tool_calls,
+                            raw,
                         });
                     }
                 }
@@ -189,12 +214,7 @@ pub(crate) fn echo(message: &str, on_text: &mut dyn FnMut(&str) -> bool) -> Repl
             break;
         }
     }
-    Reply {
-        text,
-        usage: Usage::default(),
-        stop: StopReason::EndTurn,
-        cancelled,
-    }
+    Reply::new(text, Usage::default(), StopReason::EndTurn, cancelled)
 }
 
 /// Prices for the models RAIN suggests, in US dollars per million tokens.

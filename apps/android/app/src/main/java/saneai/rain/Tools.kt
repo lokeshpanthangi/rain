@@ -1,0 +1,74 @@
+package saneai.rain
+
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import uniffi.rain_core.ToolApproval
+import uniffi.rain_core.ToolHost
+import uniffi.rain_core.webSearchSecretName
+
+/** The setting that turns web search and page reading on or off. */
+const val WEB_ACCESS = "web_access"
+
+/** An action waiting for the person's yes or no. */
+class AskFirst(val request: ToolApproval) {
+    internal val answer = CompletableFuture<Boolean>()
+    fun allow() = answer.complete(true)
+    fun refuse() = answer.complete(false)
+}
+
+/**
+ * What the core asks of the app while it uses tools: the secure store, the
+ * person's yes for actions, and what's happening now. One for the screens;
+ * routines in the background use [quiet], which never allows an action.
+ */
+class AppTools(private val app: RainApp, private val background: Boolean = false) : ToolHost {
+    override fun secret(name: String): String? = app.keys.get(name)
+
+    override fun saveSecret(name: String, value: String?) = app.keys.put(name, value)
+
+    override fun approve(request: ToolApproval): Boolean {
+        if (background) return false
+        val ask = AskFirst(request)
+        pending.value = ask
+        return try {
+            // No answer in five minutes counts as no.
+            ask.answer.get(5, TimeUnit.MINUTES)
+        } catch (_: Exception) {
+            false
+        } finally {
+            pending.compareAndSet(ask, null)
+        }
+    }
+
+    override fun onActivity(text: String) {
+        if (!background) activity.value = text
+    }
+
+    companion object {
+        private val pending = MutableStateFlow<AskFirst?>(null)
+        private val activity = MutableStateFlow<String?>(null)
+
+        /** The action the chat should ask about now, if any. */
+        val asking: StateFlow<AskFirst?> = pending.asStateFlow()
+
+        /** What RAIN is doing now, like "Reading saneai.in". */
+        val doing: StateFlow<String?> = activity.asStateFlow()
+
+        fun clearActivity() {
+            activity.value = null
+        }
+
+        fun quiet(app: RainApp) = AppTools(app, background = true)
+
+        /** Where the person's Brave Search key is kept. */
+        val searchKey: String by lazy { webSearchSecretName() }
+    }
+}
+
+/** The answer to a connection's sign-in, for Settings to show. */
+object SignIns {
+    val result = MutableStateFlow<String?>(null)
+}

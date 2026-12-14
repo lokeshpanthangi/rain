@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.launch
+import saneai.rain.AppTools
 import saneai.rain.Models
 import saneai.rain.OnDeviceModel
 import saneai.rain.RainApp
@@ -165,7 +166,7 @@ fun RoutinesScreen(app: RainApp, onOpen: (String) -> Unit) {
                             QuietButton("Run now", onClick = {
                                 running = routine.id
                                 scope.launch {
-                                    io { app.core.runRoutine(routine.id, Models.choice(app), Quiet, OnDeviceModel) }
+                                    io { app.core.runRoutine(routine.id, Models.choice(app), Quiet, OnDeviceModel, AppTools(app)) }
                                         .onSuccess { reply -> running = null; onOpen(reply.conversationId) }
                                         .onFailure { running = null; error = it.friendly(); reload() }
                                 }

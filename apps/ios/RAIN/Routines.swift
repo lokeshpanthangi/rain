@@ -35,7 +35,7 @@ enum Routines {
         for routine in due {
             if Task.isCancelled { return }
             let result = await work {
-                try Store.core.runRoutine(id: routine.id, choice: Models.choice(), listener: QuietListener(), localModel: OnDeviceModel.shared)
+                try Store.core.runRoutine(id: routine.id, choice: Models.choice(), listener: QuietListener(), localModel: OnDeviceModel.shared, tools: AppTools.quiet)
             }
             let content = UNMutableNotificationContent()
             content.title = routine.title

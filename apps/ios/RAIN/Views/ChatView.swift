@@ -32,18 +32,20 @@ final class ChatModel {
         error = nil
         pending = text
         streaming = ""
+        Asking.shared.doing = nil
         let id = self.id
         let listener = Stream { [weak self] sofar in
             Task { @MainActor in self?.streaming = sofar }
         }
         let result = await work {
-            try Store.core.sendMessage(conversationId: id, text: text, choice: Models.choice(), listener: listener, localModel: OnDeviceModel.shared)
+            try Store.core.sendMessage(conversationId: id, text: text, choice: Models.choice(), listener: listener, localModel: OnDeviceModel.shared, tools: AppTools.shared)
         }
         if case .failure(let e) = result { error = friendly(e) }
         await reload()
         pending = nil
         streaming = nil
         busy = false
+        Asking.shared.doing = nil
     }
 
     func stop() { Store.core.cancel() }
@@ -71,6 +73,7 @@ struct ChatView: View {
     @State private var model: ChatModel
     @State private var draft = ""
     @State private var confirmDelete = false
+    @State private var asking = Asking.shared
     @Environment(\.dismiss) private var dismiss
 
     init(conversationId: String) {
@@ -103,6 +106,9 @@ struct ChatView: View {
                 .scrollDismissesKeyboard(.interactively)
                 .onChange(of: lines.count) { _, _ in scrollDown(reader) }
                 .onChange(of: model.streaming?.count) { _, _ in scrollDown(reader) }
+            }
+            if model.busy, let doing = asking.doing {
+                Note(doing).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16)
             }
             ErrorLine(text: model.error).padding(.horizontal, 16)
             HStack(alignment: .bottom, spacing: 8) {

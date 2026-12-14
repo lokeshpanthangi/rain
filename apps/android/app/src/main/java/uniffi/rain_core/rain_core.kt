@@ -717,6 +717,18 @@ internal interface UniffiCallbackInterfaceLocalModelMethod1 : com.sun.jna.Callba
 internal interface UniffiCallbackInterfaceReplyListenerMethod0 : com.sun.jna.Callback {
     fun callback(`uniffiHandle`: Long,`text`: RustBuffer.ByValue,`uniffiOutReturn`: ByteByReference,uniffiCallStatus: UniffiRustCallStatus,)
 }
+internal interface UniffiCallbackInterfaceToolHostMethod0 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`name`: RustBuffer.ByValue,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,)
+}
+internal interface UniffiCallbackInterfaceToolHostMethod1 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`name`: RustBuffer.ByValue,`value`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
+}
+internal interface UniffiCallbackInterfaceToolHostMethod2 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`request`: RustBuffer.ByValue,`uniffiOutReturn`: ByteByReference,uniffiCallStatus: UniffiRustCallStatus,)
+}
+internal interface UniffiCallbackInterfaceToolHostMethod3 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`text`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
+}
 @Structure.FieldOrder("uniffiFree", "uniffiClone", "isAvailable", "generate")
 internal open class UniffiVTableCallbackInterfaceLocalModel(
     @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
@@ -758,6 +770,34 @@ internal open class UniffiVTableCallbackInterfaceReplyListener(
     }
 
 }
+@Structure.FieldOrder("uniffiFree", "uniffiClone", "secret", "saveSecret", "approve", "onActivity")
+internal open class UniffiVTableCallbackInterfaceToolHost(
+    @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
+    @JvmField internal var `uniffiClone`: UniffiCallbackInterfaceClone? = null,
+    @JvmField internal var `secret`: UniffiCallbackInterfaceToolHostMethod0? = null,
+    @JvmField internal var `saveSecret`: UniffiCallbackInterfaceToolHostMethod1? = null,
+    @JvmField internal var `approve`: UniffiCallbackInterfaceToolHostMethod2? = null,
+    @JvmField internal var `onActivity`: UniffiCallbackInterfaceToolHostMethod3? = null,
+) : Structure() {
+    class UniffiByValue(
+        `uniffiFree`: UniffiCallbackInterfaceFree? = null,
+        `uniffiClone`: UniffiCallbackInterfaceClone? = null,
+        `secret`: UniffiCallbackInterfaceToolHostMethod0? = null,
+        `saveSecret`: UniffiCallbackInterfaceToolHostMethod1? = null,
+        `approve`: UniffiCallbackInterfaceToolHostMethod2? = null,
+        `onActivity`: UniffiCallbackInterfaceToolHostMethod3? = null,
+    ): UniffiVTableCallbackInterfaceToolHost(`uniffiFree`,`uniffiClone`,`secret`,`saveSecret`,`approve`,`onActivity`,), Structure.ByValue
+
+   internal fun uniffiSetValue(other: UniffiVTableCallbackInterfaceToolHost) {
+        `uniffiFree` = other.`uniffiFree`
+        `uniffiClone` = other.`uniffiClone`
+        `secret` = other.`secret`
+        `saveSecret` = other.`saveSecret`
+        `approve` = other.`approve`
+        `onActivity` = other.`onActivity`
+    }
+
+}
 
 // A JNA Library to expose the extern-C FFI definitions.
 // This is an implementation detail which will be called internally by the public API.
@@ -785,15 +825,23 @@ internal object IntegrityCheckingUniffiLib {
     internal fun ensureInitialized() = Unit
     external fun uniffi_rain_core_checksum_func_core_version(
     ): Int
+    external fun uniffi_rain_core_checksum_func_mcp_redirect_uri(
+    ): Int
+    external fun uniffi_rain_core_checksum_func_web_search_secret_name(
+    ): Int
     external fun uniffi_rain_core_checksum_method_localmodel_is_available(
     ): Int
     external fun uniffi_rain_core_checksum_method_localmodel_generate(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_add_mcp_server(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_add_memory(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_add_routine(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_cancel(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_check_mcp_server(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_create_conversation(
     ): Int
@@ -807,11 +855,17 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_due_routines(
     ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_finish_mcp_sign_in(
+    ): Int
     external fun uniffi_rain_core_checksum_method_raincore_list_conversations(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_mcp_servers(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_memory_notes(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_messages(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_remove_mcp_server(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_rename_conversation(
     ): Int
@@ -823,9 +877,13 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_send_message(
     ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_set_mcp_server(
+    ): Int
     external fun uniffi_rain_core_checksum_method_raincore_set_setting(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_setting(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_start_mcp_sign_in(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_update_memory(
     ): Int
@@ -834,6 +892,14 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_rain_core_checksum_method_raincore_usage_since(
     ): Int
     external fun uniffi_rain_core_checksum_method_replylistener_on_text(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_toolhost_secret(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_toolhost_save_secret(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_toolhost_approve(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_toolhost_on_activity(
     ): Int
     external fun uniffi_rain_core_checksum_constructor_raincore_open(
     ): Int
@@ -856,6 +922,7 @@ internal object UniffiLib {
         uniffiEnsureInitialized()
         uniffiCallbackInterfaceLocalModel.register(this)
         uniffiCallbackInterfaceReplyListener.register(this)
+        uniffiCallbackInterfaceToolHost.register(this)
         
     }
 
@@ -876,12 +943,16 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_rain_core_fn_constructor_raincore_open(`path`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Long
+    external fun uniffi_rain_core_fn_method_raincore_add_mcp_server(`ptr`: Long,`name`: RustBuffer.ByValue,`url`: RustBuffer.ByValue,`token`: RustBuffer.ByValue,`host`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_add_memory(`ptr`: Long,`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_add_routine(`ptr`: Long,`title`: RustBuffer.ByValue,`prompt`: RustBuffer.ByValue,`everyMinutes`: Int,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_cancel(`ptr`: Long,uniffi_out_err: Pointer, 
     ): Unit
+    external fun uniffi_rain_core_fn_method_raincore_check_mcp_server(`ptr`: Long,`id`: RustBuffer.ByValue,`host`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_create_conversation(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_current_instructions(`ptr`: Long,uniffi_out_err: Pointer, 
@@ -894,25 +965,35 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_rain_core_fn_method_raincore_due_routines(`ptr`: Long,`now`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_finish_mcp_sign_in(`ptr`: Long,`callbackUrl`: RustBuffer.ByValue,`host`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_list_conversations(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_mcp_servers(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_memory_notes(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_messages(`ptr`: Long,`conversationId`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_remove_mcp_server(`ptr`: Long,`id`: RustBuffer.ByValue,`host`: Long,uniffi_out_err: Pointer, 
+    ): Unit
     external fun uniffi_rain_core_fn_method_raincore_rename_conversation(`ptr`: Long,`id`: RustBuffer.ByValue,`title`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
     external fun uniffi_rain_core_fn_method_raincore_routines(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_rain_core_fn_method_raincore_run_routine(`ptr`: Long,`id`: RustBuffer.ByValue,`choice`: RustBuffer.ByValue,`listener`: Long,`localModel`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    external fun uniffi_rain_core_fn_method_raincore_run_routine(`ptr`: Long,`id`: RustBuffer.ByValue,`choice`: RustBuffer.ByValue,`listener`: Long,`localModel`: RustBuffer.ByValue,`tools`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_search_memory(`ptr`: Long,`query`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_rain_core_fn_method_raincore_send_message(`ptr`: Long,`conversationId`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,`choice`: RustBuffer.ByValue,`listener`: Long,`localModel`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    external fun uniffi_rain_core_fn_method_raincore_send_message(`ptr`: Long,`conversationId`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,`choice`: RustBuffer.ByValue,`listener`: Long,`localModel`: RustBuffer.ByValue,`tools`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_set_mcp_server(`ptr`: Long,`id`: RustBuffer.ByValue,`enabled`: Byte,`askFirst`: Byte,uniffi_out_err: Pointer, 
+    ): Unit
     external fun uniffi_rain_core_fn_method_raincore_set_setting(`ptr`: Long,`key`: RustBuffer.ByValue,`value`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
     external fun uniffi_rain_core_fn_method_raincore_setting(`ptr`: Long,`key`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_start_mcp_sign_in(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_update_memory(`ptr`: Long,`id`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
@@ -928,7 +1009,25 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_rain_core_fn_method_replylistener_on_text(`ptr`: Long,`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Byte
+    external fun uniffi_rain_core_fn_clone_toolhost(`handle`: Long,uniffi_out_err: Pointer, 
+    ): Long
+    external fun uniffi_rain_core_fn_free_toolhost(`handle`: Long,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_rain_core_fn_init_callback_vtable_toolhost(`vtable`: UniffiVTableCallbackInterfaceToolHost,
+    ): Unit
+    external fun uniffi_rain_core_fn_method_toolhost_secret(`ptr`: Long,`name`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_toolhost_save_secret(`ptr`: Long,`name`: RustBuffer.ByValue,`value`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_rain_core_fn_method_toolhost_approve(`ptr`: Long,`request`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Byte
+    external fun uniffi_rain_core_fn_method_toolhost_on_activity(`ptr`: Long,`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
     external fun uniffi_rain_core_fn_func_core_version(uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_func_mcp_redirect_uri(uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_func_web_search_secret_name(uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun ffi_rain_core_rustbuffer_alloc(`size`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1052,10 +1151,19 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_rain_core_checksum_func_core_version() and 0xFFFF) != 30083) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_rain_core_checksum_func_mcp_redirect_uri() and 0xFFFF) != 41730) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_func_web_search_secret_name() and 0xFFFF) != 20477) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_rain_core_checksum_method_localmodel_is_available() and 0xFFFF) != 27276) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_localmodel_generate() and 0xFFFF) != 23708) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_add_mcp_server() and 0xFFFF) != 38619) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_add_memory() and 0xFFFF) != 16962) {
@@ -1065,6 +1173,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_cancel() and 0xFFFF) != 32063) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_check_mcp_server() and 0xFFFF) != 13735) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_create_conversation() and 0xFFFF) != 15728) {
@@ -1085,7 +1196,13 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_rain_core_checksum_method_raincore_due_routines() and 0xFFFF) != 63384) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_finish_mcp_sign_in() and 0xFFFF) != 9032) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_rain_core_checksum_method_raincore_list_conversations() and 0xFFFF) != 54014) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_mcp_servers() and 0xFFFF) != 15749) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_memory_notes() and 0xFFFF) != 20836) {
@@ -1094,25 +1211,34 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_rain_core_checksum_method_raincore_messages() and 0xFFFF) != 63082) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_remove_mcp_server() and 0xFFFF) != 25307) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_rain_core_checksum_method_raincore_rename_conversation() and 0xFFFF) != 52850) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_routines() and 0xFFFF) != 14072) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_rain_core_checksum_method_raincore_run_routine() and 0xFFFF) != 39488) {
+    if ((lib.uniffi_rain_core_checksum_method_raincore_run_routine() and 0xFFFF) != 40157) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_search_memory() and 0xFFFF) != 42074) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_rain_core_checksum_method_raincore_send_message() and 0xFFFF) != 55706) {
+    if ((lib.uniffi_rain_core_checksum_method_raincore_send_message() and 0xFFFF) != 32531) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_set_mcp_server() and 0xFFFF) != 60346) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_set_setting() and 0xFFFF) != 51769) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_setting() and 0xFFFF) != 27622) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_start_mcp_sign_in() and 0xFFFF) != 63750) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_update_memory() and 0xFFFF) != 16971) {
@@ -1125,6 +1251,18 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_replylistener_on_text() and 0xFFFF) != 4234) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_toolhost_secret() and 0xFFFF) != 40716) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_toolhost_save_secret() and 0xFFFF) != 7906) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_toolhost_approve() and 0xFFFF) != 54473) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_toolhost_on_activity() and 0xFFFF) != 61355) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_constructor_raincore_open() and 0xFFFF) != 36938) {
@@ -1944,6 +2082,14 @@ public object FfiConverterTypeLocalModel: FfiConverter<LocalModel, Long> {
  */
 public interface RainCoreInterface {
     
+    /**
+     * Connect a remote MCP server at an https address and list its tools.
+     * `token` is for services that hand out a token instead of a sign-in;
+     * it goes to the secure store. If the service wants a sign-in, the
+     * server comes back as [`ConnectionStatus::NeedsSignIn`].
+     */
+    fun `addMcpServer`(`name`: kotlin.String, `url`: kotlin.String, `token`: kotlin.String?, `host`: ToolHost): McpServer
+    
     fun `addMemory`(`text`: kotlin.String): MemoryNote
     
     /**
@@ -1956,6 +2102,11 @@ public interface RainCoreInterface {
      * Stop the reply being written now, if any. What arrived is kept.
      */
     fun `cancel`()
+    
+    /**
+     * Connect again and refresh the list of tools.
+     */
+    fun `checkMcpServer`(`id`: kotlin.String, `host`: ToolHost): McpServer
     
     /**
      * A new, empty chat. Its title comes from the first message.
@@ -1982,7 +2133,14 @@ public interface RainCoreInterface {
      */
     fun `dueRoutines`(`now`: kotlin.Long): List<Routine>
     
+    /**
+     * Finish a sign-in with the address the sign-in page sent back.
+     */
+    fun `finishMcpSignIn`(`callbackUrl`: kotlin.String, `host`: ToolHost): McpServer
+    
     fun `listConversations`(): List<Conversation>
+    
+    fun `mcpServers`(): List<McpServer>
     
     /**
      * Notes, newest first.
@@ -1990,6 +2148,11 @@ public interface RainCoreInterface {
     fun `memoryNotes`(): List<MemoryNote>
     
     fun `messages`(`conversationId`: kotlin.String): List<Message>
+    
+    /**
+     * Remove a connection and its sign-in.
+     */
+    fun `removeMcpServer`(`id`: kotlin.String, `host`: ToolHost)
     
     fun `renameConversation`(`id`: kotlin.String, `title`: kotlin.String)
     
@@ -1999,7 +2162,7 @@ public interface RainCoreInterface {
      * Run a routine now: its prompt goes to its own chat, made on the first
      * run, and its next run moves one interval on.
      */
-    fun `runRoutine`(`id`: kotlin.String, `choice`: ModelChoice, `listener`: ReplyListener, `localModel`: LocalModel?): Message
+    fun `runRoutine`(`id`: kotlin.String, `choice`: ModelChoice, `listener`: ReplyListener, `localModel`: LocalModel?, `tools`: ToolHost?): Message
     
     /**
      * Notes that match any word of `query` (or a word starting with it),
@@ -2011,8 +2174,15 @@ public interface RainCoreInterface {
      * Send a message and wait for the reply, which streams to `listener` as
      * it is written. Both are saved. If the reply is stopped part way, what
      * arrived is kept. `local_model` is only used for [`Provider::OnDevice`].
+     * With `tools`, cloud models can search the web, read pages and use the
+     * person's connections.
      */
-    fun `sendMessage`(`conversationId`: kotlin.String, `text`: kotlin.String, `choice`: ModelChoice, `listener`: ReplyListener, `localModel`: LocalModel?): Message
+    fun `sendMessage`(`conversationId`: kotlin.String, `text`: kotlin.String, `choice`: ModelChoice, `listener`: ReplyListener, `localModel`: LocalModel?, `tools`: ToolHost?): Message
+    
+    /**
+     * Turn a connection on or off, and choose whether its actions ask first.
+     */
+    fun `setMcpServer`(`id`: kotlin.String, `enabled`: kotlin.Boolean, `askFirst`: kotlin.Boolean)
     
     fun `setSetting`(`key`: kotlin.String, `value`: kotlin.String)
     
@@ -2020,6 +2190,13 @@ public interface RainCoreInterface {
      * A saved preference. Never use this for keys or passwords.
      */
     fun `setting`(`key`: kotlin.String): kotlin.String?
+    
+    /**
+     * Start signing in to a connection. Returns the sign-in page to open
+     * in the phone's browser; it comes back to [`mcp_redirect_uri`], which
+     * the app passes to [`RainCore::finish_mcp_sign_in`].
+     */
+    fun `startMcpSignIn`(`id`: kotlin.String): kotlin.String
     
     fun `updateMemory`(`id`: kotlin.String, `text`: kotlin.String)
     
@@ -2143,6 +2320,30 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
     }
 
     
+    /**
+     * Connect a remote MCP server at an https address and list its tools.
+     * `token` is for services that hand out a token instead of a sign-in;
+     * it goes to the secure store. If the service wants a sign-in, the
+     * server comes back as [`ConnectionStatus::NeedsSignIn`].
+     */
+    @Throws(RainException::class)override fun `addMcpServer`(`name`: kotlin.String, `url`: kotlin.String, `token`: kotlin.String?, `host`: ToolHost): McpServer {
+            return FfiConverterTypeMcpServer.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_add_mcp_server(
+        it,
+        
+        FfiConverterString.lower(`name`),
+        FfiConverterString.lower(`url`),
+        FfiConverterOptionalString.lower(`token`),
+        FfiConverterTypeToolHost.lower(`host`),_status)
+}
+    }
+    )
+    }
+    
+
+    
     @Throws(RainException::class)override fun `addMemory`(`text`: kotlin.String): MemoryNote {
             return FfiConverterTypeMemoryNote.lift(
     callWithHandle {
@@ -2191,6 +2392,25 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
 }
     }
     
+    
+
+    
+    /**
+     * Connect again and refresh the list of tools.
+     */
+    @Throws(RainException::class)override fun `checkMcpServer`(`id`: kotlin.String, `host`: ToolHost): McpServer {
+            return FfiConverterTypeMcpServer.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_check_mcp_server(
+        it,
+        
+        FfiConverterString.lower(`id`),
+        FfiConverterTypeToolHost.lower(`host`),_status)
+}
+    }
+    )
+    }
     
 
     
@@ -2292,11 +2512,44 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
     
 
     
+    /**
+     * Finish a sign-in with the address the sign-in page sent back.
+     */
+    @Throws(RainException::class)override fun `finishMcpSignIn`(`callbackUrl`: kotlin.String, `host`: ToolHost): McpServer {
+            return FfiConverterTypeMcpServer.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_finish_mcp_sign_in(
+        it,
+        
+        FfiConverterString.lower(`callbackUrl`),
+        FfiConverterTypeToolHost.lower(`host`),_status)
+}
+    }
+    )
+    }
+    
+
+    
     @Throws(RainException::class)override fun `listConversations`(): List<Conversation> {
             return FfiConverterSequenceTypeConversation.lift(
     callWithHandle {
     uniffiRustCallWithError(RainException) { _status ->
     UniffiLib.uniffi_rain_core_fn_method_raincore_list_conversations(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(RainException::class)override fun `mcpServers`(): List<McpServer> {
+            return FfiConverterSequenceTypeMcpServer.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_mcp_servers(
         it,
         _status)
 }
@@ -2338,6 +2591,24 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
     
 
     
+    /**
+     * Remove a connection and its sign-in.
+     */
+    @Throws(RainException::class)override fun `removeMcpServer`(`id`: kotlin.String, `host`: ToolHost)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_remove_mcp_server(
+        it,
+        
+        FfiConverterString.lower(`id`),
+        FfiConverterTypeToolHost.lower(`host`),_status)
+}
+    }
+    
+    
+
+    
     @Throws(RainException::class)override fun `renameConversation`(`id`: kotlin.String, `title`: kotlin.String)
         = 
     callWithHandle {
@@ -2371,7 +2642,7 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
      * Run a routine now: its prompt goes to its own chat, made on the first
      * run, and its next run moves one interval on.
      */
-    @Throws(RainException::class)override fun `runRoutine`(`id`: kotlin.String, `choice`: ModelChoice, `listener`: ReplyListener, `localModel`: LocalModel?): Message {
+    @Throws(RainException::class)override fun `runRoutine`(`id`: kotlin.String, `choice`: ModelChoice, `listener`: ReplyListener, `localModel`: LocalModel?, `tools`: ToolHost?): Message {
             return FfiConverterTypeMessage.lift(
     callWithHandle {
     uniffiRustCallWithError(RainException) { _status ->
@@ -2381,7 +2652,8 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
         FfiConverterString.lower(`id`),
         FfiConverterTypeModelChoice.lower(`choice`),
         FfiConverterTypeReplyListener.lower(`listener`),
-        FfiConverterOptionalTypeLocalModel.lower(`localModel`),_status)
+        FfiConverterOptionalTypeLocalModel.lower(`localModel`),
+        FfiConverterOptionalTypeToolHost.lower(`tools`),_status)
 }
     }
     )
@@ -2412,8 +2684,10 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
      * Send a message and wait for the reply, which streams to `listener` as
      * it is written. Both are saved. If the reply is stopped part way, what
      * arrived is kept. `local_model` is only used for [`Provider::OnDevice`].
+     * With `tools`, cloud models can search the web, read pages and use the
+     * person's connections.
      */
-    @Throws(RainException::class)override fun `sendMessage`(`conversationId`: kotlin.String, `text`: kotlin.String, `choice`: ModelChoice, `listener`: ReplyListener, `localModel`: LocalModel?): Message {
+    @Throws(RainException::class)override fun `sendMessage`(`conversationId`: kotlin.String, `text`: kotlin.String, `choice`: ModelChoice, `listener`: ReplyListener, `localModel`: LocalModel?, `tools`: ToolHost?): Message {
             return FfiConverterTypeMessage.lift(
     callWithHandle {
     uniffiRustCallWithError(RainException) { _status ->
@@ -2424,11 +2698,31 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
         FfiConverterString.lower(`text`),
         FfiConverterTypeModelChoice.lower(`choice`),
         FfiConverterTypeReplyListener.lower(`listener`),
-        FfiConverterOptionalTypeLocalModel.lower(`localModel`),_status)
+        FfiConverterOptionalTypeLocalModel.lower(`localModel`),
+        FfiConverterOptionalTypeToolHost.lower(`tools`),_status)
 }
     }
     )
     }
+    
+
+    
+    /**
+     * Turn a connection on or off, and choose whether its actions ask first.
+     */
+    @Throws(RainException::class)override fun `setMcpServer`(`id`: kotlin.String, `enabled`: kotlin.Boolean, `askFirst`: kotlin.Boolean)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_set_mcp_server(
+        it,
+        
+        FfiConverterString.lower(`id`),
+        FfiConverterBoolean.lower(`enabled`),
+        FfiConverterBoolean.lower(`askFirst`),_status)
+}
+    }
+    
     
 
     
@@ -2458,6 +2752,26 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
         it,
         
         FfiConverterString.lower(`key`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Start signing in to a connection. Returns the sign-in page to open
+     * in the phone's browser; it comes back to [`mcp_redirect_uri`], which
+     * the app passes to [`RainCore::finish_mcp_sign_in`].
+     */
+    @Throws(RainException::class)override fun `startMcpSignIn`(`id`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_start_mcp_sign_in(
+        it,
+        
+        FfiConverterString.lower(`id`),_status)
 }
     }
     )
@@ -2897,6 +3211,444 @@ public object FfiConverterTypeReplyListener: FfiConverter<ReplyListener, Long> {
 }
 
 
+// This template implements a class for working with a Rust struct via a handle
+// to the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque handle to the underlying Rust struct.
+//     Method calls need to read this handle from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its handle should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the handle, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the handle, but is interrupted
+//      before it can pass the handle over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read handle value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+/**
+ * What the core needs from the app to use tools: the phone's secure store
+ * (Keychain or Keystore), a way to ask the person, and a line in the chat.
+ */
+public interface ToolHost {
+    
+    /**
+     * A secret from the secure store, or none.
+     */
+    fun `secret`(`name`: kotlin.String): kotlin.String?
+    
+    /**
+     * Save a secret in the secure store, or remove it when `value` is none.
+     */
+    fun `saveSecret`(`name`: kotlin.String, `value`: kotlin.String?)
+    
+    /**
+     * Ask the person whether an action may go ahead. Blocks until they
+     * answer; return false when nobody can answer (a routine in the background).
+     */
+    fun `approve`(`request`: ToolApproval): kotlin.Boolean
+    
+    /**
+     * What RAIN is doing now, like "Reading saneai.in", for the chat.
+     */
+    fun `onActivity`(`text`: kotlin.String)
+    
+    companion object
+}
+
+/**
+ * What the core needs from the app to use tools: the phone's secure store
+ * (Keychain or Keystore), a way to ask the person, and a line in the chat.
+ */
+open class ToolHostImpl: Disposable, AutoCloseable, ToolHost
+{
+
+    @Suppress("UNUSED_PARAMETER")
+    /**
+     * @suppress
+     */
+    constructor(withHandle: UniffiWithHandle, handle: Long) {
+        this.handle = handle
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(handle))
+    }
+
+    /**
+     * @suppress
+     *
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noHandle: NoHandle) {
+        this.handle = 0
+        this.cleanable = null
+    }
+
+    protected val handle: Long
+    protected val cleanable: UniffiCleaner.Cleanable?
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    /**
+     * Whether the current object has been destroyed and its reference is gone in the Rust side.
+     */
+    val uniffiIsDestroyed: Boolean get() = wasDestroyed.get()
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable?.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithHandle(block: (handle: Long) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the handle being freed concurrently.
+        try {
+            return block(this.uniffiCloneHandle())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable?.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val handle: Long) : Runnable {
+        override fun run() {
+            if (handle == 0.toLong()) {
+                // Fake object created with `NoHandle`, don't try to free.
+                return;
+            }
+            uniffiRustCall { status ->
+                UniffiLib.uniffi_rain_core_fn_free_toolhost(handle, status)
+            }
+        }
+    }
+
+    /**
+     * @suppress
+     */
+    fun uniffiCloneHandle(): Long {
+        if (handle == 0.toLong()) {
+            throw InternalException("uniffiCloneHandle() called on NoHandle object");
+        }
+        return uniffiRustCall() { status ->
+            UniffiLib.uniffi_rain_core_fn_clone_toolhost(handle, status).also {
+                // Use a reachability fence to ensure this object isn't finalized while `handle` is
+                // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
+                // finalize this object and free the handle before Rust can clone it.
+                java.lang.ref.Reference.reachabilityFence(this)
+            }
+        }
+    }
+
+    
+    /**
+     * A secret from the secure store, or none.
+     */override fun `secret`(`name`: kotlin.String): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_toolhost_secret(
+        it,
+        
+        FfiConverterString.lower(`name`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Save a secret in the secure store, or remove it when `value` is none.
+     */override fun `saveSecret`(`name`: kotlin.String, `value`: kotlin.String?)
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_toolhost_save_secret(
+        it,
+        
+        FfiConverterString.lower(`name`),
+        FfiConverterOptionalString.lower(`value`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Ask the person whether an action may go ahead. Blocks until they
+     * answer; return false when nobody can answer (a routine in the background).
+     */override fun `approve`(`request`: ToolApproval): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_toolhost_approve(
+        it,
+        
+        FfiConverterTypeToolApproval.lower(`request`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * What RAIN is doing now, like "Reading saneai.in", for the chat.
+     */override fun `onActivity`(`text`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_toolhost_on_activity(
+        it,
+        
+        FfiConverterString.lower(`text`),_status)
+}
+    }
+    
+    
+
+    
+
+    
+
+
+    
+    
+    /**
+     * @suppress
+     */
+    companion object
+    
+}
+
+
+
+// Put the implementation in an object so we don't pollute the top-level namespace
+internal object uniffiCallbackInterfaceToolHost {
+    internal object `secret`: UniffiCallbackInterfaceToolHostMethod0 {
+        override fun callback(`uniffiHandle`: Long,`name`: RustBuffer.ByValue,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeToolHost.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`secret`(
+                    FfiConverterString.lift(`name`),
+                )
+            }
+            val writeReturn = { value: kotlin.String? -> uniffiOutReturn.setValue(FfiConverterOptionalString.lower(value)) }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
+    internal object `saveSecret`: UniffiCallbackInterfaceToolHostMethod1 {
+        override fun callback(`uniffiHandle`: Long,`name`: RustBuffer.ByValue,`value`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeToolHost.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`saveSecret`(
+                    FfiConverterString.lift(`name`),
+                    FfiConverterOptionalString.lift(`value`),
+                )
+            }
+            val writeReturn = { _: Unit -> Unit }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
+    internal object `approve`: UniffiCallbackInterfaceToolHostMethod2 {
+        override fun callback(`uniffiHandle`: Long,`request`: RustBuffer.ByValue,`uniffiOutReturn`: ByteByReference,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeToolHost.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`approve`(
+                    FfiConverterTypeToolApproval.lift(`request`),
+                )
+            }
+            val writeReturn = { value: kotlin.Boolean -> uniffiOutReturn.setValue(FfiConverterBoolean.lower(value)) }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
+    internal object `onActivity`: UniffiCallbackInterfaceToolHostMethod3 {
+        override fun callback(`uniffiHandle`: Long,`text`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeToolHost.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`onActivity`(
+                    FfiConverterString.lift(`text`),
+                )
+            }
+            val writeReturn = { _: Unit -> Unit }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
+
+    internal object uniffiFree: UniffiCallbackInterfaceFree {
+        override fun callback(handle: Long) {
+            FfiConverterTypeToolHost.handleMap.remove(handle)
+        }
+    }
+
+    internal object uniffiClone: UniffiCallbackInterfaceClone {
+        override fun callback(handle: Long): Long {
+            return FfiConverterTypeToolHost.handleMap.clone(handle)
+        }
+    }
+
+    internal var vtable = UniffiVTableCallbackInterfaceToolHost.UniffiByValue(
+        uniffiFree,
+        uniffiClone,
+        `secret`,
+        `saveSecret`,
+        `approve`,
+        `onActivity`,
+    )
+
+    // Registers the foreign callback with the Rust side.
+    // This method is generated for each callback interface.
+    internal fun register(lib: UniffiLib) {
+        lib.uniffi_rain_core_fn_init_callback_vtable_toolhost(vtable)
+    }
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeToolHost: FfiConverter<ToolHost, Long> {
+    internal val handleMap = UniffiHandleMap<ToolHost>()
+
+    override fun lower(value: ToolHost): Long {
+        if (value is ToolHostImpl) {
+             // Rust-implemented object.  Clone the handle and return it
+            return value.uniffiCloneHandle()
+         } else {
+            // Kotlin object, generate a new vtable handle and return that.
+            return handleMap.insert(value)
+         }
+    }
+
+    override fun lift(value: Long): ToolHost {
+        if ((value and 1.toLong()) == 0.toLong()) {
+            // Rust-generated handle, construct a new class that uses the handle to implement the
+            // interface
+            return ToolHostImpl(UniffiWithHandle, value)
+        } else {
+            // Kotlin-generated handle, get the object from the handle map
+            return handleMap.remove(value)
+        }
+    }
+
+    override fun read(buf: ByteBuffer): ToolHost {
+        return lift(buf.getLong())
+    }
+
+    override fun allocationSize(value: ToolHost) = 8UL
+
+    override fun write(value: ToolHost, buf: ByteBuffer) {
+        buf.putLong(lower(value))
+    }
+}
+
+
 
 /**
  * One turn handed to the on-device model.
@@ -2990,6 +3742,78 @@ public object FfiConverterTypeConversation: FfiConverterRustBuffer<Conversation>
             FfiConverterLong.write(value.`createdAt`, buf)
             FfiConverterLong.write(value.`updatedAt`, buf)
             FfiConverterOptionalString.write(value.`preview`, buf)
+    }
+}
+
+
+
+/**
+ * A remote MCP server the person connected.
+ */
+data class McpServer (
+    var `id`: kotlin.String
+    , 
+    var `name`: kotlin.String
+    , 
+    var `url`: kotlin.String
+    , 
+    var `enabled`: kotlin.Boolean
+    , 
+    /**
+     * Ask before actions that change things (tools that only read run freely).
+     */
+    var `askFirst`: kotlin.Boolean
+    , 
+    /**
+     * The names of its tools, from the last check.
+     */
+    var `tools`: List<kotlin.String>
+    , 
+    var `status`: ConnectionStatus
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMcpServer: FfiConverterRustBuffer<McpServer> {
+    override fun read(buf: ByteBuffer): McpServer {
+        return McpServer(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterTypeConnectionStatus.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: McpServer) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterString.allocationSize(value.`url`) +
+            FfiConverterBoolean.allocationSize(value.`enabled`) +
+            FfiConverterBoolean.allocationSize(value.`askFirst`) +
+            FfiConverterSequenceString.allocationSize(value.`tools`) +
+            FfiConverterTypeConnectionStatus.allocationSize(value.`status`)
+    )
+
+    override fun write(value: McpServer, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterString.write(value.`url`, buf)
+            FfiConverterBoolean.write(value.`enabled`, buf)
+            FfiConverterBoolean.write(value.`askFirst`, buf)
+            FfiConverterSequenceString.write(value.`tools`, buf)
+            FfiConverterTypeConnectionStatus.write(value.`status`, buf)
     }
 }
 
@@ -3230,6 +4054,61 @@ public object FfiConverterTypeRoutine: FfiConverterRustBuffer<Routine> {
 
 
 
+/**
+ * An action a connection is about to take, for the person to allow.
+ */
+data class ToolApproval (
+    /**
+     * The connection's name, as the person gave it.
+     */
+    var `connection`: kotlin.String
+    , 
+    /**
+     * The action's name on that connection.
+     */
+    var `action`: kotlin.String
+    , 
+    /**
+     * What the model is sending, as readable JSON (cut when long).
+     */
+    var `details`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeToolApproval: FfiConverterRustBuffer<ToolApproval> {
+    override fun read(buf: ByteBuffer): ToolApproval {
+        return ToolApproval(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ToolApproval) = (
+            FfiConverterString.allocationSize(value.`connection`) +
+            FfiConverterString.allocationSize(value.`action`) +
+            FfiConverterString.allocationSize(value.`details`)
+    )
+
+    override fun write(value: ToolApproval, buf: ByteBuffer) {
+            FfiConverterString.write(value.`connection`, buf)
+            FfiConverterString.write(value.`action`, buf)
+            FfiConverterString.write(value.`details`, buf)
+    }
+}
+
+
+
 data class UsageTotals (
     var `calls`: kotlin.ULong
     , 
@@ -3286,6 +4165,119 @@ public object FfiConverterTypeUsageTotals: FfiConverterRustBuffer<UsageTotals> {
             FfiConverterULong.write(value.`unpricedCalls`, buf)
     }
 }
+
+
+
+/**
+ * Where a connection stands.
+ */
+sealed class ConnectionStatus {
+    
+    /**
+     * Connected; its tools are listed.
+     */
+    object Ready : ConnectionStatus()
+    
+    
+    /**
+     * The service wants the person to sign in.
+     */
+    object NeedsSignIn : ConnectionStatus()
+    
+    
+    /**
+     * The last try failed, for this reason.
+     */
+    data class Failed(
+        val `reason`: kotlin.String) : ConnectionStatus()
+        
+    {
+        
+
+        companion object
+    }
+    
+    object NotChecked : ConnectionStatus()
+    
+    
+
+    
+
+    
+    
+
+
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeConnectionStatus : FfiConverterRustBuffer<ConnectionStatus>{
+    override fun read(buf: ByteBuffer): ConnectionStatus {
+        return when(buf.getInt()) {
+            1 -> ConnectionStatus.Ready
+            2 -> ConnectionStatus.NeedsSignIn
+            3 -> ConnectionStatus.Failed(
+                FfiConverterString.read(buf),
+                )
+            4 -> ConnectionStatus.NotChecked
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: ConnectionStatus): ULong = when(value) {
+        is ConnectionStatus.Ready -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is ConnectionStatus.NeedsSignIn -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is ConnectionStatus.Failed -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`reason`)
+            )
+        }
+        is ConnectionStatus.NotChecked -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+    }
+
+    override fun write(value: ConnectionStatus, buf: ByteBuffer) {
+        when(value) {
+            is ConnectionStatus.Ready -> {
+                buf.putInt(1)
+                Unit
+            }
+            is ConnectionStatus.NeedsSignIn -> {
+                buf.putInt(2)
+                Unit
+            }
+            is ConnectionStatus.Failed -> {
+                buf.putInt(3)
+                FfiConverterString.write(value.`reason`, buf)
+                Unit
+            }
+            is ConnectionStatus.NotChecked -> {
+                buf.putInt(4)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
 
 
 
@@ -3709,6 +4701,66 @@ public object FfiConverterOptionalTypeLocalModel: FfiConverterRustBuffer<LocalMo
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeToolHost: FfiConverterRustBuffer<ToolHost?> {
+    override fun read(buf: ByteBuffer): ToolHost? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeToolHost.read(buf)
+    }
+
+    override fun allocationSize(value: ToolHost?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeToolHost.allocationSize(value)
+        }
+    }
+
+    override fun write(value: ToolHost?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeToolHost.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.String>> {
+    override fun read(buf: ByteBuffer): List<kotlin.String> {
+        val len = buf.getInt()
+        return List<kotlin.String>(len) {
+            FfiConverterString.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<kotlin.String>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterString.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<kotlin.String>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterString.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeChatTurn: FfiConverterRustBuffer<List<ChatTurn>> {
     override fun read(buf: ByteBuffer): List<ChatTurn> {
         val len = buf.getInt()
@@ -3755,6 +4807,34 @@ public object FfiConverterSequenceTypeConversation: FfiConverterRustBuffer<List<
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeConversation.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeMcpServer: FfiConverterRustBuffer<List<McpServer>> {
+    override fun read(buf: ByteBuffer): List<McpServer> {
+        val len = buf.getInt()
+        return List<McpServer>(len) {
+            FfiConverterTypeMcpServer.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<McpServer>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeMcpServer.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<McpServer>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeMcpServer.write(it, buf)
         }
     }
 }
@@ -3848,6 +4928,34 @@ public object FfiConverterSequenceTypeRoutine: FfiConverterRustBuffer<List<Routi
             return FfiConverterString.lift(
     uniffiRustCall() { _status ->
     UniffiLib.uniffi_rain_core_fn_func_core_version(
+    
+        _status)
+}
+    )
+    }
+    
+
+        /**
+         * Where a connection's sign-in page sends the person back to. The apps
+         * register this address so the phone opens RAIN with it.
+         */ fun `mcpRedirectUri`(): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_func_mcp_redirect_uri(
+    
+        _status)
+}
+    )
+    }
+    
+
+        /**
+         * The secure-store name for the person's Brave Search key, which gives
+         * non-Claude models a web search.
+         */ fun `webSearchSecretName`(): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_func_web_search_secret_name(
     
         _status)
 }

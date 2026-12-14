@@ -1,5 +1,6 @@
 package saneai.rain
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -32,6 +33,7 @@ import saneai.rain.ui.ChatScreen
 import saneai.rain.ui.ChatsScreen
 import saneai.rain.ui.MemoryScreen
 import saneai.rain.ui.Rain
+import saneai.rain.ui.AskFirstDialog
 import saneai.rain.ui.RainTheme
 import saneai.rain.ui.RoutinesScreen
 import saneai.rain.ui.SettingsScreen
@@ -53,7 +55,30 @@ class MainActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         val app = application as RainApp
+        handleSignIn(intent)
         setContent { RainTheme { RainScreens(app) } }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleSignIn(intent)
+    }
+
+    /** A connection's sign-in page sent the person back: finish signing in. */
+    private fun handleSignIn(intent: Intent?) {
+        val data = intent?.data ?: return
+        if (data.scheme != "in.saneai.rain") return
+        val app = application as RainApp
+        SignIns.result.value = "Finishing sign-in…"
+        Thread {
+            val message = runCatching { app.core.finishMcpSignIn(data.toString(), AppTools(app)) }
+                .fold(
+                    onSuccess = { "Signed in to ${it.name}." },
+                    onFailure = { it.message ?: "Sign-in didn't finish." },
+                )
+            SignIns.result.value = message
+        }.start()
+        setIntent(Intent(intent).setData(null))
     }
 }
 
@@ -87,6 +112,7 @@ private fun RainScreens(app: RainApp) {
             Tabs(current) { place = it }
         }
     }
+    AskFirstDialog()
 }
 
 @Composable

@@ -1706,9 +1706,12 @@ version = "0.1.0"
 name = "rain-core"
 version = "0.1.0"
 dependencies = [
+ "form_urlencoded",
+ "getrandom 0.4.4",
  "rain-llm",
  "rusqlite",
  "serde_json",
+ "sha2",
  "thiserror",
  "ulid",
  "uniffi",

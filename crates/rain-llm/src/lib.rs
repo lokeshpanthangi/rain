@@ -29,4 +29,7 @@ pub use llm::{Answer, Llm};
 pub use provider::{ApiKey, DeltaStream, Provider};
 pub use router::{ModelRef, Router, TaskKind};
 pub use sse::EventDecoder;
-pub use types::{Completion, Delta, Effort, Request, StopReason, Turn, TurnRole, Usage};
+pub use types::{
+    Completion, Delta, Effort, Request, StopReason, Tool, ToolCall, ToolResult, Turn, TurnRole,
+    Usage,
+};

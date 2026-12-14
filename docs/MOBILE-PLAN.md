@@ -117,3 +117,27 @@ iPhone row says it comes through the App Store.
   back once the core has an approval step on the phone.
 - Sync between phones. Each phone has its own data; export comes first.
 - Play Store and App Store listings. Both need accounts in Nani's name.
+
+## Internet and connections (Dec 14)
+
+Still no backend. The phone talks to everything itself.
+
+- Claude models get Anthropic's own web search and web fetch tools
+  (`web_search_20260318` / `web_fetch_20260318` on 4.6 and later, the basic
+  versions before). Anthropic bills about $10 per 1,000 searches.
+- Other models get `fetch_page` (runs on the phone, public https/http only,
+  no private or local addresses, only addresses the person or a search result
+  gave) and `web_search` through Brave Search once the person saves their own
+  key (Settings → Internet). Turning "Search the web and read pages" off
+  (setting `web_access` = `off`) removes both.
+- Connections are remote MCP servers over streamable HTTP (protocol
+  2025-06-18). Sign-in is OAuth 2.1 with PKCE and dynamic client
+  registration, redirect `in.saneai.rain:/oauth` (Android intent filter,
+  ASWebAuthenticationSession on iPhone). Services without dynamic
+  registration need a token pasted in. Tokens live in Keystore/Keychain as
+  `mcp.<id>`, never in SQLite.
+- Tools that aren't marked read-only ask first (a dialog with Allow / Don't
+  allow) unless the person turns "Ask before actions" off for that
+  connection. Routines in the background never get a yes.
+- At most 10 tool rounds per reply and 64 connection tools at once; page text
+  is capped at 15k characters and tool results at 20k.

@@ -31,7 +31,7 @@ class RoutineWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         val now = System.currentTimeMillis() / 1000
         for (routine in core.dueRoutines(now)) {
             runCatching {
-                core.runRoutine(routine.id, Models.choice(app), Quiet, OnDeviceModel)
+                core.runRoutine(routine.id, Models.choice(app), Quiet, OnDeviceModel, AppTools.quiet(app))
             }.onSuccess { reply -> notify(routine.title, reply.text, routine.id.hashCode()) }
         }
         Result.success()

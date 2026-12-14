@@ -152,7 +152,15 @@ async fn anthropic_stream_yields_text_then_finished() {
 
     let client = Anthropic::new(server.uri(), key());
     let items = collect(&client, &request("claude-haiku-5-5")).await;
-    let items: Vec<Delta> = items.into_iter().map(|i| i.expect("ok")).collect();
+    let mut items: Vec<Delta> = items.into_iter().map(|i| i.expect("ok")).collect();
+    // The whole reply comes back too, for tool loops: the thinking block
+    // with its signature, then the text.
+    let raw = items.remove(2);
+    let Delta::Raw(raw) = raw else {
+        panic!("expected the raw reply, got {raw:?}");
+    };
+    assert_eq!(raw[0]["signature"], "x");
+    assert_eq!(raw[1]["text"], "Hello");
     assert_eq!(
         items,
         vec![

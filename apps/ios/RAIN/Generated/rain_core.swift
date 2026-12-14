@@ -881,6 +881,14 @@ public func FfiConverterTypeLocalModel_lift(_ handle: UInt64) throws -> LocalMod
  */
 public protocol RainCoreProtocol: AnyObject, Sendable {
     
+    /**
+     * Connect a remote MCP server at an https address and list its tools.
+     * `token` is for services that hand out a token instead of a sign-in;
+     * it goes to the secure store. If the service wants a sign-in, the
+     * server comes back as [`ConnectionStatus::NeedsSignIn`].
+     */
+    func addMcpServer(name: String, url: String, token: String?, host: ToolHost) throws  -> McpServer
+    
     func addMemory(text: String) throws  -> MemoryNote
     
     /**
@@ -893,6 +901,11 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
      * Stop the reply being written now, if any. What arrived is kept.
      */
     func cancel() 
+    
+    /**
+     * Connect again and refresh the list of tools.
+     */
+    func checkMcpServer(id: String, host: ToolHost) throws  -> McpServer
     
     /**
      * A new, empty chat. Its title comes from the first message.
@@ -919,7 +932,14 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
      */
     func dueRoutines(now: Int64) throws  -> [Routine]
     
+    /**
+     * Finish a sign-in with the address the sign-in page sent back.
+     */
+    func finishMcpSignIn(callbackUrl: String, host: ToolHost) throws  -> McpServer
+    
     func listConversations() throws  -> [Conversation]
+    
+    func mcpServers() throws  -> [McpServer]
     
     /**
      * Notes, newest first.
@@ -927,6 +947,11 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
     func memoryNotes() throws  -> [MemoryNote]
     
     func messages(conversationId: String) throws  -> [Message]
+    
+    /**
+     * Remove a connection and its sign-in.
+     */
+    func removeMcpServer(id: String, host: ToolHost) throws 
     
     func renameConversation(id: String, title: String) throws 
     
@@ -936,7 +961,7 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
      * Run a routine now: its prompt goes to its own chat, made on the first
      * run, and its next run moves one interval on.
      */
-    func runRoutine(id: String, choice: ModelChoice, listener: ReplyListener, localModel: LocalModel?) throws  -> Message
+    func runRoutine(id: String, choice: ModelChoice, listener: ReplyListener, localModel: LocalModel?, tools: ToolHost?) throws  -> Message
     
     /**
      * Notes that match any word of `query` (or a word starting with it),
@@ -948,8 +973,15 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
      * Send a message and wait for the reply, which streams to `listener` as
      * it is written. Both are saved. If the reply is stopped part way, what
      * arrived is kept. `local_model` is only used for [`Provider::OnDevice`].
+     * With `tools`, cloud models can search the web, read pages and use the
+     * person's connections.
      */
-    func sendMessage(conversationId: String, text: String, choice: ModelChoice, listener: ReplyListener, localModel: LocalModel?) throws  -> Message
+    func sendMessage(conversationId: String, text: String, choice: ModelChoice, listener: ReplyListener, localModel: LocalModel?, tools: ToolHost?) throws  -> Message
+    
+    /**
+     * Turn a connection on or off, and choose whether its actions ask first.
+     */
+    func setMcpServer(id: String, enabled: Bool, askFirst: Bool) throws 
     
     func setSetting(key: String, value: String) throws 
     
@@ -957,6 +989,13 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
      * A saved preference. Never use this for keys or passwords.
      */
     func setting(key: String) throws  -> String?
+    
+    /**
+     * Start signing in to a connection. Returns the sign-in page to open
+     * in the phone's browser; it comes back to [`mcp_redirect_uri`], which
+     * the app passes to [`RainCore::finish_mcp_sign_in`].
+     */
+    func startMcpSignIn(id: String) throws  -> String
     
     func updateMemory(id: String, text: String) throws 
     
@@ -1036,6 +1075,25 @@ public static func `open`(path: String)throws  -> RainCore  {
     
 
     
+    /**
+     * Connect a remote MCP server at an https address and list its tools.
+     * `token` is for services that hand out a token instead of a sign-in;
+     * it goes to the secure store. If the service wants a sign-in, the
+     * server comes back as [`ConnectionStatus::NeedsSignIn`].
+     */
+open func addMcpServer(name: String, url: String, token: String?, host: ToolHost)throws  -> McpServer  {
+    return try  FfiConverterTypeMcpServer_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_add_mcp_server(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(name),
+        FfiConverterString.lower(url),
+        FfiConverterOptionString.lower(token),
+        FfiConverterTypeToolHost_lower(host),uniffiCallStatus
+    )
+})
+}
+    
 open func addMemory(text: String)throws  -> MemoryNote  {
     return try  FfiConverterTypeMemoryNote_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
         uniffiCallStatus in
@@ -1071,6 +1129,20 @@ open func cancel()  {try! rustCall() {
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 }
+}
+    
+    /**
+     * Connect again and refresh the list of tools.
+     */
+open func checkMcpServer(id: String, host: ToolHost)throws  -> McpServer  {
+    return try  FfiConverterTypeMcpServer_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_check_mcp_server(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),
+        FfiConverterTypeToolHost_lower(host),uniffiCallStatus
+    )
+})
 }
     
     /**
@@ -1141,10 +1213,33 @@ open func dueRoutines(now: Int64)throws  -> [Routine]  {
 })
 }
     
+    /**
+     * Finish a sign-in with the address the sign-in page sent back.
+     */
+open func finishMcpSignIn(callbackUrl: String, host: ToolHost)throws  -> McpServer  {
+    return try  FfiConverterTypeMcpServer_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_finish_mcp_sign_in(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(callbackUrl),
+        FfiConverterTypeToolHost_lower(host),uniffiCallStatus
+    )
+})
+}
+    
 open func listConversations()throws  -> [Conversation]  {
     return try  FfiConverterSequenceTypeConversation.lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
         uniffiCallStatus in
     uniffi_rain_core_fn_method_raincore_list_conversations(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+open func mcpServers()throws  -> [McpServer]  {
+    return try  FfiConverterSequenceTypeMcpServer.lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_mcp_servers(
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
@@ -1172,6 +1267,19 @@ open func messages(conversationId: String)throws  -> [Message]  {
 })
 }
     
+    /**
+     * Remove a connection and its sign-in.
+     */
+open func removeMcpServer(id: String, host: ToolHost)throws   {try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_remove_mcp_server(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),
+        FfiConverterTypeToolHost_lower(host),uniffiCallStatus
+    )
+}
+}
+    
 open func renameConversation(id: String, title: String)throws   {try rustCallWithError(FfiConverterTypeRainError_lift) {
         uniffiCallStatus in
     uniffi_rain_core_fn_method_raincore_rename_conversation(
@@ -1195,7 +1303,7 @@ open func routines()throws  -> [Routine]  {
      * Run a routine now: its prompt goes to its own chat, made on the first
      * run, and its next run moves one interval on.
      */
-open func runRoutine(id: String, choice: ModelChoice, listener: ReplyListener, localModel: LocalModel?)throws  -> Message  {
+open func runRoutine(id: String, choice: ModelChoice, listener: ReplyListener, localModel: LocalModel?, tools: ToolHost?)throws  -> Message  {
     return try  FfiConverterTypeMessage_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
         uniffiCallStatus in
     uniffi_rain_core_fn_method_raincore_run_routine(
@@ -1203,7 +1311,8 @@ open func runRoutine(id: String, choice: ModelChoice, listener: ReplyListener, l
         FfiConverterString.lower(id),
         FfiConverterTypeModelChoice_lower(choice),
         FfiConverterTypeReplyListener_lower(listener),
-        FfiConverterOptionTypeLocalModel.lower(localModel),uniffiCallStatus
+        FfiConverterOptionTypeLocalModel.lower(localModel),
+        FfiConverterOptionTypeToolHost.lower(tools),uniffiCallStatus
     )
 })
 }
@@ -1226,8 +1335,10 @@ open func searchMemory(query: String)throws  -> [MemoryNote]  {
      * Send a message and wait for the reply, which streams to `listener` as
      * it is written. Both are saved. If the reply is stopped part way, what
      * arrived is kept. `local_model` is only used for [`Provider::OnDevice`].
+     * With `tools`, cloud models can search the web, read pages and use the
+     * person's connections.
      */
-open func sendMessage(conversationId: String, text: String, choice: ModelChoice, listener: ReplyListener, localModel: LocalModel?)throws  -> Message  {
+open func sendMessage(conversationId: String, text: String, choice: ModelChoice, listener: ReplyListener, localModel: LocalModel?, tools: ToolHost?)throws  -> Message  {
     return try  FfiConverterTypeMessage_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
         uniffiCallStatus in
     uniffi_rain_core_fn_method_raincore_send_message(
@@ -1236,9 +1347,24 @@ open func sendMessage(conversationId: String, text: String, choice: ModelChoice,
         FfiConverterString.lower(text),
         FfiConverterTypeModelChoice_lower(choice),
         FfiConverterTypeReplyListener_lower(listener),
-        FfiConverterOptionTypeLocalModel.lower(localModel),uniffiCallStatus
+        FfiConverterOptionTypeLocalModel.lower(localModel),
+        FfiConverterOptionTypeToolHost.lower(tools),uniffiCallStatus
     )
 })
+}
+    
+    /**
+     * Turn a connection on or off, and choose whether its actions ask first.
+     */
+open func setMcpServer(id: String, enabled: Bool, askFirst: Bool)throws   {try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_set_mcp_server(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),
+        FfiConverterBool.lower(enabled),
+        FfiConverterBool.lower(askFirst),uniffiCallStatus
+    )
+}
 }
     
 open func setSetting(key: String, value: String)throws   {try rustCallWithError(FfiConverterTypeRainError_lift) {
@@ -1260,6 +1386,21 @@ open func setting(key: String)throws  -> String?  {
     uniffi_rain_core_fn_method_raincore_setting(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(key),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Start signing in to a connection. Returns the sign-in page to open
+     * in the phone's browser; it comes back to [`mcp_redirect_uri`], which
+     * the app passes to [`RainCore::finish_mcp_sign_in`].
+     */
+open func startMcpSignIn(id: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_start_mcp_sign_in(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),uniffiCallStatus
     )
 })
 }
@@ -1561,6 +1702,357 @@ public func FfiConverterTypeReplyListener_lift(_ handle: UInt64) throws -> Reply
 
 
 
+
+
+/**
+ * What the core needs from the app to use tools: the phone's secure store
+ * (Keychain or Keystore), a way to ask the person, and a line in the chat.
+ */
+public protocol ToolHost: AnyObject, Sendable {
+    
+    /**
+     * A secret from the secure store, or none.
+     */
+    func secret(name: String)  -> String?
+    
+    /**
+     * Save a secret in the secure store, or remove it when `value` is none.
+     */
+    func saveSecret(name: String, value: String?) 
+    
+    /**
+     * Ask the person whether an action may go ahead. Blocks until they
+     * answer; return false when nobody can answer (a routine in the background).
+     */
+    func approve(request: ToolApproval)  -> Bool
+    
+    /**
+     * What RAIN is doing now, like "Reading saneai.in", for the chat.
+     */
+    func onActivity(text: String) 
+    
+}
+/**
+ * What the core needs from the app to use tools: the phone's secure store
+ * (Keychain or Keystore), a way to ask the person, and a line in the chat.
+ */
+open class ToolHostImpl: ToolHost, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_rain_core_fn_clone_toolhost(self.handle, $0) }
+    }
+    // No primary constructor declared for this class.
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_rain_core_fn_free_toolhost(handle, $0) }
+    }
+
+    
+
+    
+    /**
+     * A secret from the secure store, or none.
+     */
+open func secret(name: String) -> String?  {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_toolhost_secret(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(name),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Save a secret in the secure store, or remove it when `value` is none.
+     */
+open func saveSecret(name: String, value: String?)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_toolhost_save_secret(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(name),
+        FfiConverterOptionString.lower(value),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Ask the person whether an action may go ahead. Blocks until they
+     * answer; return false when nobody can answer (a routine in the background).
+     */
+open func approve(request: ToolApproval) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_toolhost_approve(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeToolApproval_lower(request),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * What RAIN is doing now, like "Reading saneai.in", for the chat.
+     */
+open func onActivity(text: String)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_toolhost_on_activity(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(text),uniffiCallStatus
+    )
+}
+}
+    
+
+    
+}
+
+
+
+// Put the implementation in a struct so we don't pollute the top-level namespace
+fileprivate struct UniffiCallbackInterfaceToolHost {
+
+    // Create the VTable using a series of closures.
+    // Swift automatically converts these into C callback functions.
+    //
+    // Store the vtable directly.
+    static let vtable: UniffiVTableCallbackInterfaceToolHost = UniffiVTableCallbackInterfaceToolHost(
+        uniffiFree: { (uniffiHandle: UInt64) -> () in
+            do {
+                try FfiConverterTypeToolHost.handleMap.remove(handle: uniffiHandle)
+            } catch {
+                print("Uniffi callback interface ToolHost: handle missing in uniffiFree")
+            }
+        },
+        uniffiClone: { (uniffiHandle: UInt64) -> UInt64 in
+            do {
+                return try FfiConverterTypeToolHost.handleMap.clone(handle: uniffiHandle)
+            } catch {
+                fatalError("Uniffi callback interface ToolHost: handle missing in uniffiClone")
+            }
+        },
+        secret: { (
+            uniffiHandle: UInt64,
+            name: RustBuffer,
+            uniffiOutReturn: UnsafeMutablePointer<RustBuffer>,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+            nonisolated(unsafe) let name = name
+
+            let makeCall: @Sendable () throws -> String? = {
+                () throws -> String? in
+                guard let uniffiObj = try? FfiConverterTypeToolHost.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return uniffiObj.secret(
+                     name: try FfiConverterString.lift(name)
+                )
+            }
+
+            
+            let writeReturn = { uniffiOutReturn.pointee = FfiConverterOptionString.lower($0) }
+            uniffiTraitInterfaceCall(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn
+            )
+        },
+        saveSecret: { (
+            uniffiHandle: UInt64,
+            name: RustBuffer,
+            value: RustBuffer,
+            uniffiOutReturn: UnsafeMutableRawPointer,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+            nonisolated(unsafe) let name = name
+            nonisolated(unsafe) let value = value
+
+            let makeCall: @Sendable () throws -> () = {
+                () throws -> () in
+                guard let uniffiObj = try? FfiConverterTypeToolHost.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return uniffiObj.saveSecret(
+                     name: try FfiConverterString.lift(name),
+                     value: try FfiConverterOptionString.lift(value)
+                )
+            }
+
+            
+            let writeReturn = { () }
+            uniffiTraitInterfaceCall(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn
+            )
+        },
+        approve: { (
+            uniffiHandle: UInt64,
+            request: RustBuffer,
+            uniffiOutReturn: UnsafeMutablePointer<Int8>,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+            nonisolated(unsafe) let request = request
+
+            let makeCall: @Sendable () throws -> Bool = {
+                () throws -> Bool in
+                guard let uniffiObj = try? FfiConverterTypeToolHost.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return uniffiObj.approve(
+                     request: try FfiConverterTypeToolApproval_lift(request)
+                )
+            }
+
+            
+            let writeReturn = { uniffiOutReturn.pointee = FfiConverterBool.lower($0) }
+            uniffiTraitInterfaceCall(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn
+            )
+        },
+        onActivity: { (
+            uniffiHandle: UInt64,
+            text: RustBuffer,
+            uniffiOutReturn: UnsafeMutableRawPointer,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+            nonisolated(unsafe) let text = text
+
+            let makeCall: @Sendable () throws -> () = {
+                () throws -> () in
+                guard let uniffiObj = try? FfiConverterTypeToolHost.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return uniffiObj.onActivity(
+                     text: try FfiConverterString.lift(text)
+                )
+            }
+
+            
+            let writeReturn = { () }
+            uniffiTraitInterfaceCall(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn
+            )
+        }
+    )
+
+    // Rust stores this pointer for future callback invocations, so it must live
+    // for the process lifetime (not just for the init function call).
+    //
+    // `nonisolated(unsafe)` is needed under Swift 6 strict concurrency.
+    // This is safe because the pointee is initialized once during static init
+    // and never mutated by either side of the FFI.  Its fields are C function pointers.
+    nonisolated(unsafe) static let vtablePtr: UnsafePointer<UniffiVTableCallbackInterfaceToolHost> = {
+        let ptr = UnsafeMutablePointer<UniffiVTableCallbackInterfaceToolHost>.allocate(capacity: 1)
+        ptr.initialize(to: vtable)
+        return UnsafePointer(ptr)
+    }()
+}
+
+private func uniffiCallbackInitToolHost() {
+    uniffi_rain_core_fn_init_callback_vtable_toolhost(UniffiCallbackInterfaceToolHost.vtablePtr)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeToolHost: FfiConverter {
+    fileprivate static let handleMap = UniffiHandleMap<ToolHost>()
+
+    typealias FfiType = UInt64
+    typealias SwiftType = ToolHost
+
+    public static func lift(_ handle: UInt64) throws -> ToolHost {
+        if ((handle & 1) == 0) {
+            // Rust-generated handle, construct a new class that uses the handle to implement the
+            // interface
+            return ToolHostImpl(unsafeFromHandle: handle)
+        } else {
+            // Swift-generated handle, get the object from the handle map
+            return try handleMap.remove(handle: handle)
+        }
+    }
+
+    public static func lower(_ value: ToolHost) -> UInt64 {
+         if let rustImpl = value as? ToolHostImpl {
+             // Rust-implemented object.  Clone the handle and return it
+            return rustImpl.uniffiCloneHandle()
+         } else {
+            // Swift object, generate a new vtable handle and return that.
+            return handleMap.insert(obj: value)
+         }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ToolHost {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: ToolHost, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeToolHost_lift(_ handle: UInt64) throws -> ToolHost {
+    return try FfiConverterTypeToolHost.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeToolHost_lower(_ value: ToolHost) -> UInt64 {
+    return FfiConverterTypeToolHost.lower(value)
+}
+
+
+
+
 /**
  * One turn handed to the on-device model.
  */
@@ -1687,6 +2179,95 @@ public func FfiConverterTypeConversation_lift(_ buf: RustBuffer) throws -> Conve
 #endif
 @Sendable public func FfiConverterTypeConversation_lower(_ value: Conversation) -> RustBuffer {
     return FfiConverterTypeConversation.lower(value)
+}
+
+
+/**
+ * A remote MCP server the person connected.
+ */
+public struct McpServer: Equatable, Hashable {
+    public var id: String
+    public var name: String
+    public var url: String
+    public var enabled: Bool
+    /**
+     * Ask before actions that change things (tools that only read run freely).
+     */
+    public var askFirst: Bool
+    /**
+     * The names of its tools, from the last check.
+     */
+    public var tools: [String]
+    public var status: ConnectionStatus
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, name: String, url: String, enabled: Bool, 
+        /**
+         * Ask before actions that change things (tools that only read run freely).
+         */askFirst: Bool, 
+        /**
+         * The names of its tools, from the last check.
+         */tools: [String], status: ConnectionStatus) {
+        self.id = id
+        self.name = name
+        self.url = url
+        self.enabled = enabled
+        self.askFirst = askFirst
+        self.tools = tools
+        self.status = status
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension McpServer: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeMcpServer: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> McpServer {
+        return
+            try McpServer(
+                id: FfiConverterString.read(from: &buf), 
+                name: FfiConverterString.read(from: &buf), 
+                url: FfiConverterString.read(from: &buf), 
+                enabled: FfiConverterBool.read(from: &buf), 
+                askFirst: FfiConverterBool.read(from: &buf), 
+                tools: FfiConverterSequenceString.read(from: &buf), 
+                status: FfiConverterTypeConnectionStatus.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: McpServer, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterString.write(value.url, into: &buf)
+        FfiConverterBool.write(value.enabled, into: &buf)
+        FfiConverterBool.write(value.askFirst, into: &buf)
+        FfiConverterSequenceString.write(value.tools, into: &buf)
+        FfiConverterTypeConnectionStatus.write(value.status, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMcpServer_lift(_ buf: RustBuffer) throws -> McpServer {
+    return try FfiConverterTypeMcpServer.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeMcpServer_lower(_ value: McpServer) -> RustBuffer {
+    return FfiConverterTypeMcpServer.lower(value)
 }
 
 
@@ -1984,6 +2565,85 @@ public func FfiConverterTypeRoutine_lift(_ buf: RustBuffer) throws -> Routine {
 }
 
 
+/**
+ * An action a connection is about to take, for the person to allow.
+ */
+public struct ToolApproval: Equatable, Hashable {
+    /**
+     * The connection's name, as the person gave it.
+     */
+    public var connection: String
+    /**
+     * The action's name on that connection.
+     */
+    public var action: String
+    /**
+     * What the model is sending, as readable JSON (cut when long).
+     */
+    public var details: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * The connection's name, as the person gave it.
+         */connection: String, 
+        /**
+         * The action's name on that connection.
+         */action: String, 
+        /**
+         * What the model is sending, as readable JSON (cut when long).
+         */details: String) {
+        self.connection = connection
+        self.action = action
+        self.details = details
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension ToolApproval: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeToolApproval: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ToolApproval {
+        return
+            try ToolApproval(
+                connection: FfiConverterString.read(from: &buf), 
+                action: FfiConverterString.read(from: &buf), 
+                details: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ToolApproval, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.connection, into: &buf)
+        FfiConverterString.write(value.action, into: &buf)
+        FfiConverterString.write(value.details, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeToolApproval_lift(_ buf: RustBuffer) throws -> ToolApproval {
+    return try FfiConverterTypeToolApproval.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeToolApproval_lower(_ value: ToolApproval) -> RustBuffer {
+    return FfiConverterTypeToolApproval.lower(value)
+}
+
+
 public struct UsageTotals: Equatable, Hashable {
     public var calls: UInt64
     public var inputTokens: UInt64
@@ -2060,6 +2720,101 @@ public func FfiConverterTypeUsageTotals_lift(_ buf: RustBuffer) throws -> UsageT
 @Sendable public func FfiConverterTypeUsageTotals_lower(_ value: UsageTotals) -> RustBuffer {
     return FfiConverterTypeUsageTotals.lower(value)
 }
+
+
+/**
+ * Where a connection stands.
+ */
+
+public enum ConnectionStatus: Equatable, Hashable {
+    
+    /**
+     * Connected; its tools are listed.
+     */
+    case ready
+    /**
+     * The service wants the person to sign in.
+     */
+    case needsSignIn
+    /**
+     * The last try failed, for this reason.
+     */
+    case failed(reason: String
+    )
+    case notChecked
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension ConnectionStatus: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeConnectionStatus: FfiConverterRustBuffer {
+    typealias SwiftType = ConnectionStatus
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ConnectionStatus {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .ready
+        
+        case 2: return .needsSignIn
+        
+        case 3: return .failed(reason: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 4: return .notChecked
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: ConnectionStatus, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .ready:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .needsSignIn:
+            writeInt(&buf, Int32(2))
+        
+        
+        case let .failed(reason):
+            writeInt(&buf, Int32(3))
+            FfiConverterString.write(reason, into: &buf)
+            
+        
+        case .notChecked:
+            writeInt(&buf, Int32(4))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeConnectionStatus_lift(_ buf: RustBuffer) throws -> ConnectionStatus {
+    return try FfiConverterTypeConnectionStatus.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeConnectionStatus_lower(_ value: ConnectionStatus) -> RustBuffer {
+    return FfiConverterTypeConnectionStatus.lower(value)
+}
+
 
 
 /**
@@ -2467,6 +3222,55 @@ fileprivate struct FfiConverterOptionTypeLocalModel: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeToolHost: FfiConverterRustBuffer {
+    typealias SwiftType = ToolHost?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeToolHost.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeToolHost.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
+    typealias SwiftType = [String]
+
+    public static func write(_ value: [String], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterString.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [String] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [String]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterString.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeChatTurn: FfiConverterRustBuffer {
     typealias SwiftType = [ChatTurn]
 
@@ -2509,6 +3313,31 @@ fileprivate struct FfiConverterSequenceTypeConversation: FfiConverterRustBuffer 
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeConversation.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeMcpServer: FfiConverterRustBuffer {
+    typealias SwiftType = [McpServer]
+
+    public static func write(_ value: [McpServer], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeMcpServer.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [McpServer] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [McpServer]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeMcpServer.read(from: &buf))
         }
         return seq
     }
@@ -2598,6 +3427,28 @@ public func coreVersion() -> String  {
     )
 })
 }
+/**
+ * Where a connection's sign-in page sends the person back to. The apps
+ * register this address so the phone opens RAIN with it.
+ */
+public func mcpRedirectUri() -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_func_mcp_redirect_uri(uniffiCallStatus
+    )
+})
+}
+/**
+ * The secure-store name for the person's Brave Search key, which gives
+ * non-Claude models a web search.
+ */
+public func webSearchSecretName() -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_func_web_search_secret_name(uniffiCallStatus
+    )
+})
+}
 
 private enum InitializationResult {
     case ok
@@ -2617,10 +3468,19 @@ private let initializationResult: InitializationResult = {
     if (uniffi_rain_core_checksum_func_core_version() != 30083) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_rain_core_checksum_func_mcp_redirect_uri() != 41730) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_func_web_search_secret_name() != 20477) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_rain_core_checksum_method_localmodel_is_available() != 27276) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_localmodel_generate() != 23708) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_add_mcp_server() != 38619) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_add_memory() != 16962) {
@@ -2630,6 +3490,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_cancel() != 32063) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_check_mcp_server() != 13735) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_create_conversation() != 15728) {
@@ -2650,7 +3513,13 @@ private let initializationResult: InitializationResult = {
     if (uniffi_rain_core_checksum_method_raincore_due_routines() != 63384) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_rain_core_checksum_method_raincore_finish_mcp_sign_in() != 9032) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_rain_core_checksum_method_raincore_list_conversations() != 54014) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_mcp_servers() != 15749) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_memory_notes() != 20836) {
@@ -2659,25 +3528,34 @@ private let initializationResult: InitializationResult = {
     if (uniffi_rain_core_checksum_method_raincore_messages() != 63082) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_rain_core_checksum_method_raincore_remove_mcp_server() != 25307) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_rain_core_checksum_method_raincore_rename_conversation() != 52850) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_routines() != 14072) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_rain_core_checksum_method_raincore_run_routine() != 39488) {
+    if (uniffi_rain_core_checksum_method_raincore_run_routine() != 40157) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_search_memory() != 42074) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_rain_core_checksum_method_raincore_send_message() != 55706) {
+    if (uniffi_rain_core_checksum_method_raincore_send_message() != 32531) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_set_mcp_server() != 60346) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_set_setting() != 51769) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_setting() != 27622) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_start_mcp_sign_in() != 63750) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_update_memory() != 16971) {
@@ -2692,12 +3570,25 @@ private let initializationResult: InitializationResult = {
     if (uniffi_rain_core_checksum_method_replylistener_on_text() != 4234) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_rain_core_checksum_method_toolhost_secret() != 40716) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_toolhost_save_secret() != 7906) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_toolhost_approve() != 54473) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_toolhost_on_activity() != 61355) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_rain_core_checksum_constructor_raincore_open() != 36938) {
         return InitializationResult.apiChecksumMismatch
     }
 
     uniffiCallbackInitLocalModel()
     uniffiCallbackInitReplyListener()
+    uniffiCallbackInitToolHost()
     return InitializationResult.ok
 }()
 

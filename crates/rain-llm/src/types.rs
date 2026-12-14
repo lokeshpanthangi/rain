@@ -1,5 +1,7 @@
 //! Provider-neutral request and reply types.
 
+use serde_json::Value;
+
 /// Who said a turn. System text goes in [`Request::system`], not here.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TurnRole {
@@ -21,6 +23,14 @@ impl TurnRole {
 pub struct Turn {
     pub role: TurnRole,
     pub text: String,
+    /// Tools the model asked to run (assistant turns).
+    pub tool_calls: Vec<ToolCall>,
+    /// What those tools returned (user turns).
+    pub tool_results: Vec<ToolResult>,
+    /// The provider's own content for an assistant turn, sent back exactly
+    /// as it came (Anthropic: thinking, server tools, citations). When set,
+    /// it replaces `text` and `tool_calls` in the request.
+    pub raw: Option<Value>,
 }
 
 impl Turn {
@@ -28,15 +38,55 @@ impl Turn {
         Self {
             role: TurnRole::User,
             text: text.into(),
+            tool_calls: Vec::new(),
+            tool_results: Vec::new(),
+            raw: None,
         }
     }
 
     pub fn assistant(text: impl Into<String>) -> Self {
         Self {
             role: TurnRole::Assistant,
-            text: text.into(),
+            ..Self::user(text)
         }
     }
+
+    /// The person's side of a tool round: what each tool returned.
+    pub fn tool_results(results: Vec<ToolResult>) -> Self {
+        Self {
+            tool_results: results,
+            ..Self::user("")
+        }
+    }
+
+    /// Whether this turn carries anything besides plain text.
+    pub fn has_tools(&self) -> bool {
+        !self.tool_calls.is_empty() || !self.tool_results.is_empty() || self.raw.is_some()
+    }
+}
+
+/// A tool the model may call. `input_schema` is a JSON Schema object.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Tool {
+    pub name: String,
+    pub description: String,
+    pub input_schema: Value,
+}
+
+/// The model asking to run a tool.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ToolCall {
+    pub id: String,
+    pub name: String,
+    pub input: Value,
+}
+
+/// What a tool returned, for the call with `call_id`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ToolResult {
+    pub call_id: String,
+    pub content: String,
+    pub is_error: bool,
 }
 
 /// How hard the model should think (Anthropic `output_config.effort`).
@@ -72,6 +122,12 @@ pub struct Request {
     pub turns: Vec<Turn>,
     pub max_tokens: u32,
     pub effort: Option<Effort>,
+    /// Tools the app runs itself.
+    pub tools: Vec<Tool>,
+    /// Tools the provider runs on its side, in its own format (for
+    /// Anthropic, `{"type": "web_search_20260318", ...}`). Other providers
+    /// ignore them.
+    pub server_tools: Vec<Value>,
 }
 
 impl Request {
@@ -83,6 +139,8 @@ impl Request {
             turns,
             max_tokens: 16_000,
             effort: None,
+            tools: Vec::new(),
+            server_tools: Vec::new(),
         }
     }
 
@@ -120,6 +178,11 @@ pub enum StopReason {
     MaxTokens,
     /// It declined (Anthropic `refusal`, OpenAI `content_filter`).
     Refusal,
+    /// It wants the tools in its reply run before it goes on.
+    ToolUse,
+    /// The provider paused a long turn of its own tools; send the reply
+    /// back as it is to let it go on (Anthropic `pause_turn`).
+    Paused,
     /// Anything else, as the provider named it.
     Other(String),
 }
@@ -139,6 +202,11 @@ pub struct Completion {
 pub enum Delta {
     /// More reply text.
     Text(String),
+    /// A complete tool call, once all its input has arrived.
+    ToolCall(ToolCall),
+    /// The whole reply in the provider's own format, to send back in the
+    /// next round of a tool loop. Comes just before `Finished`.
+    Raw(Value),
     /// The reply is complete. Always the last item of a stream that worked.
     Finished { usage: Usage, stop: StopReason },
 }

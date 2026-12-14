@@ -9,7 +9,7 @@ use crate::error::LlmError;
 #[cfg(feature = "client")]
 use crate::provider::{self, ApiKey, DeltaStream, Provider};
 use crate::sse::{EventDecoder, SseEvent};
-use crate::types::{Completion, Delta, Request, StopReason, Usage};
+use crate::types::{Completion, Delta, Request, StopReason, ToolCall, Turn, Usage};
 
 /// API version header sent with every call.
 pub const API_VERSION: &str = "2026-10-21";
@@ -61,11 +61,7 @@ pub fn supports_fallbacks(model: &str) -> bool {
 
 /// The JSON body for a request.
 pub fn body(request: &Request, stream: bool) -> Value {
-    let messages: Vec<Value> = request
-        .turns
-        .iter()
-        .map(|turn| json!({ "role": turn.role.as_str(), "content": turn.text }))
-        .collect();
+    let messages: Vec<Value> = request.turns.iter().map(message).collect();
     let mut body = json!({
         "model": request.model,
         "max_tokens": request.max_tokens,
@@ -80,6 +76,21 @@ pub fn body(request: &Request, stream: bool) -> Value {
             "cache_control": { "type": "ephemeral" },
         }]);
     }
+    if !request.tools.is_empty() || !request.server_tools.is_empty() {
+        let mut tools: Vec<Value> = request
+            .tools
+            .iter()
+            .map(|tool| {
+                json!({
+                    "name": tool.name,
+                    "description": tool.description,
+                    "input_schema": tool.input_schema,
+                })
+            })
+            .collect();
+        tools.extend(request.server_tools.iter().cloned());
+        body["tools"] = Value::Array(tools);
+    }
     if let Some(effort) = request.effort {
         body["output_config"] = json!({ "effort": effort.as_str() });
     }
@@ -90,6 +101,37 @@ pub fn body(request: &Request, stream: bool) -> Value {
         body["stream"] = json!(true);
     }
     body
+}
+
+/// One message. Plain text stays a string; tool rounds become blocks.
+fn message(turn: &Turn) -> Value {
+    if let Some(raw) = &turn.raw {
+        return json!({ "role": turn.role.as_str(), "content": raw });
+    }
+    if !turn.has_tools() {
+        return json!({ "role": turn.role.as_str(), "content": turn.text });
+    }
+    let mut blocks = Vec::new();
+    for result in &turn.tool_results {
+        blocks.push(json!({
+            "type": "tool_result",
+            "tool_use_id": result.call_id,
+            "content": result.content,
+            "is_error": result.is_error,
+        }));
+    }
+    if !turn.text.is_empty() {
+        blocks.push(json!({ "type": "text", "text": turn.text }));
+    }
+    for call in &turn.tool_calls {
+        blocks.push(json!({
+            "type": "tool_use",
+            "id": call.id,
+            "name": call.name,
+            "input": call.input,
+        }));
+    }
+    json!({ "role": turn.role.as_str(), "content": blocks })
 }
 
 /// The provider's own message from an error body.
@@ -120,6 +162,8 @@ fn stop_reason(value: Option<&str>) -> StopReason {
         Some("end_turn" | "stop_sequence") | None => StopReason::EndTurn,
         Some("max_tokens") => StopReason::MaxTokens,
         Some("refusal") => StopReason::Refusal,
+        Some("tool_use") => StopReason::ToolUse,
+        Some("pause_turn") => StopReason::Paused,
         Some(other) => StopReason::Other(other.to_owned()),
     }
 }
@@ -152,11 +196,51 @@ pub fn parse_reply(json: &Value) -> Result<Completion, LlmError> {
     })
 }
 
-/// Decodes the Messages streaming events.
+/// Decodes the Messages streaming events. Besides the text, it rebuilds
+/// every content block (thinking, tool calls, server tool results), so a
+/// tool loop can send the reply back exactly as it came.
 #[derive(Debug, Default)]
 pub struct Decoder {
     usage: Usage,
     stop: Option<StopReason>,
+    blocks: Vec<Value>,
+    /// Tool input arriving as pieces of JSON, by block index.
+    partial: Vec<(usize, String)>,
+}
+
+impl Decoder {
+    fn block(&mut self, index: usize) -> Option<&mut Value> {
+        self.blocks.get_mut(index)
+    }
+
+    fn finish_block(&mut self, index: usize) -> Option<Delta> {
+        let json = self
+            .partial
+            .iter()
+            .position(|(i, _)| *i == index)
+            .map(|at| self.partial.swap_remove(at).1);
+        let block = self.blocks.get_mut(index)?;
+        if let Some(json) = json {
+            let input = if json.trim().is_empty() {
+                json!({})
+            } else {
+                serde_json::from_str(&json).unwrap_or_else(|_| json!({}))
+            };
+            block["input"] = input;
+        }
+        if block.get("type").and_then(Value::as_str) == Some("tool_use") {
+            return Some(Delta::ToolCall(ToolCall {
+                id: block["id"].as_str().unwrap_or_default().to_owned(),
+                name: block["name"].as_str().unwrap_or_default().to_owned(),
+                input: block.get("input").cloned().unwrap_or_else(|| json!({})),
+            }));
+        }
+        None
+    }
+}
+
+fn index_of(json: &Value) -> usize {
+    json.get("index").and_then(Value::as_u64).unwrap_or(0) as usize
 }
 
 impl EventDecoder for Decoder {
@@ -171,17 +255,80 @@ impl EventDecoder for Decoder {
                 }
                 Ok(vec![])
             }
+            "content_block_start" => {
+                let index = index_of(&json);
+                let block = json.get("content_block").cloned().unwrap_or(Value::Null);
+                if self.blocks.len() <= index {
+                    self.blocks.resize(index + 1, Value::Null);
+                }
+                self.blocks[index] = block;
+                Ok(vec![])
+            }
             "content_block_delta" => {
-                let delta = json.get("delta");
-                let is_text =
-                    delta.and_then(|d| d.get("type")).and_then(Value::as_str) == Some("text_delta");
-                match delta.and_then(|d| d.get("text")).and_then(Value::as_str) {
-                    Some(text) if is_text && !text.is_empty() => {
-                        Ok(vec![Delta::Text(text.to_owned())])
+                let index = index_of(&json);
+                let Some(delta) = json.get("delta") else {
+                    return Ok(vec![]);
+                };
+                let text = |name: &str| delta.get(name).and_then(Value::as_str).unwrap_or("");
+                match delta.get("type").and_then(Value::as_str).unwrap_or("") {
+                    "text_delta" => {
+                        let piece = text("text");
+                        // A text block whose start never arrived still counts.
+                        if self.blocks.get(index).is_none_or(Value::is_null) {
+                            if self.blocks.len() <= index {
+                                self.blocks.resize(index + 1, Value::Null);
+                            }
+                            self.blocks[index] = json!({ "type": "text", "text": "" });
+                        }
+                        if let Some(Value::String(so_far)) =
+                            self.block(index).and_then(|b| b.get_mut("text"))
+                        {
+                            so_far.push_str(piece);
+                        }
+                        if piece.is_empty() {
+                            Ok(vec![])
+                        } else {
+                            Ok(vec![Delta::Text(piece.to_owned())])
+                        }
+                    }
+                    "input_json_delta" => {
+                        let piece = text("partial_json");
+                        match self.partial.iter_mut().find(|(i, _)| *i == index) {
+                            Some((_, json)) => json.push_str(piece),
+                            None => self.partial.push((index, piece.to_owned())),
+                        }
+                        Ok(vec![])
+                    }
+                    "thinking_delta" => {
+                        let piece = text("thinking").to_owned();
+                        if let Some(Value::String(so_far)) =
+                            self.block(index).and_then(|b| b.get_mut("thinking"))
+                        {
+                            so_far.push_str(&piece);
+                        }
+                        Ok(vec![])
+                    }
+                    "signature_delta" => {
+                        let signature = text("signature").to_owned();
+                        if let Some(block) = self.block(index) {
+                            block["signature"] = json!(signature);
+                        }
+                        Ok(vec![])
+                    }
+                    "citations_delta" => {
+                        let citation = delta.get("citation").cloned().unwrap_or(Value::Null);
+                        if let Some(block) = self.block(index) {
+                            match block.get_mut("citations").and_then(Value::as_array_mut) {
+                                Some(list) => list.push(citation),
+                                None => block["citations"] = json!([citation]),
+                            }
+                        }
+                        Ok(vec![])
                     }
                     _ => Ok(vec![]),
                 }
             }
+            "content_block_stop" => Ok(self.finish_block(index_of(&json)).into_iter().collect()),
             "message_delta" => {
                 if let Some(reason) = json.pointer("/delta/stop_reason").and_then(Value::as_str) {
                     self.stop = Some(stop_reason(Some(reason)));
@@ -191,10 +338,19 @@ impl EventDecoder for Decoder {
                 }
                 Ok(vec![])
             }
-            "message_stop" => Ok(vec![Delta::Finished {
-                usage: self.usage,
-                stop: self.stop.take().unwrap_or(StopReason::EndTurn),
-            }]),
+            "message_stop" => {
+                let blocks: Vec<Value> = std::mem::take(&mut self.blocks)
+                    .into_iter()
+                    .filter(|b| !b.is_null())
+                    .collect();
+                Ok(vec![
+                    Delta::Raw(Value::Array(blocks)),
+                    Delta::Finished {
+                        usage: self.usage,
+                        stop: self.stop.take().unwrap_or(StopReason::EndTurn),
+                    },
+                ])
+            }
             "error" => {
                 let message = error_text(&json).unwrap_or_else(|| "unknown error".into());
                 let overloaded =
@@ -211,7 +367,7 @@ impl EventDecoder for Decoder {
                     }
                 })
             }
-            // ping, content_block_start/stop and anything new.
+            // ping and anything new.
             _ => Ok(vec![]),
         }
     }
@@ -255,6 +411,98 @@ mod tests {
         assert_eq!(body["fallbacks"], "default");
         assert_eq!(body["stream"], true);
         assert!(body.get("temperature").is_none());
+    }
+
+    #[test]
+    fn tool_rounds_become_blocks_and_raw_content_goes_back_as_it_came() {
+        use crate::types::{Tool, ToolResult};
+        let mut assistant = Turn::assistant("Let me look.");
+        assistant.tool_calls.push(ToolCall {
+            id: "t1".into(),
+            name: "web_fetch".into(),
+            input: json!({"url": "https://example.com"}),
+        });
+        let mut replayed = Turn::assistant("ignored");
+        replayed.raw = Some(json!([{"type": "thinking", "thinking": "", "signature": "s"}]));
+        let mut request = Request::new(vec![
+            Turn::user("hi"),
+            assistant,
+            Turn::tool_results(vec![ToolResult {
+                call_id: "t1".into(),
+                content: "page".into(),
+                is_error: false,
+            }]),
+            replayed,
+        ]);
+        request.model = "claude-haiku-5-5".into();
+        request.tools.push(Tool {
+            name: "web_fetch".into(),
+            description: "Read a page".into(),
+            input_schema: json!({"type": "object"}),
+        });
+        request
+            .server_tools
+            .push(json!({"type": "web_search_20260318", "name": "web_search"}));
+        let body = body(&request, false);
+        assert_eq!(body["messages"][1]["content"][0]["type"], "text");
+        assert_eq!(body["messages"][1]["content"][1]["type"], "tool_use");
+        assert_eq!(body["messages"][2]["content"][0]["tool_use_id"], "t1");
+        assert_eq!(body["messages"][3]["content"][0]["signature"], "s");
+        assert_eq!(body["tools"][0]["name"], "web_fetch");
+        assert_eq!(body["tools"][1]["type"], "web_search_20260318");
+    }
+
+    #[test]
+    fn the_stream_rebuilds_tool_calls_and_every_block() {
+        let mut decoder = Decoder::default();
+        let events = [
+            r#"{"type":"message_start","message":{"usage":{"input_tokens":5}}}"#,
+            r#"{"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":""}}"#,
+            r#"{"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"sig"}}"#,
+            r#"{"type":"content_block_stop","index":0}"#,
+            r#"{"type":"content_block_start","index":1,"content_block":{"type":"text","text":""}}"#,
+            r#"{"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"Hi"}}"#,
+            r#"{"type":"content_block_stop","index":1}"#,
+            r#"{"type":"content_block_start","index":2,"content_block":{"type":"tool_use","id":"t1","name":"lookup","input":{}}}"#,
+            r#"{"type":"content_block_delta","index":2,"delta":{"type":"input_json_delta","partial_json":"{\"q\":"}}"#,
+            r#"{"type":"content_block_delta","index":2,"delta":{"type":"input_json_delta","partial_json":"\"tea\"}"}}"#,
+            r#"{"type":"content_block_stop","index":2}"#,
+            r#"{"type":"message_delta","delta":{"stop_reason":"tool_use"},"usage":{"output_tokens":9}}"#,
+            r#"{"type":"message_stop"}"#,
+        ];
+        let mut out = Vec::new();
+        for data in events {
+            out.extend(
+                decoder
+                    .decode(SseEvent {
+                        event: None,
+                        data: data.into(),
+                    })
+                    .expect("decodes"),
+            );
+        }
+        assert_eq!(out[0], Delta::Text("Hi".into()));
+        assert_eq!(
+            out[1],
+            Delta::ToolCall(ToolCall {
+                id: "t1".into(),
+                name: "lookup".into(),
+                input: json!({"q": "tea"}),
+            })
+        );
+        let Delta::Raw(raw) = &out[2] else {
+            panic!("expected raw content, got {:?}", out[2]);
+        };
+        assert_eq!(raw[0]["signature"], "sig");
+        assert_eq!(raw[1]["text"], "Hi");
+        assert_eq!(raw[2]["input"]["q"], "tea");
+        assert!(matches!(
+            out[3],
+            Delta::Finished {
+                stop: StopReason::ToolUse,
+                ..
+            }
+        ));
     }
 
     #[test]

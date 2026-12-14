@@ -175,6 +175,8 @@ fun SettingsScreen(app: RainApp) {
                 }
                 ErrorLine(error)
             }
+            item { InternetCard(app) }
+            item { ConnectionsCard(app) }
             item {
                 Card {
                     Text("This month", style = MaterialTheme.typography.titleMedium)

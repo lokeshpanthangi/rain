@@ -18,6 +18,10 @@ uniffi.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 ulid.workspace = true
+# MCP sign-in: PKCE hashing, random codes, form encoding.
+sha2.workspace = true
+getrandom.workspace = true
+form_urlencoded.workspace = true
 
 # Not `[lints] workspace = true`: the workspace forbids unsafe code, and the
 # UniFFI scaffolding is generated FFI code. Everything else matches.

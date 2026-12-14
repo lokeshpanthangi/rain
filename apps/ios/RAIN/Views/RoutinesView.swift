@@ -88,7 +88,7 @@ struct RoutinesView: View {
         let id = routine.id
         Task {
             let result = await work {
-                try Store.core.runRoutine(id: id, choice: Models.choice(), listener: QuietListener(), localModel: OnDeviceModel.shared)
+                try Store.core.runRoutine(id: id, choice: Models.choice(), listener: QuietListener(), localModel: OnDeviceModel.shared, tools: AppTools.shared)
             }
             running = nil
             switch result {

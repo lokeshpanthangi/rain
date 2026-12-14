@@ -68,6 +68,8 @@ struct SettingsView: View {
                         if let note { Text(note).foregroundStyle(Theme.ok) }
                     }
                     ErrorLine(text: error)
+                    InternetCard()
+                    ConnectionsCard()
                     Card {
                         Text("This month").font(.rain(17, .semibold))
                         if let u = usage, u.calls > 0 {

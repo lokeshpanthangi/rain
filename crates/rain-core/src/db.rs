@@ -84,6 +84,31 @@ const MIGRATIONS: &[&str] = &[
         value  TEXT NOT NULL
     );
     ",
+    // 2: remote MCP servers and sign-ins under way. Tokens never go here;
+    // they live in the phone's secure store.
+    "
+    CREATE TABLE mcp_server (
+        id          TEXT PRIMARY KEY,
+        name        TEXT NOT NULL,
+        url         TEXT NOT NULL,
+        enabled     INTEGER NOT NULL DEFAULT 1,
+        ask_first   INTEGER NOT NULL DEFAULT 1,
+        tools_json  TEXT NOT NULL DEFAULT '[]',
+        status      TEXT NOT NULL DEFAULT 'unchecked',
+        created_at  INTEGER NOT NULL
+    );
+
+    -- A sign-in started in the browser, until its answer comes back (15 minutes).
+    CREATE TABLE pending_sign_in (
+        state           TEXT PRIMARY KEY,
+        server_id       TEXT NOT NULL REFERENCES mcp_server (id) ON DELETE CASCADE,
+        verifier        TEXT NOT NULL,
+        client_id       TEXT NOT NULL,
+        token_endpoint  TEXT NOT NULL,
+        resource        TEXT NOT NULL,
+        created_at      INTEGER NOT NULL
+    );
+    ",
 ];
 
 /// Open (or create) the database at `path` and bring its schema up to date.
