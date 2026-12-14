@@ -7,6 +7,14 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- The mic, only while the person taps it to speak. Asked for the first time they do. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Always on, only when the person turns it on in Settings: stay running with a quiet
+         notification, wake for the next routine, start again after a restart, and ask once
+         to be left out of battery saving. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <!-- The phone's own speech recogniser and voice, for talking and reading aloud. -->
     <queries>
@@ -46,5 +54,23 @@
                 <data android:scheme="in.saneai.rain" android:path="/oauth" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".AlwaysOnService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Personal assistant that runs the person's scheduled routines on time, on the phone, when they turn on Always on." />
+        </service>
+
+        <receiver
+            android:name=".BootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

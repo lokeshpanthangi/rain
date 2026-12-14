@@ -7,11 +7,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -35,6 +32,7 @@ import kotlinx.coroutines.launch
 import saneai.rain.AppTools
 import saneai.rain.Models
 import saneai.rain.OnDeviceModel
+import saneai.rain.AlwaysOn
 import saneai.rain.RainApp
 import uniffi.rain_core.ReplyListener
 import uniffi.rain_core.Routine
@@ -74,15 +72,17 @@ fun RoutinesScreen(app: RainApp, name: String, top: Dp, bottom: Dp, onOpen: (Str
     LaunchedEffect(Unit) { reload() }
 
     fun act(block: () -> Unit) {
-        scope.launch { io(block).onSuccess { error = null; reload() }.onFailure { error = it.friendly() } }
+        scope.launch {
+            io(block).onSuccess {
+                error = null
+                reload()
+                // A routine was added or changed: Always on sets its next wake from the new times.
+                if (app.prefs.alwaysOn.value) AlwaysOn.start(context)
+            }.onFailure { error = it.friendly() }
+        }
     }
 
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = top, bottom = bottom),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item { PageTitle("Routines") }
+    PageList(top, bottom) {
             item { Note("$name runs these on its own and lets you know when a reply is ready. Phones may delay them a little to save battery.") }
             item {
                 Card {

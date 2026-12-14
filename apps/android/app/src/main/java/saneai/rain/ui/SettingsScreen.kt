@@ -1,5 +1,14 @@
 package saneai.rain.ui
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import saneai.rain.AlwaysOn
+import saneai.rain.RoutineRunner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -319,6 +328,8 @@ fun SettingsContent(
                 )
             }
         }
+        item { GroupLabel("In the background") }
+        item { AlwaysOnRow(app, name) }
         item { GroupLabel("Apps and the internet") }
         item {
             Group {
@@ -375,6 +386,57 @@ fun SettingsContent(
                     ) { Text("Beta", color = Rain.ink2, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
                 }
             }
+        }
+    }
+}
+
+/**
+ * Always on. Turning it on asks for the two things it needs, one after the
+ * other: the notification (Android 13 and later), then to be left out of
+ * battery saving. Coming back to the app re-checks the battery answer.
+ */
+@Composable
+private fun AlwaysOnRow(app: RainApp, name: String) {
+    val context = LocalContext.current
+    val on by app.prefs.alwaysOn.collectAsState()
+    var batteryFree by remember { mutableStateOf(AlwaysOn.batteryFree(context)) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        lifecycle.currentStateFlow.collect { if (it == Lifecycle.State.RESUMED) batteryFree = AlwaysOn.batteryFree(context) }
+    }
+
+    fun turnOn() {
+        app.prefs.setAlwaysOn(true)
+        AlwaysOn.start(context)
+        if (!AlwaysOn.batteryFree(context)) AlwaysOn.askBattery(context)
+    }
+    val askNotes = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { turnOn() }
+
+    Group {
+        ToggleRow(
+            "Always on",
+            on,
+            { want ->
+                if (!want) {
+                    app.prefs.setAlwaysOn(false)
+                    AlwaysOn.stop(context)
+                } else if (!RoutineRunner.notesAllowed(context) && Build.VERSION.SDK_INT >= 33) {
+                    askNotes.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    turnOn()
+                }
+            },
+            sub = "$name keeps running in the background with a small notification, so routines run when they're due.",
+            icon = RainIcons.Routines,
+        )
+        if (on && !batteryFree) {
+            RowLine()
+            GroupRow(
+                "Let $name skip battery saving",
+                "Without this the phone may still pause $name for a while.",
+                RainIcons.Gauge,
+                onClick = { AlwaysOn.askBattery(context) },
+            ) { Icon(RainIcons.Forward, null, tint = Rain.muted, modifier = Modifier.size(20.dp)) }
         }
     }
 }

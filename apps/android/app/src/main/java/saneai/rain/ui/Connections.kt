@@ -1,9 +1,5 @@
 package saneai.rain.ui
 
-import androidx.compose.foundation.layout.PaddingValues
-
-import androidx.compose.foundation.layout.fillMaxSize
-
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
@@ -237,12 +233,7 @@ private fun statusText(server: McpServer): String = when (val status = server.st
 /** The Connections page: the apps and services RAIN can reach, and the internet. */
 @Composable
 fun ConnectionsPage(app: RainApp, top: Dp, bottom: Dp) {
-    androidx.compose.foundation.lazy.LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = top, bottom = bottom),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item { PageTitle("Connections") }
+    PageList(top, bottom) {
         item { Note("Services you add here work from this phone. Anything that sends, changes or deletes waits for your yes.") }
         item { ConnectionsCard(app) }
         item { InternetCard(app) }

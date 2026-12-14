@@ -61,14 +61,19 @@ class Voice(private val context: Context) {
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
         }
+        // A recogniser that was stopped can still call back once. Only the
+        // current one may change anything, or a late call from the last one
+        // would end the session the person just started.
+        fun current() = recognizer === rec
         rec.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) {
-                listeningFlow.value = true
+                if (current()) listeningFlow.value = true
             }
 
             override fun onBeginningOfSpeech() = Unit
 
             override fun onRmsChanged(rmsdB: Float) {
+                if (!current()) return
                 // Roughly -2 dB (quiet) to 10 dB (speaking up).
                 levelFlow.value = ((rmsdB + 2f) / 12f).coerceIn(0f, 1f)
             }
@@ -76,10 +81,11 @@ class Voice(private val context: Context) {
             override fun onBufferReceived(buffer: ByteArray?) = Unit
 
             override fun onEndOfSpeech() {
-                levelFlow.value = 0f
+                if (current()) levelFlow.value = 0f
             }
 
             override fun onError(error: Int) {
+                if (!current()) return
                 val unavailable = error == 12 || error == 13 // language not supported / unavailable
                 if (onDevice && unavailable) {
                     // The phone has no offline model for this language yet: use its usual recogniser.
@@ -99,12 +105,14 @@ class Voice(private val context: Context) {
             }
 
             override fun onResults(results: Bundle?) {
+                if (!current()) return
                 val words = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
                 finish()
                 onDone(words?.takeIf { it.isNotBlank() })
             }
 
             override fun onPartialResults(partialResults: Bundle?) {
+                if (!current()) return
                 partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
                     ?.takeIf { it.isNotBlank() }
                     ?.let(onWords)

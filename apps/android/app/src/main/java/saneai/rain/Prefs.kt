@@ -50,10 +50,20 @@ class Prefs(context: Context) {
         store.edit().putString(MAIN_CHAT, id).apply()
     }
 
+    private val alwaysOnFlow = MutableStateFlow(store.getBoolean(ALWAYS_ON, false))
+    /** Stay running in the background so routines run on time. Off unless the person turns it on. */
+    val alwaysOn: StateFlow<Boolean> = alwaysOnFlow.asStateFlow()
+
+    fun setAlwaysOn(on: Boolean) {
+        alwaysOnFlow.value = on
+        store.edit().putBoolean(ALWAYS_ON, on).apply()
+    }
+
     private companion object {
         const val LOOK = "look"
         const val SET_UP = "set_up"
         const val READ_ALOUD = "read_aloud"
         const val MAIN_CHAT = "main_chat"
+        const val ALWAYS_ON = "always_on"
     }
 }

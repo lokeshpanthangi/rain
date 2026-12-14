@@ -7,6 +7,22 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -106,6 +122,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val app = application as RainApp
         handleSignIn(intent)
+        // Back in the app: make sure Always on is running if it should be.
+        if (app.prefs.alwaysOn.value) AlwaysOn.start(this)
         setContent {
             val look by app.prefs.look.collectAsState()
             RainTheme(look) {
@@ -171,16 +189,18 @@ private fun Root(app: RainApp) {
     }
 }
 
-private enum class Tab(val label: String) { Chat("Chat"), Routines("Routines") }
-private enum class Page { None, Memory, Connections }
+/**
+ * The four places under the bars, in the order they sit side by side:
+ * moving to one further right slides in from the right, and back from the left.
+ */
+private enum class Screen(val label: String) { Chat("Chat"), Routines("Routines"), Memory("Memory"), Connections("Connections") }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     val chat = remember { ChatController(app, scope) }
-    var tab by remember { mutableStateOf(Tab.Chat) }
-    var page by remember { mutableStateOf(Page.None) }
+    var screen by rememberSaveable { mutableStateOf(Screen.Chat) }
     var drawer by remember { mutableStateOf(false) }
     var settings by remember { mutableStateOf(false) }
     val look by app.prefs.look.collectAsState()
@@ -195,65 +215,59 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
 
     LaunchedEffect(Unit) { chat.open(null) }
 
-    BackHandler(enabled = settings || drawer || page != Page.None || tab != Tab.Chat) {
+    BackHandler(enabled = settings || drawer || screen != Screen.Chat) {
         when {
             settings -> settings = false
             drawer -> drawer = false
-            page != Page.None -> page = Page.None
-            else -> tab = Tab.Chat
+            else -> screen = Screen.Chat
         }
-    }
-
-    val title = when {
-        page == Page.Memory -> "Memory"
-        page == Page.Connections -> "Connections"
-        tab == Tab.Routines -> "Routines"
-        else -> chat.label
     }
 
     Box(Modifier.fillMaxSize().background(Rain.bg)) {
-        // What the bars float over.
+        // What the bars float over. The chat's key is the chat the person
+        // opened, not its id, so the first message in a new space doesn't
+        // swap the screen out from under the reply.
         AnimatedContent(
-            targetState = Triple(page, tab, chat.space),
+            targetState = screen to chat.opened,
             transitionSpec = {
-                if (reduced) fadeIn(tween(0)) togetherWith fadeOut(tween(0))
-                else (fadeIn(tween(360, easing = RainEase)) + slideInVertically(tween(360, easing = RainEase)) { it / 40 }) togetherWith
-                    fadeOut(tween(160))
+                val (from, fromChat) = initialState
+                val (to, toChat) = targetState
+                when {
+                    reduced -> fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                    from == to && fromChat != toChat ->
+                        fadeIn(tween(260, 60, RainEase)) togetherWith fadeOut(tween(140))
+                    else -> {
+                        val dir = if (to.ordinal > from.ordinal) 1 else -1
+                        (fadeIn(tween(280, 70, RainEase)) + slideInHorizontally(tween(380, easing = RainEase)) { dir * it / 8 }) togetherWith
+                            (fadeOut(tween(150)) + slideOutHorizontally(tween(380, easing = RainEase)) { -dir * it / 12 })
+                    }
+                }.using(SizeTransform(clip = false))
             },
+            contentKey = { (s, opened) -> if (s == Screen.Chat) "chat-$opened" else s.name },
             label = "screen",
-        ) { (p, t, _) ->
-            when {
-                p == Page.Memory -> MemoryScreen(app, name, top, bottom + 16.dp)
-                p == Page.Connections -> ConnectionsPage(app, top, bottom + 16.dp)
-                t == Tab.Routines -> RoutinesScreen(app, name, top, bottom + 16.dp) { id ->
+        ) { (s, _) ->
+            when (s) {
+                Screen.Chat -> ChatPane(chat, app, name, top, bottom)
+                Screen.Routines -> RoutinesScreen(app, name, top, bottom) { id ->
                     chat.open(id)
-                    tab = Tab.Chat
+                    screen = Screen.Chat
                 }
-                else -> ChatPane(chat, app, name, top, bottom)
+                Screen.Memory -> MemoryScreen(app, name, top, bottom)
+                Screen.Connections -> ConnectionsPage(app, top, bottom)
             }
         }
 
-        // Soft fades so text slides under the bars, not into them.
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(top + 12.dp)
-                .background(Brush.verticalGradient(listOf(Rain.bg, Rain.bg, Color.Transparent))),
-        )
-        Box(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(bottom + 12.dp)
-                .background(Brush.verticalGradient(listOf(Color.Transparent, Rain.bg, Rain.bg))),
-        )
+        // Behind each bar: solid right up to its edge, so nothing shows in
+        // the gaps between the pills, then a short fade into the page.
+        BarBackdrop(top, fromTop = true)
+        BarBackdrop(bottom, fromTop = false, modifier = Modifier.align(Alignment.BottomCenter))
 
         TopBar(
-            title = title,
+            title = if (screen == Screen.Chat) chat.label else screen.label,
             needs = if (asking != null) 1 else 0,
             busy = chat.busy,
             onDrawer = { drawer = true },
-            onConnections = { page = Page.Connections },
+            onConnections = { screen = if (screen == Screen.Connections) Screen.Chat else Screen.Connections },
             onSettings = { settings = true },
             modifier = Modifier.onSizeChanged { topPx = it.height },
         )
@@ -268,14 +282,13 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
                 .onSizeChanged { dockPx = it.height },
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            if (page == Page.None && tab == Tab.Chat) MessageBar(chat, app, name)
+            AnimatedVisibility(
+                visible = screen == Screen.Chat,
+                enter = if (reduced) EnterTransition.None else fadeIn(tween(220, 80)) + expandVertically(tween(300, easing = RainEase), expandFrom = Alignment.Bottom),
+                exit = if (reduced) ExitTransition.None else fadeOut(tween(120)) + shrinkVertically(tween(260, easing = RainEase), shrinkTowards = Alignment.Bottom),
+            ) { MessageBar(chat, app, name) }
             if (!keyboard) {
-                NavRow(
-                    tab = tab,
-                    memory = page == Page.Memory,
-                    onTab = { tab = it; page = Page.None },
-                    onMemory = { page = if (page == Page.Memory) Page.None else Page.Memory },
-                )
+                NavRow(screen = screen, onPick = { screen = it })
             }
         }
 
@@ -286,8 +299,7 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
             onClose = { drawer = false },
             onPick = { id ->
                 drawer = false
-                page = Page.None
-                tab = Tab.Chat
+                screen = Screen.Chat
                 if (id == null) chat.open(null) else if (id.isEmpty()) chat.startNew() else chat.open(id)
             },
             onSettings = { drawer = false; settings = true },
@@ -300,10 +312,21 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
                 onLook = { app.prefs.setLook(it) },
                 name = name,
                 onName = onName,
-                onConnections = { settings = false; page = Page.Connections },
+                onConnections = { settings = false; screen = Screen.Connections },
                 bottom = 40.dp,
             )
         }
+    }
+}
+
+/** The page colour behind a floating bar of [height], fading out toward the page. */
+@Composable
+private fun BarBackdrop(height: Dp, fromTop: Boolean, modifier: Modifier = Modifier) {
+    val fade = 20.dp
+    Column(modifier.fillMaxWidth()) {
+        if (!fromTop) Box(Modifier.fillMaxWidth().height(fade).background(Brush.verticalGradient(listOf(Color.Transparent, Rain.bg))))
+        Box(Modifier.fillMaxWidth().height(height).background(Rain.bg))
+        if (fromTop) Box(Modifier.fillMaxWidth().height(fade).background(Brush.verticalGradient(listOf(Rain.bg, Color.Transparent))))
     }
 }
 
@@ -326,11 +349,13 @@ private fun TopBar(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         CircleButton(RainIcons.Menu, "Spaces", onDrawer)
+        // The title opens Spaces too, as the menu button does.
         Row(
             Modifier
                 .weight(1f)
                 .height(56.dp)
                 .clip(RoundedCornerShape(28.dp))
+                .press(onClick = onDrawer)
                 .background(Rain.s1)
                 .border(1.dp, Rain.line, RoundedCornerShape(28.dp))
                 .padding(start = 8.dp, end = 14.dp),
@@ -373,10 +398,27 @@ private fun TopBar(
     }
 }
 
+/**
+ * Chat and Routines in one pill, Memory in its own circle. The light patch
+ * behind the chosen tab slides to the tab you pick.
+ */
 @Composable
-private fun NavRow(tab: Tab, memory: Boolean, onTab: (Tab) -> Unit, onMemory: () -> Unit) {
+private fun NavRow(screen: Screen, onPick: (Screen) -> Unit) {
+    val reduced = saneai.rain.ui.LocalReducedMotion.current
+    val tabs = listOf(Screen.Chat, Screen.Routines)
+    val chosen = tabs.indexOf(screen)
+    val slide by animateFloatAsState(
+        targetValue = chosen.coerceAtLeast(0).toFloat(),
+        animationSpec = if (reduced) tween(0) else spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow),
+        label = "tab",
+    )
+    val patch by animateFloatAsState(
+        targetValue = if (chosen >= 0) 1f else 0f,
+        animationSpec = tween(if (reduced) 0 else 200),
+        label = "patch",
+    )
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Row(
+        BoxWithConstraints(
             Modifier
                 .weight(1f)
                 .height(68.dp)
@@ -384,31 +426,44 @@ private fun NavRow(tab: Tab, memory: Boolean, onTab: (Tab) -> Unit, onMemory: ()
                 .background(Rain.s1)
                 .border(1.dp, Rain.line, RoundedCornerShape(34.dp))
                 .padding(6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Tab.entries.forEach { t ->
-                val here = t == tab && !memory
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .press(haptic = true) { onTab(t) }
-                        .clip(RoundedCornerShape(28.dp))
-                        .background(if (here) Rain.s3 else Rain.s1)
-                        .then(if (here) Modifier.border(1.dp, Rain.line2, RoundedCornerShape(28.dp)) else Modifier),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    val icon: ImageVector = if (t == Tab.Chat) RainIcons.Chat else RainIcons.Routines
-                    Icon(icon, null, tint = if (here) Rain.ink else Rain.muted, modifier = Modifier.size(22.dp))
-                    Text(t.label, color = if (here) Rain.ink else Rain.muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            val half = maxWidth / 2
+            Box(
+                Modifier
+                    .offset(x = half * slide)
+                    .width(half)
+                    .fillMaxHeight()
+                    .graphicsLayer { alpha = patch }
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(Rain.s3)
+                    .border(1.dp, Rain.line2, RoundedCornerShape(28.dp)),
+            )
+            Row(Modifier.fillMaxSize()) {
+                tabs.forEach { t ->
+                    val here = t == screen
+                    val tint by animateColorAsState(if (here) Rain.ink else Rain.muted, tween(if (reduced) 0 else 200), label = "tint")
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(28.dp))
+                            .press(haptic = true) { onPick(t) }
+                            .semantics { selected = here },
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        val icon: ImageVector = if (t == Screen.Chat) RainIcons.Chat else RainIcons.Routines
+                        Icon(icon, null, tint = tint, modifier = Modifier.size(22.dp))
+                        Text(t.label, color = tint, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
+        val memory = screen == Screen.Memory
         CircleButton(
             RainIcons.Memory,
             "Memory",
-            onMemory,
+            { onPick(if (memory) Screen.Chat else Screen.Memory) },
             size = 68.dp,
             fill = if (memory) Rain.s3 else Rain.s1,
             edge = if (memory) Rain.line2 else Rain.line,

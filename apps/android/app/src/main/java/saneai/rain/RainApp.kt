@@ -20,11 +20,12 @@ class RainApp : Application() {
     override fun onCreate() {
         super.onCreate()
         val channel = NotificationChannel(
-            RoutineWorker.CHANNEL,
+            RoutineRunner.CHANNEL,
             getString(R.string.routines_channel),
             NotificationManager.IMPORTANCE_DEFAULT,
         ).apply { description = getString(R.string.routines_channel_about) }
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         RoutineWorker.schedule(this)
+        AlwaysOn.channel(this)
     }
 }

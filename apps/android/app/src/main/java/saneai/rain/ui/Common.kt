@@ -65,6 +65,9 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.layout.fillMaxSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import uniffi.rain_core.RainException
@@ -312,10 +315,19 @@ fun ToggleRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit, sub:
     GroupRow(title, sub, icon, onClick = { onChange(!checked) }) { Toggle(checked, onChange, title) }
 }
 
-/** A big page title, 34 heavy, as on every page of the mock-up. */
+/**
+ * A page under the floating bars. The top bar already names the page, so
+ * pages start with their content; [top] and [bottom] are the room the bars
+ * take, plus a little air so nothing touches them.
+ */
 @Composable
-fun PageTitle(text: String, modifier: Modifier = Modifier) {
-    Text(text, modifier = modifier, style = MaterialTheme.typography.headlineLarge, color = Rain.ink)
+fun PageList(top: Dp, bottom: Dp, content: LazyListScope.() -> Unit) {
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = top + 12.dp, bottom = bottom + 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        content = content,
+    )
 }
 
 /** A rounded field on the field colour. */
