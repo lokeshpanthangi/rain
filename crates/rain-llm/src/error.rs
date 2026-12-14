@@ -39,6 +39,7 @@ impl LlmError {
         )
     }
 
+    #[cfg(feature = "client")]
     pub(crate) fn from_reqwest(err: reqwest::Error) -> Self {
         if err.is_timeout() {
             Self::Timeout
@@ -52,12 +53,7 @@ impl LlmError {
 
     /// Turn a non-2xx response into an error. `message` is the provider's
     /// own error text when the body had one.
-    pub(crate) fn from_status(
-        status: reqwest::StatusCode,
-        retry_after: Option<Duration>,
-        message: String,
-    ) -> Self {
-        let code = status.as_u16();
+    pub fn from_status(code: u16, retry_after: Option<Duration>, message: String) -> Self {
         match code {
             429 => Self::RateLimited {
                 retry_after,
@@ -82,22 +78,14 @@ mod tests {
 
     #[test]
     fn statuses_map_to_the_right_kind() {
-        let limited = LlmError::from_status(
-            reqwest::StatusCode::TOO_MANY_REQUESTS,
-            Some(Duration::from_secs(3)),
-            "slow down".into(),
-        );
+        let limited = LlmError::from_status(429, Some(Duration::from_secs(3)), "slow down".into());
         assert!(matches!(limited, LlmError::RateLimited { .. }));
         assert!(limited.is_retryable());
 
-        let overloaded = LlmError::from_status(
-            reqwest::StatusCode::from_u16(529).expect("529"),
-            None,
-            String::new(),
-        );
+        let overloaded = LlmError::from_status(529, None, String::new());
         assert!(matches!(overloaded, LlmError::Server { status: 529, .. }));
 
-        let bad = LlmError::from_status(reqwest::StatusCode::BAD_REQUEST, None, "nope".into());
+        let bad = LlmError::from_status(400, None, "nope".into());
         assert!(matches!(bad, LlmError::Rejected { status: 400, .. }));
         assert!(!bad.is_retryable());
     }

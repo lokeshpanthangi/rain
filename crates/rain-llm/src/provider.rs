@@ -8,7 +8,7 @@ use futures_util::future::BoxFuture;
 use futures_util::stream::{self, BoxStream, StreamExt};
 
 use crate::error::LlmError;
-use crate::sse::{SseEvent, SseParser};
+use crate::sse::{EventDecoder, SseParser};
 use crate::types::{Completion, Delta, Request};
 
 /// A stream of reply pieces. It ends after [`Delta::Finished`] or an error.
@@ -91,7 +91,7 @@ pub(crate) async fn send(
         .ok()
         .and_then(|json| error_text(&json))
         .unwrap_or_else(|| shorten(&body));
-    Err(LlmError::from_status(status, retry_after, message))
+    Err(LlmError::from_status(status.as_u16(), retry_after, message))
 }
 
 /// Read a JSON body, mapping failures to [`LlmError`].
@@ -108,11 +108,6 @@ fn shorten(text: &str) -> String {
     }
 }
 
-/// Turns each SSE event into deltas. Returning [`Delta::Finished`] ends the stream.
-pub(crate) trait EventDecoder: Send + 'static {
-    fn decode(&mut self, event: SseEvent) -> Result<Vec<Delta>, LlmError>;
-}
-
 struct SseState<D> {
     body: Option<BoxStream<'static, reqwest::Result<Vec<u8>>>>,
     parser: SseParser,
@@ -122,7 +117,7 @@ struct SseState<D> {
 }
 
 /// Start a request whose answer is an SSE stream, and decode it lazily.
-pub(crate) fn sse_stream<D: EventDecoder>(
+pub(crate) fn sse_stream<D: EventDecoder + 'static>(
     request: reqwest::RequestBuilder,
     error_text: fn(&serde_json::Value) -> Option<String>,
     decoder: D,
@@ -156,7 +151,7 @@ pub(crate) fn sse_stream<D: EventDecoder>(
         .boxed()
 }
 
-async fn next_delta<D: EventDecoder>(
+async fn next_delta<D: EventDecoder + 'static>(
     mut state: SseState<D>,
 ) -> Option<(Result<Delta, LlmError>, SseState<D>)> {
     loop {

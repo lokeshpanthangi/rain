@@ -6,7 +6,7 @@ use std::sync::Arc;
 use rain_config::LlmConfig;
 
 use crate::anthropic::Anthropic;
-use crate::cost::PriceTable;
+use crate::cost::{Price, PriceTable};
 use crate::error::LlmError;
 use crate::openai::{GEMINI_BASE_URL, OPENAI_BASE_URL, OpenAiCompatible};
 use crate::provider::{ApiKey, DeltaStream, Provider};
@@ -80,7 +80,21 @@ impl Llm {
         Ok(Some(Self {
             providers,
             router,
-            prices: PriceTable::new(config.prices.clone()),
+            prices: PriceTable::new(
+                config
+                    .prices
+                    .iter()
+                    .map(|(model, p)| {
+                        let price = Price {
+                            input: p.input,
+                            cached_input: p.cached_input,
+                            cache_write: p.cache_write,
+                            output: p.output,
+                        };
+                        (model.clone(), price)
+                    })
+                    .collect(),
+            ),
             max_tokens: config.max_tokens,
         }))
     }

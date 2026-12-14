@@ -4,6 +4,15 @@
 //! event completed so far. Handles `\n`, `\r\n` and `\r` line ends, split
 //! UTF-8, multi-line `data:` and `:` comments, per the WHATWG spec.
 
+use crate::error::LlmError;
+use crate::types::Delta;
+
+/// Turns each SSE event of one wire format into reply pieces. Returning
+/// [`Delta::Finished`] means the reply is complete.
+pub trait EventDecoder: Send {
+    fn decode(&mut self, event: SseEvent) -> Result<Vec<Delta>, LlmError>;
+}
+
 /// One event from the stream.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SseEvent {

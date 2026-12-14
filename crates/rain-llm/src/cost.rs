@@ -2,16 +2,26 @@
 
 use std::collections::BTreeMap;
 
-use rain_config::ModelPrice;
-
 use crate::types::Usage;
 
-/// Prices per model name, in US dollars per million tokens.
+/// What one model charges, in US dollars per million tokens.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Price {
+    /// Prompt tokens not read from the cache.
+    pub input: f64,
+    /// Prompt tokens read from the cache. Unset means a tenth of `input`.
+    pub cached_input: Option<f64>,
+    /// Prompt tokens written to the cache. Unset means 1.25 times `input`.
+    pub cache_write: Option<f64>,
+    pub output: f64,
+}
+
+/// Prices per model name.
 #[derive(Debug, Clone, Default, PartialEq)]
-pub struct PriceTable(BTreeMap<String, ModelPrice>);
+pub struct PriceTable(BTreeMap<String, Price>);
 
 impl PriceTable {
-    pub fn new(prices: BTreeMap<String, ModelPrice>) -> Self {
+    pub fn new(prices: BTreeMap<String, Price>) -> Self {
         Self(prices)
     }
 
@@ -47,7 +57,7 @@ mod tests {
         PriceTable::new(BTreeMap::from([
             (
                 "claude-opus-5-5".to_owned(),
-                ModelPrice {
+                Price {
                     input: 4.0,
                     cached_input: Some(0.2),
                     cache_write: None,
@@ -56,10 +66,10 @@ mod tests {
             ),
             (
                 "cheap".to_owned(),
-                ModelPrice {
+                Price {
                     input: 0.1,
                     output: 0.5,
-                    ..ModelPrice::default()
+                    ..Price::default()
                 },
             ),
         ]))

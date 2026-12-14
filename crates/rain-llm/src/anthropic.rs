@@ -1,12 +1,14 @@
 //! The Anthropic Messages API (`POST /v1/messages`), over raw HTTP since
 //! there is no official Rust SDK.
 
+#[cfg(feature = "client")]
 use futures_util::future::BoxFuture;
 use serde_json::{Value, json};
 
 use crate::error::LlmError;
-use crate::provider::{self, ApiKey, DeltaStream, EventDecoder, Provider};
-use crate::sse::SseEvent;
+#[cfg(feature = "client")]
+use crate::provider::{self, ApiKey, DeltaStream, Provider};
+use crate::sse::{EventDecoder, SseEvent};
 use crate::types::{Completion, Delta, Request, StopReason, Usage};
 
 /// API version header sent with every call.
@@ -17,6 +19,7 @@ pub const FALLBACK_BETA: &str = "server-side-fallback-2026-07-01";
 pub const DEFAULT_BASE_URL: &str = "https://api.anthropic.com";
 
 /// Calls Claude models.
+#[cfg(feature = "client")]
 #[derive(Debug, Clone)]
 pub struct Anthropic {
     base_url: String,
@@ -24,6 +27,7 @@ pub struct Anthropic {
     http: reqwest::Client,
 }
 
+#[cfg(feature = "client")]
 impl Anthropic {
     pub fn new(base_url: impl Into<String>, key: ApiKey) -> Self {
         Self {
@@ -88,7 +92,8 @@ pub fn body(request: &Request, stream: bool) -> Value {
     body
 }
 
-fn error_text(json: &Value) -> Option<String> {
+/// The provider's own message from an error body.
+pub fn error_text(json: &Value) -> Option<String> {
     json.pointer("/error/message")
         .and_then(Value::as_str)
         .map(str::to_owned)
@@ -149,7 +154,7 @@ pub fn parse_reply(json: &Value) -> Result<Completion, LlmError> {
 
 /// Decodes the Messages streaming events.
 #[derive(Debug, Default)]
-pub(crate) struct Decoder {
+pub struct Decoder {
     usage: Usage,
     stop: Option<StopReason>,
 }
@@ -212,6 +217,7 @@ impl EventDecoder for Decoder {
     }
 }
 
+#[cfg(feature = "client")]
 impl Provider for Anthropic {
     fn name(&self) -> &str {
         "anthropic"

@@ -1,3 +1,5 @@
+#![cfg(feature = "client")]
+
 //! Both wire formats against recorded replies, served by wiremock.
 
 use futures_util::StreamExt;

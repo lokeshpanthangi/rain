@@ -4,18 +4,21 @@
 //! OpenRouter, Groq, Ollama and llama.cpp. They cache long prompts on their
 //! own, so there is no cache marker to place.
 
+#[cfg(feature = "client")]
 use futures_util::future::BoxFuture;
 use serde_json::{Value, json};
 
 use crate::error::LlmError;
-use crate::provider::{self, ApiKey, DeltaStream, EventDecoder, Provider};
-use crate::sse::SseEvent;
+#[cfg(feature = "client")]
+use crate::provider::{self, ApiKey, DeltaStream, Provider};
+use crate::sse::{EventDecoder, SseEvent};
 use crate::types::{Completion, Delta, Request, StopReason, Usage};
 
 pub const OPENAI_BASE_URL: &str = "https://api.openai.com/v1";
 pub const GEMINI_BASE_URL: &str = "https://generativelanguage.googleapis.com/v1beta/openai";
 
 /// Calls any OpenAI-compatible server.
+#[cfg(feature = "client")]
 #[derive(Debug, Clone)]
 pub struct OpenAiCompatible {
     name: String,
@@ -27,16 +30,23 @@ pub struct OpenAiCompatible {
     max_tokens_field: &'static str,
 }
 
+/// Which field carries the token limit for a server at `base_url`: OpenAI's
+/// own API wants `max_completion_tokens`, most others still read `max_tokens`.
+pub fn max_tokens_field(base_url: &str) -> &'static str {
+    if base_url.contains("api.openai.com") {
+        "max_completion_tokens"
+    } else {
+        "max_tokens"
+    }
+}
+
+#[cfg(feature = "client")]
 impl OpenAiCompatible {
     /// `name` is how model references and the usage table refer to it.
     /// A local server may need no key.
     pub fn new(name: impl Into<String>, base_url: impl Into<String>, key: Option<ApiKey>) -> Self {
         let base_url = base_url.into();
-        let max_tokens_field = if base_url.contains("api.openai.com") {
-            "max_completion_tokens"
-        } else {
-            "max_tokens"
-        };
+        let max_tokens_field = max_tokens_field(&base_url);
         Self {
             name: name.into(),
             base_url,
@@ -78,7 +88,8 @@ pub fn body(request: &Request, stream: bool, max_tokens_field: &str) -> Value {
     body
 }
 
-fn error_text(json: &Value) -> Option<String> {
+/// The provider's own message from an error body.
+pub fn error_text(json: &Value) -> Option<String> {
     json.pointer("/error/message")
         .or_else(|| json.get("error"))
         .and_then(Value::as_str)
@@ -139,7 +150,7 @@ pub fn parse_reply(json: &Value) -> Result<Completion, LlmError> {
 
 /// Decodes `chat.completion.chunk` events up to `[DONE]`.
 #[derive(Debug, Default)]
-pub(crate) struct Decoder {
+pub struct Decoder {
     usage: Usage,
     stop: Option<StopReason>,
 }
@@ -178,6 +189,7 @@ impl EventDecoder for Decoder {
     }
 }
 
+#[cfg(feature = "client")]
 impl Provider for OpenAiCompatible {
     fn name(&self) -> &str {
         &self.name
@@ -225,9 +237,7 @@ mod tests {
 
     #[test]
     fn openai_itself_gets_the_newer_token_field() {
-        let openai = OpenAiCompatible::new("openai", OPENAI_BASE_URL, None);
-        assert_eq!(openai.max_tokens_field, "max_completion_tokens");
-        let local = OpenAiCompatible::new("openai", "http://localhost:11434/v1", None);
-        assert_eq!(local.max_tokens_field, "max_tokens");
+        assert_eq!(max_tokens_field(OPENAI_BASE_URL), "max_completion_tokens");
+        assert_eq!(max_tokens_field("http://localhost:11434/v1"), "max_tokens");
     }
 }
