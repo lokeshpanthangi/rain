@@ -268,6 +268,28 @@ footer links, and `site/static/company.css` plus `company.js` for the rest.
 - The same rules hold: no blue, violet or purple (the colour test reads the
   site's files too), and no page names the author.
 
+## RAIN's page on the site (/rain/, Dec 14 redesign)
+
+Nani asked for a page you can type into, that animates as you scroll, and
+that looks the same from top to bottom. It now stands on its own files,
+`site/static/rain.css` and `site/static/rain.js`, and no longer loads
+`app.css`, `site.css` or the water.
+
+- One look end to end, taken from the phone app: stone ground, round raised
+  cards (28px, hairline border, soft shadow), pill buttons, headings at 800.
+  Every section has the same head (a grey kicker pill, a title, a lede) and
+  the same card. Green still means only "waits for your yes".
+- The hero holds a demo phone in RAIN's chat layout with a Light/Dark switch.
+  Visitors type or tap a suggestion and get a streamed, scripted reply with a
+  pick card and a draft that waits for Send. The page says plainly that it is
+  a demo and that nothing typed leaves the page. No AI runs on the page.
+- Scroll motion: every block rises into place once (IntersectionObserver),
+  a thin ink progress line runs along the top, and in "How it works" a line
+  fills and each step of the run lights up as it passes the middle of the
+  screen; the recursion cards list their steps one by one.
+- Without JavaScript every block shows, the run line is full, and the demo
+  input says to turn JavaScript on. With reduced motion nothing moves.
+
 ## Rules for new pages
 
 1. App pages extend `app.html`; public pages extend `base.html`.
