@@ -14,8 +14,12 @@ final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate {
 
     /// The browser has a page open: the chat shows a pill to watch it.
     var active = false
-    /// The browser sheet is on screen.
-    var showing = false
+    /// The browser sheet is on screen. Pictures, fonts and video load only then.
+    var showing = false {
+        didSet { if showing != oldValue { lean(!showing) } }
+    }
+    /// Sites that keep a sign-in or cookies here, for Connections.
+    var sites: [String] = []
     /// The person has taken over; the assistant waits.
     var held = false
     /// The assistant is acting in the browser right now.
@@ -27,6 +31,14 @@ final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate {
     @ObservationIgnored private var loading = false
     @ObservationIgnored private var loaded: (() -> Void)?
     @ObservationIgnored private let script = browserScript()
+    @ObservationIgnored private var lastUse = Date()
+    @ObservationIgnored private var leanRules: WKContentRuleList?
+    @ObservationIgnored private var idle: Task<Void, Never>?
+
+    /// Ten idle minutes and the page is let go; sign-ins stay on disk.
+    private static let idleSeconds: UInt64 = 600
+
+    private var store: WKWebsiteDataStore { WKWebsiteDataStore(forIdentifier: Self.storeID) }
 
     /// RAIN's own store: sign-ins here stay apart from Safari and other apps.
     private static let storeID = UUID(uuidString: "6E1C8F2A-3B5D-4E7A-9C10-5A2B7D3E4F61")!
@@ -43,7 +55,102 @@ final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate {
         view.uiDelegate = self
         view.allowsBackForwardNavigationGestures = false
         web = view
+        lean(!showing)
+        Self.keepOffBackups()
         return view
+    }
+
+    /// While nobody watches, pictures, fonts, video, sound and ad servers are skipped.
+    private func lean(_ on: Bool) {
+        guard let web else { return }
+        let content = web.configuration.userContentController
+        if !on {
+            if let leanRules { content.remove(leanRules) }
+            return
+        }
+        if let leanRules { content.add(leanRules); return }
+        WKContentRuleListStore.default().compileContentRuleList(
+            forIdentifier: "rain.lean.1",
+            encodedContentRuleList: Self.leanJSON
+        ) { list, _ in
+            Task { @MainActor in
+                guard let list else { return }
+                self.leanRules = list
+                if !self.showing, let web = self.web { web.configuration.userContentController.add(list) }
+            }
+        }
+    }
+
+    private static let adHosts = [
+        "doubleclick.net", "googlesyndication.com", "googleadservices.com", "google-analytics.com",
+        "googletagmanager.com", "googletagservices.com", "adservice.google.com", "amazon-adsystem.com",
+        "facebook.net", "scorecardresearch.com", "taboola.com", "outbrain.com", "criteo.com", "criteo.net",
+        "adnxs.com", "rubiconproject.com", "pubmatic.com", "openx.net", "hotjar.com", "segment.io",
+        "mixpanel.com", "quantserve.com", "moatads.com", "chartbeat.com",
+    ]
+
+    private static let leanJSON: String = {
+        var rules: [[String: Any]] = [[
+            "trigger": ["url-filter": ".*", "resource-type": ["image", "font", "media"]],
+            "action": ["type": "block"],
+        ]]
+        for host in adHosts {
+            let escaped = host.replacingOccurrences(of: ".", with: "\\.")
+            rules.append([
+                "trigger": ["url-filter": "^[^:]+://+([^:/]+\\.)?\(escaped)[:/]"],
+                "action": ["type": "block"],
+            ])
+        }
+        let data = (try? JSONSerialization.data(withJSONObject: rules)) ?? Data("[]".utf8)
+        return String(decoding: data, as: UTF8.self)
+    }()
+
+    /// The browser's sign-ins stay on this iPhone: its data is left out of backups.
+    private static func keepOffBackups() {
+        var dir = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("WebKit", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? dir.setResourceValues(values)
+    }
+
+    /// Lets an idle page go after ten minutes to free memory. Sign-ins stay.
+    private func scheduleIdle() {
+        lastUse = Date()
+        idle?.cancel()
+        idle = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: Self.idleSeconds * 1_000_000_000)
+            guard let self, !Task.isCancelled, !self.showing, !self.held, !self.working else { return }
+            self.web?.stopLoading()
+            self.web = nil
+            self.active = false
+        }
+    }
+
+    /// The sites that remember you in this browser.
+    func loadSites() {
+        store.fetchDataRecords(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes()) { records in
+            let names = Set(records.map(\.displayName)).sorted()
+            Task { @MainActor in self.sites = names }
+        }
+    }
+
+    /// Signs out of one site: its cookies and stored data go.
+    func forget(_ site: String) {
+        let store = self.store
+        store.fetchDataRecords(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes()) { records in
+            let gone = records.filter { $0.displayName == site }
+            store.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), for: gone) {
+                Task { @MainActor in self.sites.removeAll { $0 == site } }
+            }
+        }
+    }
+
+    /// Sites that refuse to sign people in inside an app's browser.
+    static func refusesSignIn(_ address: String) -> Bool {
+        guard let host = URL(string: address)?.host?.lowercased() else { return false }
+        return host == "accounts.google.com" || host.hasSuffix(".accounts.google.com")
     }
 
     // Only web pages: tel:, mailto: and app links don't leave this browser.
@@ -55,6 +162,14 @@ final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate {
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
         loading = true
         url = webView.url?.absoluteString ?? url
+    }
+
+    // The new page is on screen: enough to start reading it.
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        url = webView.url?.absoluteString ?? url
+        let done = loaded
+        loaded = nil
+        done?()
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
@@ -100,6 +215,7 @@ final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate {
         active = false
         showing = false
         held = false
+        sites = []
     }
 
     /// Close the page; sign-ins stay until the person clears them.
@@ -121,7 +237,7 @@ final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate {
         }
         if state.0 { return BrowserPage(url: state.1, title: state.2, snapshot: "", error: nil, held: true) }
         _ = onMain { done in self.working = true; done(true) }
-        defer { _ = onMain { done in self.working = false; done(true) } }
+        defer { _ = onMain { done in self.working = false; self.scheduleIdle(); done(true) } }
 
         switch command {
         case .open(let address):
@@ -170,16 +286,40 @@ final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate {
         _ = onMain { done in self.loaded = { wait.signal() }; done(true) }
         guard let answer = eval(js) else { return failed("The page didn't answer.") }
         if let error = answer["error"] as? String, !error.isEmpty { return failed(error) }
-        Thread.sleep(forTimeInterval: 0.5)
-        let busy = onMain { done in done(self.loading) } ?? false
-        if busy { _ = settle(wait) } else { Thread.sleep(forTimeInterval: 0.3) }
+        // A tap may start a new page a moment later.
+        var busy = false
+        for _ in 0..<5 {
+            busy = onMain { done in done(self.loading) } ?? false
+            if busy { break }
+            Thread.sleep(forTimeInterval: 0.06)
+        }
+        if busy { _ = settle(wait) } else { ready() }
         return nil
     }
 
     private nonisolated func settle(_ wait: Waiter) -> Bool {
         let done = wait.wait(seconds: 20)
-        Thread.sleep(forTimeInterval: 0.7)
+        ready()
         return done
+    }
+
+    /// Pages built by scripts keep drawing after they show. Look every 120 ms
+    /// and go on once the text is the same twice, or after 1.5 seconds.
+    private nonisolated func ready() {
+        var last = -1
+        let until = Date().addingTimeInterval(1.5)
+        while Date() < until {
+            let raw: Int?? = onMain { done in
+                guard let web = self.web else { return done(nil) }
+                web.evaluateJavaScript(
+                    "(document.readyState=='loading'?-1:(document.body?document.body.innerText.length:0))"
+                ) { value, _ in done((value as? NSNumber)?.intValue) }
+            }
+            guard let now = raw ?? nil else { return }
+            if now >= 0 && now == last { return }
+            last = now
+            Thread.sleep(forTimeInterval: 0.12)
+        }
     }
 
     private nonisolated func snapshot() -> BrowserPage {
@@ -304,6 +444,15 @@ struct BrowserSheet: View {
             .font(.rain(13)).foregroundStyle(Theme.ink2)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 16).padding(.bottom, 8)
+            if Browser.refusesSignIn(browser.url) {
+                Text("Google doesn't allow signing in inside apps. To bring in Gmail, connect it in Connections, under Mail and calendar.")
+                    .font(.rain(13)).foregroundStyle(Theme.ink)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(12)
+                    .background(Theme.s2, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .padding(.horizontal, 12).padding(.bottom, 8)
+                    .accessibilityLabel("Google sign-in note")
+            }
             ZStack {
                 BrowserPageView()
                 if !browser.held {

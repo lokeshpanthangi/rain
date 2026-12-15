@@ -1,5 +1,6 @@
 //! Internet access the model can use: reading a web page, and for models
-//! without a search of their own, Brave Search with the person's own key.
+//! without a search of their own, a search: Brave Search with the person's
+//! own key when they saved one, otherwise through the phone's browser.
 //!
 //! Claude models get Anthropic's own web search and page reading instead,
 //! which run on Anthropic's side and need nothing from the phone.

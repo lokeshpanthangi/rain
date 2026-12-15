@@ -1500,7 +1500,8 @@ impl RainCore {
                     let has_key = host
                         .and_then(|h| h.secret(tools::BRAVE_SECRET.into()))
                         .is_some_and(|k| !k.trim().is_empty());
-                    if has_key {
+                    // With no key, search runs through the phone's browser.
+                    if has_key || host.is_some_and(|h| h.has_browser()) {
                         kit.tools.push(tools::search_tool());
                     }
                 }
@@ -1635,7 +1636,11 @@ impl RainCore {
                 if let Some(text) = tools::activity(tools::SEARCH_TOOL, input) {
                     activity(text);
                 }
-                match tools::brave_search(&self.http, key.trim(), query) {
+                let found = match host.filter(|h| key.trim().is_empty() && h.has_browser()) {
+                    Some(host) => kit.browser.search(query, host, &mut kit.seen),
+                    None => tools::brave_search(&self.http, key.trim(), query),
+                };
+                match found {
                     Ok(text) => {
                         kit.seen.add(&text);
                         result(text, false)

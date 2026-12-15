@@ -3,4 +3,7 @@
      them is useless elsewhere; leave them out. -->
 <full-backup-content>
     <exclude domain="sharedpref" path="rain_keys.xml" />
+    <!-- The browser's sign-ins stay on this phone only. -->
+    <exclude domain="root" path="app_webview/" />
+    <exclude domain="sharedpref" path="browser.sites.xml" />
 </full-backup-content>

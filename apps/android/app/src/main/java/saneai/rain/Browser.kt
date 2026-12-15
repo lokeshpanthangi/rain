@@ -12,9 +12,11 @@ import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import java.io.ByteArrayInputStream
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,6 +39,15 @@ object Browser {
     @Volatile private var loading = false
     @Volatile private var loaded: CompletableFuture<Unit>? = null
     private val script by lazy { browserScript() }
+    @Volatile private var lastUse = 0L
+    private var appContext: Context? = null
+
+    /** Ten idle minutes and the WebView is let go; sign-ins stay on disk. */
+    private const val IDLE_MS = 10 * 60 * 1000L
+    private const val SITES = "browser.sites"
+
+    /** Sites that keep a sign-in or cookies here, for Connections. */
+    val sites = MutableStateFlow<List<String>>(emptyList())
 
     /** The browser has a page open: the chat shows a pill to watch it. */
     val active = MutableStateFlow(false)
@@ -53,6 +64,8 @@ object Browser {
     @SuppressLint("SetJavaScriptEnabled")
     fun webView(context: Context): WebView {
         view?.let { return it }
+        appContext = context.applicationContext
+        loadSites(context)
         val web = WebView(context.applicationContext)
         web.settings.apply {
             javaScriptEnabled = true
@@ -67,6 +80,10 @@ object Browser {
             displayZoomControls = false
             loadWithOverviewMode = true
             useWideViewPort = true
+            // Pictures only when the person watches: reads come back faster.
+            blockNetworkImage = !showing.value
+            loadsImagesAutomatically = true
+            offscreenPreRaster = true
         }
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false)
         web.webViewClient = object : WebViewClient() {
@@ -76,9 +93,20 @@ object Browser {
                 return scheme != "http" && scheme != "https"
             }
 
+            // While nobody watches, fonts, video, sound and ad servers are skipped.
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                if (showing.value || request.isForMainFrame) return null
+                return if (Lean.skip(request.url, request.requestHeaders["Accept"])) Lean.empty() else null
+            }
+
             override fun onPageStarted(view: WebView, address: String?, favicon: Bitmap?) {
                 loading = true
                 url.value = address.orEmpty()
+            }
+
+            // The new page is on screen: enough to start reading it.
+            override fun onPageCommitVisible(view: WebView, address: String?) {
+                loaded?.complete(Unit)
             }
 
             override fun onPageFinished(view: WebView, address: String?) {
@@ -86,6 +114,7 @@ object Browser {
                 url.value = address.orEmpty()
                 title.value = view.title.orEmpty()
                 loaded?.complete(Unit)
+                remember(view.context, address.orEmpty())
             }
         }
         web.webChromeClient = object : WebChromeClient() {
@@ -136,6 +165,7 @@ object Browser {
         if (held.value) return page(held = true)
         if (Looper.myLooper() == Looper.getMainLooper()) return failed("The browser can't be used from here.")
         working.value = true
+        lastUse = System.currentTimeMillis()
         try {
             when (command) {
                 is BrowserCommand.Open -> {
@@ -177,6 +207,9 @@ object Browser {
             return snapshot()
         } finally {
             working.value = false
+            lastUse = System.currentTimeMillis()
+            main.removeCallbacks(letGo)
+            main.postDelayed(letGo, IDLE_MS)
         }
     }
 
@@ -188,12 +221,15 @@ object Browser {
         val answer = eval(js) ?: return failed("The page didn't answer.")
         answer.optString("error").takeIf { it.isNotEmpty() }?.let { return failed(it) }
         // A tap may start a new page a moment later.
-        Thread.sleep(500)
-        if (loading) settle(wait) else Thread.sleep(300)
+        for (i in 0 until 5) {
+            if (loading) break
+            Thread.sleep(60)
+        }
+        if (loading) settle(wait) else ready()
         return null
     }
 
-    /** Wait for a load to finish, then a moment for scripts to draw. */
+    /** Wait for the new page to show, then for its text to stop changing. */
     private fun settle(wait: CompletableFuture<Unit>): Boolean {
         val done = try {
             wait.get(20, TimeUnit.SECONDS)
@@ -201,8 +237,28 @@ object Browser {
         } catch (_: Exception) {
             false
         }
-        Thread.sleep(700)
+        ready()
         return done
+    }
+
+    /**
+     * Pages built by scripts keep drawing after they show. Look every 120 ms
+     * and go on once the text is the same twice, or after 1.5 seconds.
+     */
+    private fun ready() {
+        var last = -1
+        val until = System.currentTimeMillis() + 1_500
+        while (System.currentTimeMillis() < until) {
+            val now = onMainAsync<String?> { done ->
+                val web = view ?: return@onMainAsync done(null)
+                web.evaluateJavascript(
+                    "(document.readyState=='loading'?-1:(document.body?document.body.innerText.length:0))",
+                ) { done(it) }
+            }?.toIntOrNull() ?: return
+            if (now >= 0 && now == last) return
+            last = now
+            Thread.sleep(120)
+        }
     }
 
     private fun snapshot(): BrowserPage {
@@ -235,6 +291,78 @@ object Browser {
 
     private fun failed(reason: String) = BrowserPage(url.value, title.value, "", reason, held.value)
 
+    /** Lets the idle WebView go to free memory. Cookies and sign-ins stay. */
+    private val letGo = Runnable {
+        if (System.currentTimeMillis() - lastUse < IDLE_MS || showing.value || held.value || working.value) return@Runnable
+        view?.apply {
+            stopLoading()
+            (parent as? ViewGroup)?.removeView(this)
+            destroy()
+        }
+        view = null
+        active.value = false
+    }
+
+    /** Sites that refuse to sign people in inside an app's browser. */
+    fun refusesSignIn(address: String): Boolean {
+        val site = host(address)
+        return site == "accounts.google.com" || site.endsWith(".accounts.google.com")
+    }
+
+    /** Pictures load once the person watches. */
+    fun watching(on: Boolean) {
+        main.post { view?.settings?.blockNetworkImage = !on }
+    }
+
+    /**
+     * Loads the browser engine ahead of need, without making a page, so the
+     * first page Mira opens skips the engine's cold start.
+     */
+    fun warm(context: Context) {
+        val app = context.applicationContext
+        main.postDelayed({ runCatching { android.webkit.WebSettings.getDefaultUserAgent(app) } }, 2_000)
+    }
+
+    private fun host(address: String): String =
+        runCatching { android.net.Uri.parse(address).host.orEmpty().removePrefix("www.") }.getOrDefault("")
+
+    fun loadSites(context: Context) {
+        appContext = context.applicationContext
+        sites.value = context.getSharedPreferences(SITES, Context.MODE_PRIVATE)
+            .getStringSet("hosts", emptySet()).orEmpty().sorted()
+    }
+
+    /** Notes a site that keeps cookies here, and saves them to disk now. */
+    private fun remember(context: Context, address: String) {
+        val cookies = CookieManager.getInstance()
+        cookies.flush()
+        val site = host(address)
+        if (site.isEmpty() || cookies.getCookie(address).isNullOrEmpty() || site in sites.value) return
+        val next = (sites.value + site).sorted()
+        sites.value = next
+        context.getSharedPreferences(SITES, Context.MODE_PRIVATE).edit().putStringSet("hosts", next.toSet()).apply()
+    }
+
+    /** Signs out of one site: its cookies and stored data go. */
+    fun forget(context: Context, site: String) {
+        main.post {
+            val cookies = CookieManager.getInstance()
+            for (address in listOf("https://$site", "https://www.$site", "http://$site")) {
+                val names = cookies.getCookie(address).orEmpty().split(";").map { it.substringBefore("=").trim() }.filter { it.isNotEmpty() }
+                for (name in names) {
+                    for (domain in listOf("", "; Domain=$site", "; Domain=.$site")) {
+                        cookies.setCookie(address, "$name=; Max-Age=0; Path=/$domain")
+                    }
+                }
+                WebStorage.getInstance().deleteOrigin(address)
+            }
+            cookies.flush()
+            val next = sites.value - site
+            sites.value = next
+            context.getSharedPreferences(SITES, Context.MODE_PRIVATE).edit().putStringSet("hosts", next.toSet()).apply()
+        }
+    }
+
     /** Clear everything sites stored here: cookies, sign-ins, storage, cache. */
     fun clear() {
         main.post {
@@ -253,6 +381,8 @@ object Browser {
             active.value = false
             showing.value = false
             held.value = false
+            sites.value = emptyList()
+            appContext?.getSharedPreferences(SITES, Context.MODE_PRIVATE)?.edit()?.clear()?.apply()
         }
     }
 
@@ -287,4 +417,26 @@ object Browser {
             null
         }
     }
+}
+
+/** What a page that nobody watches can do without: fonts, media and ad servers. */
+internal object Lean {
+    private val heavy = Regex("""\.(woff2?|ttf|otf|eot|mp4|webm|m4a|mp3|ogg|wav|m3u8|mpd)(\?|$)""", RegexOption.IGNORE_CASE)
+    private val ads = listOf(
+        "doubleclick.net", "googlesyndication.com", "googleadservices.com", "google-analytics.com",
+        "googletagmanager.com", "googletagservices.com", "adservice.google.com", "amazon-adsystem.com",
+        "facebook.net", "connect.facebook.net", "scorecardresearch.com", "taboola.com", "outbrain.com",
+        "criteo.com", "criteo.net", "adnxs.com", "rubiconproject.com", "pubmatic.com", "openx.net",
+        "hotjar.com", "segment.io", "mixpanel.com", "quantserve.com", "moatads.com", "chartbeat.com",
+    )
+
+    fun skip(url: android.net.Uri, accept: String?): Boolean {
+        val host = url.host?.lowercase() ?: return false
+        if (ads.any { host == it || host.endsWith(".$it") }) return true
+        if (heavy.containsMatchIn(url.path.orEmpty())) return true
+        val a = accept.orEmpty()
+        return a.startsWith("video/") || a.startsWith("audio/") || a.startsWith("font/")
+    }
+
+    fun empty() = WebResourceResponse("text/plain", "utf-8", 204, "No Content", emptyMap(), ByteArrayInputStream(ByteArray(0)))
 }

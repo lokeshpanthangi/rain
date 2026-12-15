@@ -76,6 +76,7 @@ const SCRIPT: &str = r#"(function () {
   function shown(el) {
     var r = el.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) return false;
+    if (el.checkVisibility) return el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
     var s = getComputedStyle(el);
     return s.visibility !== 'hidden' && s.display !== 'none' && s.opacity !== '0';
   }
@@ -147,7 +148,13 @@ const SCRIPT: &str = r#"(function () {
         }
         if (role === 'select' && el.options && el.selectedIndex >= 0) line += ' = "' + clean(el.options[el.selectedIndex].text) + '"';
         if (role === 'link' && el.href) {
-          try { var u = new URL(el.href, location.href); if (u.protocol === 'http:' || u.protocol === 'https:') line += ' -> ' + u.href.slice(0, 160); } catch (e) {}
+          try {
+            var u = new URL(el.href, location.href);
+            // Search engines wrap results in a redirect; show where it really goes.
+            var real = (/duckduckgo\.com$/.test(u.hostname) && u.pathname === '/l/' && u.searchParams.get('uddg')) || (/(^|\.)google\.[a-z.]+$/.test(u.hostname) && u.pathname === '/url' && u.searchParams.get('q'));
+            if (real) u = new URL(real);
+            if (u.protocol === 'http:' || u.protocol === 'https:') line += ' -> ' + u.href.slice(0, 300);
+          } catch (e) {}
         }
         push(line);
         return;
@@ -556,6 +563,111 @@ impl Session {
     fn url(&self) -> String {
         self.url.clone()
     }
+
+    /// Search the web with no key: open a search engine's results page in
+    /// the phone's browser and list the results from it.
+    pub(crate) fn search(
+        &mut self,
+        query: &str,
+        host: &dyn ToolHost,
+        seen: &mut tools::Seen,
+    ) -> Result<String, String> {
+        let q: String = form_urlencoded::byte_serialize(query.trim().as_bytes()).collect();
+        let page = host.browser(BrowserCommand::Open {
+            url: format!("{SEARCH_PAGE}?q={q}"),
+        });
+        if page.held {
+            return Err(
+                "The person has the browser right now, so the search waits. \
+                        Try again once they hand it back."
+                    .into(),
+            );
+        }
+        if let Some(e) = page.error.as_deref().filter(|e| !e.is_empty()) {
+            return Err(format!("The search didn't open: {e}"));
+        }
+        self.last = page.snapshot.clone();
+        self.url = page.url.clone();
+        if asks_if_human(&page.snapshot) {
+            return Err(
+                "The search site wants to check that a person is searching, and RAIN \
+                        doesn't answer those checks. Tell the person search is busy for a few \
+                        minutes, or that a Brave Search key in Connections makes search work \
+                        every time."
+                    .into(),
+            );
+        }
+        let results = search_results(&page.snapshot);
+        let text = if results.is_empty() {
+            "No results.".to_owned()
+        } else {
+            results
+                .iter()
+                .enumerate()
+                .map(|(i, r)| format!("{}. {}\n{}\n{}", i + 1, r.0, r.1, r.2))
+                .collect::<Vec<_>>()
+                .join("\n\n")
+        };
+        seen.add(&text);
+        Ok(text)
+    }
+}
+
+/// DuckDuckGo's plain results page: no scripts needed, quick to read.
+const SEARCH_PAGE: &str = "https://html.duckduckgo.com/html/";
+const MAX_RESULTS: usize = 8;
+
+/// Words a search site shows when it stops automated visits.
+fn asks_if_human(snapshot: &str) -> bool {
+    let text = snapshot.to_lowercase();
+    [
+        "bots use duckduckgo too",
+        "unusual traffic",
+        "are you a robot",
+        "not a robot",
+        "verify you are human",
+        "complete the following challenge",
+        "captcha",
+    ]
+    .iter()
+    .any(|w| text.contains(w))
+}
+
+/// Title, address and summary for each result on a results page snapshot:
+/// links that leave the search site, grouped by address, in page order.
+fn search_results(snapshot: &str) -> Vec<(String, String, String)> {
+    let mut out: Vec<(String, String, String)> = Vec::new();
+    for line in snapshot.lines() {
+        let Some(rest) = line.strip_prefix('[') else {
+            continue;
+        };
+        let Some((flags, rest)) = rest.split_once(']') else {
+            continue;
+        };
+        if !flags.split_whitespace().any(|f| f == "link") {
+            continue;
+        }
+        let Some((label, url)) = rest.rsplit_once(" -> ") else {
+            continue;
+        };
+        let (label, url) = (label.trim(), url.trim());
+        if label.is_empty() || site(url).ends_with("duckduckgo.com") {
+            continue;
+        }
+        let full = out.len() >= MAX_RESULTS;
+        match out.iter_mut().find(|r| r.1 == url) {
+            Some(r) => {
+                // The longest label on a result is its summary; the shown
+                // address is just the address again.
+                if label.len() > r.2.len() && label != r.0 && !url.contains(label) {
+                    r.2 = label.to_owned();
+                }
+            }
+            None if !full => out.push((label.to_owned(), url.to_owned(), String::new())),
+            None => {}
+        }
+    }
+    out
 }
 
 fn short(text: &str) -> String {
@@ -569,6 +681,24 @@ fn short(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn search_results_come_from_the_page() {
+        let snap = "[e1 textbox search] Search = \"monsoon\"\n\
+                    [e2 link] Monsoon - Wikipedia -> https://en.wikipedia.org/wiki/Monsoon\n\
+                    [e3 link] en.wikipedia.org/wiki/Monsoon -> https://en.wikipedia.org/wiki/Monsoon\n\
+                    [e4 link] A monsoon is a seasonal change in wind and rain. -> https://en.wikipedia.org/wiki/Monsoon\n\
+                    [e5 link] Next -> https://html.duckduckgo.com/html/?q=monsoon&s=10\n\
+                    [e6 link] Monsoon facts -> https://example.org/monsoon";
+        let r = search_results(snap);
+        assert_eq!(r.len(), 2);
+        assert_eq!(r[0].0, "Monsoon - Wikipedia");
+        assert_eq!(r[0].1, "https://en.wikipedia.org/wiki/Monsoon");
+        assert_eq!(r[0].2, "A monsoon is a seasonal change in wind and rain.");
+        assert_eq!(r[1].1, "https://example.org/monsoon");
+        assert!(asks_if_human("Unfortunately, bots use DuckDuckGo too."));
+        assert!(!asks_if_human(snap));
+    }
 
     #[test]
     fn controls_are_found_by_ref() {

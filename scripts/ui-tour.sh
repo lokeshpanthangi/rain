@@ -41,5 +41,14 @@ walk a 480 1.0 no
 walk b 480 1.3 yes
 walk c 280 1.0 no
 adb shell wm density reset
+
+# Browser timings on real pages. Measures only; never fails the run.
+echo "== Browser speed"
+adb shell pm clear "$APP" >/dev/null
+adb logcat -c
+timeout 300 adb shell am instrument -w -e class saneai.rain.BrowserSpeed \
+  "$APP.test/androidx.test.runner.AndroidJUnitRunner" | tee "$OUT/speed-instrument.txt"
+adb logcat -d | grep "RAIN-SPEED" | tee "$OUT/speed.txt"
+adb shell am force-stop "$APP"
 ls -R "$OUT" | head -100
 exit $status

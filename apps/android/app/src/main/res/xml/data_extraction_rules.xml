@@ -2,8 +2,12 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="rain_keys.xml" />
+        <exclude domain="root" path="app_webview/" />
+        <exclude domain="sharedpref" path="browser.sites.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="rain_keys.xml" />
+        <exclude domain="root" path="app_webview/" />
+        <exclude domain="sharedpref" path="browser.sites.xml" />
     </device-transfer>
 </data-extraction-rules>

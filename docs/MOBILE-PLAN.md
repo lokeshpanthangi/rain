@@ -206,3 +206,12 @@ b11960 or newer, and llama-cpp-2 0.1.161 carries an older one. Turn it on
   Wi-Fi or use mobile data).
 - When the file arrives the core checks its SHA-256 before moving it into
   place; a mismatch is deleted. Then RAIN switches to it. Remove frees it.
+
+## Web search with no key (Dec 15)
+
+Models other than Claude get `web_search` with no key: the core opens
+DuckDuckGo's plain results page in the phone's browser and lists the results
+from its snapshot. If the site asks whether a person is searching, RAIN
+doesn't answer the check; it tells the person and suggests a Brave key. A
+Brave Search key stays optional in Connections and, when saved, is used
+instead because it is faster.

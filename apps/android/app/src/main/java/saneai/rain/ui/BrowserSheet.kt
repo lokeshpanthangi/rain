@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -42,6 +43,7 @@ import saneai.rain.Browser
 @Composable
 fun BrowserSheet(name: String) {
     val showing by Browser.showing.collectAsState()
+    LaunchedEffect(showing) { Browser.watching(showing) }
     if (!showing) return
     val context = LocalContext.current
     val held by Browser.held.collectAsState()
@@ -93,6 +95,20 @@ fun BrowserSheet(name: String) {
                 fontSize = 13.sp,
                 modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
             )
+            if (Browser.refusesSignIn(address)) {
+                Text(
+                    "Google doesn't allow signing in inside apps. To bring in Gmail, connect it in Connections, under Mail and calendar.",
+                    color = Rain.ink,
+                    fontSize = 13.sp,
+                    modifier = Modifier
+                        .padding(horizontal = 12.dp)
+                        .padding(bottom = 8.dp)
+                        .fillMaxWidth()
+                        .background(Rain.mistDeep, RoundedCornerShape(14.dp))
+                        .padding(12.dp)
+                        .semantics { contentDescription = "Google sign-in note" },
+                )
+            }
             Box(
                 Modifier
                     .weight(1f)

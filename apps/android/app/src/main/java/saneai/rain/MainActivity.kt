@@ -133,6 +133,7 @@ class MainActivity : ComponentActivity() {
         val app = application as RainApp
         handleSignIn(intent)
         handleOpen(intent)
+        Browser.warm(this)
         setContent {
             val look by app.prefs.look.collectAsState()
             val size by app.prefs.size.collectAsState()
