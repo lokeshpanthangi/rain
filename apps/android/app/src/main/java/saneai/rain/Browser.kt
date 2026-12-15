@@ -57,6 +57,10 @@ object Browser {
 
     /** Ten idle minutes and the WebView is let go; sign-ins stay on disk. */
     private const val IDLE_MS = 10 * 60 * 1000L
+    /** A window a page opens this soon after one of our taps counts as that tap's. */
+    private const val POPUP_WINDOW_MS = 5_000L
+
+    @Volatile private var lastTapAt = 0L
     private const val SITES = "browser.sites"
 
     /** Sites that keep a sign-in or cookies here, for Connections. */
@@ -369,8 +373,10 @@ object Browser {
             allowContentAccess = false
             setGeolocationEnabled(false)
             mediaPlaybackRequiresUserGesture = true
-            javaScriptCanOpenWindowsAutomatically = false
-            setSupportMultipleWindows(false)
+            // Book and Pay buttons often open the next step as a new window:
+            // that window becomes the page here (see onCreateWindow).
+            javaScriptCanOpenWindowsAutomatically = true
+            setSupportMultipleWindows(true)
             builtInZoomControls = true
             displayZoomControls = false
             loadWithOverviewMode = true
@@ -429,6 +435,37 @@ object Browser {
 
             override fun onReceivedTitle(view: WebView, text: String?) {
                 title.value = text.orEmpty()
+            }
+
+            // A new window from a tap (target=_blank, window.open) opens here,
+            // in the same page, so Mira and the person keep one page. Windows a
+            // page opens with no tap (pop-up ads) are dropped.
+            override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: android.os.Message): Boolean {
+                if (!isUserGesture && System.currentTimeMillis() - lastTapAt > POPUP_WINDOW_MS) return false
+                val transport = resultMsg.obj as? WebView.WebViewTransport ?: return false
+                val popup = WebView(view.context)
+                popup.settings.javaScriptEnabled = false
+                popup.webViewClient = object : WebViewClient() {
+                    private var done = false
+
+                    private fun take(address: android.net.Uri?): Boolean {
+                        val scheme = address?.scheme?.lowercase()
+                        if (done || (scheme != "http" && scheme != "https")) return true
+                        done = true
+                        view.loadUrl(address.toString())
+                        main.post { popup.stopLoading(); popup.destroy() }
+                        return true
+                    }
+
+                    override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest) = take(request.url)
+
+                    override fun onPageStarted(v: WebView, address: String?, favicon: Bitmap?) {
+                        if (address != null && address != "about:blank") take(android.net.Uri.parse(address))
+                    }
+                }
+                transport.webView = popup
+                resultMsg.sendToTarget()
+                return true
             }
         }
         sizeOffScreen(web, context)
@@ -642,6 +679,7 @@ object Browser {
         val (at, error) = spot(target)
         if (at == null) return failed(error ?: "That control is gone. Read the page again.")
         val real = canTouch() && at.optBoolean("inView") && !at.optBoolean("covered") && !at.optBoolean("select")
+        lastTapAt = System.currentTimeMillis()
         if (real) {
             touch(at.getDouble("x"), at.getDouble("y"))
             dropKeyboard()
@@ -929,11 +967,13 @@ object Browser {
 internal object Lean {
     private val heavy = Regex("""\.(woff2?|ttf|otf|eot|mp4|webm|m4a|mp3|ogg|wav|m3u8|mpd)(\?|$)""", RegexOption.IGNORE_CASE)
     private val ads = listOf(
-        "doubleclick.net", "googlesyndication.com", "googleadservices.com", "google-analytics.com",
-        "googletagmanager.com", "googletagservices.com", "adservice.google.com", "amazon-adsystem.com",
-        "facebook.net", "connect.facebook.net", "scorecardresearch.com", "taboola.com", "outbrain.com",
+        // Ad servers only. Tag managers and analytics stay: many Book and
+        // Pay buttons wait for them before moving on, and never move without.
+        "doubleclick.net", "googlesyndication.com", "googleadservices.com",
+        "googletagservices.com", "adservice.google.com", "amazon-adsystem.com",
+        "scorecardresearch.com", "taboola.com", "outbrain.com",
         "criteo.com", "criteo.net", "adnxs.com", "rubiconproject.com", "pubmatic.com", "openx.net",
-        "hotjar.com", "segment.io", "mixpanel.com", "quantserve.com", "moatads.com", "chartbeat.com",
+        "quantserve.com", "moatads.com", "chartbeat.com",
     )
 
     fun skip(url: android.net.Uri, accept: String?): Boolean {

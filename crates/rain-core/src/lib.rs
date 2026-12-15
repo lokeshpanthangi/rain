@@ -117,6 +117,9 @@ and don't write such a note yourself.";
 
 /// Model calls in one reply when it uses tools, before RAIN stops it.
 const MAX_ROUNDS: usize = 24;
+/// How many times a reply cut by the length cap is carried on.
+const MAX_CARRY_ON: usize = 2;
+const CARRY_ON: &str = "Your reply was cut off by the length limit. Carry on from the exact word where it stopped. Don't repeat anything or start over.";
 /// Tools from connections offered at once, to keep each request small.
 const MAX_MCP_TOOLS: usize = 64;
 /// The setting that turns web search and page reading off ("off").
@@ -1848,13 +1851,16 @@ impl RainCore {
         let mut total =
             model::Reply::new(String::new(), Usage::default(), StopReason::EndTurn, false);
         let mut clients: HashMap<String, mcp::Client> = HashMap::new();
+        // A reply cut by the length cap goes on where it stopped, twice at most.
+        let mut carried = 0;
+        let mut carrying = false;
         for round in 0..MAX_ROUNDS {
             let mut request = Request::new(turns.clone()).with_system(system.clone());
             request.model = model_name.to_owned();
             request.max_tokens = 8_000;
             request.tools = kit.tools.clone();
             request.server_tools = kit.server_tools.clone();
-            let had_text = !total.text.is_empty();
+            let had_text = !total.text.is_empty() && !carrying;
             let mut first = true;
             let mut on_text = |piece: &str| {
                 if first && had_text {
@@ -1909,6 +1915,7 @@ impl RainCore {
                 }
                 total.text.push_str(&reply.text);
             }
+            carrying = false;
             total.usage.input += reply.usage.input;
             total.usage.cached_input += reply.usage.cached_input;
             total.usage.cache_write += reply.usage.cache_write;
@@ -1919,6 +1926,23 @@ impl RainCore {
                 break;
             }
             let wants_tools = reply.stop == StopReason::ToolUse && !reply.tool_calls.is_empty();
+            let cut = reply.stop == StopReason::MaxTokens && reply.tool_calls.is_empty();
+            if cut && !reply.text.is_empty() && carried < MAX_CARRY_ON && round + 1 < MAX_ROUNDS {
+                carried += 1;
+                carrying = true;
+                turns.push(Turn::assistant(reply.text.clone()));
+                turns.push(Turn::user(CARRY_ON));
+                continue;
+            }
+            if cut {
+                let note =
+                    "(My reply hit its length limit here. Ask me to carry on and I'll finish it.)";
+                total.text.push_str("\n\n");
+                relay.on_text("\n\n".into());
+                total.text.push_str(note);
+                relay.on_text(note.into());
+                break;
+            }
             if !wants_tools && reply.stop != StopReason::Paused {
                 break;
             }

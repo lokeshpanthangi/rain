@@ -2455,3 +2455,73 @@ fn any_day_picked_on_the_calendar_shows_its_own_list() {
     );
     assert!(core.day_brief_on("next week".into(), Vec::new()).is_err());
 }
+
+fn cut_reply(text: &str) -> String {
+    let delta = serde_json::json!({ "choices": [{ "delta": { "content": text }, "finish_reason": "length" }] });
+    sse(&[
+        &delta.to_string(),
+        r#"{"choices":[],"usage":{"prompt_tokens":20,"completion_tokens":3}}"#,
+        "[DONE]",
+    ])
+}
+
+#[test]
+fn a_reply_cut_by_the_length_cap_carries_on_where_it_stopped() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("chat").id;
+    let (base, server) = serve_many(vec![
+        (
+            "200 OK",
+            "text/event-stream",
+            cut_reply("The seat map opens after you pick"),
+        ),
+        ("200 OK", "text/event-stream", text_reply(" a show time.")),
+    ]);
+    let reply = core
+        .send_message(
+            chat,
+            "How do I book?".into(),
+            home_model(&base),
+            Arc::new(Collect::default()),
+            None,
+            None,
+            Vec::new(),
+        )
+        .expect("reply");
+    let requests = server.join().expect("server");
+    assert_eq!(reply.text, "The seat map opens after you pick a show time.");
+    assert!(
+        requests[1].contains("Carry on from the exact word"),
+        "{}",
+        requests[1]
+    );
+}
+
+#[test]
+fn a_reply_still_cut_after_carrying_on_says_why_it_stopped() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("chat").id;
+    let (base, server) = serve_many(vec![
+        ("200 OK", "text/event-stream", cut_reply("One")),
+        ("200 OK", "text/event-stream", cut_reply(" two")),
+        ("200 OK", "text/event-stream", cut_reply(" three")),
+    ]);
+    let reply = core
+        .send_message(
+            chat,
+            "Count".into(),
+            home_model(&base),
+            Arc::new(Collect::default()),
+            None,
+            None,
+            Vec::new(),
+        )
+        .expect("reply");
+    server.join().expect("server");
+    assert!(reply.text.starts_with("One two three"), "{}", reply.text);
+    assert!(
+        reply.text.contains("hit its length limit"),
+        "{}",
+        reply.text
+    );
+}
