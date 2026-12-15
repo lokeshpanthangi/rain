@@ -24,6 +24,8 @@ use serde_json::Value;
 mod apps;
 mod assist;
 mod attach;
+mod codes;
+pub use codes::{SignInCode, sign_in_code_in_text};
 
 pub use attach::Attachment;
 mod browser;

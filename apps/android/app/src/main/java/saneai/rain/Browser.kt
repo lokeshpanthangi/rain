@@ -27,6 +27,7 @@ import org.json.JSONObject
 import org.json.JSONTokener
 import uniffi.rain_core.BrowserCommand
 import uniffi.rain_core.BrowserPage
+import uniffi.rain_core.SignInCode
 import uniffi.rain_core.browserScript
 
 /**
@@ -88,6 +89,93 @@ object Browser {
     val filled = MutableStateFlow<String?>(null)
 
     /**
+     * A sign-in started in this browser: its site and when (unix seconds).
+     * Codes count only for that site and for five minutes after.
+     */
+    @Volatile private var signIn: Pair<String, Long>? = null
+    @Volatile private var codeWatch: Thread? = null
+    @Volatile private var codeDone = false
+
+    /** A code found for a page that makes an account: it waits for the person's tap. */
+    val codeOffer = MutableStateFlow<SignInCode?>(null)
+
+    private fun nowSeconds() = System.currentTimeMillis() / 1000
+
+    /** Marks a sign-in on the page on screen as started now. */
+    private fun startedHere() {
+        val site = Logins.siteOf(view?.url.orEmpty()) ?: return
+        val last = signIn
+        if (last != null && same(last.first, site) && nowSeconds() - last.second < 120) return
+        signIn = site to nowSeconds()
+        codeDone = false
+    }
+
+    /** Two hosts of one site: "accounts.amazon.in" and "amazon.in". */
+    private fun same(a: String, b: String): Boolean {
+        fun root(h: String): String {
+            val parts = h.lowercase().removePrefix("www.").split('.')
+            val two = parts.takeLast(2).joinToString(".")
+            return if (parts.size >= 3 && two in setOf("co.in", "net.in", "org.in", "co.uk", "com.au")) parts.takeLast(3).joinToString(".") else two
+        }
+        return root(a) == root(b)
+    }
+
+    /**
+     * The page asks for a one-time code during a sign-in started here: look for
+     * the site's own code, in texts (when the person lets RAIN read them, or
+     * with Android's one-message consent) and in linked mail. Never stored.
+     */
+    private fun watchForCode(kind: String) {
+        val (site, since) = signIn ?: return
+        val here = Logins.siteOf(view?.url.orEmpty()) ?: return
+        if (!same(site, here) || codeDone || nowSeconds() - since > 300) return
+        if (codeWatch?.isAlive == true) return
+        val app = appContext as? RainApp ?: return
+        if (!Phone.canReadTexts(app)) SmsConsent.start(app, here)
+        codeWatch = Thread {
+            while (!codeDone && nowSeconds() - since <= 300 && signIn?.first == site) {
+                val found = runCatching { app.core.signInCode(AppTools.quiet(app), here, since) }.getOrNull()
+                if (found != null) { codeFound(found, kind); break }
+                Thread.sleep(4_000)
+            }
+        }.apply { isDaemon = true; name = "rain-code"; start() }
+    }
+
+    /** A code arrived. On a sign-in it goes in at once; where an account would be made, the person taps first. */
+    fun codeFound(code: SignInCode, kind: String = "") {
+        main.post {
+            if (codeDone) return@post
+            val web = view ?: return@post
+            web.evaluateJavascript(LoginScripts.CODE_BOX) { got ->
+                val box = got?.trim('"').orEmpty()
+                when {
+                    box.isEmpty() -> Unit
+                    box == "signup" || kind == "signup" -> codeOffer.value = code
+                    else -> fillCode(code)
+                }
+            }
+        }
+    }
+
+    /** Fill a found code into the page, and show who sent it. The code is kept nowhere. */
+    fun fillCode(code: SignInCode) {
+        main.post {
+            val web = view ?: return@post
+            codeOffer.value = null
+            codeDone = true
+            web.evaluateJavascript(LoginScripts.FILL_CODE.replace("__CODE__", JSONObject.quote(code.code))) {
+                filled.value = "the code from " + code.from
+                main.postDelayed({ filled.value = null }, 3_000)
+            }
+        }
+    }
+
+    fun dropCode() {
+        codeOffer.value = null
+        codeDone = true
+    }
+
+    /**
      * The app's screen, so the page can use the phone's autofill (Google,
      * 1Password and the like), which needs a screen to show its suggestions.
      */
@@ -110,6 +198,7 @@ object Browser {
             val match = Logins.forPage(web.url.orEmpty()).firstOrNull { it.host == login.host && it.user == login.user } ?: return@post
             held.value = true
             val js = LoginScripts.FILL.replace("__USER__", JSONObject.quote(match.user)).replace("__PASS__", JSONObject.quote(match.pass))
+            startedHere()
             web.evaluateJavascript(js) {
                 filled.value = match.user.ifBlank { match.host }
                 main.postDelayed({ filled.value = null }, 2_500)
@@ -135,6 +224,10 @@ object Browser {
         if (Logins.siteOf(address) == null) { loginForm.value = ""; return }
         web.evaluateJavascript(LoginScripts.DETECT) { got -> loginForm.value = got?.trim('"').orEmpty() }
         web.evaluateJavascript(LoginScripts.WATCH, null)
+        if (signIn != null) web.evaluateJavascript(LoginScripts.CODE_BOX) { got ->
+            val kind = got?.trim('"').orEmpty()
+            if (kind.isNotEmpty()) watchForCode(kind)
+        }
     }
 
     /** Called by the page when a login form is sent; it counts only while the person has the browser. */
@@ -155,7 +248,20 @@ object Browser {
 
         @JavascriptInterface
         fun form(kind: String?) {
-            main.post { Browser.loginForm.value = kind.orEmpty().take(8) }
+            main.post {
+                Browser.loginForm.value = kind.orEmpty().take(8)
+                // A code box can appear without a new page.
+                if (signIn != null) view?.evaluateJavascript(LoginScripts.CODE_BOX) { got ->
+                    val k = got?.trim('"').orEmpty()
+                    if (k.isNotEmpty()) watchForCode(k)
+                }
+            }
+        }
+
+        /** A login form was sent on this page. */
+        @JavascriptInterface
+        fun started() {
+            main.post { startedHere() }
         }
     }
     /** The assistant is acting in the browser right now. */

@@ -112,6 +112,7 @@ dependencies {
     implementation("androidx.exifinterface:exifinterface:1.4.1")
     // Reads the text in photos and scanned pages on the phone; the model comes with Google Play services.
     implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
+    implementation("com.google.android.gms:play-services-auth-api-phone:18.2.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.2")
     implementation("androidx.work:work-runtime-ktx:2.10.2")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")

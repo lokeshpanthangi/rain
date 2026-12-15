@@ -71,6 +71,7 @@ fun BrowserSheet(name: String) {
     val pageTitle by Browser.title.collectAsState()
     val offer by Browser.offer.collectAsState()
     val filled by Browser.filled.collectAsState()
+    val codeOffer by Browser.codeOffer.collectAsState()
     val form by Browser.loginForm.collectAsState()
     val logins by Browser.loginsHere.collectAsState()
     var menu by remember { mutableStateOf(false) }
@@ -139,6 +140,7 @@ fun BrowserSheet(name: String) {
             // At most one small line under the bar, and only when it's useful.
             val strip = when {
                 offer != null -> "offer"
+                codeOffer != null -> "code"
                 filled != null -> "filled"
                 logins.isNotEmpty() && form.isNotEmpty() -> "fill"
                 Browser.refusesSignIn(address) -> "google"
@@ -162,6 +164,20 @@ fun BrowserSheet(name: String) {
                             )
                             Pill("Not now", { Browser.dropOffer() }, kind = PillKind.Outline, height = 36.dp, padH = 12.dp)
                             Pill("Save", { Browser.saveOffer() }, kind = PillKind.Ink, height = 36.dp, padH = 14.dp)
+                        }
+                    }
+                    "code" -> codeOffer?.let { c ->
+                        Strip {
+                            Icon(RainIcons.Key, null, tint = Rain.ink, modifier = Modifier.size(18.dp))
+                            Text(
+                                "This page makes an account. Fill the code from ${c.from}?",
+                                color = Rain.ink,
+                                fontSize = 14.sp,
+                                modifier = Modifier.weight(1f),
+                                maxLines = 2,
+                            )
+                            Pill("Not now", { Browser.dropCode() }, kind = PillKind.Outline, height = 36.dp, padH = 12.dp)
+                            Pill("Fill", { Browser.fillCode(c) }, kind = PillKind.Ink, height = 36.dp, padH = 14.dp)
                         }
                     }
                     "filled" -> Strip {

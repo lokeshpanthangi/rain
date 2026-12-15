@@ -1131,6 +1131,15 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
     func unlinkApp(kind: AppKind, host: ToolHost) throws 
     
     /**
+     * A sign-in code for `site`, sent at or after `since` (unix seconds) and
+     * within five minutes of it, from the site's own sender: texts when the
+     * person lets RAIN read them, then linked mail. None when there is none
+     * yet, when the window has passed, or when the site or the message is
+     * about money. Nothing here is stored.
+     */
+    func signInCode(tools: ToolHost, site: String, since: Int64)  -> SignInCode?
+    
+    /**
      * Bills, renewals and dues coming up, soonest first, from texts, mail
      * read so far and payments that repeat. Reads new texts (cheap); call
      * [`RainCore::refresh_brief`] to bring in new mail.
@@ -1928,6 +1937,25 @@ open func unlinkApp(kind: AppKind, host: ToolHost)throws   {try rustCallWithErro
         FfiConverterTypeToolHost_lower(host),uniffiCallStatus
     )
 }
+}
+    
+    /**
+     * A sign-in code for `site`, sent at or after `since` (unix seconds) and
+     * within five minutes of it, from the site's own sender: texts when the
+     * person lets RAIN read them, then linked mail. None when there is none
+     * yet, when the window has passed, or when the site or the message is
+     * about money. Nothing here is stored.
+     */
+open func signInCode(tools: ToolHost, site: String, since: Int64) -> SignInCode?  {
+    return try!  FfiConverterOptionTypeSignInCode.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_sign_in_code(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeToolHost_lower(tools),
+        FfiConverterString.lower(site),
+        FfiConverterInt64.lower(since),uniffiCallStatus
+    )
+})
 }
     
     /**
@@ -4864,6 +4892,79 @@ public func FfiConverterTypeRoutine_lift(_ buf: RustBuffer) throws -> Routine {
 
 
 /**
+ * A code found for a sign-in, and who sent it, for the browser to fill and show.
+ */
+public struct SignInCode: Equatable, Hashable {
+    public var code: String
+    /**
+     * Who sent it, as the person would know them: "AX-AMAZON" or "Amazon".
+     */
+    public var from: String
+    /**
+     * "text" or "mail".
+     */
+    public var via: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(code: String, 
+        /**
+         * Who sent it, as the person would know them: "AX-AMAZON" or "Amazon".
+         */from: String, 
+        /**
+         * "text" or "mail".
+         */via: String) {
+        self.code = code
+        self.from = from
+        self.via = via
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension SignInCode: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSignInCode: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SignInCode {
+        return
+            try SignInCode(
+                code: FfiConverterString.read(from: &buf), 
+                from: FfiConverterString.read(from: &buf), 
+                via: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: SignInCode, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.code, into: &buf)
+        FfiConverterString.write(value.from, into: &buf)
+        FfiConverterString.write(value.via, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSignInCode_lift(_ buf: RustBuffer) throws -> SignInCode {
+    return try FfiConverterTypeSignInCode.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeSignInCode_lower(_ value: SignInCode) -> RustBuffer {
+    return FfiConverterTypeSignInCode.lower(value)
+}
+
+
+/**
  * One row of a spend summary: a category or a shop.
  */
 public struct SpendLine: Equatable, Hashable {
@@ -7311,6 +7412,30 @@ fileprivate struct FfiConverterOptionTypeNudge: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeSignInCode: FfiConverterRustBuffer {
+    typealias SwiftType = SignInCode?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeSignInCode.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeSignInCode.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
     typealias SwiftType = [String]
 
@@ -7899,6 +8024,21 @@ public func browserScript() -> String  {
 })
 }
 /**
+ * The code in one text, when it is the site's own and about signing in.
+ * `from` is empty when the phone didn't say who sent it; the words must then
+ * name the site.
+ */
+public func signInCodeInText(site: String, from: String, body: String) -> SignInCode?  {
+    return try!  FfiConverterOptionTypeSignInCode.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_func_sign_in_code_in_text(
+        FfiConverterString.lower(site),
+        FfiConverterString.lower(from),
+        FfiConverterString.lower(body),uniffiCallStatus
+    )
+})
+}
+/**
  * The name the flight data key is saved under in the phone's secure store.
  */
 public func flightKeySecretName() -> String  {
@@ -7940,6 +8080,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_func_browser_script() != 57830) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_func_sign_in_code_in_text() != 17169) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_func_flight_key_secret_name() != 52944) {
@@ -8090,6 +8233,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_unlink_app() != 3959) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_sign_in_code() != 14769) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_dues() != 5538) {

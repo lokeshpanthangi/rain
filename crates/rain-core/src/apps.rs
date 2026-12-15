@@ -230,6 +230,8 @@ pub(crate) struct Mail {
     /// `gmail:<id>` or `outlook:<id>`, steady across reads.
     pub key: String,
     pub from: String,
+    /// The sender's mail address, lower case; empty when unknown.
+    pub address: String,
     pub subject: String,
     pub at: i64,
     pub preview: String,
@@ -316,6 +318,16 @@ fn sender_name(from: &str) -> String {
         .trim()
         .trim_matches('"');
     if name.is_empty() { from.trim() } else { name }.to_owned()
+}
+
+/// "asha@example.com" from `"Asha Rao" <asha@example.com>`, lower case.
+pub(crate) fn sender_address(from: &str) -> String {
+    let inner = match (from.rfind('<'), from.rfind('>')) {
+        (Some(a), Some(b)) if a < b => &from[a + 1..b],
+        _ => from,
+    };
+    let inner = inner.trim();
+    if inner.contains('@') && !inner.contains(' ') { inner.to_lowercase() } else { String::new() }
 }
 
 #[uniffi::export]
@@ -621,6 +633,7 @@ impl RainCore {
                     out.push(Mail {
                         key: format!("gmail:{id}"),
                         from: sender_name(header(headers, "From")),
+                        address: sender_address(header(headers, "From")),
                         subject: header(headers, "Subject").to_owned(),
                         at: full["internalDate"]
                             .as_str()
@@ -663,6 +676,10 @@ impl RainCore {
                                 .or(m["from"]["emailAddress"]["address"].as_str())
                                 .unwrap_or("")
                                 .to_owned(),
+                            address: m["from"]["emailAddress"]["address"]
+                                .as_str()
+                                .unwrap_or("")
+                                .to_lowercase(),
                             subject: m["subject"].as_str().unwrap_or("").to_owned(),
                             at,
                             preview: m["bodyPreview"].as_str().unwrap_or("").to_owned(),

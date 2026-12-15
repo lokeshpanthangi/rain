@@ -865,6 +865,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_func_browser_script(
     ): Int
+    external fun uniffi_rain_core_checksum_func_sign_in_code_in_text(
+    ): Int
     external fun uniffi_rain_core_checksum_func_flight_key_secret_name(
     ): Int
     external fun uniffi_rain_core_checksum_method_localmodel_is_available(
@@ -964,6 +966,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_rain_core_checksum_method_raincore_start_app_sign_in(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_unlink_app(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_sign_in_code(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_dues(
     ): Int
@@ -1165,6 +1169,8 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_unlink_app(`ptr`: Long,`kind`: RustBuffer.ByValue,`host`: Long,uniffi_out_err: Pointer, 
     ): Unit
+    external fun uniffi_rain_core_fn_method_raincore_sign_in_code(`ptr`: Long,`tools`: Long,`site`: RustBuffer.ByValue,`since`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_dues(`ptr`: Long,`tools`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_set_due_alerts(`ptr`: Long,`tools`: Long,`on`: Byte,uniffi_out_err: Pointer, 
@@ -1252,6 +1258,8 @@ internal object UniffiLib {
     external fun uniffi_rain_core_fn_func_google_redirect_scheme(uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_func_browser_script(uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_func_sign_in_code_in_text(`site`: RustBuffer.ByValue,`from`: RustBuffer.ByValue,`body`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_func_flight_key_secret_name(uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1390,6 +1398,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_func_browser_script() and 0xFFFF) != 57830) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_func_sign_in_code_in_text() and 0xFFFF) != 17169) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_func_flight_key_secret_name() and 0xFFFF) != 52944) {
@@ -1540,6 +1551,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_unlink_app() and 0xFFFF) != 3959) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_sign_in_code() and 0xFFFF) != 14769) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_dues() and 0xFFFF) != 5538) {
@@ -2712,6 +2726,15 @@ public interface RainCoreInterface {
     fun `unlinkApp`(`kind`: AppKind, `host`: ToolHost)
     
     /**
+     * A sign-in code for `site`, sent at or after `since` (unix seconds) and
+     * within five minutes of it, from the site's own sender: texts when the
+     * person lets RAIN read them, then linked mail. None when there is none
+     * yet, when the window has passed, or when the site or the message is
+     * about money. Nothing here is stored.
+     */
+    fun `signInCode`(`tools`: ToolHost, `site`: kotlin.String, `since`: kotlin.Long): SignInCode?
+    
+    /**
      * Bills, renewals and dues coming up, soonest first, from texts, mail
      * read so far and payments that repeat. Reads new texts (cheap); call
      * [`RainCore::refresh_brief`] to bring in new mail.
@@ -3780,6 +3803,29 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
 }
     }
     
+    
+
+    
+    /**
+     * A sign-in code for `site`, sent at or after `since` (unix seconds) and
+     * within five minutes of it, from the site's own sender: texts when the
+     * person lets RAIN read them, then linked mail. None when there is none
+     * yet, when the window has passed, or when the site or the message is
+     * about money. Nothing here is stored.
+     */override fun `signInCode`(`tools`: ToolHost, `site`: kotlin.String, `since`: kotlin.Long): SignInCode? {
+            return FfiConverterOptionalTypeSignInCode.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_sign_in_code(
+        it,
+        
+        FfiConverterTypeToolHost.lower(`tools`),
+        FfiConverterString.lower(`site`),
+        FfiConverterLong.lower(`since`),_status)
+}
+    }
+    )
+    }
     
 
     
@@ -6589,6 +6635,58 @@ public object FfiConverterTypeRoutine: FfiConverterRustBuffer<Routine> {
 
 
 /**
+ * A code found for a sign-in, and who sent it, for the browser to fill and show.
+ */
+data class SignInCode (
+    var `code`: kotlin.String
+    , 
+    /**
+     * Who sent it, as the person would know them: "AX-AMAZON" or "Amazon".
+     */
+    var `from`: kotlin.String
+    , 
+    /**
+     * "text" or "mail".
+     */
+    var `via`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSignInCode: FfiConverterRustBuffer<SignInCode> {
+    override fun read(buf: ByteBuffer): SignInCode {
+        return SignInCode(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SignInCode) = (
+            FfiConverterString.allocationSize(value.`code`) +
+            FfiConverterString.allocationSize(value.`from`) +
+            FfiConverterString.allocationSize(value.`via`)
+    )
+
+    override fun write(value: SignInCode, buf: ByteBuffer) {
+            FfiConverterString.write(value.`code`, buf)
+            FfiConverterString.write(value.`from`, buf)
+            FfiConverterString.write(value.`via`, buf)
+    }
+}
+
+
+
+/**
  * One row of a spend summary: a category or a shop.
  */
 data class SpendLine (
@@ -8625,6 +8723,38 @@ public object FfiConverterOptionalTypeNudge: FfiConverterRustBuffer<Nudge?> {
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeSignInCode: FfiConverterRustBuffer<SignInCode?> {
+    override fun read(buf: ByteBuffer): SignInCode? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeSignInCode.read(buf)
+    }
+
+    override fun allocationSize(value: SignInCode?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeSignInCode.allocationSize(value)
+        }
+    }
+
+    override fun write(value: SignInCode?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeSignInCode.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.String>> {
     override fun read(buf: ByteBuffer): List<kotlin.String> {
         val len = buf.getInt()
@@ -9285,6 +9415,24 @@ public object FfiConverterSequenceTypeTrip: FfiConverterRustBuffer<List<Trip>> {
     UniffiLib.uniffi_rain_core_fn_func_browser_script(
     
         _status)
+}
+    )
+    }
+    
+
+        /**
+         * The code in one text, when it is the site's own and about signing in.
+         * `from` is empty when the phone didn't say who sent it; the words must then
+         * name the site.
+         */ fun `signInCodeInText`(`site`: kotlin.String, `from`: kotlin.String, `body`: kotlin.String): SignInCode? {
+            return FfiConverterOptionalTypeSignInCode.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_func_sign_in_code_in_text(
+    
+        
+        FfiConverterString.lower(`site`),
+        FfiConverterString.lower(`from`),
+        FfiConverterString.lower(`body`),_status)
 }
     )
     }

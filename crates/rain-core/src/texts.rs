@@ -91,6 +91,7 @@ pub(crate) fn as_mail(texts: &[TextMessage]) -> Vec<apps::Mail> {
         .map(|t| apps::Mail {
             key: format!("sms:{}", t.id),
             from: t.from.clone(),
+            address: String::new(),
             subject: "Text message".into(),
             at: t.at,
             preview: t.body.chars().take(600).collect(),

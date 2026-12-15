@@ -155,6 +155,7 @@ mod tests {
         Mail {
             key: key.into(),
             from: from.into(),
+            address: String::new(),
             subject: subject.into(),
             at,
             preview: String::new(),

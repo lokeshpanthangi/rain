@@ -138,10 +138,16 @@ import saneai.rain.ui.whenText
 import uniffi.rain_core.Conversation
 
 class MainActivity : ComponentActivity() {
+    /** Android's sheet asking whether RAIN may read the one sign-in text that came. */
+    private val smsConsent = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) SmsConsent.result(result.data)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val app = application as RainApp
+        SmsConsent.launcher = smsConsent
         handleSignIn(intent)
         handleOpen(intent)
         handleShare(intent)

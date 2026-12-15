@@ -51,6 +51,7 @@ internal object LoginScripts {
         var u = rainUser(pw);
         if (u && u.value) lastUser = u.value;
         if (pw && pw.value && window.RainLogins) RainLogins.offer(lastUser, pw.value);
+        if ((pw || u) && window.RainLogins) RainLogins.started();
       }
       document.addEventListener('submit', send, true);
       document.addEventListener('click', function (e) {
@@ -87,5 +88,54 @@ internal object LoginScripts {
       if (pw) put(pw, __PASS__);
       if (pw) pw.blur();
       return pw ? 'pw' : (u ? 'user' : '');
+    })()"""
+
+    private const val CODES = """
+      function rainCodeBoxes() {
+        var all = Array.prototype.slice.call(document.querySelectorAll('input')).filter(function (el) {
+          if (el.disabled || el.readOnly) return false;
+          var r = el.getBoundingClientRect(); if (r.width <= 0 || r.height <= 0) return false;
+          var t = (el.type || 'text').toLowerCase();
+          return t === 'text' || t === 'tel' || t === 'number' || t === 'password';
+        });
+        var one = all.filter(function (el) {
+          var words = [el.name, el.id, el.placeholder, el.getAttribute('aria-label'), el.className].join(' ');
+          return /one-time-code/i.test(el.autocomplete || '') ||
+            (/otp|one.?time|verif|passcode|security.?code|\bcode\b|pin/i.test(words) && (el.type || '').toLowerCase() !== 'password');
+        });
+        if (one.length === 1) return one;
+        var singles = all.filter(function (el) { return el.maxLength === 1; });
+        if (singles.length >= 4 && singles.length <= 8) return singles;
+        return one.slice(0, 1);
+      }
+      function rainSignUp() {
+        var text = (document.body ? document.body.innerText : '').slice(0, 4000);
+        return /create (an |your )?account|sign up|register|new account|join now/i.test(text) &&
+          !/sign in|log ?in/i.test(document.title || '');
+      }
+    """
+
+    /** "code", "signup" (a code box on a page that makes an account) or "". */
+    val CODE_BOX = """(function () { $CODES
+      if (!rainCodeBoxes().length) return '';
+      return rainSignUp() ? 'signup' : 'code';
+    })()"""
+
+    /** Types a code into the page's code box, or one digit a box. */
+    val FILL_CODE = """(function () { $CODES
+      var boxes = rainCodeBoxes(); var code = __CODE__;
+      function put(el, text) {
+        el.focus();
+        var proto = Object.getPrototypeOf(el);
+        var desc = Object.getOwnPropertyDescriptor(proto, 'value') || Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+        if (desc && desc.set) desc.set.call(el, text); else el.value = text;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      if (!boxes.length) return 'none';
+      if (boxes.length === 1) put(boxes[0], code);
+      else for (var i = 0; i < boxes.length && i < code.length; i++) put(boxes[i], code.charAt(i));
+      boxes[boxes.length - 1].blur();
+      return 'filled';
     })()"""
 }

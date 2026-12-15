@@ -638,6 +638,11 @@ RustBuffer uniffi_rain_core_fn_method_raincore_start_app_sign_in(uint64_t ptr, R
 void uniffi_rain_core_fn_method_raincore_unlink_app(uint64_t ptr, RustBuffer kind, uint64_t host, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SIGN_IN_CODE
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SIGN_IN_CODE
+RustBuffer uniffi_rain_core_fn_method_raincore_sign_in_code(uint64_t ptr, uint64_t tools, RustBuffer site, int64_t since, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_DUES
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_DUES
 RustBuffer uniffi_rain_core_fn_method_raincore_dues(uint64_t ptr, uint64_t tools, RustCallStatus *_Nonnull out_status
@@ -862,6 +867,11 @@ RustBuffer uniffi_rain_core_fn_func_google_redirect_scheme(RustCallStatus *_Nonn
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_BROWSER_SCRIPT
 RustBuffer uniffi_rain_core_fn_func_browser_script(RustCallStatus *_Nonnull out_status
     
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_SIGN_IN_CODE_IN_TEXT
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_SIGN_IN_CODE_IN_TEXT
+RustBuffer uniffi_rain_core_fn_func_sign_in_code_in_text(RustBuffer site, RustBuffer from, RustBuffer body, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_FLIGHT_KEY_SECRET_NAME
@@ -1166,6 +1176,12 @@ uint16_t uniffi_rain_core_checksum_func_browser_script(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_FUNC_SIGN_IN_CODE_IN_TEXT
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_FUNC_SIGN_IN_CODE_IN_TEXT
+uint16_t uniffi_rain_core_checksum_func_sign_in_code_in_text(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_FUNC_FLIGHT_KEY_SECRET_NAME
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_FUNC_FLIGHT_KEY_SECRET_NAME
 uint16_t uniffi_rain_core_checksum_func_flight_key_secret_name(void
@@ -1463,6 +1479,12 @@ uint16_t uniffi_rain_core_checksum_method_raincore_start_app_sign_in(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_UNLINK_APP
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_UNLINK_APP
 uint16_t uniffi_rain_core_checksum_method_raincore_unlink_app(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SIGN_IN_CODE
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SIGN_IN_CODE
+uint16_t uniffi_rain_core_checksum_method_raincore_sign_in_code(void
     
 );
 #endif
