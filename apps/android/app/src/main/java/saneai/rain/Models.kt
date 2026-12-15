@@ -7,9 +7,6 @@ import uniffi.rain_core.RainCore
 /** One model to pick from a list: its id, a short name, and a line on what it's for. */
 data class ModelOption(val id: String, val name: String, val note: String)
 
-/** A small model that could run on the phone, with what it needs. */
-data class LocalOption(val name: String, val size: String, val note: String)
-
 /**
  * Which model answers, kept in RAIN's settings; the key comes from [KeyStore].
  *
@@ -45,13 +42,6 @@ object Models {
     )
 
     val gemini = emptyList<ModelOption>()
-
-    /** Small open models RAIN can run on the phone in a later beta. */
-    val local = listOf(
-        LocalOption("Gemma 3n E2B", "about 1.5 GB", "Needs a phone with 6 GB of memory"),
-        LocalOption("Qwen 3 1.7B", "about 1.1 GB", "Needs 4 GB of memory"),
-        LocalOption("Llama 3.2 3B", "about 2 GB", "Needs 8 GB of memory"),
-    )
 
     fun options(kind: Kind): List<ModelOption> = when (kind) {
         Kind.ANTHROPIC -> claude
@@ -131,6 +121,10 @@ object Models {
         val kind = kind(core)
         val id = name(core)
         val named = options(kind).firstOrNull { it.id == id }?.name ?: id
+        if (kind == Kind.PHONE && id.isNotBlank()) {
+            val model = core.phoneModels(0u).firstOrNull { it.id == id }
+            if (model != null) return "${kind.label} · ${model.name}"
+        }
         return when (kind) {
             Kind.TRY, Kind.PHONE -> kind.label
             else -> if (named.isBlank()) kind.label else "${kind.label} · $named"

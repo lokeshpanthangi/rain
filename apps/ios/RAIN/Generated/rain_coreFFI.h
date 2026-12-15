@@ -458,6 +458,11 @@ void uniffi_rain_core_fn_method_raincore_delete_conversation(uint64_t ptr, RustB
 void uniffi_rain_core_fn_method_raincore_delete_memory(uint64_t ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_DELETE_PHONE_MODEL
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_DELETE_PHONE_MODEL
+void uniffi_rain_core_fn_method_raincore_delete_phone_model(uint64_t ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_DELETE_REMINDER
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_DELETE_REMINDER
 void uniffi_rain_core_fn_method_raincore_delete_reminder(uint64_t ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
@@ -478,6 +483,11 @@ RustBuffer uniffi_rain_core_fn_method_raincore_due_routines(uint64_t ptr, int64_
 RustBuffer uniffi_rain_core_fn_method_raincore_finish_mcp_sign_in(uint64_t ptr, RustBuffer callback_url, uint64_t host, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_INSTALL_PHONE_MODEL
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_INSTALL_PHONE_MODEL
+void uniffi_rain_core_fn_method_raincore_install_phone_model(uint64_t ptr, RustBuffer id, RustBuffer downloaded_path, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_LIST_CONVERSATIONS
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_LIST_CONVERSATIONS
 RustBuffer uniffi_rain_core_fn_method_raincore_list_conversations(uint64_t ptr, RustCallStatus *_Nonnull out_status
@@ -496,6 +506,11 @@ RustBuffer uniffi_rain_core_fn_method_raincore_memory_notes(uint64_t ptr, RustCa
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_MESSAGES
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_MESSAGES
 RustBuffer uniffi_rain_core_fn_method_raincore_messages(uint64_t ptr, RustBuffer conversation_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_PHONE_MODELS
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_PHONE_MODELS
+RustBuffer uniffi_rain_core_fn_method_raincore_phone_models(uint64_t ptr, uint64_t ram_bytes, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_REMINDERS
@@ -546,6 +561,11 @@ void uniffi_rain_core_fn_method_raincore_set_clock(uint64_t ptr, RustBuffer zone
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SET_MCP_SERVER
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SET_MCP_SERVER
 void uniffi_rain_core_fn_method_raincore_set_mcp_server(uint64_t ptr, RustBuffer id, int8_t enabled, int8_t ask_first, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SET_MODELS_DIR
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SET_MODELS_DIR
+void uniffi_rain_core_fn_method_raincore_set_models_dir(uint64_t ptr, RustBuffer path, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SET_SETTING
@@ -1178,6 +1198,12 @@ uint16_t uniffi_rain_core_checksum_method_raincore_delete_memory(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_DELETE_PHONE_MODEL
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_DELETE_PHONE_MODEL
+uint16_t uniffi_rain_core_checksum_method_raincore_delete_phone_model(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_DELETE_REMINDER
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_DELETE_REMINDER
 uint16_t uniffi_rain_core_checksum_method_raincore_delete_reminder(void
@@ -1202,6 +1228,12 @@ uint16_t uniffi_rain_core_checksum_method_raincore_finish_mcp_sign_in(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_INSTALL_PHONE_MODEL
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_INSTALL_PHONE_MODEL
+uint16_t uniffi_rain_core_checksum_method_raincore_install_phone_model(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_LIST_CONVERSATIONS
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_LIST_CONVERSATIONS
 uint16_t uniffi_rain_core_checksum_method_raincore_list_conversations(void
@@ -1223,6 +1255,12 @@ uint16_t uniffi_rain_core_checksum_method_raincore_memory_notes(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_MESSAGES
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_MESSAGES
 uint16_t uniffi_rain_core_checksum_method_raincore_messages(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_PHONE_MODELS
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_PHONE_MODELS
+uint16_t uniffi_rain_core_checksum_method_raincore_phone_models(void
     
 );
 #endif
@@ -1283,6 +1321,12 @@ uint16_t uniffi_rain_core_checksum_method_raincore_set_clock(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SET_MCP_SERVER
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SET_MCP_SERVER
 uint16_t uniffi_rain_core_checksum_method_raincore_set_mcp_server(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SET_MODELS_DIR
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SET_MODELS_DIR
+uint16_t uniffi_rain_core_checksum_method_raincore_set_models_dir(void
     
 );
 #endif

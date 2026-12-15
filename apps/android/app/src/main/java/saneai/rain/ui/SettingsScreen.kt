@@ -207,16 +207,12 @@ fun BrainSettings(app: RainApp, name: String, actionLabel: String = "Save", onSa
         when (kind) {
             Models.Kind.TRY -> Note("$name repeats what you say, so you can try the app without a model.")
             Models.Kind.PHONE -> {
-                Note("Built into this phone: $onDevice")
-                GroupLabel("Coming soon to RAIN")
                 Group {
-                    Models.local.forEachIndexed { i, option ->
-                        if (i > 0) RowLine()
-                        GroupRow(title = option.name, sub = "${option.size}. ${option.note}.", titleColor = Rain.muted) {
-                            Text("Soon", color = Rain.muted, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        }
+                    GroupRow(title = "Built into this phone", sub = "Google's Gemini Nano. $onDevice", onClick = { model = "" }) {
+                        if (model.isBlank()) Icon(RainIcons.Check, "Chosen", tint = Rain.ink, modifier = Modifier.size(22.dp))
                     }
                 }
+                PhoneModelList(app, name, chosen = model) { model = it }
             }
             else -> {
                 val options = Models.options(kind)
@@ -269,8 +265,8 @@ fun BrainSettings(app: RainApp, name: String, actionLabel: String = "Save", onSa
                     Models.needsKey(chosen) && typedKey.isEmpty() && !hasKey -> "Paste your key first."
                     Models.takesKey(chosen) && chosenModel.isEmpty() -> "Pick a model or type its name."
                     chosen == Models.Kind.COMPATIBLE && chosenAddress.isEmpty() -> "Type your server's address."
-                    chosen == Models.Kind.PHONE && onDevice.startsWith("This phone doesn't") ->
-                        "This phone doesn't have a built-in model yet. Pick Try it or a model with your own key."
+                    chosen == Models.Kind.PHONE && chosenModel.isEmpty() && onDevice.startsWith("This phone doesn't") ->
+                        "This phone doesn't have a built-in model. Download one above, or pick a model with your own key."
                     else -> null
                 }
                 if (problem != null) {

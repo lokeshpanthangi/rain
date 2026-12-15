@@ -952,6 +952,11 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
     
     func deleteMemory(id: String) throws 
     
+    /**
+     * Removes a downloaded model and frees its memory.
+     */
+    func deletePhoneModel(id: String) throws 
+    
     func deleteReminder(id: String) throws 
     
     func deleteRoutine(id: String) throws 
@@ -966,6 +971,13 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
      */
     func finishMcpSignIn(callbackUrl: String, host: ToolHost) throws  -> McpServer
     
+    /**
+     * Checks a finished download against the maker's file and keeps it.
+     * A file that doesn't match is removed. Slow for big files: call it off
+     * the main thread.
+     */
+    func installPhoneModel(id: String, downloadedPath: String) throws 
+    
     func listConversations() throws  -> [Conversation]
     
     func mcpServers() throws  -> [McpServer]
@@ -976,6 +988,12 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
     func memoryNotes() throws  -> [MemoryNote]
     
     func messages(conversationId: String) throws  -> [Message]
+    
+    /**
+     * The models RAIN can download, with which suits a phone that has
+     * `ram_bytes` of memory and which are already here.
+     */
+    func phoneModels(ramBytes: UInt64)  -> [PhoneModel]
     
     /**
      * Reminders still to come, soonest first.
@@ -1030,6 +1048,13 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
      * Turn a connection on or off, and choose whether its actions ask first.
      */
     func setMcpServer(id: String, enabled: Bool, askFirst: Bool) throws 
+    
+    /**
+     * Where downloaded models are kept. Android passes its app folder on
+     * external storage, where the download manager writes; iPhone passes
+     * Application Support.
+     */
+    func setModelsDir(path: String) 
     
     func setSetting(key: String, value: String) throws 
     
@@ -1379,6 +1404,18 @@ open func deleteMemory(id: String)throws   {try rustCallWithError(FfiConverterTy
 }
 }
     
+    /**
+     * Removes a downloaded model and frees its memory.
+     */
+open func deletePhoneModel(id: String)throws   {try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_delete_phone_model(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),uniffiCallStatus
+    )
+}
+}
+    
 open func deleteReminder(id: String)throws   {try rustCallWithError(FfiConverterTypeRainError_lift) {
         uniffiCallStatus in
     uniffi_rain_core_fn_method_raincore_delete_reminder(
@@ -1424,6 +1461,21 @@ open func finishMcpSignIn(callbackUrl: String, host: ToolHost)throws  -> McpServ
 })
 }
     
+    /**
+     * Checks a finished download against the maker's file and keeps it.
+     * A file that doesn't match is removed. Slow for big files: call it off
+     * the main thread.
+     */
+open func installPhoneModel(id: String, downloadedPath: String)throws   {try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_install_phone_model(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),
+        FfiConverterString.lower(downloadedPath),uniffiCallStatus
+    )
+}
+}
+    
 open func listConversations()throws  -> [Conversation]  {
     return try  FfiConverterSequenceTypeConversation.lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
         uniffiCallStatus in
@@ -1460,6 +1512,20 @@ open func messages(conversationId: String)throws  -> [Message]  {
     uniffi_rain_core_fn_method_raincore_messages(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(conversationId),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The models RAIN can download, with which suits a phone that has
+     * `ram_bytes` of memory and which are already here.
+     */
+open func phoneModels(ramBytes: UInt64) -> [PhoneModel]  {
+    return try!  FfiConverterSequenceTypePhoneModel.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_phone_models(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt64.lower(ramBytes),uniffiCallStatus
     )
 })
 }
@@ -1602,6 +1668,20 @@ open func setMcpServer(id: String, enabled: Bool, askFirst: Bool)throws   {try r
         FfiConverterString.lower(id),
         FfiConverterBool.lower(enabled),
         FfiConverterBool.lower(askFirst),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Where downloaded models are kept. Android passes its app folder on
+     * external storage, where the download manager writes; iPhone passes
+     * Application Support.
+     */
+open func setModelsDir(path: String)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_set_models_dir(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(path),uniffiCallStatus
     )
 }
 }
@@ -3992,6 +4072,155 @@ public func FfiConverterTypePhoneItem_lift(_ buf: RustBuffer) throws -> PhoneIte
 #endif
 @Sendable public func FfiConverterTypePhoneItem_lower(_ value: PhoneItem) -> RustBuffer {
     return FfiConverterTypePhoneItem.lower(value)
+}
+
+
+/**
+ * A model the person can download, as the picker shows it.
+ */
+public struct PhoneModel: Equatable, Hashable {
+    public var id: String
+    public var name: String
+    public var maker: String
+    public var about: String
+    /**
+     * Where the app downloads the file from.
+     */
+    public var url: String
+    /**
+     * Rounded size of the download, in megabytes.
+     */
+    public var sizeMb: UInt64
+    /**
+     * Phone memory it needs, in gigabytes.
+     */
+    public var ramGb: UInt64
+    public var licence: String
+    /**
+     * Something the person should know about the licence before downloading.
+     */
+    public var licenceNote: String?
+    /**
+     * The file is on the phone and checked.
+     */
+    public var downloaded: Bool
+    /**
+     * The one to suggest for this phone.
+     */
+    public var recommended: Bool
+    /**
+     * This phone has the memory for it.
+     */
+    public var fits: Bool
+    /**
+     * This build can run it. When false, the picker shows it but offers no download.
+     */
+    public var runsHere: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, name: String, maker: String, about: String, 
+        /**
+         * Where the app downloads the file from.
+         */url: String, 
+        /**
+         * Rounded size of the download, in megabytes.
+         */sizeMb: UInt64, 
+        /**
+         * Phone memory it needs, in gigabytes.
+         */ramGb: UInt64, licence: String, 
+        /**
+         * Something the person should know about the licence before downloading.
+         */licenceNote: String?, 
+        /**
+         * The file is on the phone and checked.
+         */downloaded: Bool, 
+        /**
+         * The one to suggest for this phone.
+         */recommended: Bool, 
+        /**
+         * This phone has the memory for it.
+         */fits: Bool, 
+        /**
+         * This build can run it. When false, the picker shows it but offers no download.
+         */runsHere: Bool) {
+        self.id = id
+        self.name = name
+        self.maker = maker
+        self.about = about
+        self.url = url
+        self.sizeMb = sizeMb
+        self.ramGb = ramGb
+        self.licence = licence
+        self.licenceNote = licenceNote
+        self.downloaded = downloaded
+        self.recommended = recommended
+        self.fits = fits
+        self.runsHere = runsHere
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension PhoneModel: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePhoneModel: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PhoneModel {
+        return
+            try PhoneModel(
+                id: FfiConverterString.read(from: &buf), 
+                name: FfiConverterString.read(from: &buf), 
+                maker: FfiConverterString.read(from: &buf), 
+                about: FfiConverterString.read(from: &buf), 
+                url: FfiConverterString.read(from: &buf), 
+                sizeMb: FfiConverterUInt64.read(from: &buf), 
+                ramGb: FfiConverterUInt64.read(from: &buf), 
+                licence: FfiConverterString.read(from: &buf), 
+                licenceNote: FfiConverterOptionString.read(from: &buf), 
+                downloaded: FfiConverterBool.read(from: &buf), 
+                recommended: FfiConverterBool.read(from: &buf), 
+                fits: FfiConverterBool.read(from: &buf), 
+                runsHere: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PhoneModel, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterString.write(value.maker, into: &buf)
+        FfiConverterString.write(value.about, into: &buf)
+        FfiConverterString.write(value.url, into: &buf)
+        FfiConverterUInt64.write(value.sizeMb, into: &buf)
+        FfiConverterUInt64.write(value.ramGb, into: &buf)
+        FfiConverterString.write(value.licence, into: &buf)
+        FfiConverterOptionString.write(value.licenceNote, into: &buf)
+        FfiConverterBool.write(value.downloaded, into: &buf)
+        FfiConverterBool.write(value.recommended, into: &buf)
+        FfiConverterBool.write(value.fits, into: &buf)
+        FfiConverterBool.write(value.runsHere, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePhoneModel_lift(_ buf: RustBuffer) throws -> PhoneModel {
+    return try FfiConverterTypePhoneModel.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypePhoneModel_lower(_ value: PhoneModel) -> RustBuffer {
+    return FfiConverterTypePhoneModel.lower(value)
 }
 
 
@@ -6404,6 +6633,31 @@ fileprivate struct FfiConverterSequenceTypePhoneItem: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypePhoneModel: FfiConverterRustBuffer {
+    typealias SwiftType = [PhoneModel]
+
+    public static func write(_ value: [PhoneModel], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypePhoneModel.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [PhoneModel] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [PhoneModel]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypePhoneModel.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeReminder: FfiConverterRustBuffer {
     typealias SwiftType = [Reminder]
 
@@ -6714,6 +6968,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_rain_core_checksum_method_raincore_delete_memory() != 9614) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_rain_core_checksum_method_raincore_delete_phone_model() != 17717) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_rain_core_checksum_method_raincore_delete_reminder() != 14945) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -6726,6 +6983,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_rain_core_checksum_method_raincore_finish_mcp_sign_in() != 9032) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_rain_core_checksum_method_raincore_install_phone_model() != 26082) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_rain_core_checksum_method_raincore_list_conversations() != 54014) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -6736,6 +6996,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_messages() != 63082) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_phone_models() != 42142) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_reminders() != 5804) {
@@ -6766,6 +7029,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_set_mcp_server() != 60346) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_set_models_dir() != 61663) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_set_setting() != 51769) {

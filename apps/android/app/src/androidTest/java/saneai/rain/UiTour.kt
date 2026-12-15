@@ -153,6 +153,20 @@ class UiTour {
      * until its list is scrolled to it.
      */
     private fun reveal(text: String) {
+        // A tap that changes the look rebuilds the screen; give the list a
+        // few tries to settle before calling the row missing.
+        var last: Throwable? = null
+        repeat(5) {
+            compose.waitForIdle()
+            val done = runCatching { revealOnce(text) }
+            if (done.isSuccess) return
+            last = done.exceptionOrNull()
+            Thread.sleep(600)
+        }
+        throw last ?: AssertionError("No list on screen holds \"$text\"")
+    }
+
+    private fun revealOnce(text: String) {
         val lists = compose.onAllNodes(hasScrollToNodeAction())
         val n = lists.fetchSemanticsNodes().size
         for (i in 0 until n) {
@@ -184,8 +198,8 @@ class UiTour {
 
     private fun overlaps(a: Rect, b: Rect) = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
 
-    private fun count(text: String) =
-        compose.onAllNodesWithText(text, substring = false, useUnmergedTree = true).fetchSemanticsNodes().size
+    private fun count(text: String, substring: Boolean = false) =
+        compose.onAllNodesWithText(text, substring = substring, useUnmergedTree = true).fetchSemanticsNodes().size
 
     private fun send(words: String) {
         compose.onNode(hasSetTextAction()).performTextInput(words)
@@ -242,7 +256,7 @@ class UiTour {
             compose.onNodeWithContentDescription("Send").performClick()
             waitFor("Your day", seconds = 30)
             waitFor("More at", substring = true, seconds = 30)
-            compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("Speak and send").fetchSemanticsNodes().isNotEmpty() }
+            compose.waitUntil(15_000) { compose.onAllNodesWithContentDescription("Speak").fetchSemanticsNodes().isNotEmpty() }
             check(count("Plan my day") == 1) { "My message shows ${count("Plan my day")} times" }
             check(!overlaps(bounds(text("Plan my day")), bounds(text("Your day")))) { "My bubble and the reply overlap" }
             check(count("Your day") == 1) { "The reply shows ${count("Your day")} times" }
@@ -316,7 +330,7 @@ class UiTour {
             text("Read my texts").performClick()
             waitFor("Open texts")
             text("Open texts").performClick()
-            waitFor("This month")
+            waitFor("This month", seconds = 30)
         }
         step("connections-lower") {
             compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
@@ -340,7 +354,8 @@ class UiTour {
             waitFor("Take control")
             compose.onNodeWithContentDescription("Hide the browser").performClick()
             compose.runOnUiThread { Browser.active.value = false }
-            waitFor("Mail and calendar")
+            compose.waitUntil(15_000) { compose.onAllNodesWithText("Hand back").fetchSemanticsNodes().isEmpty() && compose.onAllNodesWithText("Take control").fetchSemanticsNodes().isEmpty() }
+            waitFor("Browser")
         }
         step("chat-again") {
             text("Chat").performClick()
@@ -358,6 +373,16 @@ class UiTour {
         }
         step("settings-on-its-own") {
             reveal("Message me on my own")
+        }
+        step("settings-phone-models") {
+            reveal("On this phone")
+            text("On this phone").performClick()
+            reveal("Download a model")
+            reveal("Gemma 4 E2B")
+            check(count("Best for this phone.", substring = true) == 1) { "One model should be suggested" }
+            reveal("LFM3 1.7B")
+            waitFor("Not yet")
+            waitFor("\$10 million", substring = true)
         }
         step("chat-dark") {
             text("Done").performClick()

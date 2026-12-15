@@ -8,7 +8,12 @@ import uniffi.rain_core.RainCore
 /** Opens the one RAIN database for the whole app and sets up routines. */
 class RainApp : Application() {
     /** Everything RAIN keeps lives in this one file on the phone. */
-    val core: RainCore by lazy { RainCore.open(filesDir.resolve("rain.db").absolutePath) }
+    val core: RainCore by lazy {
+        RainCore.open(filesDir.resolve("rain.db").absolutePath).also {
+            // Downloaded models go where the download manager can write.
+            it.setModelsDir(PhoneModels.dir(this).absolutePath)
+        }
+    }
 
     val keys: KeyStore by lazy { KeyStore(this) }
 

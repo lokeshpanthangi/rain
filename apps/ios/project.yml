@@ -35,6 +35,8 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ENABLE_PREVIEWS: NO
         SWIFT_EMIT_LOC_STRINGS: NO
+        # llama.cpp, inside RainCore, runs downloaded models on the GPU.
+        OTHER_LDFLAGS: "-lc++ -framework Metal -framework MetalKit -framework Accelerate"
 schemes:
   RAIN:
     build:

@@ -3,6 +3,7 @@ import UserNotifications
 
 @main
 struct RAINApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @Environment(\.scenePhase) private var phase
 
     @AppStorage(Prefs.look) private var look = Look.phone.rawValue
@@ -12,6 +13,7 @@ struct RAINApp: App {
         UNUserNotificationCenter.current().delegate = NoteTaps.shared
         PhoneClock.sync()
         Reminders.sync()
+        PhoneModels.shared.resume()
     }
 
     var body: some Scene {

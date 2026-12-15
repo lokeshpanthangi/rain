@@ -8,7 +8,9 @@ enum Store {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         do {
-            return try RainCore.open(path: dir.appendingPathComponent("rain.db").path)
+            let core = try RainCore.open(path: dir.appendingPathComponent("rain.db").path)
+            core.setModelsDir(path: PhoneModels.dir.path)
+            return core
         } catch {
             fatalError("RAIN couldn't open its storage: \(error)")
         }
@@ -57,13 +59,6 @@ struct ModelOption: Identifiable, Hashable {
 }
 
 /// A small model that could run on the phone, with what it needs.
-struct LocalOption: Identifiable, Hashable {
-    var id: String { name }
-    let name: String
-    let size: String
-    let note: String
-}
-
 /// Which model answers, kept in RAIN's settings; the key comes from [Keys].
 ///
 /// The picker shows six kinds. "OpenAI-compatible" is the OpenAI wire format
@@ -85,7 +80,7 @@ enum Models {
         var sub: String {
             switch self {
             case .tryIt: return "Repeats what you say, no model needed"
-            case .phone: return "Apple Intelligence, nothing leaves the iPhone"
+            case .phone: return "Runs here, nothing leaves the iPhone"
             case .anthropic: return "Anthropic, with your own key"
             case .openAi: return "With your own key"
             case .compatible: return "Your own address, like OpenRouter, Groq or Ollama"
@@ -109,13 +104,6 @@ enum Models {
         ModelOption(id: "gpt-6.3-astra", name: "GPT-6.3 Astra", note: "Most capable, for hard thinking"),
         ModelOption(id: "gpt-6.2-sol", name: "GPT-6.2 Sol", note: "Balanced, for everyday work"),
         ModelOption(id: "gpt-6-luna", name: "GPT-6 Luna", note: "Fastest and cheapest"),
-    ]
-
-    /// Small open models RAIN can run on the phone in a later beta.
-    static let local = [
-        LocalOption(name: "Gemma 3n E2B", size: "about 1.5 GB", note: "Needs 6 GB of memory"),
-        LocalOption(name: "Qwen 3 1.7B", size: "about 1.1 GB", note: "Needs 4 GB of memory"),
-        LocalOption(name: "Llama 3.2 3B", size: "about 2 GB", note: "Needs 8 GB of memory"),
     ]
 
     static func options(_ k: Kind) -> [ModelOption] {

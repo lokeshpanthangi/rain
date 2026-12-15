@@ -177,3 +177,32 @@ Still no backend. The phone talks to everything itself.
   takes control in the browser sheet and types them. It isn't offered to
   routines in the background. No screenshots go to the model; it reads the
   page as text.
+
+### Models downloaded to the phone (Dec 15)
+
+Settings → Brain → On this phone lists open models to download. The list is
+fixed in `crates/rain-core/src/phone_models.rs`, each entry checked by hand
+against its maker's page: exact file, SHA-256 and licence.
+
+| Model | File (Q4_K_M GGUF) | Size | Memory | Licence |
+|---|---|---|---|---|
+| Gemma 4 E2B (the default pick) | unsloth/gemma-4-E2B-it-GGUF | 3.1 GB | 6 GB | Apache 2.0 |
+| Qwen3.5 4B | unsloth/Qwen3.5-4B-GGUF | 2.7 GB | 8 GB | Apache 2.0 |
+| MiniCPM5 2B (pick on smaller phones) | openbmb/MiniCPM5-2B-GGUF | 1.6 GB | 4 GB | Apache 2.0 |
+| LFM3 1.7B | LiquidAI/LFM3-1.7B-GGUF | 1.1 GB | 4 GB | LFM Open License 1.0 (free under $10M yearly revenue) |
+
+LFM3 is listed but can't be downloaded yet: its architecture needs llama.cpp
+b11960 or newer, and llama-cpp-2 0.1.161 carries an older one. Turn it on
+(fill in its SHA-256, set `runs_here`) once the crate moves past that.
+
+- Engine: llama.cpp through `llama-cpp-2`, in the core, 64-bit phones only
+  (armeabi-v7a builds without it). Metal on iPhone, CPU on Android. 4,096
+  tokens of chat, replies up to 1,024 tokens, thinking turned off, one model
+  in memory at a time. No tools yet: the phone models answer from the chat.
+- Download: Android's DownloadManager into the app's external files folder
+  (keeps going when RAIN is closed, resumes, shows progress in the
+  notifications); iPhone's background URLSession into Application Support,
+  left out of iCloud backup. Big files on mobile data ask first (wait for
+  Wi-Fi or use mobile data).
+- When the file arrives the core checks its SHA-256 before moving it into
+  place; a mismatch is deleted. Then RAIN switches to it. Remove frees it.

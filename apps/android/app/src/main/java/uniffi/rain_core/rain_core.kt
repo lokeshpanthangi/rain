@@ -891,6 +891,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_delete_memory(
     ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_delete_phone_model(
+    ): Int
     external fun uniffi_rain_core_checksum_method_raincore_delete_reminder(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_delete_routine(
@@ -899,6 +901,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_finish_mcp_sign_in(
     ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_install_phone_model(
+    ): Int
     external fun uniffi_rain_core_checksum_method_raincore_list_conversations(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_mcp_servers(
@@ -906,6 +910,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_rain_core_checksum_method_raincore_memory_notes(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_messages(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_phone_models(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_reminders(
     ): Int
@@ -926,6 +932,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_rain_core_checksum_method_raincore_set_clock(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_set_mcp_server(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_set_models_dir(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_set_setting(
     ): Int
@@ -1067,6 +1075,8 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_rain_core_fn_method_raincore_delete_memory(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
+    external fun uniffi_rain_core_fn_method_raincore_delete_phone_model(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
     external fun uniffi_rain_core_fn_method_raincore_delete_reminder(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
     external fun uniffi_rain_core_fn_method_raincore_delete_routine(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1075,6 +1085,8 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_finish_mcp_sign_in(`ptr`: Long,`callbackUrl`: RustBuffer.ByValue,`host`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_install_phone_model(`ptr`: Long,`id`: RustBuffer.ByValue,`downloadedPath`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
     external fun uniffi_rain_core_fn_method_raincore_list_conversations(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_mcp_servers(`ptr`: Long,uniffi_out_err: Pointer, 
@@ -1082,6 +1094,8 @@ internal object UniffiLib {
     external fun uniffi_rain_core_fn_method_raincore_memory_notes(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_messages(`ptr`: Long,`conversationId`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_phone_models(`ptr`: Long,`ramBytes`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_reminders(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1102,6 +1116,8 @@ internal object UniffiLib {
     external fun uniffi_rain_core_fn_method_raincore_set_clock(`ptr`: Long,`zone`: RustBuffer.ByValue,`offsetMinutes`: Int,uniffi_out_err: Pointer, 
     ): Unit
     external fun uniffi_rain_core_fn_method_raincore_set_mcp_server(`ptr`: Long,`id`: RustBuffer.ByValue,`enabled`: Byte,`askFirst`: Byte,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_rain_core_fn_method_raincore_set_models_dir(`ptr`: Long,`path`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
     external fun uniffi_rain_core_fn_method_raincore_set_setting(`ptr`: Long,`key`: RustBuffer.ByValue,`value`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
@@ -1379,6 +1395,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_rain_core_checksum_method_raincore_delete_memory() and 0xFFFF) != 9614) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_delete_phone_model() and 0xFFFF) != 17717) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_rain_core_checksum_method_raincore_delete_reminder() and 0xFFFF) != 14945) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1391,6 +1410,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_rain_core_checksum_method_raincore_finish_mcp_sign_in() and 0xFFFF) != 9032) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_install_phone_model() and 0xFFFF) != 26082) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_rain_core_checksum_method_raincore_list_conversations() and 0xFFFF) != 54014) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1401,6 +1423,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_messages() and 0xFFFF) != 63082) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_phone_models() and 0xFFFF) != 42142) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_reminders() and 0xFFFF) != 5804) {
@@ -1431,6 +1456,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_set_mcp_server() and 0xFFFF) != 60346) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_set_models_dir() and 0xFFFF) != 61663) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_set_setting() and 0xFFFF) != 51769) {
@@ -2442,6 +2470,11 @@ public interface RainCoreInterface {
     
     fun `deleteMemory`(`id`: kotlin.String)
     
+    /**
+     * Removes a downloaded model and frees its memory.
+     */
+    fun `deletePhoneModel`(`id`: kotlin.String)
+    
     fun `deleteReminder`(`id`: kotlin.String)
     
     fun `deleteRoutine`(`id`: kotlin.String)
@@ -2456,6 +2489,13 @@ public interface RainCoreInterface {
      */
     fun `finishMcpSignIn`(`callbackUrl`: kotlin.String, `host`: ToolHost): McpServer
     
+    /**
+     * Checks a finished download against the maker's file and keeps it.
+     * A file that doesn't match is removed. Slow for big files: call it off
+     * the main thread.
+     */
+    fun `installPhoneModel`(`id`: kotlin.String, `downloadedPath`: kotlin.String)
+    
     fun `listConversations`(): List<Conversation>
     
     fun `mcpServers`(): List<McpServer>
@@ -2466,6 +2506,12 @@ public interface RainCoreInterface {
     fun `memoryNotes`(): List<MemoryNote>
     
     fun `messages`(`conversationId`: kotlin.String): List<Message>
+    
+    /**
+     * The models RAIN can download, with which suits a phone that has
+     * `ram_bytes` of memory and which are already here.
+     */
+    fun `phoneModels`(`ramBytes`: kotlin.ULong): List<PhoneModel>
     
     /**
      * Reminders still to come, soonest first.
@@ -2520,6 +2566,13 @@ public interface RainCoreInterface {
      * Turn a connection on or off, and choose whether its actions ask first.
      */
     fun `setMcpServer`(`id`: kotlin.String, `enabled`: kotlin.Boolean, `askFirst`: kotlin.Boolean)
+    
+    /**
+     * Where downloaded models are kept. Android passes its app folder on
+     * external storage, where the download manager writes; iPhone passes
+     * Application Support.
+     */
+    fun `setModelsDir`(`path`: kotlin.String)
     
     fun `setSetting`(`key`: kotlin.String, `value`: kotlin.String)
     
@@ -2967,6 +3020,23 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
     
 
     
+    /**
+     * Removes a downloaded model and frees its memory.
+     */
+    @Throws(RainException::class)override fun `deletePhoneModel`(`id`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_delete_phone_model(
+        it,
+        
+        FfiConverterString.lower(`id`),_status)
+}
+    }
+    
+    
+
+    
     @Throws(RainException::class)override fun `deleteReminder`(`id`: kotlin.String)
         = 
     callWithHandle {
@@ -3032,6 +3102,26 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
     
 
     
+    /**
+     * Checks a finished download against the maker's file and keeps it.
+     * A file that doesn't match is removed. Slow for big files: call it off
+     * the main thread.
+     */
+    @Throws(RainException::class)override fun `installPhoneModel`(`id`: kotlin.String, `downloadedPath`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_install_phone_model(
+        it,
+        
+        FfiConverterString.lower(`id`),
+        FfiConverterString.lower(`downloadedPath`),_status)
+}
+    }
+    
+    
+
+    
     @Throws(RainException::class)override fun `listConversations`(): List<Conversation> {
             return FfiConverterSequenceTypeConversation.lift(
     callWithHandle {
@@ -3085,6 +3175,24 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
         it,
         
         FfiConverterString.lower(`conversationId`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The models RAIN can download, with which suits a phone that has
+     * `ram_bytes` of memory and which are already here.
+     */override fun `phoneModels`(`ramBytes`: kotlin.ULong): List<PhoneModel> {
+            return FfiConverterSequenceTypePhoneModel.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_phone_models(
+        it,
+        
+        FfiConverterULong.lower(`ramBytes`),_status)
 }
     }
     )
@@ -3277,6 +3385,24 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
         FfiConverterString.lower(`id`),
         FfiConverterBoolean.lower(`enabled`),
         FfiConverterBoolean.lower(`askFirst`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Where downloaded models are kept. Android passes its app folder on
+     * external storage, where the download manager writes; iPhone passes
+     * Application Support.
+     */override fun `setModelsDir`(`path`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_set_models_dir(
+        it,
+        
+        FfiConverterString.lower(`path`),_status)
 }
     }
     
@@ -5717,6 +5843,126 @@ public object FfiConverterTypePhoneItem: FfiConverterRustBuffer<PhoneItem> {
 
 
 /**
+ * A model the person can download, as the picker shows it.
+ */
+data class PhoneModel (
+    var `id`: kotlin.String
+    , 
+    var `name`: kotlin.String
+    , 
+    var `maker`: kotlin.String
+    , 
+    var `about`: kotlin.String
+    , 
+    /**
+     * Where the app downloads the file from.
+     */
+    var `url`: kotlin.String
+    , 
+    /**
+     * Rounded size of the download, in megabytes.
+     */
+    var `sizeMb`: kotlin.ULong
+    , 
+    /**
+     * Phone memory it needs, in gigabytes.
+     */
+    var `ramGb`: kotlin.ULong
+    , 
+    var `licence`: kotlin.String
+    , 
+    /**
+     * Something the person should know about the licence before downloading.
+     */
+    var `licenceNote`: kotlin.String?
+    , 
+    /**
+     * The file is on the phone and checked.
+     */
+    var `downloaded`: kotlin.Boolean
+    , 
+    /**
+     * The one to suggest for this phone.
+     */
+    var `recommended`: kotlin.Boolean
+    , 
+    /**
+     * This phone has the memory for it.
+     */
+    var `fits`: kotlin.Boolean
+    , 
+    /**
+     * This build can run it. When false, the picker shows it but offers no download.
+     */
+    var `runsHere`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePhoneModel: FfiConverterRustBuffer<PhoneModel> {
+    override fun read(buf: ByteBuffer): PhoneModel {
+        return PhoneModel(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: PhoneModel) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterString.allocationSize(value.`maker`) +
+            FfiConverterString.allocationSize(value.`about`) +
+            FfiConverterString.allocationSize(value.`url`) +
+            FfiConverterULong.allocationSize(value.`sizeMb`) +
+            FfiConverterULong.allocationSize(value.`ramGb`) +
+            FfiConverterString.allocationSize(value.`licence`) +
+            FfiConverterOptionalString.allocationSize(value.`licenceNote`) +
+            FfiConverterBoolean.allocationSize(value.`downloaded`) +
+            FfiConverterBoolean.allocationSize(value.`recommended`) +
+            FfiConverterBoolean.allocationSize(value.`fits`) +
+            FfiConverterBoolean.allocationSize(value.`runsHere`)
+    )
+
+    override fun write(value: PhoneModel, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterString.write(value.`maker`, buf)
+            FfiConverterString.write(value.`about`, buf)
+            FfiConverterString.write(value.`url`, buf)
+            FfiConverterULong.write(value.`sizeMb`, buf)
+            FfiConverterULong.write(value.`ramGb`, buf)
+            FfiConverterString.write(value.`licence`, buf)
+            FfiConverterOptionalString.write(value.`licenceNote`, buf)
+            FfiConverterBoolean.write(value.`downloaded`, buf)
+            FfiConverterBoolean.write(value.`recommended`, buf)
+            FfiConverterBoolean.write(value.`fits`, buf)
+            FfiConverterBoolean.write(value.`runsHere`, buf)
+    }
+}
+
+
+
+/**
  * A one-off notification at a set time.
  */
 data class Reminder (
@@ -7849,6 +8095,34 @@ public object FfiConverterSequenceTypePhoneItem: FfiConverterRustBuffer<List<Pho
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypePhoneItem.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypePhoneModel: FfiConverterRustBuffer<List<PhoneModel>> {
+    override fun read(buf: ByteBuffer): List<PhoneModel> {
+        val len = buf.getInt()
+        return List<PhoneModel>(len) {
+            FfiConverterTypePhoneModel.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<PhoneModel>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypePhoneModel.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<PhoneModel>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypePhoneModel.write(it, buf)
         }
     }
 }

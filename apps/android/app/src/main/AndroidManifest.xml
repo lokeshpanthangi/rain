@@ -43,6 +43,15 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:supportsRtl="true">
 
+        <!-- A model download finished: RAIN checks the file against the maker's, then uses it. -->
+        <receiver
+            android:name=".DownloadDone"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.DOWNLOAD_COMPLETE" />
+            </intent-filter>
+        </receiver>
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

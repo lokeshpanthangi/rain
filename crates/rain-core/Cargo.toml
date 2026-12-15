@@ -23,6 +23,17 @@ sha2.workspace = true
 getrandom.workspace = true
 form_urlencoded.workspace = true
 
+# Models downloaded to the phone run in llama.cpp, inside the core. 64-bit
+# only: older 32-bit phones haven't the memory for them.
+[target.'cfg(all(not(target_os = "android"), not(target_os = "ios"), any(target_arch = "aarch64", target_arch = "x86_64")))'.dependencies]
+llama-cpp-2 = { version = "0.1.161", default-features = false }
+
+[target.'cfg(all(target_os = "android", any(target_arch = "aarch64", target_arch = "x86_64")))'.dependencies]
+llama-cpp-2 = { version = "0.1.161", default-features = false, features = ["android-static-stdcxx"] }
+
+[target.'cfg(target_os = "ios")'.dependencies]
+llama-cpp-2 = { version = "0.1.161", default-features = false, features = ["metal"] }
+
 # Not `[lints] workspace = true`: the workspace forbids unsafe code, and the
 # UniFFI scaffolding is generated FFI code. Everything else matches.
 [lints.rust]

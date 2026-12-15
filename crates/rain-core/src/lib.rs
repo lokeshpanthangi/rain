@@ -28,6 +28,7 @@ mod db;
 mod mcp;
 mod model;
 mod nudge;
+mod phone_models;
 mod plan;
 mod same;
 mod texts;
@@ -36,6 +37,7 @@ mod tools;
 pub use apps::{AppKind, AppLink, CatalogAuth, CatalogEntry};
 pub use browser::{BrowserCommand, BrowserPage, browser_script};
 pub use nudge::{Nudge, NudgeSettings};
+pub use phone_models::PhoneModel;
 pub use plan::{BriefItem, BriefKind, DayBrief, PhoneItem, TaskSource, TodoTask};
 pub use texts::{
     SpendLine, SpendPeriod, SpendSummary, TextGroup, TextGroupList, TextItem, TextMessage,
@@ -399,6 +401,8 @@ pub struct RainCore {
     prices: PriceTable,
     cancel: Arc<AtomicBool>,
     clock: Mutex<assist::Clock>,
+    /// Where downloaded models live; the app sets it, else next to the database.
+    models_dir: Mutex<Option<std::path::PathBuf>>,
 }
 
 impl std::fmt::Debug for RainCore {
@@ -473,6 +477,12 @@ impl RainCore {
             prices: model::prices(),
             cancel: Arc::new(AtomicBool::new(false)),
             clock: Mutex::new(assist::Clock::default()),
+            models_dir: Mutex::new(
+                std::path::Path::new(&path)
+                    .parent()
+                    .filter(|p| !p.as_os_str().is_empty() && path != ":memory:")
+                    .map(|p| p.join("models")),
+            ),
         }))
     }
 
@@ -602,6 +612,33 @@ impl RainCore {
                 relay.as_ref(),
                 tools.as_deref(),
             )?,
+            None if choice.provider == Provider::OnDevice
+                && phone_models::entry(choice.model.trim()).is_some() =>
+            {
+                let chat_turns: Vec<ChatTurn> = turns
+                    .iter()
+                    .map(|t| ChatTurn {
+                        role: if t.role == TurnRole::Assistant {
+                            Role::Assistant
+                        } else {
+                            Role::User
+                        },
+                        text: t.text.clone(),
+                    })
+                    .collect();
+                let text = self.phone_reply(
+                    choice.model.trim(),
+                    &instructions,
+                    &chat_turns,
+                    &mut |piece| relay.on_text(piece.to_owned()),
+                )?;
+                model::Reply::new(
+                    text,
+                    Usage::default(),
+                    StopReason::EndTurn,
+                    self.cancel.load(Ordering::Relaxed),
+                )
+            }
             None if choice.provider == Provider::OnDevice => {
                 let local = local_model
                     .filter(|m| m.is_available())
@@ -1019,10 +1056,55 @@ impl RainCore {
         Ok(assistant_name(&self.db())?)
     }
 
+    // --- Models on the phone ---------------------------------------------------
+
+    /// Where downloaded models are kept. Android passes its app folder on
+    /// external storage, where the download manager writes; iPhone passes
+    /// Application Support.
+    pub fn set_models_dir(&self, path: String) {
+        *self.models_dir.lock().unwrap_or_else(|p| p.into_inner()) = Some(path.into());
+    }
+
+    /// The models RAIN can download, with which suits a phone that has
+    /// `ram_bytes` of memory and which are already here.
+    pub fn phone_models(&self, ram_bytes: u64) -> Vec<PhoneModel> {
+        phone_models::list(self.models_dir().as_deref(), ram_bytes)
+    }
+
+    /// Checks a finished download against the maker's file and keeps it.
+    /// A file that doesn't match is removed. Slow for big files: call it off
+    /// the main thread.
+    pub fn install_phone_model(
+        &self,
+        id: String,
+        downloaded_path: String,
+    ) -> Result<(), RainError> {
+        let dir = self.models_dir().ok_or_else(|| RainError::InvalidInput {
+            reason: "RAIN has no folder for models yet.".into(),
+        })?;
+        phone_models::install(&dir, &id, std::path::Path::new(&downloaded_path))
+    }
+
+    /// Removes a downloaded model and frees its memory.
+    pub fn delete_phone_model(&self, id: String) -> Result<(), RainError> {
+        match self.models_dir() {
+            Some(dir) => phone_models::delete(&dir, &id),
+            None => Ok(()),
+        }
+    }
+
     /// Checks that a model choice works before it is saved: sends a tiny
     /// request with no tools and returns the model's short reply. Nothing is
     /// stored and the key is never logged. Echo and on-device need no check.
     pub fn test_model(&self, choice: ModelChoice) -> Result<String, RainError> {
+        if choice.provider == Provider::OnDevice
+            && let Some(entry) = phone_models::entry(choice.model.trim())
+            && !self.phone_model_ready(entry.id)
+        {
+            return Err(RainError::InvalidInput {
+                reason: format!("{} isn't on this phone yet. Download it first.", entry.name),
+            });
+        }
         let Some(wire) = wire_for(&choice)? else {
             return Ok("OK".into());
         };
@@ -1905,6 +1987,18 @@ impl RainCore {
                 )?;
                 reply.text
             }
+            None if choice.provider == Provider::OnDevice
+                && phone_models::entry(choice.model.trim()).is_some() =>
+            {
+                if !self.phone_model_ready(choice.model.trim()) {
+                    return Ok(None);
+                }
+                let turns = [ChatTurn {
+                    role: Role::User,
+                    text: prompt,
+                }];
+                self.phone_reply(choice.model.trim(), &system, &turns, &mut |_| true)?
+            }
             None if choice.provider == Provider::OnDevice => {
                 let Some(local) = local_model.filter(|m| m.is_available()) else {
                     return Ok(None);
@@ -1921,6 +2015,33 @@ impl RainCore {
             None => return Ok(None),
         };
         Ok(Some(text))
+    }
+
+    fn models_dir(&self) -> Option<std::path::PathBuf> {
+        self.models_dir
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone()
+    }
+
+    fn phone_model_ready(&self, id: &str) -> bool {
+        self.models_dir()
+            .is_some_and(|dir| phone_models::file_in(&dir, id).is_file())
+    }
+
+    /// A reply from a model downloaded to the phone, run in the core.
+    fn phone_reply(
+        &self,
+        id: &str,
+        instructions: &str,
+        turns: &[ChatTurn],
+        on_text: &mut dyn FnMut(&str) -> bool,
+    ) -> Result<String, RainError> {
+        let dir = self.models_dir().ok_or(RainError::NoLocalModel)?;
+        let cancel = self.cancel.clone();
+        phone_models::generate(&dir, id, instructions, turns, &mut |piece| {
+            !cancel.load(Ordering::Relaxed) && on_text(piece)
+        })
     }
 
     fn clock(&self) -> assist::Clock {

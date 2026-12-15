@@ -109,22 +109,12 @@ struct BrainSettings: View {
             case .tryIt:
                 Note("\(name) repeats what you say, so you can try the app without a model.")
             case .phone:
-                Note(OnDeviceModel.shared.describe())
-                GroupLabel("Coming soon to RAIN")
                 RowGroup {
-                    ForEach(Array(Models.local.enumerated()), id: \.offset) { i, option in
-                        if i > 0 { Divider().overlay(Theme.line).padding(.leading, 18) }
-                        HStack(spacing: 12) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(option.name).font(.rain(17, .bold)).foregroundStyle(Theme.muted)
-                                Text("\(option.size). \(option.note).").font(.rain(14)).foregroundStyle(Theme.muted)
-                            }
-                            Spacer(minLength: 8)
-                            Text("Soon").font(.rain(13, .bold)).foregroundStyle(Theme.muted)
-                        }
-                        .padding(.horizontal, 18).padding(.vertical, 10).frame(minHeight: 56)
+                    choiceRow("Built into this iPhone", sub: OnDeviceModel.shared.describe(), chosen: model.isEmpty) {
+                        model = ""
                     }
                 }
+                PhoneModelList(name: name, chosen: $model)
             default:
                 let options = Models.options(kind)
                 if !options.isEmpty {
@@ -227,8 +217,8 @@ struct BrainSettings: View {
         if Models.needsKey(chosen) && typedKey.isEmpty && !hasKey { error = "Paste your key first."; return }
         if Models.takesKey(chosen) && chosenModel.isEmpty { error = "Pick a model or type its name."; return }
         if chosen == .compatible && chosenAddress.isEmpty { error = "Type your server's address."; return }
-        if chosen == .phone && !OnDeviceModel.shared.isAvailable() {
-            error = "Apple Intelligence isn't ready on this iPhone. Pick Try it or a model with your own key."
+        if chosen == .phone && chosenModel.isEmpty && !OnDeviceModel.shared.isAvailable() {
+            error = "Apple Intelligence isn't ready on this iPhone. Download a model above, or pick a model with your own key."
             return
         }
         busy = true
