@@ -169,13 +169,45 @@ class MainActivity : ComponentActivity() {
 
     /** Words shared from another app (a text, a link): put them in the chat box. */
     private fun handleShare(intent: Intent?) {
-        if (intent?.action != Intent.ACTION_SEND) return
+        if (intent?.action != Intent.ACTION_SEND && intent?.action != Intent.ACTION_SEND_MULTIPLE) return
+        // Photos and files: they go on a new chat's message, read on the phone.
+        val streams = buildList {
+            if (intent.action == Intent.ACTION_SEND_MULTIPLE) {
+                streamList(intent)?.let { addAll(it) }
+            } else {
+                stream(intent)?.let { add(it) }
+            }
+        }.filter { it.scheme == "content" && it.authority != "$packageName.files" }
+        if (streams.isNotEmpty()) {
+            Opens.files.value = streams.take(8)
+            val words = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
+            if (words.isNotEmpty()) Opens.shared.value = words.take(8000)
+            setIntent(Intent(intent).setAction(Intent.ACTION_MAIN))
+            return
+        }
+        if (intent.action != Intent.ACTION_SEND) return
         val words = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
         val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT)?.trim().orEmpty()
         val text = listOf(subject, words).filter { it.isNotEmpty() }.distinct().joinToString("\n")
         if (text.isNotEmpty()) Opens.shared.value = text.take(8000)
         setIntent(Intent(intent).setAction(Intent.ACTION_MAIN))
     }
+
+    @Suppress("DEPRECATION")
+    private fun stream(intent: Intent): android.net.Uri? =
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            intent.getParcelableExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java)
+        } else {
+            intent.getParcelableExtra(Intent.EXTRA_STREAM)
+        }
+
+    @Suppress("DEPRECATION")
+    private fun streamList(intent: Intent): List<android.net.Uri>? =
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java)
+        } else {
+            intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM)
+        }
 
     /** A note was tapped: open the page it's about. */
     private fun handleOpen(intent: Intent?) {
@@ -305,6 +337,19 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
         settings = false
         screen = Screen.Chat
         chat.edit(if (chat.draft.isBlank()) words else chat.draft.trimEnd() + "\n\n" + words)
+    }
+
+    // Photos or files shared from another app start a new chat with them attached.
+    val sharedFiles by Opens.files.collectAsState()
+    LaunchedEffect(sharedFiles) {
+        val uris = sharedFiles ?: return@LaunchedEffect
+        Opens.files.value = null
+        drawer = false
+        settings = false
+        screen = Screen.Chat
+        if (chat.busy) chat.stop()
+        chat.startNew()
+        chat.attach(app, uris)
     }
 
     // The person handed the browser back mid-task: the assistant carries on by itself.

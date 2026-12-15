@@ -1043,7 +1043,7 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
      * With `tools`, cloud models can search the web, read pages and use the
      * person's connections.
      */
-    func sendMessage(conversationId: String, text: String, choice: ModelChoice, listener: ReplyListener, localModel: LocalModel?, tools: ToolHost?) throws  -> Message
+    func sendMessage(conversationId: String, text: String, choice: ModelChoice, listener: ReplyListener, localModel: LocalModel?, tools: ToolHost?, attachments: [Attachment]) throws  -> Message
     
     /**
      * Give the assistant a name. Spaces are trimmed and runs of spaces
@@ -1698,7 +1698,7 @@ open func searchMemory(query: String)throws  -> [MemoryNote]  {
      * With `tools`, cloud models can search the web, read pages and use the
      * person's connections.
      */
-open func sendMessage(conversationId: String, text: String, choice: ModelChoice, listener: ReplyListener, localModel: LocalModel?, tools: ToolHost?)throws  -> Message  {
+open func sendMessage(conversationId: String, text: String, choice: ModelChoice, listener: ReplyListener, localModel: LocalModel?, tools: ToolHost?, attachments: [Attachment])throws  -> Message  {
     return try  FfiConverterTypeMessage_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
         uniffiCallStatus in
     uniffi_rain_core_fn_method_raincore_send_message(
@@ -1708,7 +1708,8 @@ open func sendMessage(conversationId: String, text: String, choice: ModelChoice,
         FfiConverterTypeModelChoice_lower(choice),
         FfiConverterTypeReplyListener_lower(listener),
         FfiConverterOptionTypeLocalModel.lower(localModel),
-        FfiConverterOptionTypeToolHost.lower(tools),uniffiCallStatus
+        FfiConverterOptionTypeToolHost.lower(tools),
+        FfiConverterSequenceTypeAttachment.lower(attachments),uniffiCallStatus
     )
 })
 }
@@ -3155,6 +3156,95 @@ public func FfiConverterTypeAppLink_lift(_ buf: RustBuffer) throws -> AppLink {
 
 
 /**
+ * A file or photo on a message.
+ */
+public struct Attachment: Equatable, Hashable {
+    /**
+     * The name to show, like "receipt.pdf".
+     */
+    public var name: String
+    /**
+     * Its type, like "image/jpeg" or "application/pdf".
+     */
+    public var mime: String
+    /**
+     * Where the app keeps its copy on the phone.
+     */
+    public var path: String
+    /**
+     * The words read out of it on the phone, if any.
+     */
+    public var text: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * The name to show, like "receipt.pdf".
+         */name: String, 
+        /**
+         * Its type, like "image/jpeg" or "application/pdf".
+         */mime: String, 
+        /**
+         * Where the app keeps its copy on the phone.
+         */path: String, 
+        /**
+         * The words read out of it on the phone, if any.
+         */text: String?) {
+        self.name = name
+        self.mime = mime
+        self.path = path
+        self.text = text
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension Attachment: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAttachment: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Attachment {
+        return
+            try Attachment(
+                name: FfiConverterString.read(from: &buf), 
+                mime: FfiConverterString.read(from: &buf), 
+                path: FfiConverterString.read(from: &buf), 
+                text: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: Attachment, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterString.write(value.mime, into: &buf)
+        FfiConverterString.write(value.path, into: &buf)
+        FfiConverterOptionString.write(value.text, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAttachment_lift(_ buf: RustBuffer) throws -> Attachment {
+    return try FfiConverterTypeAttachment.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeAttachment_lower(_ value: Attachment) -> RustBuffer {
+    return FfiConverterTypeAttachment.lower(value)
+}
+
+
+/**
  * One line of the brief's to-do list.
  */
 public struct BriefItem: Equatable, Hashable {
@@ -4056,19 +4146,27 @@ public struct Message: Equatable, Hashable {
      */
     public var model: String?
     public var createdAt: Int64
+    /**
+     * Files and photos the person attached.
+     */
+    public var attachments: [Attachment]
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
     public init(id: String, conversationId: String, role: Role, text: String, 
         /**
          * The model that wrote it, for replies.
-         */model: String?, createdAt: Int64) {
+         */model: String?, createdAt: Int64, 
+        /**
+         * Files and photos the person attached.
+         */attachments: [Attachment]) {
         self.id = id
         self.conversationId = conversationId
         self.role = role
         self.text = text
         self.model = model
         self.createdAt = createdAt
+        self.attachments = attachments
     }
 
     
@@ -4092,7 +4190,8 @@ public struct FfiConverterTypeMessage: FfiConverterRustBuffer {
                 role: FfiConverterTypeRole.read(from: &buf), 
                 text: FfiConverterString.read(from: &buf), 
                 model: FfiConverterOptionString.read(from: &buf), 
-                createdAt: FfiConverterInt64.read(from: &buf)
+                createdAt: FfiConverterInt64.read(from: &buf), 
+                attachments: FfiConverterSequenceTypeAttachment.read(from: &buf)
         )
     }
 
@@ -4103,6 +4202,7 @@ public struct FfiConverterTypeMessage: FfiConverterRustBuffer {
         FfiConverterString.write(value.text, into: &buf)
         FfiConverterOptionString.write(value.model, into: &buf)
         FfiConverterInt64.write(value.createdAt, into: &buf)
+        FfiConverterSequenceTypeAttachment.write(value.attachments, into: &buf)
     }
 }
 
@@ -7261,6 +7361,31 @@ fileprivate struct FfiConverterSequenceTypeAppLink: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeAttachment: FfiConverterRustBuffer {
+    typealias SwiftType = [Attachment]
+
+    public static func write(_ value: [Attachment], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeAttachment.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [Attachment] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [Attachment]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeAttachment.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeBriefItem: FfiConverterRustBuffer {
     typealias SwiftType = [BriefItem]
 
@@ -7916,7 +8041,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_rain_core_checksum_method_raincore_search_memory() != 42074) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_rain_core_checksum_method_raincore_send_message() != 32531) {
+    if (uniffi_rain_core_checksum_method_raincore_send_message() != 34243) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_set_assistant_name() != 2187) {

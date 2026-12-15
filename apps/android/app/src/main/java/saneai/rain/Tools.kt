@@ -94,6 +94,9 @@ object Opens {
 
     /** Words shared into RAIN from another app, waiting for the chat box. */
     val shared = MutableStateFlow<String?>(null)
+
+    /** Photos and files shared into RAIN, waiting for a new chat. */
+    val files = MutableStateFlow<List<android.net.Uri>?>(null)
 }
 
 /** Something the brief reads changed (an app was connected): read again. */

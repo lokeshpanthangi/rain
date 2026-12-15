@@ -1131,7 +1131,7 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_search_memory(`ptr`: Long,`query`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_rain_core_fn_method_raincore_send_message(`ptr`: Long,`conversationId`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,`choice`: RustBuffer.ByValue,`listener`: Long,`localModel`: RustBuffer.ByValue,`tools`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    external fun uniffi_rain_core_fn_method_raincore_send_message(`ptr`: Long,`conversationId`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,`choice`: RustBuffer.ByValue,`listener`: Long,`localModel`: RustBuffer.ByValue,`tools`: RustBuffer.ByValue,`attachments`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_set_assistant_name(`ptr`: Long,`name`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1491,7 +1491,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_rain_core_checksum_method_raincore_search_memory() and 0xFFFF) != 42074) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_rain_core_checksum_method_raincore_send_message() and 0xFFFF) != 32531) {
+    if ((lib.uniffi_rain_core_checksum_method_raincore_send_message() and 0xFFFF) != 34243) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_set_assistant_name() and 0xFFFF) != 2187) {
@@ -2624,7 +2624,7 @@ public interface RainCoreInterface {
      * With `tools`, cloud models can search the web, read pages and use the
      * person's connections.
      */
-    fun `sendMessage`(`conversationId`: kotlin.String, `text`: kotlin.String, `choice`: ModelChoice, `listener`: ReplyListener, `localModel`: LocalModel?, `tools`: ToolHost?): Message
+    fun `sendMessage`(`conversationId`: kotlin.String, `text`: kotlin.String, `choice`: ModelChoice, `listener`: ReplyListener, `localModel`: LocalModel?, `tools`: ToolHost?, `attachments`: List<Attachment>): Message
     
     /**
      * Give the assistant a name. Spaces are trimmed and runs of spaces
@@ -3469,7 +3469,7 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
      * With `tools`, cloud models can search the web, read pages and use the
      * person's connections.
      */
-    @Throws(RainException::class)override fun `sendMessage`(`conversationId`: kotlin.String, `text`: kotlin.String, `choice`: ModelChoice, `listener`: ReplyListener, `localModel`: LocalModel?, `tools`: ToolHost?): Message {
+    @Throws(RainException::class)override fun `sendMessage`(`conversationId`: kotlin.String, `text`: kotlin.String, `choice`: ModelChoice, `listener`: ReplyListener, `localModel`: LocalModel?, `tools`: ToolHost?, `attachments`: List<Attachment>): Message {
             return FfiConverterTypeMessage.lift(
     callWithHandle {
     uniffiRustCallWithError(RainException) { _status ->
@@ -3481,7 +3481,8 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
         FfiConverterTypeModelChoice.lower(`choice`),
         FfiConverterTypeReplyListener.lower(`listener`),
         FfiConverterOptionalTypeLocalModel.lower(`localModel`),
-        FfiConverterOptionalTypeToolHost.lower(`tools`),_status)
+        FfiConverterOptionalTypeToolHost.lower(`tools`),
+        FfiConverterSequenceTypeAttachment.lower(`attachments`),_status)
 }
     }
     )
@@ -5267,6 +5268,69 @@ public object FfiConverterTypeAppLink: FfiConverterRustBuffer<AppLink> {
 
 
 /**
+ * A file or photo on a message.
+ */
+data class Attachment (
+    /**
+     * The name to show, like "receipt.pdf".
+     */
+    var `name`: kotlin.String
+    , 
+    /**
+     * Its type, like "image/jpeg" or "application/pdf".
+     */
+    var `mime`: kotlin.String
+    , 
+    /**
+     * Where the app keeps its copy on the phone.
+     */
+    var `path`: kotlin.String
+    , 
+    /**
+     * The words read out of it on the phone, if any.
+     */
+    var `text`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAttachment: FfiConverterRustBuffer<Attachment> {
+    override fun read(buf: ByteBuffer): Attachment {
+        return Attachment(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Attachment) = (
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterString.allocationSize(value.`mime`) +
+            FfiConverterString.allocationSize(value.`path`) +
+            FfiConverterOptionalString.allocationSize(value.`text`)
+    )
+
+    override fun write(value: Attachment, buf: ByteBuffer) {
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterString.write(value.`mime`, buf)
+            FfiConverterString.write(value.`path`, buf)
+            FfiConverterOptionalString.write(value.`text`, buf)
+    }
+}
+
+
+
+/**
  * One line of the brief's to-do list.
  */
 data class BriefItem (
@@ -5966,6 +6030,11 @@ data class Message (
     var `model`: kotlin.String?
     , 
     var `createdAt`: kotlin.Long
+    , 
+    /**
+     * Files and photos the person attached.
+     */
+    var `attachments`: List<Attachment>
     
 ){
     
@@ -5988,6 +6057,7 @@ public object FfiConverterTypeMessage: FfiConverterRustBuffer<Message> {
             FfiConverterString.read(buf),
             FfiConverterOptionalString.read(buf),
             FfiConverterLong.read(buf),
+            FfiConverterSequenceTypeAttachment.read(buf),
         )
     }
 
@@ -5997,7 +6067,8 @@ public object FfiConverterTypeMessage: FfiConverterRustBuffer<Message> {
             FfiConverterTypeRole.allocationSize(value.`role`) +
             FfiConverterString.allocationSize(value.`text`) +
             FfiConverterOptionalString.allocationSize(value.`model`) +
-            FfiConverterLong.allocationSize(value.`createdAt`)
+            FfiConverterLong.allocationSize(value.`createdAt`) +
+            FfiConverterSequenceTypeAttachment.allocationSize(value.`attachments`)
     )
 
     override fun write(value: Message, buf: ByteBuffer) {
@@ -6007,6 +6078,7 @@ public object FfiConverterTypeMessage: FfiConverterRustBuffer<Message> {
             FfiConverterString.write(value.`text`, buf)
             FfiConverterOptionalString.write(value.`model`, buf)
             FfiConverterLong.write(value.`createdAt`, buf)
+            FfiConverterSequenceTypeAttachment.write(value.`attachments`, buf)
     }
 }
 
@@ -8599,6 +8671,34 @@ public object FfiConverterSequenceTypeAppLink: FfiConverterRustBuffer<List<AppLi
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeAppLink.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeAttachment: FfiConverterRustBuffer<List<Attachment>> {
+    override fun read(buf: ByteBuffer): List<Attachment> {
+        val len = buf.getInt()
+        return List<Attachment>(len) {
+            FfiConverterTypeAttachment.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<Attachment>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeAttachment.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<Attachment>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeAttachment.write(it, buf)
         }
     }
 }

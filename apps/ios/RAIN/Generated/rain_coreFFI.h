@@ -555,7 +555,7 @@ RustBuffer uniffi_rain_core_fn_method_raincore_search_memory(uint64_t ptr, RustB
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SEND_MESSAGE
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SEND_MESSAGE
-RustBuffer uniffi_rain_core_fn_method_raincore_send_message(uint64_t ptr, RustBuffer conversation_id, RustBuffer text, RustBuffer choice, uint64_t listener, RustBuffer local_model, RustBuffer tools, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_rain_core_fn_method_raincore_send_message(uint64_t ptr, RustBuffer conversation_id, RustBuffer text, RustBuffer choice, uint64_t listener, RustBuffer local_model, RustBuffer tools, RustBuffer attachments, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SET_ASSISTANT_NAME
