@@ -21,11 +21,18 @@ use rain_llm::{
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::Value;
 
+mod apps;
 mod assist;
 mod db;
 mod mcp;
 mod model;
+mod nudge;
+mod plan;
 mod tools;
+
+pub use apps::{AppKind, AppLink, CatalogAuth, CatalogEntry};
+pub use nudge::{Nudge, NudgeSettings};
+pub use plan::{BriefItem, BriefKind, DayBrief, PhoneItem, Task, TaskSource};
 
 uniffi::setup_scaffolding!();
 
@@ -555,6 +562,7 @@ impl RainCore {
                   WHERE id = ?1",
                 params![conversation_id, at, title_from(&text), NEW_CHAT],
             )?;
+            nudge::note_reply(&tx, &conversation_id, at)?;
             let instructions = instructions(&tx, &self.clock())?;
             let turns = recent_turns(&tx, &conversation_id)?;
             tx.commit()?;
@@ -1392,9 +1400,13 @@ impl RainCore {
             }
         }
         kit.tools.extend(assist::memory_tools());
+        kit.tools.extend(assist::task_tools());
         if host.is_some() {
             kit.tools.extend(assist::reminder_tools());
             kit.tools.extend(assist::routine_tools());
+            if !self.linked_apps()?.is_empty() {
+                kit.tools.extend(assist::app_tools());
+            }
             let servers = {
                 let db = self.db();
                 let mut stmt = db.prepare_cached(&format!(
@@ -1695,6 +1707,30 @@ impl RainCore {
                     .collect::<Vec<_>>()
                     .join("\n"))
             }
+            assist::ADD_TASK => {
+                activity("Adding a task");
+                self.task_from_model(input)
+            }
+            assist::LIST_TASKS => self.tasks_for_model().map_err(failed),
+            assist::COMPLETE_TASK => {
+                let id = text_of("id")?;
+                let task = self
+                    .set_task_done(id.into(), true)
+                    .map_err(|_| "There is no task with that id.".to_string())?;
+                Ok(format!("Ticked off \"{}\".", task.title))
+            }
+            assist::SEARCH_MAIL => {
+                let host = host.ok_or("Mail can only be read while the person is here.")?;
+                let query = input["query"].as_str();
+                activity("Reading your mail");
+                self.search_mail_for_model(host, query, input["days"].as_i64().unwrap_or(7))
+            }
+            assist::LIST_EVENTS => {
+                let host = host.ok_or("Calendars can only be read while the person is here.")?;
+                let from = text_of("from")?;
+                activity("Looking at your calendar");
+                self.events_for_model(host, from, input["to"].as_str())
+            }
             other => Err(format!("There is no tool called {other}.")),
         }
     }
@@ -1768,6 +1804,67 @@ impl RainCore {
             }
             other => other,
         }
+    }
+
+    /// One short answer from the person's model, with no tools and no chat:
+    /// for the brief and for deciding whether to message them. None when
+    /// there's no model to ask (echo, or no on-device model yet). The cost
+    /// is counted like any reply.
+    pub(crate) fn ask_model(
+        &self,
+        choice: &ModelChoice,
+        local_model: Option<&Arc<dyn LocalModel>>,
+        system: String,
+        prompt: String,
+    ) -> Result<Option<String>, RainError> {
+        struct Quiet;
+        impl ReplyListener for Quiet {
+            fn on_text(&self, _text: String) -> bool {
+                true
+            }
+        }
+        let model_name = model_name(choice);
+        let text = match wire_for(choice)? {
+            Some(wire) => {
+                let mut request = Request::new(vec![Turn::user(prompt)]).with_system(system);
+                request.model = model_name.clone();
+                request.max_tokens = 1_500;
+                let mut ignore = |_: &str| true;
+                let reply = model::call(&self.http, &wire, &request, &mut ignore)?;
+                let cost = self.prices.cost_micro_usd(&model_name, &reply.usage);
+                self.db().execute(
+                    "INSERT INTO usage (conversation_id, provider, model, input, cached_input,
+                                        cache_write, output, cost_micro_usd, created_at)
+                     VALUES (NULL, ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                    params![
+                        choice.provider.name(),
+                        model_name,
+                        reply.usage.input as i64,
+                        reply.usage.cached_input as i64,
+                        reply.usage.cache_write as i64,
+                        reply.usage.output as i64,
+                        cost.map(|c| c as i64),
+                        now()
+                    ],
+                )?;
+                reply.text
+            }
+            None if choice.provider == Provider::OnDevice => {
+                let Some(local) = local_model.filter(|m| m.is_available()) else {
+                    return Ok(None);
+                };
+                local.generate(
+                    system,
+                    vec![ChatTurn {
+                        role: Role::User,
+                        text: prompt,
+                    }],
+                    Arc::new(Quiet),
+                )?
+            }
+            None => return Ok(None),
+        };
+        Ok(Some(text))
     }
 
     fn clock(&self) -> assist::Clock {

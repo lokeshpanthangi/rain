@@ -1296,3 +1296,354 @@ fn day_after_tomorrow_in_india() -> String {
     let y = yoe + era * 400 + i64::from(m <= 2);
     format!("{y:04}-{m:02}-{d:02}")
 }
+
+// --- tasks, the day brief and messages RAIN starts ---------------------------------
+
+use rain_core::{BriefKind, PhoneItem, TaskSource};
+
+/// A day in India, `offset` days from today, as YYYY-MM-DD.
+fn india_day(offset: i64) -> String {
+    let secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("time")
+        .as_secs() as i64;
+    let z = (secs + 330 * 60).div_euclid(86_400) + offset + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    format!("{y:04}-{m:02}-{d:02}")
+}
+
+fn unix_now() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("time")
+        .as_secs() as i64
+}
+
+#[test]
+fn tasks_are_added_dated_ticked_and_cleared() {
+    let (core, _dir) = core();
+    core.set_clock("Asia/Kolkata".into(), 330);
+    let later = core
+        .add_task("Book the train".into(), "".into(), Some(india_day(3)), None)
+        .expect("add");
+    let soon = core
+        .add_task("Call Amma".into(), "".into(), Some(india_day(0)), None)
+        .expect("add");
+    let someday = core
+        .add_task("Learn the veena".into(), "slowly".into(), None, None)
+        .expect("add");
+    assert_eq!(someday.source, TaskSource::You);
+    assert!(core.add_task("  ".into(), "".into(), None, None).is_err());
+    assert!(
+        core.add_task("x".into(), "".into(), Some("next week".into()), None)
+            .is_err()
+    );
+    // A time sets the day too.
+    let at = unix_now() + 5 * 86_400;
+    let timed = core
+        .add_task("Dentist".into(), "".into(), None, Some(at))
+        .expect("add");
+    assert_eq!(timed.due_day.as_deref(), Some(india_day(5).as_str()));
+
+    let open: Vec<String> = core
+        .tasks(false)
+        .expect("tasks")
+        .into_iter()
+        .map(|t| t.title)
+        .collect();
+    assert_eq!(
+        open,
+        ["Call Amma", "Book the train", "Dentist", "Learn the veena"]
+    );
+
+    let done = core.set_task_done(soon.id.clone(), true).expect("done");
+    assert!(done.done && done.done_at.is_some());
+    assert_eq!(core.tasks(false).expect("tasks").len(), 3);
+    assert_eq!(core.tasks(true).expect("tasks").len(), 4);
+    let undone = core.set_task_done(soon.id.clone(), false).expect("undo");
+    assert!(!undone.done);
+
+    let edited = core
+        .update_task(
+            later.id.clone(),
+            "Book the 7am train".into(),
+            "".into(),
+            None,
+            None,
+        )
+        .expect("edit");
+    assert_eq!(edited.due_day, None);
+    core.set_task_done(later.id, true).expect("done");
+    assert_eq!(core.clear_done_tasks().expect("clear"), 1);
+    core.delete_task(someday.id.clone()).expect("delete");
+    assert!(matches!(
+        core.delete_task(someday.id),
+        Err(RainError::NotFound)
+    ));
+}
+
+#[test]
+fn the_brief_is_one_list_for_today() {
+    let (core, _dir) = core();
+    core.set_clock("Asia/Kolkata".into(), 330);
+    core.add_task("Pay the rent".into(), "".into(), Some(india_day(0)), None)
+        .expect("add");
+    core.add_task(
+        "Send the invoice".into(),
+        "".into(),
+        Some(india_day(-1)),
+        None,
+    )
+    .expect("add");
+    core.add_task(
+        "Next week's thing".into(),
+        "".into(),
+        Some(india_day(7)),
+        None,
+    )
+    .expect("add");
+    let now = unix_now();
+    let phone = vec![
+        PhoneItem {
+            key: "cal-1".into(),
+            title: "Standup".into(),
+            starts_at: Some(now - 7200),
+            ends_at: Some(now - 6000),
+            all_day: false,
+            kind: BriefKind::Event,
+            source: "Calendar".into(),
+            done: false,
+        },
+        PhoneItem {
+            key: "rem-1".into(),
+            title: "Water the plants".into(),
+            starts_at: None,
+            ends_at: None,
+            all_day: false,
+            kind: BriefKind::Reminder,
+            source: "Reminders".into(),
+            done: false,
+        },
+    ];
+    let brief = core.day_brief(phone.clone()).expect("brief");
+    assert_eq!(brief.day, india_day(0));
+    assert!(brief.date_line.contains(','), "{}", brief.date_line);
+    assert!(brief.greeting.starts_with("Good "));
+    let titles: Vec<&str> = brief.items.iter().map(|i| i.title.as_str()).collect();
+    assert!(!titles.contains(&"Next week's thing"));
+    // Yesterday's task comes first and says so.
+    assert_eq!(brief.items[0].title, "Send the invoice");
+    assert!(brief.items[0].overdue);
+    assert!(brief.items[0].detail.starts_with("From "));
+    // Standup is over, so it's ticked; the rest are open.
+    let standup = brief
+        .items
+        .iter()
+        .find(|i| i.title == "Standup")
+        .expect("standup");
+    assert!(standup.done);
+    assert!(standup.detail.contains("Calendar"));
+    assert_eq!(brief.items.len(), 4);
+    assert!(
+        brief.summary.starts_with("3 things today"),
+        "{}",
+        brief.summary
+    );
+    assert!(brief.summary.contains("1 from before"), "{}", brief.summary);
+
+    // Ticking a task ticks the task; ticking a phone reminder sticks for today.
+    let rent = brief
+        .items
+        .iter()
+        .find(|i| i.title == "Pay the rent")
+        .expect("rent");
+    core.set_brief_item_done(brief.day.clone(), rent.key.clone(), true)
+        .expect("tick");
+    let water = brief
+        .items
+        .iter()
+        .find(|i| i.title == "Water the plants")
+        .expect("water");
+    core.set_brief_item_done(brief.day.clone(), water.key.clone(), true)
+        .expect("tick");
+    let after = core.day_brief(phone).expect("brief");
+    assert!(
+        after.summary.starts_with("1 thing today"),
+        "{}",
+        after.summary
+    );
+    let rent_task = core
+        .tasks(true)
+        .expect("tasks")
+        .into_iter()
+        .find(|t| t.title == "Pay the rent")
+        .expect("task");
+    assert!(rent_task.done);
+}
+
+#[test]
+fn refreshing_the_brief_without_apps_says_what_to_connect() {
+    let (core, _dir) = core();
+    let host = Arc::new(Host::default());
+    let note = core.refresh_brief(echo(), None, host).expect("refresh");
+    assert!(note.contains("Connections"), "{note}");
+    let brief = core.day_brief(vec![]).expect("brief");
+    assert_eq!(brief.note, note);
+    assert!(brief.made_at.is_some());
+    assert_eq!(brief.summary, "Nothing on your list today.");
+    // Google and Microsoft are listed, and this build has no client IDs yet.
+    let links = core.app_links().expect("links");
+    assert_eq!(links.len(), 2);
+    assert!(links.iter().all(|l| !l.linked));
+}
+
+#[test]
+fn the_model_adds_lists_and_ticks_tasks() {
+    let (core, _dir) = core();
+    core.set_clock("Asia/Kolkata".into(), 330);
+    let chat = core.create_conversation().expect("create");
+    let (base, server) = serve_many(vec![
+        (
+            "200 OK",
+            "text/event-stream",
+            tool_call_reply(
+                "add_task",
+                &format!(
+                    r#"{{"title":"Renew the passport","due":"{} 10:00"}}"#,
+                    india_day(2)
+                ),
+            ),
+        ),
+        ("200 OK", "text/event-stream", text_reply("Added.")),
+    ]);
+    let host = Arc::new(Host::default());
+    core.send_message(
+        chat.id,
+        "add renewing my passport".into(),
+        home_model(&base),
+        Arc::new(Collect::default()),
+        None,
+        Some(host),
+    )
+    .expect("send");
+    let requests = server.join().expect("server");
+    assert!(requests[0].contains(r#""name":"add_task""#));
+    assert!(requests[0].contains(r#""name":"complete_task""#));
+    // No mail is linked, so the mail tools aren't offered.
+    assert!(!requests[0].contains(r#""name":"search_mail""#));
+    assert!(
+        requests[1].contains("Added \\\"Renew the passport\\\" to Tasks, due"),
+        "{}",
+        requests[1]
+    );
+    let tasks = core.tasks(false).expect("tasks");
+    assert_eq!(tasks.len(), 1);
+    assert_eq!(tasks[0].source, TaskSource::Rain);
+    assert_eq!(tasks[0].due_day.as_deref(), Some(india_day(2).as_str()));
+}
+
+fn always_awake(core: &RainCore) {
+    let mut settings = core.nudge_settings().expect("settings");
+    assert!(settings.enabled && settings.brief_enabled);
+    assert_eq!(settings.max_per_day, 4);
+    settings.quiet_from = "00:00".into();
+    settings.quiet_to = "00:00".into();
+    core.set_nudge_settings(settings).expect("save");
+}
+
+#[test]
+fn rain_writes_first_only_when_the_model_says_so_and_not_too_often() {
+    let (core, _dir) = core();
+    always_awake(&core);
+    // Echo can't judge anything, so it never writes first.
+    assert_eq!(
+        core.nudge_check(echo(), None, None, vec![]).expect("check"),
+        None
+    );
+
+    let (base, server) = serve_many(vec![(
+        "200 OK",
+        "text/event-stream",
+        text_reply(
+            r#"{"send": true, "text": "Want me to look through today's mail?", "why": "morning"}"#,
+        ),
+    )]);
+    let nudge = core
+        .nudge_check(home_model(&base), None, None, vec![])
+        .expect("check")
+        .expect("a message");
+    let requests = server.join().expect("server");
+    assert!(requests[0].contains("It is now"), "{}", requests[0]);
+    assert!(requests[0].contains("stay quiet"), "{}", requests[0]);
+    assert_eq!(nudge.text, "Want me to look through today's mail?");
+    // It's saved in its own chat, as the assistant's message.
+    let chat = core
+        .check_ins_conversation()
+        .expect("chat")
+        .expect("exists");
+    assert_eq!(chat, nudge.conversation_id);
+    let messages = core.messages(chat.clone()).expect("messages");
+    assert_eq!(messages.len(), 1);
+    assert_eq!(messages[0].role, Role::Assistant);
+    // Within the hour nothing is asked again, and no server is called.
+    assert_eq!(
+        core.nudge_check(home_model("http://127.0.0.1:9"), None, None, vec![])
+            .expect("check"),
+        None
+    );
+    // Answering it is noted, for next time.
+    core.send_message(
+        chat,
+        "yes please".into(),
+        echo(),
+        Arc::new(Collect::default()),
+        None,
+        None,
+    )
+    .expect("reply");
+}
+
+#[test]
+fn quiet_hours_and_switching_off_stop_messages() {
+    let (core, _dir) = core();
+    let mut settings = core.nudge_settings().expect("settings");
+    settings.enabled = false;
+    core.set_nudge_settings(settings.clone()).expect("save");
+    assert_eq!(
+        core.nudge_check(home_model("http://127.0.0.1:9"), None, None, vec![])
+            .expect("check"),
+        None
+    );
+    settings.enabled = true;
+    // Quiet all day but one minute: almost surely quiet now.
+    settings.quiet_from = "00:00".into();
+    settings.quiet_to = "23:59".into();
+    core.set_nudge_settings(settings.clone()).expect("save");
+    settings.brief_at = "soon".into();
+    assert!(core.set_nudge_settings(settings).is_err());
+}
+
+#[test]
+fn a_model_that_says_no_sends_nothing() {
+    let (core, _dir) = core();
+    always_awake(&core);
+    let (base, server) = serve_many(vec![(
+        "200 OK",
+        "text/event-stream",
+        text_reply(r#"{"send": false}"#),
+    )]);
+    assert_eq!(
+        core.nudge_check(home_model(&base), None, None, vec![])
+            .expect("check"),
+        None
+    );
+    server.join().expect("server");
+    assert_eq!(core.check_ins_conversation().expect("chat"), None);
+}

@@ -119,6 +119,86 @@ const MIGRATIONS: &[&str] = &[
     );
     CREATE INDEX reminder_by_due ON reminder (due_at);
     ",
+    // 4: tasks, the day brief, and the built-in mail and calendar apps.
+    "
+    -- A to-do. `due_day` is the person's local day (YYYY-MM-DD); `due_at`
+    -- is set too when it has a time. `source` says where it came from
+    -- ('you', 'rain', 'mail', ...) and `source_ref` keeps one per mail.
+    CREATE TABLE task (
+        id          TEXT PRIMARY KEY,
+        title       TEXT NOT NULL,
+        notes       TEXT NOT NULL DEFAULT '',
+        due_day     TEXT,
+        due_at      INTEGER,
+        done_at     INTEGER,
+        source      TEXT NOT NULL DEFAULT 'you',
+        source_ref  TEXT,
+        link        TEXT,
+        created_at  INTEGER NOT NULL,
+        updated_at  INTEGER NOT NULL
+    );
+    CREATE INDEX task_by_day ON task (done_at, due_day);
+
+    -- Everything a source ever offered, so a to-do the person deleted
+    -- doesn't come back with the next brief.
+    CREATE TABLE source_seen (
+        source      TEXT NOT NULL,
+        source_ref  TEXT NOT NULL,
+        seen_at     INTEGER NOT NULL,
+        PRIMARY KEY (source, source_ref)
+    );
+
+    -- One row per day the brief was made: when, and what happened with mail.
+    CREATE TABLE brief (
+        day         TEXT PRIMARY KEY,
+        made_at     INTEGER NOT NULL,
+        note        TEXT NOT NULL DEFAULT ''
+    );
+    -- Events from connected calendars for a day, kept for the brief.
+    CREATE TABLE brief_event (
+        day         TEXT NOT NULL,
+        key         TEXT NOT NULL,
+        title       TEXT NOT NULL,
+        starts_at   INTEGER,
+        ends_at     INTEGER,
+        all_day     INTEGER NOT NULL DEFAULT 0,
+        source      TEXT NOT NULL,
+        link        TEXT,
+        PRIMARY KEY (day, key)
+    );
+    -- Ticks on things in a day's to-do that aren't tasks (events, reminders).
+    CREATE TABLE brief_done (
+        day         TEXT NOT NULL,
+        key         TEXT NOT NULL,
+        PRIMARY KEY (day, key)
+    );
+
+    -- The built-in apps (Google, Microsoft). Tokens live in the secure store.
+    CREATE TABLE app_link (
+        kind        TEXT PRIMARY KEY,
+        account     TEXT NOT NULL DEFAULT '',
+        status      TEXT NOT NULL DEFAULT 'unchecked',
+        created_at  INTEGER NOT NULL
+    );
+    CREATE TABLE app_sign_in (
+        state       TEXT PRIMARY KEY,
+        kind        TEXT NOT NULL,
+        verifier    TEXT NOT NULL,
+        created_at  INTEGER NOT NULL
+    );
+
+    -- Messages RAIN sent on its own, and whether the person answered, so
+    -- the model learns what's welcome.
+    CREATE TABLE nudge (
+        id              TEXT PRIMARY KEY,
+        at              INTEGER NOT NULL,
+        text            TEXT NOT NULL,
+        why             TEXT NOT NULL DEFAULT '',
+        conversation_id TEXT NOT NULL,
+        replied_at      INTEGER
+    );
+    CREATE INDEX nudge_by_time ON nudge (at);
+    ",
 ];
 
 /// Open (or create) the database at `path` and bring its schema up to date.

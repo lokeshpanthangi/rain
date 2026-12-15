@@ -1061,6 +1061,101 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
      */
     func usageSince(since: Int64) throws  -> UsageTotals
     
+    /**
+     * Google and Microsoft: whether this build can sign in, and who is signed in.
+     */
+    func appLinks() throws  -> [AppLink]
+    
+    /**
+     * Finish a sign-in from the address the sign-in page sent the person
+     * back to: swap the code for tokens and save them in the secure store.
+     */
+    func finishAppSignIn(callbackUrl: String, host: ToolHost) throws  -> AppLink
+    
+    /**
+     * Whether an address the app was opened with finishes a built-in app's
+     * sign-in (rather than a connection's).
+     */
+    func isAppSignIn(callbackUrl: String)  -> Bool
+    
+    /**
+     * Start signing in to a built-in app: returns the page to open in the
+     * phone's browser. The page sends the person back to the app, which
+     * passes the address to [`RainCore::finish_app_sign_in`].
+     */
+    func startAppSignIn(kind: AppKind) throws  -> String
+    
+    /**
+     * Sign out of a built-in app on this phone and forget its tokens.
+     */
+    func unlinkApp(kind: AppKind, host: ToolHost) throws 
+    
+    /**
+     * The chat RAIN's own messages go to, if there's one yet.
+     */
+    func checkInsConversation() throws  -> String?
+    
+    /**
+     * Look at the person's day and, if the model thinks one short message
+     * would be welcome now, write it into the check-ins chat and return it
+     * for the app to show as a notification. Most calls return none, and
+     * cheaply: the model is asked at most once an hour, outside quiet
+     * hours, under the daily cap. `phone` is what the app read from the
+     * phone's calendar and reminders for today.
+     */
+    func nudgeCheck(choice: ModelChoice, localModel: LocalModel?, tools: ToolHost?, phone: [PhoneItem]) throws  -> Nudge?
+    
+    func nudgeSettings() throws  -> NudgeSettings
+    
+    func setNudgeSettings(settings: NudgeSettings) throws  -> NudgeSettings
+    
+    /**
+     * Add a task. `due_at` (a time) wins over `due_day` when both are set.
+     */
+    func addTask(title: String, notes: String, dueDay: String?, dueAt: Int64?) throws  -> Task
+    
+    /**
+     * Whether today's brief hasn't been made yet and its time has come.
+     */
+    func briefDue() throws  -> Bool
+    
+    /**
+     * Remove every done task. Returns how many went.
+     */
+    func clearDoneTasks() throws  -> UInt32
+    
+    /**
+     * Today's to-do list, made from what's on the phone now. Fast and
+     * offline: call [`RainCore::refresh_brief`] to read mail and calendars.
+     */
+    func dayBrief(phone: [PhoneItem]) throws  -> DayBrief
+    
+    func deleteTask(id: String) throws 
+    
+    /**
+     * Read today's events from the connected calendars and new mail from
+     * the connected mail, and add the to-dos the model finds in the mail
+     * as tasks for today. Returns the brief's note: what happened, or what
+     * is missing. Slow (network and a model call); call it off the main thread.
+     */
+    func refreshBrief(choice: ModelChoice, localModel: LocalModel?, tools: ToolHost) throws  -> String
+    
+    /**
+     * Tick a line of the brief. Tasks are ticked as tasks; other lines
+     * (events, reminders) are remembered for that day only.
+     */
+    func setBriefItemDone(day: String, key: String, done: Bool) throws 
+    
+    func setTaskDone(id: String, done: Bool) throws  -> Task
+    
+    /**
+     * Open tasks, soonest first and undated last. With `include_done`, the
+     * most recently done follow them.
+     */
+    func tasks(includeDone: Bool) throws  -> [Task]
+    
+    func updateTask(id: String, title: String, notes: String, dueDay: String?, dueAt: Int64?) throws  -> Task
+    
 }
 /**
  * Everything RAIN does on the phone. Open one per app and share it.
@@ -1585,6 +1680,262 @@ open func usageSince(since: Int64)throws  -> UsageTotals  {
     uniffi_rain_core_fn_method_raincore_usage_since(
             self.uniffiCloneHandle(),
         FfiConverterInt64.lower(since),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Google and Microsoft: whether this build can sign in, and who is signed in.
+     */
+open func appLinks()throws  -> [AppLink]  {
+    return try  FfiConverterSequenceTypeAppLink.lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_app_links(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Finish a sign-in from the address the sign-in page sent the person
+     * back to: swap the code for tokens and save them in the secure store.
+     */
+open func finishAppSignIn(callbackUrl: String, host: ToolHost)throws  -> AppLink  {
+    return try  FfiConverterTypeAppLink_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_finish_app_sign_in(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(callbackUrl),
+        FfiConverterTypeToolHost_lower(host),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Whether an address the app was opened with finishes a built-in app's
+     * sign-in (rather than a connection's).
+     */
+open func isAppSignIn(callbackUrl: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_is_app_sign_in(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(callbackUrl),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Start signing in to a built-in app: returns the page to open in the
+     * phone's browser. The page sends the person back to the app, which
+     * passes the address to [`RainCore::finish_app_sign_in`].
+     */
+open func startAppSignIn(kind: AppKind)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_start_app_sign_in(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeAppKind_lower(kind),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Sign out of a built-in app on this phone and forget its tokens.
+     */
+open func unlinkApp(kind: AppKind, host: ToolHost)throws   {try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_unlink_app(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeAppKind_lower(kind),
+        FfiConverterTypeToolHost_lower(host),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * The chat RAIN's own messages go to, if there's one yet.
+     */
+open func checkInsConversation()throws  -> String?  {
+    return try  FfiConverterOptionString.lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_check_ins_conversation(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Look at the person's day and, if the model thinks one short message
+     * would be welcome now, write it into the check-ins chat and return it
+     * for the app to show as a notification. Most calls return none, and
+     * cheaply: the model is asked at most once an hour, outside quiet
+     * hours, under the daily cap. `phone` is what the app read from the
+     * phone's calendar and reminders for today.
+     */
+open func nudgeCheck(choice: ModelChoice, localModel: LocalModel?, tools: ToolHost?, phone: [PhoneItem])throws  -> Nudge?  {
+    return try  FfiConverterOptionTypeNudge.lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_nudge_check(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeModelChoice_lower(choice),
+        FfiConverterOptionTypeLocalModel.lower(localModel),
+        FfiConverterOptionTypeToolHost.lower(tools),
+        FfiConverterSequenceTypePhoneItem.lower(phone),uniffiCallStatus
+    )
+})
+}
+    
+open func nudgeSettings()throws  -> NudgeSettings  {
+    return try  FfiConverterTypeNudgeSettings_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_nudge_settings(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+open func setNudgeSettings(settings: NudgeSettings)throws  -> NudgeSettings  {
+    return try  FfiConverterTypeNudgeSettings_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_set_nudge_settings(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeNudgeSettings_lower(settings),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Add a task. `due_at` (a time) wins over `due_day` when both are set.
+     */
+open func addTask(title: String, notes: String, dueDay: String?, dueAt: Int64?)throws  -> Task  {
+    return try  FfiConverterTypeTask_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_add_task(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(title),
+        FfiConverterString.lower(notes),
+        FfiConverterOptionString.lower(dueDay),
+        FfiConverterOptionInt64.lower(dueAt),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Whether today's brief hasn't been made yet and its time has come.
+     */
+open func briefDue()throws  -> Bool  {
+    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_brief_due(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Remove every done task. Returns how many went.
+     */
+open func clearDoneTasks()throws  -> UInt32  {
+    return try  FfiConverterUInt32.lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_clear_done_tasks(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Today's to-do list, made from what's on the phone now. Fast and
+     * offline: call [`RainCore::refresh_brief`] to read mail and calendars.
+     */
+open func dayBrief(phone: [PhoneItem])throws  -> DayBrief  {
+    return try  FfiConverterTypeDayBrief_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_day_brief(
+            self.uniffiCloneHandle(),
+        FfiConverterSequenceTypePhoneItem.lower(phone),uniffiCallStatus
+    )
+})
+}
+    
+open func deleteTask(id: String)throws   {try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_delete_task(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Read today's events from the connected calendars and new mail from
+     * the connected mail, and add the to-dos the model finds in the mail
+     * as tasks for today. Returns the brief's note: what happened, or what
+     * is missing. Slow (network and a model call); call it off the main thread.
+     */
+open func refreshBrief(choice: ModelChoice, localModel: LocalModel?, tools: ToolHost)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_refresh_brief(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeModelChoice_lower(choice),
+        FfiConverterOptionTypeLocalModel.lower(localModel),
+        FfiConverterTypeToolHost_lower(tools),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Tick a line of the brief. Tasks are ticked as tasks; other lines
+     * (events, reminders) are remembered for that day only.
+     */
+open func setBriefItemDone(day: String, key: String, done: Bool)throws   {try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_set_brief_item_done(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(day),
+        FfiConverterString.lower(key),
+        FfiConverterBool.lower(done),uniffiCallStatus
+    )
+}
+}
+    
+open func setTaskDone(id: String, done: Bool)throws  -> Task  {
+    return try  FfiConverterTypeTask_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_set_task_done(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),
+        FfiConverterBool.lower(done),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Open tasks, soonest first and undated last. With `include_done`, the
+     * most recently done follow them.
+     */
+open func tasks(includeDone: Bool)throws  -> [Task]  {
+    return try  FfiConverterSequenceTypeTask.lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_tasks(
+            self.uniffiCloneHandle(),
+        FfiConverterBool.lower(includeDone),uniffiCallStatus
+    )
+})
+}
+    
+open func updateTask(id: String, title: String, notes: String, dueDay: String?, dueAt: Int64?)throws  -> Task  {
+    return try  FfiConverterTypeTask_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_update_task(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),
+        FfiConverterString.lower(title),
+        FfiConverterString.lower(notes),
+        FfiConverterOptionString.lower(dueDay),
+        FfiConverterOptionInt64.lower(dueAt),uniffiCallStatus
     )
 })
 }
@@ -2243,6 +2594,275 @@ public func FfiConverterTypeToolHost_lift(_ handle: UInt64) throws -> ToolHost {
 
 
 /**
+ * Where a built-in app stands.
+ */
+public struct AppLink: Equatable, Hashable {
+    public var kind: AppKind
+    public var name: String
+    /**
+     * What it brings, like "Gmail and Google Calendar".
+     */
+    public var detail: String
+    /**
+     * Whether this build can sign in to it (it has the app's client ID).
+     */
+    public var available: Bool
+    public var linked: Bool
+    /**
+     * The address signed in, once linked.
+     */
+    public var account: String
+    public var status: ConnectionStatus
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(kind: AppKind, name: String, 
+        /**
+         * What it brings, like "Gmail and Google Calendar".
+         */detail: String, 
+        /**
+         * Whether this build can sign in to it (it has the app's client ID).
+         */available: Bool, linked: Bool, 
+        /**
+         * The address signed in, once linked.
+         */account: String, status: ConnectionStatus) {
+        self.kind = kind
+        self.name = name
+        self.detail = detail
+        self.available = available
+        self.linked = linked
+        self.account = account
+        self.status = status
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension AppLink: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAppLink: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AppLink {
+        return
+            try AppLink(
+                kind: FfiConverterTypeAppKind.read(from: &buf), 
+                name: FfiConverterString.read(from: &buf), 
+                detail: FfiConverterString.read(from: &buf), 
+                available: FfiConverterBool.read(from: &buf), 
+                linked: FfiConverterBool.read(from: &buf), 
+                account: FfiConverterString.read(from: &buf), 
+                status: FfiConverterTypeConnectionStatus.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: AppLink, into buf: inout [UInt8]) {
+        FfiConverterTypeAppKind.write(value.kind, into: &buf)
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterString.write(value.detail, into: &buf)
+        FfiConverterBool.write(value.available, into: &buf)
+        FfiConverterBool.write(value.linked, into: &buf)
+        FfiConverterString.write(value.account, into: &buf)
+        FfiConverterTypeConnectionStatus.write(value.status, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAppLink_lift(_ buf: RustBuffer) throws -> AppLink {
+    return try FfiConverterTypeAppLink.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeAppLink_lower(_ value: AppLink) -> RustBuffer {
+    return FfiConverterTypeAppLink.lower(value)
+}
+
+
+/**
+ * One line of the brief's to-do list.
+ */
+public struct BriefItem: Equatable, Hashable {
+    public var key: String
+    public var title: String
+    /**
+     * "10:30 to 11:00 · Calendar", "From mail", "From yesterday".
+     */
+    public var detail: String
+    public var at: Int64?
+    public var kind: BriefKind
+    public var done: Bool
+    /**
+     * Set for tasks, so ticking can tick the task.
+     */
+    public var taskId: String?
+    public var link: String?
+    /**
+     * A task whose day has passed.
+     */
+    public var overdue: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(key: String, title: String, 
+        /**
+         * "10:30 to 11:00 · Calendar", "From mail", "From yesterday".
+         */detail: String, at: Int64?, kind: BriefKind, done: Bool, 
+        /**
+         * Set for tasks, so ticking can tick the task.
+         */taskId: String?, link: String?, 
+        /**
+         * A task whose day has passed.
+         */overdue: Bool) {
+        self.key = key
+        self.title = title
+        self.detail = detail
+        self.at = at
+        self.kind = kind
+        self.done = done
+        self.taskId = taskId
+        self.link = link
+        self.overdue = overdue
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension BriefItem: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeBriefItem: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> BriefItem {
+        return
+            try BriefItem(
+                key: FfiConverterString.read(from: &buf), 
+                title: FfiConverterString.read(from: &buf), 
+                detail: FfiConverterString.read(from: &buf), 
+                at: FfiConverterOptionInt64.read(from: &buf), 
+                kind: FfiConverterTypeBriefKind.read(from: &buf), 
+                done: FfiConverterBool.read(from: &buf), 
+                taskId: FfiConverterOptionString.read(from: &buf), 
+                link: FfiConverterOptionString.read(from: &buf), 
+                overdue: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: BriefItem, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.key, into: &buf)
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterString.write(value.detail, into: &buf)
+        FfiConverterOptionInt64.write(value.at, into: &buf)
+        FfiConverterTypeBriefKind.write(value.kind, into: &buf)
+        FfiConverterBool.write(value.done, into: &buf)
+        FfiConverterOptionString.write(value.taskId, into: &buf)
+        FfiConverterOptionString.write(value.link, into: &buf)
+        FfiConverterBool.write(value.overdue, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBriefItem_lift(_ buf: RustBuffer) throws -> BriefItem {
+    return try FfiConverterTypeBriefItem.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeBriefItem_lower(_ value: BriefItem) -> RustBuffer {
+    return FfiConverterTypeBriefItem.lower(value)
+}
+
+
+/**
+ * A connection RAIN knows how to add.
+ */
+public struct CatalogEntry: Equatable, Hashable {
+    public var name: String
+    public var detail: String
+    /**
+     * Blank when the person brings their own address.
+     */
+    public var url: String
+    public var auth: CatalogAuth
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(name: String, detail: String, 
+        /**
+         * Blank when the person brings their own address.
+         */url: String, auth: CatalogAuth) {
+        self.name = name
+        self.detail = detail
+        self.url = url
+        self.auth = auth
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension CatalogEntry: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCatalogEntry: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CatalogEntry {
+        return
+            try CatalogEntry(
+                name: FfiConverterString.read(from: &buf), 
+                detail: FfiConverterString.read(from: &buf), 
+                url: FfiConverterString.read(from: &buf), 
+                auth: FfiConverterTypeCatalogAuth.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: CatalogEntry, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterString.write(value.detail, into: &buf)
+        FfiConverterString.write(value.url, into: &buf)
+        FfiConverterTypeCatalogAuth.write(value.auth, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCatalogEntry_lift(_ buf: RustBuffer) throws -> CatalogEntry {
+    return try FfiConverterTypeCatalogEntry.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeCatalogEntry_lower(_ value: CatalogEntry) -> RustBuffer {
+    return FfiConverterTypeCatalogEntry.lower(value)
+}
+
+
+/**
  * One turn handed to the on-device model.
  */
 public struct ChatTurn: Equatable, Hashable {
@@ -2368,6 +2988,113 @@ public func FfiConverterTypeConversation_lift(_ buf: RustBuffer) throws -> Conve
 #endif
 @Sendable public func FfiConverterTypeConversation_lower(_ value: Conversation) -> RustBuffer {
     return FfiConverterTypeConversation.lower(value)
+}
+
+
+/**
+ * Today's brief: one to-do list.
+ */
+public struct DayBrief: Equatable, Hashable {
+    public var day: String
+    /**
+     * "Good morning", "Good afternoon" or "Good evening".
+     */
+    public var greeting: String
+    /**
+     * "Tuesday, 15 December".
+     */
+    public var dateLine: String
+    /**
+     * "4 things today, the next at 10:30."
+     */
+    public var summary: String
+    public var items: [BriefItem]
+    /**
+     * What happened when the brief last looked at mail, or what's missing.
+     */
+    public var note: String
+    /**
+     * When mail and calendars were last read for today.
+     */
+    public var madeAt: Int64?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(day: String, 
+        /**
+         * "Good morning", "Good afternoon" or "Good evening".
+         */greeting: String, 
+        /**
+         * "Tuesday, 15 December".
+         */dateLine: String, 
+        /**
+         * "4 things today, the next at 10:30."
+         */summary: String, items: [BriefItem], 
+        /**
+         * What happened when the brief last looked at mail, or what's missing.
+         */note: String, 
+        /**
+         * When mail and calendars were last read for today.
+         */madeAt: Int64?) {
+        self.day = day
+        self.greeting = greeting
+        self.dateLine = dateLine
+        self.summary = summary
+        self.items = items
+        self.note = note
+        self.madeAt = madeAt
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension DayBrief: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeDayBrief: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> DayBrief {
+        return
+            try DayBrief(
+                day: FfiConverterString.read(from: &buf), 
+                greeting: FfiConverterString.read(from: &buf), 
+                dateLine: FfiConverterString.read(from: &buf), 
+                summary: FfiConverterString.read(from: &buf), 
+                items: FfiConverterSequenceTypeBriefItem.read(from: &buf), 
+                note: FfiConverterString.read(from: &buf), 
+                madeAt: FfiConverterOptionInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: DayBrief, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.day, into: &buf)
+        FfiConverterString.write(value.greeting, into: &buf)
+        FfiConverterString.write(value.dateLine, into: &buf)
+        FfiConverterString.write(value.summary, into: &buf)
+        FfiConverterSequenceTypeBriefItem.write(value.items, into: &buf)
+        FfiConverterString.write(value.note, into: &buf)
+        FfiConverterOptionInt64.write(value.madeAt, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDayBrief_lift(_ buf: RustBuffer) throws -> DayBrief {
+    return try FfiConverterTypeDayBrief.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeDayBrief_lower(_ value: DayBrief) -> RustBuffer {
+    return FfiConverterTypeDayBrief.lower(value)
 }
 
 
@@ -2671,6 +3398,275 @@ public func FfiConverterTypeModelChoice_lift(_ buf: RustBuffer) throws -> ModelC
 
 
 /**
+ * A message RAIN sent on its own. It's saved in the check-ins chat.
+ */
+public struct Nudge: Equatable, Hashable {
+    public var id: String
+    public var text: String
+    public var conversationId: String
+    public var messageId: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, text: String, conversationId: String, messageId: String) {
+        self.id = id
+        self.text = text
+        self.conversationId = conversationId
+        self.messageId = messageId
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension Nudge: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNudge: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Nudge {
+        return
+            try Nudge(
+                id: FfiConverterString.read(from: &buf), 
+                text: FfiConverterString.read(from: &buf), 
+                conversationId: FfiConverterString.read(from: &buf), 
+                messageId: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: Nudge, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.text, into: &buf)
+        FfiConverterString.write(value.conversationId, into: &buf)
+        FfiConverterString.write(value.messageId, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNudge_lift(_ buf: RustBuffer) throws -> Nudge {
+    return try FfiConverterTypeNudge.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNudge_lower(_ value: Nudge) -> RustBuffer {
+    return FfiConverterTypeNudge.lower(value)
+}
+
+
+/**
+ * How and when RAIN may write first, and when the day brief is made.
+ */
+public struct NudgeSettings: Equatable, Hashable {
+    /**
+     * RAIN may message the person on its own.
+     */
+    public var enabled: Bool
+    /**
+     * No messages from this local time ("HH:MM")...
+     */
+    public var quietFrom: String
+    /**
+     * ...until this one.
+     */
+    public var quietTo: String
+    /**
+     * The most messages on one day.
+     */
+    public var maxPerDay: UInt32
+    /**
+     * Make the day brief every morning and say so.
+     */
+    public var briefEnabled: Bool
+    /**
+     * When the morning brief is made ("HH:MM").
+     */
+    public var briefAt: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * RAIN may message the person on its own.
+         */enabled: Bool, 
+        /**
+         * No messages from this local time ("HH:MM")...
+         */quietFrom: String, 
+        /**
+         * ...until this one.
+         */quietTo: String, 
+        /**
+         * The most messages on one day.
+         */maxPerDay: UInt32, 
+        /**
+         * Make the day brief every morning and say so.
+         */briefEnabled: Bool, 
+        /**
+         * When the morning brief is made ("HH:MM").
+         */briefAt: String) {
+        self.enabled = enabled
+        self.quietFrom = quietFrom
+        self.quietTo = quietTo
+        self.maxPerDay = maxPerDay
+        self.briefEnabled = briefEnabled
+        self.briefAt = briefAt
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NudgeSettings: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNudgeSettings: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NudgeSettings {
+        return
+            try NudgeSettings(
+                enabled: FfiConverterBool.read(from: &buf), 
+                quietFrom: FfiConverterString.read(from: &buf), 
+                quietTo: FfiConverterString.read(from: &buf), 
+                maxPerDay: FfiConverterUInt32.read(from: &buf), 
+                briefEnabled: FfiConverterBool.read(from: &buf), 
+                briefAt: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NudgeSettings, into buf: inout [UInt8]) {
+        FfiConverterBool.write(value.enabled, into: &buf)
+        FfiConverterString.write(value.quietFrom, into: &buf)
+        FfiConverterString.write(value.quietTo, into: &buf)
+        FfiConverterUInt32.write(value.maxPerDay, into: &buf)
+        FfiConverterBool.write(value.briefEnabled, into: &buf)
+        FfiConverterString.write(value.briefAt, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNudgeSettings_lift(_ buf: RustBuffer) throws -> NudgeSettings {
+    return try FfiConverterTypeNudgeSettings.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNudgeSettings_lower(_ value: NudgeSettings) -> RustBuffer {
+    return FfiConverterTypeNudgeSettings.lower(value)
+}
+
+
+/**
+ * Something from the phone itself for today's brief: a calendar event or
+ * one of the phone's own reminders. The app reads them (with permission)
+ * and hands them in; the core never stores them.
+ */
+public struct PhoneItem: Equatable, Hashable {
+    /**
+     * Steady for the same item across reads, so a tick sticks.
+     */
+    public var key: String
+    public var title: String
+    public var startsAt: Int64?
+    public var endsAt: Int64?
+    public var allDay: Bool
+    public var kind: BriefKind
+    /**
+     * "Calendar" or "Reminders", or the calendar's name.
+     */
+    public var source: String
+    public var done: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * Steady for the same item across reads, so a tick sticks.
+         */key: String, title: String, startsAt: Int64?, endsAt: Int64?, allDay: Bool, kind: BriefKind, 
+        /**
+         * "Calendar" or "Reminders", or the calendar's name.
+         */source: String, done: Bool) {
+        self.key = key
+        self.title = title
+        self.startsAt = startsAt
+        self.endsAt = endsAt
+        self.allDay = allDay
+        self.kind = kind
+        self.source = source
+        self.done = done
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension PhoneItem: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePhoneItem: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PhoneItem {
+        return
+            try PhoneItem(
+                key: FfiConverterString.read(from: &buf), 
+                title: FfiConverterString.read(from: &buf), 
+                startsAt: FfiConverterOptionInt64.read(from: &buf), 
+                endsAt: FfiConverterOptionInt64.read(from: &buf), 
+                allDay: FfiConverterBool.read(from: &buf), 
+                kind: FfiConverterTypeBriefKind.read(from: &buf), 
+                source: FfiConverterString.read(from: &buf), 
+                done: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PhoneItem, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.key, into: &buf)
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterOptionInt64.write(value.startsAt, into: &buf)
+        FfiConverterOptionInt64.write(value.endsAt, into: &buf)
+        FfiConverterBool.write(value.allDay, into: &buf)
+        FfiConverterTypeBriefKind.write(value.kind, into: &buf)
+        FfiConverterString.write(value.source, into: &buf)
+        FfiConverterBool.write(value.done, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePhoneItem_lift(_ buf: RustBuffer) throws -> PhoneItem {
+    return try FfiConverterTypePhoneItem.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypePhoneItem_lower(_ value: PhoneItem) -> RustBuffer {
+    return FfiConverterTypePhoneItem.lower(value)
+}
+
+
+/**
  * A one-off notification at a set time.
  */
 public struct Reminder: Equatable, Hashable {
@@ -2818,6 +3814,113 @@ public func FfiConverterTypeRoutine_lift(_ buf: RustBuffer) throws -> Routine {
 #endif
 @Sendable public func FfiConverterTypeRoutine_lower(_ value: Routine) -> RustBuffer {
     return FfiConverterTypeRoutine.lower(value)
+}
+
+
+/**
+ * One to-do.
+ */
+public struct Task: Equatable, Hashable {
+    public var id: String
+    public var title: String
+    public var notes: String
+    /**
+     * The local day it's due, as `YYYY-MM-DD`.
+     */
+    public var dueDay: String?
+    /**
+     * A time on that day, Unix seconds.
+     */
+    public var dueAt: Int64?
+    public var done: Bool
+    public var doneAt: Int64?
+    public var source: TaskSource
+    /**
+     * Where it came from, like the mail it was found in.
+     */
+    public var link: String?
+    public var createdAt: Int64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, title: String, notes: String, 
+        /**
+         * The local day it's due, as `YYYY-MM-DD`.
+         */dueDay: String?, 
+        /**
+         * A time on that day, Unix seconds.
+         */dueAt: Int64?, done: Bool, doneAt: Int64?, source: TaskSource, 
+        /**
+         * Where it came from, like the mail it was found in.
+         */link: String?, createdAt: Int64) {
+        self.id = id
+        self.title = title
+        self.notes = notes
+        self.dueDay = dueDay
+        self.dueAt = dueAt
+        self.done = done
+        self.doneAt = doneAt
+        self.source = source
+        self.link = link
+        self.createdAt = createdAt
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension Task: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTask: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Task {
+        return
+            try Task(
+                id: FfiConverterString.read(from: &buf), 
+                title: FfiConverterString.read(from: &buf), 
+                notes: FfiConverterString.read(from: &buf), 
+                dueDay: FfiConverterOptionString.read(from: &buf), 
+                dueAt: FfiConverterOptionInt64.read(from: &buf), 
+                done: FfiConverterBool.read(from: &buf), 
+                doneAt: FfiConverterOptionInt64.read(from: &buf), 
+                source: FfiConverterTypeTaskSource.read(from: &buf), 
+                link: FfiConverterOptionString.read(from: &buf), 
+                createdAt: FfiConverterInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: Task, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterString.write(value.notes, into: &buf)
+        FfiConverterOptionString.write(value.dueDay, into: &buf)
+        FfiConverterOptionInt64.write(value.dueAt, into: &buf)
+        FfiConverterBool.write(value.done, into: &buf)
+        FfiConverterOptionInt64.write(value.doneAt, into: &buf)
+        FfiConverterTypeTaskSource.write(value.source, into: &buf)
+        FfiConverterOptionString.write(value.link, into: &buf)
+        FfiConverterInt64.write(value.createdAt, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTask_lift(_ buf: RustBuffer) throws -> Task {
+    return try FfiConverterTypeTask.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeTask_lower(_ value: Task) -> RustBuffer {
+    return FfiConverterTypeTask.lower(value)
 }
 
 
@@ -2976,6 +4079,250 @@ public func FfiConverterTypeUsageTotals_lift(_ buf: RustBuffer) throws -> UsageT
 @Sendable public func FfiConverterTypeUsageTotals_lower(_ value: UsageTotals) -> RustBuffer {
     return FfiConverterTypeUsageTotals.lower(value)
 }
+
+
+/**
+ * A service RAIN signs in to by itself.
+ */
+
+public enum AppKind: Equatable, Hashable {
+    
+    /**
+     * Gmail and Google Calendar.
+     */
+    case google
+    /**
+     * Outlook mail and calendar, for personal and work accounts.
+     */
+    case microsoft
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension AppKind: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAppKind: FfiConverterRustBuffer {
+    typealias SwiftType = AppKind
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AppKind {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .google
+        
+        case 2: return .microsoft
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: AppKind, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .google:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .microsoft:
+            writeInt(&buf, Int32(2))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAppKind_lift(_ buf: RustBuffer) throws -> AppKind {
+    return try FfiConverterTypeAppKind.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeAppKind_lower(_ value: AppKind) -> RustBuffer {
+    return FfiConverterTypeAppKind.lower(value)
+}
+
+
+
+/**
+ * What a line in the brief is.
+ */
+
+public enum BriefKind: Equatable, Hashable {
+    
+    case task
+    case event
+    case reminder
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension BriefKind: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeBriefKind: FfiConverterRustBuffer {
+    typealias SwiftType = BriefKind
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> BriefKind {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .task
+        
+        case 2: return .event
+        
+        case 3: return .reminder
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: BriefKind, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .task:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .event:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .reminder:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBriefKind_lift(_ buf: RustBuffer) throws -> BriefKind {
+    return try FfiConverterTypeBriefKind.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeBriefKind_lower(_ value: BriefKind) -> RustBuffer {
+    return FfiConverterTypeBriefKind.lower(value)
+}
+
+
+
+/**
+ * How a ready-made connection is added.
+ */
+
+public enum CatalogAuth: Equatable, Hashable {
+    
+    /**
+     * Add it, then sign in on the service's own page.
+     */
+    case signIn
+    /**
+     * The service gives the person a token to paste.
+     */
+    case token(hint: String, helpUrl: String
+    )
+    /**
+     * The service gives the person their own address to paste.
+     */
+    case address(hint: String, helpUrl: String
+    )
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension CatalogAuth: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCatalogAuth: FfiConverterRustBuffer {
+    typealias SwiftType = CatalogAuth
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CatalogAuth {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .signIn
+        
+        case 2: return .token(hint: try FfiConverterString.read(from: &buf), helpUrl: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 3: return .address(hint: try FfiConverterString.read(from: &buf), helpUrl: try FfiConverterString.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: CatalogAuth, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .signIn:
+            writeInt(&buf, Int32(1))
+        
+        
+        case let .token(hint,helpUrl):
+            writeInt(&buf, Int32(2))
+            FfiConverterString.write(hint, into: &buf)
+            FfiConverterString.write(helpUrl, into: &buf)
+            
+        
+        case let .address(hint,helpUrl):
+            writeInt(&buf, Int32(3))
+            FfiConverterString.write(hint, into: &buf)
+            FfiConverterString.write(helpUrl, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCatalogAuth_lift(_ buf: RustBuffer) throws -> CatalogAuth {
+    return try FfiConverterTypeCatalogAuth.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeCatalogAuth_lower(_ value: CatalogAuth) -> RustBuffer {
+    return FfiConverterTypeCatalogAuth.lower(value)
+}
+
 
 
 /**
@@ -3379,6 +4726,91 @@ public func FfiConverterTypeRole_lift(_ buf: RustBuffer) throws -> Role {
 }
 
 
+
+/**
+ * Where a task came from.
+ */
+
+public enum TaskSource: Equatable, Hashable {
+    
+    /**
+     * The person added it.
+     */
+    case you
+    /**
+     * The assistant added it when asked in a chat.
+     */
+    case rain
+    /**
+     * Found in the person's mail for the brief.
+     */
+    case mail
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension TaskSource: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTaskSource: FfiConverterRustBuffer {
+    typealias SwiftType = TaskSource
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TaskSource {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .you
+        
+        case 2: return .rain
+        
+        case 3: return .mail
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: TaskSource, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .you:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .rain:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .mail:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTaskSource_lift(_ buf: RustBuffer) throws -> TaskSource {
+    return try FfiConverterTypeTaskSource.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeTaskSource_lower(_ value: TaskSource) -> RustBuffer {
+    return FfiConverterTypeTaskSource.lower(value)
+}
+
+
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
@@ -3502,6 +4934,30 @@ fileprivate struct FfiConverterOptionTypeToolHost: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeNudge: FfiConverterRustBuffer {
+    typealias SwiftType = Nudge?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeNudge.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeNudge.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
     typealias SwiftType = [String]
 
@@ -3519,6 +4975,81 @@ fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterString.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeAppLink: FfiConverterRustBuffer {
+    typealias SwiftType = [AppLink]
+
+    public static func write(_ value: [AppLink], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeAppLink.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [AppLink] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [AppLink]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeAppLink.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeBriefItem: FfiConverterRustBuffer {
+    typealias SwiftType = [BriefItem]
+
+    public static func write(_ value: [BriefItem], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeBriefItem.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [BriefItem] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [BriefItem]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeBriefItem.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeCatalogEntry: FfiConverterRustBuffer {
+    typealias SwiftType = [CatalogEntry]
+
+    public static func write(_ value: [CatalogEntry], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeCatalogEntry.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [CatalogEntry] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [CatalogEntry]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeCatalogEntry.read(from: &buf))
         }
         return seq
     }
@@ -3652,6 +5183,31 @@ fileprivate struct FfiConverterSequenceTypeMessage: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypePhoneItem: FfiConverterRustBuffer {
+    typealias SwiftType = [PhoneItem]
+
+    public static func write(_ value: [PhoneItem], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypePhoneItem.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [PhoneItem] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [PhoneItem]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypePhoneItem.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeReminder: FfiConverterRustBuffer {
     typealias SwiftType = [Reminder]
 
@@ -3698,6 +5254,31 @@ fileprivate struct FfiConverterSequenceTypeRoutine: FfiConverterRustBuffer {
         return seq
     }
 }
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeTask: FfiConverterRustBuffer {
+    typealias SwiftType = [Task]
+
+    public static func write(_ value: [Task], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeTask.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [Task] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [Task]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeTask.read(from: &buf))
+        }
+        return seq
+    }
+}
 /**
  * The version of the core, for the About screen.
  */
@@ -3730,6 +5311,27 @@ public func webSearchSecretName() -> String  {
     )
 })
 }
+/**
+ * Ready-made connections: remote MCP servers run by the services themselves.
+ */
+public func connectionCatalog() -> [CatalogEntry]  {
+    return try!  FfiConverterSequenceTypeCatalogEntry.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_func_connection_catalog(uniffiCallStatus
+    )
+})
+}
+/**
+ * The scheme the Google sign-in page sends the person back to, for the app
+ * to register; blank when this build has no Google client ID.
+ */
+public func googleRedirectScheme() -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_func_google_redirect_scheme(uniffiCallStatus
+    )
+})
+}
 
 private enum InitializationResult {
     case ok
@@ -3753,6 +5355,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_func_web_search_secret_name() != 20477) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_func_connection_catalog() != 32970) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_func_google_redirect_scheme() != 12687) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_localmodel_is_available() != 27276) {
@@ -3867,6 +5475,63 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_usage_since() != 60138) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_app_links() != 18042) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_finish_app_sign_in() != 29430) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_is_app_sign_in() != 52469) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_start_app_sign_in() != 45118) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_unlink_app() != 3959) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_check_ins_conversation() != 55782) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_nudge_check() != 64084) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_nudge_settings() != 12525) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_set_nudge_settings() != 50522) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_add_task() != 43879) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_brief_due() != 45335) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_clear_done_tasks() != 51361) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_day_brief() != 50832) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_delete_task() != 48743) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_refresh_brief() != 56777) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_set_brief_item_done() != 42528) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_set_task_done() != 41360) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_tasks() != 30747) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_update_task() != 23985) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_replylistener_on_text() != 4234) {

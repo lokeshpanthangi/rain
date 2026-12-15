@@ -15,6 +15,11 @@ pub(crate) const ADD_ROUTINE: &str = "add_routine";
 pub(crate) const LIST_ROUTINES: &str = "list_routines";
 pub(crate) const REMEMBER: &str = "remember";
 pub(crate) const SEARCH_MEMORY: &str = "search_memory";
+pub(crate) const ADD_TASK: &str = "add_task";
+pub(crate) const LIST_TASKS: &str = "list_tasks";
+pub(crate) const COMPLETE_TASK: &str = "complete_task";
+pub(crate) const SEARCH_MAIL: &str = "search_mail";
+pub(crate) const LIST_EVENTS: &str = "list_events";
 
 /// Where the person is: a zone name for the model to read, and the offset
 /// from UTC that the phone uses now.
@@ -62,6 +67,67 @@ impl Clock {
         )
     }
 
+    /// The person's local day for `at`, as `YYYY-MM-DD`.
+    pub fn day(&self, at: i64) -> String {
+        let local = at + i64::from(self.offset_minutes) * 60;
+        let (y, m, d) = civil_from_days(local.div_euclid(86_400));
+        format!("{y:04}-{m:02}-{d:02}")
+    }
+
+    /// Unix seconds when a local day (`YYYY-MM-DD`) starts.
+    pub fn day_start(&self, day: &str) -> Option<i64> {
+        self.parse(&format!("{} 00:00", day.trim()))
+    }
+
+    /// The day after `day`, or none when `day` isn't a date.
+    pub fn next_day(&self, day: &str) -> Option<String> {
+        self.day_start(day).map(|at| self.day(at + 86_400 + 3_600))
+    }
+
+    /// "15:30" in the person's time.
+    pub fn hm(&self, at: i64) -> String {
+        let secs = (at + i64::from(self.offset_minutes) * 60).rem_euclid(86_400);
+        format!("{:02}:{:02}", secs / 3600, (secs % 3600) / 60)
+    }
+
+    /// "Tuesday, 15 December" for a local day.
+    pub fn date_line(&self, day: &str) -> String {
+        let Some(start) = self.day_start(day) else {
+            return day.to_owned();
+        };
+        let days = (start + i64::from(self.offset_minutes) * 60).div_euclid(86_400);
+        let (_, m, d) = civil_from_days(days);
+        format!(
+            "{}, {d} {}",
+            WEEKDAYS[(days + 4).rem_euclid(7) as usize],
+            MONTHS[(m - 1) as usize]
+        )
+    }
+
+    /// The weekday's name for a local day, like "Monday".
+    pub fn weekday(&self, day: &str) -> String {
+        self.date_line(day)
+            .split(',')
+            .next()
+            .unwrap_or_default()
+            .to_owned()
+    }
+
+    /// "Good morning" before noon, "Good afternoon" until 17:00, then evening.
+    pub fn greeting(&self, at: i64) -> &'static str {
+        let hour = (at + i64::from(self.offset_minutes) * 60).rem_euclid(86_400) / 3600;
+        match hour {
+            4..=11 => "Good morning",
+            12..=16 => "Good afternoon",
+            _ => "Good evening",
+        }
+    }
+
+    /// Whether `text` is a local day written `YYYY-MM-DD`.
+    pub fn is_day(&self, text: &str) -> bool {
+        self.day_start(text).is_some() && text.trim().len() == 10
+    }
+
     /// Unix seconds for a local time written `YYYY-MM-DD HH:MM` (a `T`
     /// instead of the space, and seconds, are fine too).
     pub fn parse(&self, text: &str) -> Option<i64> {
@@ -88,6 +154,43 @@ impl Clock {
         let local = days_from_civil(y, m, d) * 86_400 + h * 3600 + min * 60 + s;
         Some(local - i64::from(self.offset_minutes) * 60)
     }
+}
+
+/// `2026-12-15T04:30:00Z` for Unix seconds, as web services want.
+pub(crate) fn rfc3339(at: i64) -> String {
+    let (y, m, d) = civil_from_days(at.div_euclid(86_400));
+    let secs = at.rem_euclid(86_400);
+    format!(
+        "{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}Z",
+        secs / 3600,
+        (secs % 3600) / 60,
+        secs % 60
+    )
+}
+
+/// Unix seconds for an RFC 3339 time: `2026-12-15T10:00:00+05:30`, with
+/// `Z`, fractions of a second, or no zone at all (read as UTC).
+pub(crate) fn parse_rfc3339(text: &str) -> Option<i64> {
+    let text = text.trim();
+    let (date, rest) = text.split_once('T')?;
+    let (time, offset) = if let Some(t) = rest.strip_suffix('Z') {
+        (t, 0)
+    } else if let Some(i) = rest.rfind(['+', '-']) {
+        let (t, zone) = rest.split_at(i);
+        let sign = if zone.starts_with('-') { -1 } else { 1 };
+        let (h, m) = zone[1..].split_once(':').unwrap_or((&zone[1..], "0"));
+        (
+            t,
+            sign * (h.parse::<i64>().ok()? * 60 + m.parse::<i64>().ok()?),
+        )
+    } else {
+        (rest, 0)
+    };
+    let utc = Clock {
+        zone: "UTC".into(),
+        offset_minutes: 0,
+    };
+    Some(utc.parse(&format!("{date} {time}"))? - offset * 60)
 }
 
 const WEEKDAYS: [&str; 7] = [
@@ -258,6 +361,72 @@ pub(crate) fn memory_tools() -> Vec<Tool> {
     ]
 }
 
+pub(crate) fn task_tools() -> Vec<Tool> {
+    vec![
+        tool(
+            ADD_TASK,
+            "Add a to-do to the person's Tasks list. Use it when they ask you to note, track or \
+             remember to do something. `due` is optional: a local day as YYYY-MM-DD, or a day \
+             and time as YYYY-MM-DD HH:MM. Tasks due today show in their day brief.",
+            json!({
+                "type": "object",
+                "properties": {
+                    "title": { "type": "string", "description": "Short, starting with a verb, like \"Pay the electricity bill\"" },
+                    "due": { "type": "string", "description": "YYYY-MM-DD or YYYY-MM-DD HH:MM, local time" },
+                    "notes": { "type": "string" }
+                },
+                "required": ["title"]
+            }),
+        ),
+        tool(
+            LIST_TASKS,
+            "List the person's open tasks (overdue, today, later and undated), with their ids.",
+            no_input(),
+        ),
+        tool(
+            COMPLETE_TASK,
+            "Tick a task off as done, by its id from list_tasks or add_task.",
+            json!({
+                "type": "object",
+                "properties": { "id": { "type": "string" } },
+                "required": ["id"]
+            }),
+        ),
+    ]
+}
+
+/// Read-only tools over the mail and calendars the person connected.
+pub(crate) fn app_tools() -> Vec<Tool> {
+    vec![
+        tool(
+            SEARCH_MAIL,
+            "Search the person's connected mail (Gmail or Outlook) and get the newest matching \
+             messages: sender, subject, date and a short preview. Leave `query` empty for the \
+             newest mail. Reading only; RAIN can't send mail.",
+            json!({
+                "type": "object",
+                "properties": {
+                    "query": { "type": "string", "description": "Words to look for, like a name or a subject" },
+                    "days": { "type": "integer", "minimum": 1, "maximum": 30, "description": "How far back, 7 if left out" }
+                }
+            }),
+        ),
+        tool(
+            LIST_EVENTS,
+            "List events from the person's connected calendars between two local days \
+             (YYYY-MM-DD, `to` included). Reading only.",
+            json!({
+                "type": "object",
+                "properties": {
+                    "from": { "type": "string" },
+                    "to": { "type": "string" }
+                },
+                "required": ["from"]
+            }),
+        ),
+    ]
+}
+
 /// Every name the built-in tools use, so connections never take one.
 pub(crate) fn is_builtin(name: &str) -> bool {
     [
@@ -268,6 +437,11 @@ pub(crate) fn is_builtin(name: &str) -> bool {
         LIST_ROUTINES,
         REMEMBER,
         SEARCH_MEMORY,
+        ADD_TASK,
+        LIST_TASKS,
+        COMPLETE_TASK,
+        SEARCH_MAIL,
+        LIST_EVENTS,
     ]
     .contains(&name)
 }

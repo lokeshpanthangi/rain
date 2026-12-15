@@ -551,6 +551,101 @@ void uniffi_rain_core_fn_method_raincore_update_routine(uint64_t ptr, RustBuffer
 RustBuffer uniffi_rain_core_fn_method_raincore_usage_since(uint64_t ptr, int64_t since, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_APP_LINKS
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_APP_LINKS
+RustBuffer uniffi_rain_core_fn_method_raincore_app_links(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_FINISH_APP_SIGN_IN
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_FINISH_APP_SIGN_IN
+RustBuffer uniffi_rain_core_fn_method_raincore_finish_app_sign_in(uint64_t ptr, RustBuffer callback_url, uint64_t host, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_IS_APP_SIGN_IN
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_IS_APP_SIGN_IN
+int8_t uniffi_rain_core_fn_method_raincore_is_app_sign_in(uint64_t ptr, RustBuffer callback_url, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_START_APP_SIGN_IN
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_START_APP_SIGN_IN
+RustBuffer uniffi_rain_core_fn_method_raincore_start_app_sign_in(uint64_t ptr, RustBuffer kind, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_UNLINK_APP
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_UNLINK_APP
+void uniffi_rain_core_fn_method_raincore_unlink_app(uint64_t ptr, RustBuffer kind, uint64_t host, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_CHECK_INS_CONVERSATION
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_CHECK_INS_CONVERSATION
+RustBuffer uniffi_rain_core_fn_method_raincore_check_ins_conversation(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_NUDGE_CHECK
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_NUDGE_CHECK
+RustBuffer uniffi_rain_core_fn_method_raincore_nudge_check(uint64_t ptr, RustBuffer choice, RustBuffer local_model, RustBuffer tools, RustBuffer phone, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_NUDGE_SETTINGS
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_NUDGE_SETTINGS
+RustBuffer uniffi_rain_core_fn_method_raincore_nudge_settings(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SET_NUDGE_SETTINGS
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SET_NUDGE_SETTINGS
+RustBuffer uniffi_rain_core_fn_method_raincore_set_nudge_settings(uint64_t ptr, RustBuffer settings, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_ADD_TASK
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_ADD_TASK
+RustBuffer uniffi_rain_core_fn_method_raincore_add_task(uint64_t ptr, RustBuffer title, RustBuffer notes, RustBuffer due_day, RustBuffer due_at, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_BRIEF_DUE
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_BRIEF_DUE
+int8_t uniffi_rain_core_fn_method_raincore_brief_due(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_CLEAR_DONE_TASKS
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_CLEAR_DONE_TASKS
+uint32_t uniffi_rain_core_fn_method_raincore_clear_done_tasks(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_DAY_BRIEF
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_DAY_BRIEF
+RustBuffer uniffi_rain_core_fn_method_raincore_day_brief(uint64_t ptr, RustBuffer phone, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_DELETE_TASK
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_DELETE_TASK
+void uniffi_rain_core_fn_method_raincore_delete_task(uint64_t ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_REFRESH_BRIEF
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_REFRESH_BRIEF
+RustBuffer uniffi_rain_core_fn_method_raincore_refresh_brief(uint64_t ptr, RustBuffer choice, RustBuffer local_model, uint64_t tools, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SET_BRIEF_ITEM_DONE
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SET_BRIEF_ITEM_DONE
+void uniffi_rain_core_fn_method_raincore_set_brief_item_done(uint64_t ptr, RustBuffer day, RustBuffer key, int8_t done, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SET_TASK_DONE
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SET_TASK_DONE
+RustBuffer uniffi_rain_core_fn_method_raincore_set_task_done(uint64_t ptr, RustBuffer id, int8_t done, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_TASKS
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_TASKS
+RustBuffer uniffi_rain_core_fn_method_raincore_tasks(uint64_t ptr, int8_t include_done, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_UPDATE_TASK
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_UPDATE_TASK
+RustBuffer uniffi_rain_core_fn_method_raincore_update_task(uint64_t ptr, RustBuffer id, RustBuffer title, RustBuffer notes, RustBuffer due_day, RustBuffer due_at, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_CLONE_REPLYLISTENER
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_CLONE_REPLYLISTENER
 uint64_t uniffi_rain_core_fn_clone_replylistener(uint64_t handle, RustCallStatus *_Nonnull out_status
@@ -626,6 +721,18 @@ RustBuffer uniffi_rain_core_fn_func_mcp_redirect_uri(RustCallStatus *_Nonnull ou
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_WEB_SEARCH_SECRET_NAME
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_WEB_SEARCH_SECRET_NAME
 RustBuffer uniffi_rain_core_fn_func_web_search_secret_name(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_CONNECTION_CATALOG
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_CONNECTION_CATALOG
+RustBuffer uniffi_rain_core_fn_func_connection_catalog(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_GOOGLE_REDIRECT_SCHEME
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_GOOGLE_REDIRECT_SCHEME
+RustBuffer uniffi_rain_core_fn_func_google_redirect_scheme(RustCallStatus *_Nonnull out_status
     
 );
 #endif
@@ -907,6 +1014,18 @@ uint16_t uniffi_rain_core_checksum_func_web_search_secret_name(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_FUNC_CONNECTION_CATALOG
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_FUNC_CONNECTION_CATALOG
+uint16_t uniffi_rain_core_checksum_func_connection_catalog(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_FUNC_GOOGLE_REDIRECT_SCHEME
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_FUNC_GOOGLE_REDIRECT_SCHEME
+uint16_t uniffi_rain_core_checksum_func_google_redirect_scheme(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_LOCALMODEL_IS_AVAILABLE
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_LOCALMODEL_IS_AVAILABLE
 uint16_t uniffi_rain_core_checksum_method_localmodel_is_available(void
@@ -1132,6 +1251,120 @@ uint16_t uniffi_rain_core_checksum_method_raincore_update_routine(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_USAGE_SINCE
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_USAGE_SINCE
 uint16_t uniffi_rain_core_checksum_method_raincore_usage_since(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_APP_LINKS
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_APP_LINKS
+uint16_t uniffi_rain_core_checksum_method_raincore_app_links(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_FINISH_APP_SIGN_IN
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_FINISH_APP_SIGN_IN
+uint16_t uniffi_rain_core_checksum_method_raincore_finish_app_sign_in(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_IS_APP_SIGN_IN
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_IS_APP_SIGN_IN
+uint16_t uniffi_rain_core_checksum_method_raincore_is_app_sign_in(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_START_APP_SIGN_IN
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_START_APP_SIGN_IN
+uint16_t uniffi_rain_core_checksum_method_raincore_start_app_sign_in(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_UNLINK_APP
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_UNLINK_APP
+uint16_t uniffi_rain_core_checksum_method_raincore_unlink_app(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_CHECK_INS_CONVERSATION
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_CHECK_INS_CONVERSATION
+uint16_t uniffi_rain_core_checksum_method_raincore_check_ins_conversation(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_NUDGE_CHECK
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_NUDGE_CHECK
+uint16_t uniffi_rain_core_checksum_method_raincore_nudge_check(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_NUDGE_SETTINGS
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_NUDGE_SETTINGS
+uint16_t uniffi_rain_core_checksum_method_raincore_nudge_settings(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SET_NUDGE_SETTINGS
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SET_NUDGE_SETTINGS
+uint16_t uniffi_rain_core_checksum_method_raincore_set_nudge_settings(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_ADD_TASK
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_ADD_TASK
+uint16_t uniffi_rain_core_checksum_method_raincore_add_task(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_BRIEF_DUE
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_BRIEF_DUE
+uint16_t uniffi_rain_core_checksum_method_raincore_brief_due(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_CLEAR_DONE_TASKS
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_CLEAR_DONE_TASKS
+uint16_t uniffi_rain_core_checksum_method_raincore_clear_done_tasks(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_DAY_BRIEF
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_DAY_BRIEF
+uint16_t uniffi_rain_core_checksum_method_raincore_day_brief(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_DELETE_TASK
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_DELETE_TASK
+uint16_t uniffi_rain_core_checksum_method_raincore_delete_task(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_REFRESH_BRIEF
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_REFRESH_BRIEF
+uint16_t uniffi_rain_core_checksum_method_raincore_refresh_brief(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SET_BRIEF_ITEM_DONE
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SET_BRIEF_ITEM_DONE
+uint16_t uniffi_rain_core_checksum_method_raincore_set_brief_item_done(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SET_TASK_DONE
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SET_TASK_DONE
+uint16_t uniffi_rain_core_checksum_method_raincore_set_task_done(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_TASKS
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_TASKS
+uint16_t uniffi_rain_core_checksum_method_raincore_tasks(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_UPDATE_TASK
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_UPDATE_TASK
+uint16_t uniffi_rain_core_checksum_method_raincore_update_task(void
     
 );
 #endif

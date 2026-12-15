@@ -835,6 +835,10 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_func_web_search_secret_name(
     ): Int
+    external fun uniffi_rain_core_checksum_func_connection_catalog(
+    ): Int
+    external fun uniffi_rain_core_checksum_func_google_redirect_scheme(
+    ): Int
     external fun uniffi_rain_core_checksum_method_localmodel_is_available(
     ): Int
     external fun uniffi_rain_core_checksum_method_localmodel_generate(
@@ -910,6 +914,44 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_rain_core_checksum_method_raincore_update_routine(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_usage_since(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_app_links(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_finish_app_sign_in(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_is_app_sign_in(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_start_app_sign_in(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_unlink_app(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_check_ins_conversation(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_nudge_check(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_nudge_settings(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_set_nudge_settings(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_add_task(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_brief_due(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_clear_done_tasks(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_day_brief(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_delete_task(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_refresh_brief(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_set_brief_item_done(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_set_task_done(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_tasks(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_update_task(
     ): Int
     external fun uniffi_rain_core_checksum_method_replylistener_on_text(
     ): Int
@@ -1037,6 +1079,44 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_rain_core_fn_method_raincore_usage_since(`ptr`: Long,`since`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_app_links(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_finish_app_sign_in(`ptr`: Long,`callbackUrl`: RustBuffer.ByValue,`host`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_is_app_sign_in(`ptr`: Long,`callbackUrl`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Byte
+    external fun uniffi_rain_core_fn_method_raincore_start_app_sign_in(`ptr`: Long,`kind`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_unlink_app(`ptr`: Long,`kind`: RustBuffer.ByValue,`host`: Long,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_rain_core_fn_method_raincore_check_ins_conversation(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_nudge_check(`ptr`: Long,`choice`: RustBuffer.ByValue,`localModel`: RustBuffer.ByValue,`tools`: RustBuffer.ByValue,`phone`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_nudge_settings(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_set_nudge_settings(`ptr`: Long,`settings`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_add_task(`ptr`: Long,`title`: RustBuffer.ByValue,`notes`: RustBuffer.ByValue,`dueDay`: RustBuffer.ByValue,`dueAt`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_brief_due(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): Byte
+    external fun uniffi_rain_core_fn_method_raincore_clear_done_tasks(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): Int
+    external fun uniffi_rain_core_fn_method_raincore_day_brief(`ptr`: Long,`phone`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_delete_task(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_rain_core_fn_method_raincore_refresh_brief(`ptr`: Long,`choice`: RustBuffer.ByValue,`localModel`: RustBuffer.ByValue,`tools`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_set_brief_item_done(`ptr`: Long,`day`: RustBuffer.ByValue,`key`: RustBuffer.ByValue,`done`: Byte,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_rain_core_fn_method_raincore_set_task_done(`ptr`: Long,`id`: RustBuffer.ByValue,`done`: Byte,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_tasks(`ptr`: Long,`includeDone`: Byte,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_update_task(`ptr`: Long,`id`: RustBuffer.ByValue,`title`: RustBuffer.ByValue,`notes`: RustBuffer.ByValue,`dueDay`: RustBuffer.ByValue,`dueAt`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_clone_replylistener(`handle`: Long,uniffi_out_err: Pointer, 
     ): Long
     external fun uniffi_rain_core_fn_free_replylistener(`handle`: Long,uniffi_out_err: Pointer, 
@@ -1066,6 +1146,10 @@ internal object UniffiLib {
     external fun uniffi_rain_core_fn_func_mcp_redirect_uri(uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_func_web_search_secret_name(uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_func_connection_catalog(uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_func_google_redirect_scheme(uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun ffi_rain_core_rustbuffer_alloc(`size`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1195,6 +1279,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_rain_core_checksum_func_web_search_secret_name() and 0xFFFF) != 20477) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_rain_core_checksum_func_connection_catalog() and 0xFFFF) != 32970) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_func_google_redirect_scheme() and 0xFFFF) != 12687) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_rain_core_checksum_method_localmodel_is_available() and 0xFFFF) != 27276) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1307,6 +1397,63 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_usage_since() and 0xFFFF) != 60138) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_app_links() and 0xFFFF) != 18042) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_finish_app_sign_in() and 0xFFFF) != 29430) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_is_app_sign_in() and 0xFFFF) != 52469) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_start_app_sign_in() and 0xFFFF) != 45118) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_unlink_app() and 0xFFFF) != 3959) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_check_ins_conversation() and 0xFFFF) != 55782) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_nudge_check() and 0xFFFF) != 64084) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_nudge_settings() and 0xFFFF) != 12525) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_set_nudge_settings() and 0xFFFF) != 50522) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_add_task() and 0xFFFF) != 43879) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_brief_due() and 0xFFFF) != 45335) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_clear_done_tasks() and 0xFFFF) != 51361) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_day_brief() and 0xFFFF) != 50832) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_delete_task() and 0xFFFF) != 48743) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_refresh_brief() and 0xFFFF) != 56777) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_set_brief_item_done() and 0xFFFF) != 42528) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_set_task_done() and 0xFFFF) != 41360) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_tasks() and 0xFFFF) != 30747) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_update_task() and 0xFFFF) != 23985) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_replylistener_on_text() and 0xFFFF) != 4234) {
@@ -2331,6 +2478,101 @@ public interface RainCoreInterface {
      */
     fun `usageSince`(`since`: kotlin.Long): UsageTotals
     
+    /**
+     * Google and Microsoft: whether this build can sign in, and who is signed in.
+     */
+    fun `appLinks`(): List<AppLink>
+    
+    /**
+     * Finish a sign-in from the address the sign-in page sent the person
+     * back to: swap the code for tokens and save them in the secure store.
+     */
+    fun `finishAppSignIn`(`callbackUrl`: kotlin.String, `host`: ToolHost): AppLink
+    
+    /**
+     * Whether an address the app was opened with finishes a built-in app's
+     * sign-in (rather than a connection's).
+     */
+    fun `isAppSignIn`(`callbackUrl`: kotlin.String): kotlin.Boolean
+    
+    /**
+     * Start signing in to a built-in app: returns the page to open in the
+     * phone's browser. The page sends the person back to the app, which
+     * passes the address to [`RainCore::finish_app_sign_in`].
+     */
+    fun `startAppSignIn`(`kind`: AppKind): kotlin.String
+    
+    /**
+     * Sign out of a built-in app on this phone and forget its tokens.
+     */
+    fun `unlinkApp`(`kind`: AppKind, `host`: ToolHost)
+    
+    /**
+     * The chat RAIN's own messages go to, if there's one yet.
+     */
+    fun `checkInsConversation`(): kotlin.String?
+    
+    /**
+     * Look at the person's day and, if the model thinks one short message
+     * would be welcome now, write it into the check-ins chat and return it
+     * for the app to show as a notification. Most calls return none, and
+     * cheaply: the model is asked at most once an hour, outside quiet
+     * hours, under the daily cap. `phone` is what the app read from the
+     * phone's calendar and reminders for today.
+     */
+    fun `nudgeCheck`(`choice`: ModelChoice, `localModel`: LocalModel?, `tools`: ToolHost?, `phone`: List<PhoneItem>): Nudge?
+    
+    fun `nudgeSettings`(): NudgeSettings
+    
+    fun `setNudgeSettings`(`settings`: NudgeSettings): NudgeSettings
+    
+    /**
+     * Add a task. `due_at` (a time) wins over `due_day` when both are set.
+     */
+    fun `addTask`(`title`: kotlin.String, `notes`: kotlin.String, `dueDay`: kotlin.String?, `dueAt`: kotlin.Long?): Task
+    
+    /**
+     * Whether today's brief hasn't been made yet and its time has come.
+     */
+    fun `briefDue`(): kotlin.Boolean
+    
+    /**
+     * Remove every done task. Returns how many went.
+     */
+    fun `clearDoneTasks`(): kotlin.UInt
+    
+    /**
+     * Today's to-do list, made from what's on the phone now. Fast and
+     * offline: call [`RainCore::refresh_brief`] to read mail and calendars.
+     */
+    fun `dayBrief`(`phone`: List<PhoneItem>): DayBrief
+    
+    fun `deleteTask`(`id`: kotlin.String)
+    
+    /**
+     * Read today's events from the connected calendars and new mail from
+     * the connected mail, and add the to-dos the model finds in the mail
+     * as tasks for today. Returns the brief's note: what happened, or what
+     * is missing. Slow (network and a model call); call it off the main thread.
+     */
+    fun `refreshBrief`(`choice`: ModelChoice, `localModel`: LocalModel?, `tools`: ToolHost): kotlin.String
+    
+    /**
+     * Tick a line of the brief. Tasks are ticked as tasks; other lines
+     * (events, reminders) are remembered for that day only.
+     */
+    fun `setBriefItemDone`(`day`: kotlin.String, `key`: kotlin.String, `done`: kotlin.Boolean)
+    
+    fun `setTaskDone`(`id`: kotlin.String, `done`: kotlin.Boolean): Task
+    
+    /**
+     * Open tasks, soonest first and undated last. With `include_done`, the
+     * most recently done follow them.
+     */
+    fun `tasks`(`includeDone`: kotlin.Boolean): List<Task>
+    
+    fun `updateTask`(`id`: kotlin.String, `title`: kotlin.String, `notes`: kotlin.String, `dueDay`: kotlin.String?, `dueAt`: kotlin.Long?): Task
+    
     companion object
 }
 
@@ -3074,6 +3316,356 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
         it,
         
         FfiConverterLong.lower(`since`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Google and Microsoft: whether this build can sign in, and who is signed in.
+     */
+    @Throws(RainException::class)override fun `appLinks`(): List<AppLink> {
+            return FfiConverterSequenceTypeAppLink.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_app_links(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Finish a sign-in from the address the sign-in page sent the person
+     * back to: swap the code for tokens and save them in the secure store.
+     */
+    @Throws(RainException::class)override fun `finishAppSignIn`(`callbackUrl`: kotlin.String, `host`: ToolHost): AppLink {
+            return FfiConverterTypeAppLink.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_finish_app_sign_in(
+        it,
+        
+        FfiConverterString.lower(`callbackUrl`),
+        FfiConverterTypeToolHost.lower(`host`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Whether an address the app was opened with finishes a built-in app's
+     * sign-in (rather than a connection's).
+     */override fun `isAppSignIn`(`callbackUrl`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_is_app_sign_in(
+        it,
+        
+        FfiConverterString.lower(`callbackUrl`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Start signing in to a built-in app: returns the page to open in the
+     * phone's browser. The page sends the person back to the app, which
+     * passes the address to [`RainCore::finish_app_sign_in`].
+     */
+    @Throws(RainException::class)override fun `startAppSignIn`(`kind`: AppKind): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_start_app_sign_in(
+        it,
+        
+        FfiConverterTypeAppKind.lower(`kind`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Sign out of a built-in app on this phone and forget its tokens.
+     */
+    @Throws(RainException::class)override fun `unlinkApp`(`kind`: AppKind, `host`: ToolHost)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_unlink_app(
+        it,
+        
+        FfiConverterTypeAppKind.lower(`kind`),
+        FfiConverterTypeToolHost.lower(`host`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * The chat RAIN's own messages go to, if there's one yet.
+     */
+    @Throws(RainException::class)override fun `checkInsConversation`(): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_check_ins_conversation(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Look at the person's day and, if the model thinks one short message
+     * would be welcome now, write it into the check-ins chat and return it
+     * for the app to show as a notification. Most calls return none, and
+     * cheaply: the model is asked at most once an hour, outside quiet
+     * hours, under the daily cap. `phone` is what the app read from the
+     * phone's calendar and reminders for today.
+     */
+    @Throws(RainException::class)override fun `nudgeCheck`(`choice`: ModelChoice, `localModel`: LocalModel?, `tools`: ToolHost?, `phone`: List<PhoneItem>): Nudge? {
+            return FfiConverterOptionalTypeNudge.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_nudge_check(
+        it,
+        
+        FfiConverterTypeModelChoice.lower(`choice`),
+        FfiConverterOptionalTypeLocalModel.lower(`localModel`),
+        FfiConverterOptionalTypeToolHost.lower(`tools`),
+        FfiConverterSequenceTypePhoneItem.lower(`phone`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(RainException::class)override fun `nudgeSettings`(): NudgeSettings {
+            return FfiConverterTypeNudgeSettings.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_nudge_settings(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(RainException::class)override fun `setNudgeSettings`(`settings`: NudgeSettings): NudgeSettings {
+            return FfiConverterTypeNudgeSettings.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_set_nudge_settings(
+        it,
+        
+        FfiConverterTypeNudgeSettings.lower(`settings`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Add a task. `due_at` (a time) wins over `due_day` when both are set.
+     */
+    @Throws(RainException::class)override fun `addTask`(`title`: kotlin.String, `notes`: kotlin.String, `dueDay`: kotlin.String?, `dueAt`: kotlin.Long?): Task {
+            return FfiConverterTypeTask.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_add_task(
+        it,
+        
+        FfiConverterString.lower(`title`),
+        FfiConverterString.lower(`notes`),
+        FfiConverterOptionalString.lower(`dueDay`),
+        FfiConverterOptionalLong.lower(`dueAt`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Whether today's brief hasn't been made yet and its time has come.
+     */
+    @Throws(RainException::class)override fun `briefDue`(): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_brief_due(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Remove every done task. Returns how many went.
+     */
+    @Throws(RainException::class)override fun `clearDoneTasks`(): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_clear_done_tasks(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Today's to-do list, made from what's on the phone now. Fast and
+     * offline: call [`RainCore::refresh_brief`] to read mail and calendars.
+     */
+    @Throws(RainException::class)override fun `dayBrief`(`phone`: List<PhoneItem>): DayBrief {
+            return FfiConverterTypeDayBrief.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_day_brief(
+        it,
+        
+        FfiConverterSequenceTypePhoneItem.lower(`phone`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(RainException::class)override fun `deleteTask`(`id`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_delete_task(
+        it,
+        
+        FfiConverterString.lower(`id`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Read today's events from the connected calendars and new mail from
+     * the connected mail, and add the to-dos the model finds in the mail
+     * as tasks for today. Returns the brief's note: what happened, or what
+     * is missing. Slow (network and a model call); call it off the main thread.
+     */
+    @Throws(RainException::class)override fun `refreshBrief`(`choice`: ModelChoice, `localModel`: LocalModel?, `tools`: ToolHost): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_refresh_brief(
+        it,
+        
+        FfiConverterTypeModelChoice.lower(`choice`),
+        FfiConverterOptionalTypeLocalModel.lower(`localModel`),
+        FfiConverterTypeToolHost.lower(`tools`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Tick a line of the brief. Tasks are ticked as tasks; other lines
+     * (events, reminders) are remembered for that day only.
+     */
+    @Throws(RainException::class)override fun `setBriefItemDone`(`day`: kotlin.String, `key`: kotlin.String, `done`: kotlin.Boolean)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_set_brief_item_done(
+        it,
+        
+        FfiConverterString.lower(`day`),
+        FfiConverterString.lower(`key`),
+        FfiConverterBoolean.lower(`done`),_status)
+}
+    }
+    
+    
+
+    
+    @Throws(RainException::class)override fun `setTaskDone`(`id`: kotlin.String, `done`: kotlin.Boolean): Task {
+            return FfiConverterTypeTask.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_set_task_done(
+        it,
+        
+        FfiConverterString.lower(`id`),
+        FfiConverterBoolean.lower(`done`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Open tasks, soonest first and undated last. With `include_done`, the
+     * most recently done follow them.
+     */
+    @Throws(RainException::class)override fun `tasks`(`includeDone`: kotlin.Boolean): List<Task> {
+            return FfiConverterSequenceTypeTask.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_tasks(
+        it,
+        
+        FfiConverterBoolean.lower(`includeDone`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(RainException::class)override fun `updateTask`(`id`: kotlin.String, `title`: kotlin.String, `notes`: kotlin.String, `dueDay`: kotlin.String?, `dueAt`: kotlin.Long?): Task {
+            return FfiConverterTypeTask.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_update_task(
+        it,
+        
+        FfiConverterString.lower(`id`),
+        FfiConverterString.lower(`title`),
+        FfiConverterString.lower(`notes`),
+        FfiConverterOptionalString.lower(`dueDay`),
+        FfiConverterOptionalLong.lower(`dueAt`),_status)
 }
     }
     )
@@ -3936,6 +4528,220 @@ public object FfiConverterTypeToolHost: FfiConverter<ToolHost, Long> {
 
 
 /**
+ * Where a built-in app stands.
+ */
+data class AppLink (
+    var `kind`: AppKind
+    , 
+    var `name`: kotlin.String
+    , 
+    /**
+     * What it brings, like "Gmail and Google Calendar".
+     */
+    var `detail`: kotlin.String
+    , 
+    /**
+     * Whether this build can sign in to it (it has the app's client ID).
+     */
+    var `available`: kotlin.Boolean
+    , 
+    var `linked`: kotlin.Boolean
+    , 
+    /**
+     * The address signed in, once linked.
+     */
+    var `account`: kotlin.String
+    , 
+    var `status`: ConnectionStatus
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAppLink: FfiConverterRustBuffer<AppLink> {
+    override fun read(buf: ByteBuffer): AppLink {
+        return AppLink(
+            FfiConverterTypeAppKind.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterTypeConnectionStatus.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AppLink) = (
+            FfiConverterTypeAppKind.allocationSize(value.`kind`) +
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterString.allocationSize(value.`detail`) +
+            FfiConverterBoolean.allocationSize(value.`available`) +
+            FfiConverterBoolean.allocationSize(value.`linked`) +
+            FfiConverterString.allocationSize(value.`account`) +
+            FfiConverterTypeConnectionStatus.allocationSize(value.`status`)
+    )
+
+    override fun write(value: AppLink, buf: ByteBuffer) {
+            FfiConverterTypeAppKind.write(value.`kind`, buf)
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterString.write(value.`detail`, buf)
+            FfiConverterBoolean.write(value.`available`, buf)
+            FfiConverterBoolean.write(value.`linked`, buf)
+            FfiConverterString.write(value.`account`, buf)
+            FfiConverterTypeConnectionStatus.write(value.`status`, buf)
+    }
+}
+
+
+
+/**
+ * One line of the brief's to-do list.
+ */
+data class BriefItem (
+    var `key`: kotlin.String
+    , 
+    var `title`: kotlin.String
+    , 
+    /**
+     * "10:30 to 11:00 · Calendar", "From mail", "From yesterday".
+     */
+    var `detail`: kotlin.String
+    , 
+    var `at`: kotlin.Long?
+    , 
+    var `kind`: BriefKind
+    , 
+    var `done`: kotlin.Boolean
+    , 
+    /**
+     * Set for tasks, so ticking can tick the task.
+     */
+    var `taskId`: kotlin.String?
+    , 
+    var `link`: kotlin.String?
+    , 
+    /**
+     * A task whose day has passed.
+     */
+    var `overdue`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeBriefItem: FfiConverterRustBuffer<BriefItem> {
+    override fun read(buf: ByteBuffer): BriefItem {
+        return BriefItem(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalLong.read(buf),
+            FfiConverterTypeBriefKind.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: BriefItem) = (
+            FfiConverterString.allocationSize(value.`key`) +
+            FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterString.allocationSize(value.`detail`) +
+            FfiConverterOptionalLong.allocationSize(value.`at`) +
+            FfiConverterTypeBriefKind.allocationSize(value.`kind`) +
+            FfiConverterBoolean.allocationSize(value.`done`) +
+            FfiConverterOptionalString.allocationSize(value.`taskId`) +
+            FfiConverterOptionalString.allocationSize(value.`link`) +
+            FfiConverterBoolean.allocationSize(value.`overdue`)
+    )
+
+    override fun write(value: BriefItem, buf: ByteBuffer) {
+            FfiConverterString.write(value.`key`, buf)
+            FfiConverterString.write(value.`title`, buf)
+            FfiConverterString.write(value.`detail`, buf)
+            FfiConverterOptionalLong.write(value.`at`, buf)
+            FfiConverterTypeBriefKind.write(value.`kind`, buf)
+            FfiConverterBoolean.write(value.`done`, buf)
+            FfiConverterOptionalString.write(value.`taskId`, buf)
+            FfiConverterOptionalString.write(value.`link`, buf)
+            FfiConverterBoolean.write(value.`overdue`, buf)
+    }
+}
+
+
+
+/**
+ * A connection RAIN knows how to add.
+ */
+data class CatalogEntry (
+    var `name`: kotlin.String
+    , 
+    var `detail`: kotlin.String
+    , 
+    /**
+     * Blank when the person brings their own address.
+     */
+    var `url`: kotlin.String
+    , 
+    var `auth`: CatalogAuth
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCatalogEntry: FfiConverterRustBuffer<CatalogEntry> {
+    override fun read(buf: ByteBuffer): CatalogEntry {
+        return CatalogEntry(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterTypeCatalogAuth.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: CatalogEntry) = (
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterString.allocationSize(value.`detail`) +
+            FfiConverterString.allocationSize(value.`url`) +
+            FfiConverterTypeCatalogAuth.allocationSize(value.`auth`)
+    )
+
+    override fun write(value: CatalogEntry, buf: ByteBuffer) {
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterString.write(value.`detail`, buf)
+            FfiConverterString.write(value.`url`, buf)
+            FfiConverterTypeCatalogAuth.write(value.`auth`, buf)
+    }
+}
+
+
+
+/**
  * One turn handed to the on-device model.
  */
 data class ChatTurn (
@@ -4027,6 +4833,87 @@ public object FfiConverterTypeConversation: FfiConverterRustBuffer<Conversation>
             FfiConverterLong.write(value.`createdAt`, buf)
             FfiConverterLong.write(value.`updatedAt`, buf)
             FfiConverterOptionalString.write(value.`preview`, buf)
+    }
+}
+
+
+
+/**
+ * Today's brief: one to-do list.
+ */
+data class DayBrief (
+    var `day`: kotlin.String
+    , 
+    /**
+     * "Good morning", "Good afternoon" or "Good evening".
+     */
+    var `greeting`: kotlin.String
+    , 
+    /**
+     * "Tuesday, 15 December".
+     */
+    var `dateLine`: kotlin.String
+    , 
+    /**
+     * "4 things today, the next at 10:30."
+     */
+    var `summary`: kotlin.String
+    , 
+    var `items`: List<BriefItem>
+    , 
+    /**
+     * What happened when the brief last looked at mail, or what's missing.
+     */
+    var `note`: kotlin.String
+    , 
+    /**
+     * When mail and calendars were last read for today.
+     */
+    var `madeAt`: kotlin.Long?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeDayBrief: FfiConverterRustBuffer<DayBrief> {
+    override fun read(buf: ByteBuffer): DayBrief {
+        return DayBrief(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterSequenceTypeBriefItem.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalLong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: DayBrief) = (
+            FfiConverterString.allocationSize(value.`day`) +
+            FfiConverterString.allocationSize(value.`greeting`) +
+            FfiConverterString.allocationSize(value.`dateLine`) +
+            FfiConverterString.allocationSize(value.`summary`) +
+            FfiConverterSequenceTypeBriefItem.allocationSize(value.`items`) +
+            FfiConverterString.allocationSize(value.`note`) +
+            FfiConverterOptionalLong.allocationSize(value.`madeAt`)
+    )
+
+    override fun write(value: DayBrief, buf: ByteBuffer) {
+            FfiConverterString.write(value.`day`, buf)
+            FfiConverterString.write(value.`greeting`, buf)
+            FfiConverterString.write(value.`dateLine`, buf)
+            FfiConverterString.write(value.`summary`, buf)
+            FfiConverterSequenceTypeBriefItem.write(value.`items`, buf)
+            FfiConverterString.write(value.`note`, buf)
+            FfiConverterOptionalLong.write(value.`madeAt`, buf)
     }
 }
 
@@ -4269,6 +5156,215 @@ public object FfiConverterTypeModelChoice: FfiConverterRustBuffer<ModelChoice> {
 
 
 /**
+ * A message RAIN sent on its own. It's saved in the check-ins chat.
+ */
+data class Nudge (
+    var `id`: kotlin.String
+    , 
+    var `text`: kotlin.String
+    , 
+    var `conversationId`: kotlin.String
+    , 
+    var `messageId`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNudge: FfiConverterRustBuffer<Nudge> {
+    override fun read(buf: ByteBuffer): Nudge {
+        return Nudge(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Nudge) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`text`) +
+            FfiConverterString.allocationSize(value.`conversationId`) +
+            FfiConverterString.allocationSize(value.`messageId`)
+    )
+
+    override fun write(value: Nudge, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`text`, buf)
+            FfiConverterString.write(value.`conversationId`, buf)
+            FfiConverterString.write(value.`messageId`, buf)
+    }
+}
+
+
+
+/**
+ * How and when RAIN may write first, and when the day brief is made.
+ */
+data class NudgeSettings (
+    /**
+     * RAIN may message the person on its own.
+     */
+    var `enabled`: kotlin.Boolean
+    , 
+    /**
+     * No messages from this local time ("HH:MM")...
+     */
+    var `quietFrom`: kotlin.String
+    , 
+    /**
+     * ...until this one.
+     */
+    var `quietTo`: kotlin.String
+    , 
+    /**
+     * The most messages on one day.
+     */
+    var `maxPerDay`: kotlin.UInt
+    , 
+    /**
+     * Make the day brief every morning and say so.
+     */
+    var `briefEnabled`: kotlin.Boolean
+    , 
+    /**
+     * When the morning brief is made ("HH:MM").
+     */
+    var `briefAt`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNudgeSettings: FfiConverterRustBuffer<NudgeSettings> {
+    override fun read(buf: ByteBuffer): NudgeSettings {
+        return NudgeSettings(
+            FfiConverterBoolean.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NudgeSettings) = (
+            FfiConverterBoolean.allocationSize(value.`enabled`) +
+            FfiConverterString.allocationSize(value.`quietFrom`) +
+            FfiConverterString.allocationSize(value.`quietTo`) +
+            FfiConverterUInt.allocationSize(value.`maxPerDay`) +
+            FfiConverterBoolean.allocationSize(value.`briefEnabled`) +
+            FfiConverterString.allocationSize(value.`briefAt`)
+    )
+
+    override fun write(value: NudgeSettings, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`enabled`, buf)
+            FfiConverterString.write(value.`quietFrom`, buf)
+            FfiConverterString.write(value.`quietTo`, buf)
+            FfiConverterUInt.write(value.`maxPerDay`, buf)
+            FfiConverterBoolean.write(value.`briefEnabled`, buf)
+            FfiConverterString.write(value.`briefAt`, buf)
+    }
+}
+
+
+
+/**
+ * Something from the phone itself for today's brief: a calendar event or
+ * one of the phone's own reminders. The app reads them (with permission)
+ * and hands them in; the core never stores them.
+ */
+data class PhoneItem (
+    /**
+     * Steady for the same item across reads, so a tick sticks.
+     */
+    var `key`: kotlin.String
+    , 
+    var `title`: kotlin.String
+    , 
+    var `startsAt`: kotlin.Long?
+    , 
+    var `endsAt`: kotlin.Long?
+    , 
+    var `allDay`: kotlin.Boolean
+    , 
+    var `kind`: BriefKind
+    , 
+    /**
+     * "Calendar" or "Reminders", or the calendar's name.
+     */
+    var `source`: kotlin.String
+    , 
+    var `done`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePhoneItem: FfiConverterRustBuffer<PhoneItem> {
+    override fun read(buf: ByteBuffer): PhoneItem {
+        return PhoneItem(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalLong.read(buf),
+            FfiConverterOptionalLong.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterTypeBriefKind.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: PhoneItem) = (
+            FfiConverterString.allocationSize(value.`key`) +
+            FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterOptionalLong.allocationSize(value.`startsAt`) +
+            FfiConverterOptionalLong.allocationSize(value.`endsAt`) +
+            FfiConverterBoolean.allocationSize(value.`allDay`) +
+            FfiConverterTypeBriefKind.allocationSize(value.`kind`) +
+            FfiConverterString.allocationSize(value.`source`) +
+            FfiConverterBoolean.allocationSize(value.`done`)
+    )
+
+    override fun write(value: PhoneItem, buf: ByteBuffer) {
+            FfiConverterString.write(value.`key`, buf)
+            FfiConverterString.write(value.`title`, buf)
+            FfiConverterOptionalLong.write(value.`startsAt`, buf)
+            FfiConverterOptionalLong.write(value.`endsAt`, buf)
+            FfiConverterBoolean.write(value.`allDay`, buf)
+            FfiConverterTypeBriefKind.write(value.`kind`, buf)
+            FfiConverterString.write(value.`source`, buf)
+            FfiConverterBoolean.write(value.`done`, buf)
+    }
+}
+
+
+
+/**
  * A one-off notification at a set time.
  */
 data class Reminder (
@@ -4389,6 +5485,96 @@ public object FfiConverterTypeRoutine: FfiConverterRustBuffer<Routine> {
 
 
 /**
+ * One to-do.
+ */
+data class Task (
+    var `id`: kotlin.String
+    , 
+    var `title`: kotlin.String
+    , 
+    var `notes`: kotlin.String
+    , 
+    /**
+     * The local day it's due, as `YYYY-MM-DD`.
+     */
+    var `dueDay`: kotlin.String?
+    , 
+    /**
+     * A time on that day, Unix seconds.
+     */
+    var `dueAt`: kotlin.Long?
+    , 
+    var `done`: kotlin.Boolean
+    , 
+    var `doneAt`: kotlin.Long?
+    , 
+    var `source`: TaskSource
+    , 
+    /**
+     * Where it came from, like the mail it was found in.
+     */
+    var `link`: kotlin.String?
+    , 
+    var `createdAt`: kotlin.Long
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTask: FfiConverterRustBuffer<Task> {
+    override fun read(buf: ByteBuffer): Task {
+        return Task(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalLong.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterOptionalLong.read(buf),
+            FfiConverterTypeTaskSource.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterLong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Task) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterString.allocationSize(value.`notes`) +
+            FfiConverterOptionalString.allocationSize(value.`dueDay`) +
+            FfiConverterOptionalLong.allocationSize(value.`dueAt`) +
+            FfiConverterBoolean.allocationSize(value.`done`) +
+            FfiConverterOptionalLong.allocationSize(value.`doneAt`) +
+            FfiConverterTypeTaskSource.allocationSize(value.`source`) +
+            FfiConverterOptionalString.allocationSize(value.`link`) +
+            FfiConverterLong.allocationSize(value.`createdAt`)
+    )
+
+    override fun write(value: Task, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`title`, buf)
+            FfiConverterString.write(value.`notes`, buf)
+            FfiConverterOptionalString.write(value.`dueDay`, buf)
+            FfiConverterOptionalLong.write(value.`dueAt`, buf)
+            FfiConverterBoolean.write(value.`done`, buf)
+            FfiConverterOptionalLong.write(value.`doneAt`, buf)
+            FfiConverterTypeTaskSource.write(value.`source`, buf)
+            FfiConverterOptionalString.write(value.`link`, buf)
+            FfiConverterLong.write(value.`createdAt`, buf)
+    }
+}
+
+
+
+/**
  * An action a connection is about to take, for the person to allow.
  */
 data class ToolApproval (
@@ -4499,6 +5685,204 @@ public object FfiConverterTypeUsageTotals: FfiConverterRustBuffer<UsageTotals> {
             FfiConverterULong.write(value.`unpricedCalls`, buf)
     }
 }
+
+
+
+/**
+ * A service RAIN signs in to by itself.
+ */
+
+enum class AppKind {
+    
+    /**
+     * Gmail and Google Calendar.
+     */
+    GOOGLE,
+    /**
+     * Outlook mail and calendar, for personal and work accounts.
+     */
+    MICROSOFT;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAppKind: FfiConverterRustBuffer<AppKind> {
+    override fun read(buf: ByteBuffer) = try {
+        AppKind.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: AppKind) = 4UL
+
+    override fun write(value: AppKind, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
+ * What a line in the brief is.
+ */
+
+enum class BriefKind {
+    
+    TASK,
+    EVENT,
+    REMINDER;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeBriefKind: FfiConverterRustBuffer<BriefKind> {
+    override fun read(buf: ByteBuffer) = try {
+        BriefKind.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: BriefKind) = 4UL
+
+    override fun write(value: BriefKind, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
+ * How a ready-made connection is added.
+ */
+sealed class CatalogAuth {
+    
+    /**
+     * Add it, then sign in on the service's own page.
+     */
+    object SignIn : CatalogAuth()
+    
+    
+    /**
+     * The service gives the person a token to paste.
+     */
+    data class Token(
+        val `hint`: kotlin.String, 
+        val `helpUrl`: kotlin.String) : CatalogAuth()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * The service gives the person their own address to paste.
+     */
+    data class Address(
+        val `hint`: kotlin.String, 
+        val `helpUrl`: kotlin.String) : CatalogAuth()
+        
+    {
+        
+
+        companion object
+    }
+    
+
+    
+
+    
+    
+
+
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCatalogAuth : FfiConverterRustBuffer<CatalogAuth>{
+    override fun read(buf: ByteBuffer): CatalogAuth {
+        return when(buf.getInt()) {
+            1 -> CatalogAuth.SignIn
+            2 -> CatalogAuth.Token(
+                FfiConverterString.read(buf),
+                FfiConverterString.read(buf),
+                )
+            3 -> CatalogAuth.Address(
+                FfiConverterString.read(buf),
+                FfiConverterString.read(buf),
+                )
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: CatalogAuth): ULong = when(value) {
+        is CatalogAuth.SignIn -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is CatalogAuth.Token -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`hint`)
+                + FfiConverterString.allocationSize(value.`helpUrl`)
+            )
+        }
+        is CatalogAuth.Address -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`hint`)
+                + FfiConverterString.allocationSize(value.`helpUrl`)
+            )
+        }
+    }
+
+    override fun write(value: CatalogAuth, buf: ByteBuffer) {
+        when(value) {
+            is CatalogAuth.SignIn -> {
+                buf.putInt(1)
+                Unit
+            }
+            is CatalogAuth.Token -> {
+                buf.putInt(2)
+                FfiConverterString.write(value.`hint`, buf)
+                FfiConverterString.write(value.`helpUrl`, buf)
+                Unit
+            }
+            is CatalogAuth.Address -> {
+                buf.putInt(3)
+                FfiConverterString.write(value.`hint`, buf)
+                FfiConverterString.write(value.`helpUrl`, buf)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
 
 
 
@@ -4903,6 +6287,53 @@ public object FfiConverterTypeRole: FfiConverterRustBuffer<Role> {
 
 
 
+/**
+ * Where a task came from.
+ */
+
+enum class TaskSource {
+    
+    /**
+     * The person added it.
+     */
+    YOU,
+    /**
+     * The assistant added it when asked in a chat.
+     */
+    RAIN,
+    /**
+     * Found in the person's mail for the brief.
+     */
+    MAIL;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTaskSource: FfiConverterRustBuffer<TaskSource> {
+    override fun read(buf: ByteBuffer) = try {
+        TaskSource.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: TaskSource) = 4UL
+
+    override fun write(value: TaskSource, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
 
 /**
  * @suppress
@@ -5067,6 +6498,38 @@ public object FfiConverterOptionalTypeToolHost: FfiConverterRustBuffer<ToolHost?
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeNudge: FfiConverterRustBuffer<Nudge?> {
+    override fun read(buf: ByteBuffer): Nudge? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeNudge.read(buf)
+    }
+
+    override fun allocationSize(value: Nudge?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeNudge.allocationSize(value)
+        }
+    }
+
+    override fun write(value: Nudge?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeNudge.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.String>> {
     override fun read(buf: ByteBuffer): List<kotlin.String> {
         val len = buf.getInt()
@@ -5085,6 +6548,90 @@ public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.Str
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterString.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeAppLink: FfiConverterRustBuffer<List<AppLink>> {
+    override fun read(buf: ByteBuffer): List<AppLink> {
+        val len = buf.getInt()
+        return List<AppLink>(len) {
+            FfiConverterTypeAppLink.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<AppLink>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeAppLink.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<AppLink>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeAppLink.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeBriefItem: FfiConverterRustBuffer<List<BriefItem>> {
+    override fun read(buf: ByteBuffer): List<BriefItem> {
+        val len = buf.getInt()
+        return List<BriefItem>(len) {
+            FfiConverterTypeBriefItem.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<BriefItem>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeBriefItem.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<BriefItem>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeBriefItem.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeCatalogEntry: FfiConverterRustBuffer<List<CatalogEntry>> {
+    override fun read(buf: ByteBuffer): List<CatalogEntry> {
+        val len = buf.getInt()
+        return List<CatalogEntry>(len) {
+            FfiConverterTypeCatalogEntry.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<CatalogEntry>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeCatalogEntry.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<CatalogEntry>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeCatalogEntry.write(it, buf)
         }
     }
 }
@@ -5235,6 +6782,34 @@ public object FfiConverterSequenceTypeMessage: FfiConverterRustBuffer<List<Messa
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypePhoneItem: FfiConverterRustBuffer<List<PhoneItem>> {
+    override fun read(buf: ByteBuffer): List<PhoneItem> {
+        val len = buf.getInt()
+        return List<PhoneItem>(len) {
+            FfiConverterTypePhoneItem.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<PhoneItem>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypePhoneItem.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<PhoneItem>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypePhoneItem.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeReminder: FfiConverterRustBuffer<List<Reminder>> {
     override fun read(buf: ByteBuffer): List<Reminder> {
         val len = buf.getInt()
@@ -5284,6 +6859,34 @@ public object FfiConverterSequenceTypeRoutine: FfiConverterRustBuffer<List<Routi
         }
     }
 }
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeTask: FfiConverterRustBuffer<List<Task>> {
+    override fun read(buf: ByteBuffer): List<Task> {
+        val len = buf.getInt()
+        return List<Task>(len) {
+            FfiConverterTypeTask.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<Task>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeTask.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<Task>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeTask.write(it, buf)
+        }
+    }
+}
         /**
          * The version of the core, for the About screen.
          */ fun `coreVersion`(): kotlin.String {
@@ -5318,6 +6921,33 @@ public object FfiConverterSequenceTypeRoutine: FfiConverterRustBuffer<List<Routi
             return FfiConverterString.lift(
     uniffiRustCall() { _status ->
     UniffiLib.uniffi_rain_core_fn_func_web_search_secret_name(
+    
+        _status)
+}
+    )
+    }
+    
+
+        /**
+         * Ready-made connections: remote MCP servers run by the services themselves.
+         */ fun `connectionCatalog`(): List<CatalogEntry> {
+            return FfiConverterSequenceTypeCatalogEntry.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_func_connection_catalog(
+    
+        _status)
+}
+    )
+    }
+    
+
+        /**
+         * The scheme the Google sign-in page sends the person back to, for the app
+         * to register; blank when this build has no Google client ID.
+         */ fun `googleRedirectScheme`(): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_func_google_redirect_scheme(
     
         _status)
 }

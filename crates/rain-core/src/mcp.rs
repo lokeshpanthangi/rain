@@ -699,7 +699,7 @@ pub(crate) fn refresh(agent: &ureq::Agent, old: &Tokens, now: i64) -> Result<Tok
     Ok(tokens)
 }
 
-fn token_request(
+pub(crate) fn token_request(
     agent: &ureq::Agent,
     endpoint: &str,
     form: &[(&str, &str)],
@@ -745,7 +745,7 @@ fn get_json(agent: &ureq::Agent, url: &str) -> Result<Value, String> {
     read_json(response)
 }
 
-fn read_json(response: ureq::http::Response<ureq::Body>) -> Result<Value, String> {
+pub(crate) fn read_json(response: ureq::http::Response<ureq::Body>) -> Result<Value, String> {
     let mut raw = Vec::new();
     response
         .into_body()
@@ -772,14 +772,14 @@ fn split_url(url: &str) -> Result<(String, String), String> {
     ))
 }
 
-fn random_token(bytes: usize) -> Result<String, String> {
+pub(crate) fn random_token(bytes: usize) -> Result<String, String> {
     let mut buf = vec![0u8; bytes];
     getrandom::fill(&mut buf).map_err(|e| format!("The phone couldn't make a random code: {e}"))?;
     Ok(base64url(&buf))
 }
 
 /// Base64url without padding, as PKCE wants.
-fn base64url(bytes: &[u8]) -> String {
+pub(crate) fn base64url(bytes: &[u8]) -> String {
     const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
     let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
     for chunk in bytes.chunks(3) {
