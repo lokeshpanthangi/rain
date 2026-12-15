@@ -34,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -154,20 +155,21 @@ fun NameEditor(app: RainApp, name: String, onName: (String) -> Unit) {
 @Composable
 fun BrainSettings(app: RainApp, name: String, actionLabel: String = "Save", onSaved: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
-    var kind by remember { mutableStateOf(Models.Kind.TRY) }
-    var savedKind by remember { mutableStateOf(Models.Kind.TRY) }
-    var savedModel by remember { mutableStateOf("") }
-    var model by remember { mutableStateOf("") }
-    var other by remember { mutableStateOf(false) }
-    var address by remember { mutableStateOf("") }
+    var kind by rememberSaveable { mutableStateOf(Models.Kind.TRY) }
+    var savedKind by rememberSaveable { mutableStateOf(Models.Kind.TRY) }
+    var savedModel by rememberSaveable { mutableStateOf("") }
+    var model by rememberSaveable { mutableStateOf("") }
+    var other by rememberSaveable { mutableStateOf(false) }
+    var address by rememberSaveable { mutableStateOf("") }
     var key by remember { mutableStateOf("") }
     var hasKey by remember { mutableStateOf(false) }
     var onDevice by remember { mutableStateOf("Checking…") }
     var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
-    // A pick made before the saved choice loads wins over it.
-    var touched by remember { mutableStateOf(false) }
+    // A pick made before the saved choice loads wins over it. Saveable, so
+    // scrolling Settings past this part doesn't undo an unsaved pick.
+    var touched by rememberSaveable { mutableStateOf(false) }
 
     fun pick(next: Models.Kind) {
         kind = next
@@ -189,8 +191,10 @@ fun BrainSettings(app: RainApp, name: String, actionLabel: String = "Save", onSa
             .onSuccess { (k, n, a) ->
                 savedKind = k
                 savedModel = n
-                address = a
-                if (!touched) pick(k)
+                if (!touched) {
+                    address = a
+                    pick(k)
+                }
             }
             .onFailure { error = it.friendly() }
         io { OnDeviceModel.describe() }.onSuccess { onDevice = it }
