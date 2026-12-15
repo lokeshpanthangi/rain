@@ -913,6 +913,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_phone_models(
     ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_reminder_line(
+    ): Int
     external fun uniffi_rain_core_checksum_method_raincore_reminders(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_remove_mcp_server(
@@ -1096,6 +1098,8 @@ internal object UniffiLib {
     external fun uniffi_rain_core_fn_method_raincore_messages(`ptr`: Long,`conversationId`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_phone_models(`ptr`: Long,`ramBytes`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_reminder_line(`ptr`: Long,`text`: RustBuffer.ByValue,`dueAt`: Long,`choice`: RustBuffer.ByValue,`localModel`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_reminders(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1426,6 +1430,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_phone_models() and 0xFFFF) != 42142) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_reminder_line() and 0xFFFF) != 33545) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_reminders() and 0xFFFF) != 5804) {
@@ -2514,6 +2521,14 @@ public interface RainCoreInterface {
     fun `phoneModels`(`ramBytes`: kotlin.ULong): List<PhoneModel>
     
     /**
+     * The short line a reminder's notification shows, written by the
+     * person's model ahead of time ("Time for your lunch, Nani"). None when
+     * there's no model or the answer won't do; the app then shows the
+     * reminder's own words, so a reminder never waits on a model.
+     */
+    fun `reminderLine`(`text`: kotlin.String, `dueAt`: kotlin.Long, `choice`: ModelChoice, `localModel`: LocalModel?): kotlin.String?
+    
+    /**
      * Reminders still to come, soonest first.
      */
     fun `reminders`(): List<Reminder>
@@ -3193,6 +3208,29 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
         it,
         
         FfiConverterULong.lower(`ramBytes`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The short line a reminder's notification shows, written by the
+     * person's model ahead of time ("Time for your lunch, Nani"). None when
+     * there's no model or the answer won't do; the app then shows the
+     * reminder's own words, so a reminder never waits on a model.
+     */override fun `reminderLine`(`text`: kotlin.String, `dueAt`: kotlin.Long, `choice`: ModelChoice, `localModel`: LocalModel?): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_reminder_line(
+        it,
+        
+        FfiConverterString.lower(`text`),
+        FfiConverterLong.lower(`dueAt`),
+        FfiConverterTypeModelChoice.lower(`choice`),
+        FfiConverterOptionalTypeLocalModel.lower(`localModel`),_status)
 }
     }
     )

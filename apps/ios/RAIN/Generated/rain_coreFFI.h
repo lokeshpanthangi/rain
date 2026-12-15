@@ -513,6 +513,11 @@ RustBuffer uniffi_rain_core_fn_method_raincore_messages(uint64_t ptr, RustBuffer
 RustBuffer uniffi_rain_core_fn_method_raincore_phone_models(uint64_t ptr, uint64_t ram_bytes, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_REMINDER_LINE
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_REMINDER_LINE
+RustBuffer uniffi_rain_core_fn_method_raincore_reminder_line(uint64_t ptr, RustBuffer text, int64_t due_at, RustBuffer choice, RustBuffer local_model, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_REMINDERS
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_REMINDERS
 RustBuffer uniffi_rain_core_fn_method_raincore_reminders(uint64_t ptr, RustCallStatus *_Nonnull out_status
@@ -1261,6 +1266,12 @@ uint16_t uniffi_rain_core_checksum_method_raincore_messages(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_PHONE_MODELS
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_PHONE_MODELS
 uint16_t uniffi_rain_core_checksum_method_raincore_phone_models(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_REMINDER_LINE
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_REMINDER_LINE
+uint16_t uniffi_rain_core_checksum_method_raincore_reminder_line(void
     
 );
 #endif

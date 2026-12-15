@@ -72,8 +72,32 @@ object Reminders {
             }
         }
         store.edit().putStringSet(SCHEDULED, now).apply()
+        val lines = app.getSharedPreferences(LINES, Context.MODE_PRIVATE)
+        lines.edit().apply { lines.all.keys.filter { it !in now }.forEach { remove(it) } }.apply()
+        writeLines(app, upcoming.filter { !lines.contains(it.id) })
         if (upcoming.isNotEmpty() && !RoutineRunner.notesAllowed(app)) needsNotifications.value = true
         changed.value += 1
+    }
+
+    private const val LINES = "reminder_lines"
+
+    /**
+     * Ask the model for each new reminder's short line ("Time for your lunch")
+     * well before it rings, and keep it for the alarm. Done apart from the
+     * alarms, so a reminder never waits on a model; without a line the
+     * reminder's own words show.
+     */
+    private fun writeLines(app: RainApp, missing: List<uniffi.rain_core.Reminder>) {
+        if (missing.isEmpty()) return
+        scope.launch {
+            val lines = app.getSharedPreferences(LINES, Context.MODE_PRIVATE)
+            for (reminder in missing) {
+                val line = runCatching {
+                    app.core.reminderLine(reminder.text, reminder.dueAt, Models.choice(app), OnDeviceModel)
+                }.getOrNull() ?: continue
+                lines.edit().putString(reminder.id, line).apply()
+            }
+        }
     }
 
     /** One alarm per reminder: the id in the address keeps them apart. */
@@ -105,17 +129,23 @@ object Reminders {
     @SuppressLint("MissingPermission") // checked first
     fun show(context: Context, id: String, text: String) {
         if (!RoutineRunner.notesAllowed(context)) return
-        val name = runCatching { (context.applicationContext as RainApp).core.assistantName() }.getOrDefault("RAIN")
+        val app = context.applicationContext as RainApp
+        val name = runCatching { app.core.assistantName() }.getOrDefault("RAIN")
+        val line = context.getSharedPreferences(LINES, Context.MODE_PRIVATE).getString(id, null)
         val note = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(text)
+            .setContentTitle(line ?: text)
+            .apply { if (line != null) setContentText(text) }
             .setSubText(name)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(RoutineRunner.openApp(context))
             .setAutoCancel(true)
             .build()
         NotificationManagerCompat.from(context).notify(id.hashCode(), note)
+        // With replies read aloud, the reminder is spoken too.
+        if (app.prefs.readAloud.value) app.voice.speak("reminder-$id", line ?: text)
     }
 }
 
@@ -130,5 +160,10 @@ class ReminderReceiver : BroadcastReceiver() {
         val id = intent.data?.lastPathSegment ?: return
         val text = intent.getStringExtra("text") ?: return
         Reminders.show(context, id, text)
+        if ((context.applicationContext as RainApp).prefs.readAloud.value) {
+            // Keep the app awake long enough for the phone's voice to say it.
+            val done = goAsync()
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ done.finish() }, 9_000)
+        }
     }
 }

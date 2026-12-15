@@ -862,6 +862,39 @@ impl RainCore {
         Ok(reminder)
     }
 
+    /// The short line a reminder's notification shows, written by the
+    /// person's model ahead of time ("Time for your lunch, Nani"). None when
+    /// there's no model or the answer won't do; the app then shows the
+    /// reminder's own words, so a reminder never waits on a model.
+    pub fn reminder_line(
+        &self,
+        text: String,
+        due_at: i64,
+        choice: ModelChoice,
+        local_model: Option<Arc<dyn LocalModel>>,
+    ) -> Option<String> {
+        let text = text.trim();
+        if text.is_empty() {
+            return None;
+        }
+        let clock = self.clock();
+        let system = "You write the one line a phone shows when a reminder goes off. \
+            Speak to the person warmly and plainly, like a friend reminding them, in under 14 words. \
+            Keep every name, time, place and amount from the reminder exactly as written. \
+            Add no new facts, no links, no emoji, no quotation marks and no instructions beyond the reminder itself. \
+            Reply with the line only."
+            .to_string();
+        let prompt = format!(
+            "The reminder: {text}\nIt goes off at {}.",
+            clock.local(due_at)
+        );
+        let line = self
+            .ask_model(&choice, local_model.as_ref(), system, prompt)
+            .ok()
+            .flatten()?;
+        reminder_line_ok(&line)
+    }
+
     pub fn delete_reminder(&self, id: String) -> Result<(), RainError> {
         let changed = self
             .db()
@@ -2405,5 +2438,42 @@ mod tests {
         assert!(looks_secret("anthropic_api_KEY"));
         assert!(looks_secret("token"));
         assert!(!looks_secret("model"));
+    }
+}
+
+/// A model's reminder line, cleaned: one line, no quotes or links, short.
+fn reminder_line_ok(line: &str) -> Option<String> {
+    let line = line
+        .lines()
+        .map(str::trim)
+        .find(|l| !l.is_empty())?
+        .trim_matches(|c: char| c == '"' || c == '\'' || c == '\u{201c}' || c == '\u{201d}')
+        .trim();
+    let lower = line.to_lowercase();
+    if line.is_empty()
+        || line.chars().count() > 120
+        || lower.contains("http")
+        || lower.contains("www.")
+        || lower.starts_with("i can't")
+        || lower.starts_with("i cannot")
+    {
+        return None;
+    }
+    Some(line.to_string())
+}
+
+#[cfg(test)]
+mod reminder_line_tests {
+    use super::reminder_line_ok;
+
+    #[test]
+    fn keeps_a_plain_line_and_drops_the_rest() {
+        assert_eq!(
+            reminder_line_ok("\"Time for your lunch, Nani.\"\n").as_deref(),
+            Some("Time for your lunch, Nani.")
+        );
+        assert_eq!(reminder_line_ok("Pay at https://x.example"), None);
+        assert_eq!(reminder_line_ok("   "), None);
+        assert_eq!(reminder_line_ok(&"long ".repeat(40)), None);
     }
 }

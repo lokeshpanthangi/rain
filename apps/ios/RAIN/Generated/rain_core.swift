@@ -996,6 +996,14 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
     func phoneModels(ramBytes: UInt64)  -> [PhoneModel]
     
     /**
+     * The short line a reminder's notification shows, written by the
+     * person's model ahead of time ("Time for your lunch, Nani"). None when
+     * there's no model or the answer won't do; the app then shows the
+     * reminder's own words, so a reminder never waits on a model.
+     */
+    func reminderLine(text: String, dueAt: Int64, choice: ModelChoice, localModel: LocalModel?)  -> String?
+    
+    /**
      * Reminders still to come, soonest first.
      */
     func reminders() throws  -> [Reminder]
@@ -1526,6 +1534,25 @@ open func phoneModels(ramBytes: UInt64) -> [PhoneModel]  {
     uniffi_rain_core_fn_method_raincore_phone_models(
             self.uniffiCloneHandle(),
         FfiConverterUInt64.lower(ramBytes),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The short line a reminder's notification shows, written by the
+     * person's model ahead of time ("Time for your lunch, Nani"). None when
+     * there's no model or the answer won't do; the app then shows the
+     * reminder's own words, so a reminder never waits on a model.
+     */
+open func reminderLine(text: String, dueAt: Int64, choice: ModelChoice, localModel: LocalModel?) -> String?  {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_reminder_line(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(text),
+        FfiConverterInt64.lower(dueAt),
+        FfiConverterTypeModelChoice_lower(choice),
+        FfiConverterOptionTypeLocalModel.lower(localModel),uniffiCallStatus
     )
 })
 }
@@ -6999,6 +7026,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_phone_models() != 42142) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_reminder_line() != 33545) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_reminders() != 5804) {
