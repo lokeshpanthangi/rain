@@ -80,14 +80,14 @@ fun BrowserSheet(name: String) {
                 }
                 Pill(
                     if (held) "Hand back" else "Take control",
-                    { Browser.held.value = !held },
+                    { if (held) Browser.handBack() else Browser.held.value = true },
                     kind = if (held) PillKind.Ink else PillKind.Outline,
                     height = 40.dp,
                 )
             }
             Text(
                 when {
-                    held -> "You have the browser. $name waits until you hand it back. Type passwords, cards and codes here yourself."
+                    held -> "You have the browser. Type passwords, cards and codes here yourself. When you hand it back, $name carries on."
                     working -> "$name is using this page."
                     else -> "$name's browser, kept apart from your own. Take control to sign in or type something private."
                 },

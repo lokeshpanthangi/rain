@@ -102,6 +102,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.snapshotFlow
 import saneai.rain.ui.AskFirstDialog
 import saneai.rain.ui.BrowserSheet
 import saneai.rain.ui.BriefScreen
@@ -303,6 +305,14 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
         settings = false
         screen = Screen.Chat
         chat.edit(if (chat.draft.isBlank()) words else chat.draft.trimEnd() + "\n\n" + words)
+    }
+
+    // The person handed the browser back mid-task: the assistant carries on by itself.
+    LaunchedEffect(Unit) {
+        Browser.handedBack.collect {
+            snapshotFlow { chat.busy }.first { !it }
+            chat.send("I've handed the browser back. Carry on from where you stopped.")
+        }
     }
 
     // A reminder was set but notifications are off: ask once, right then.

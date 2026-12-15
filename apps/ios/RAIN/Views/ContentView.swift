@@ -75,6 +75,7 @@ struct Home: View {
     @State private var chat = ChatModel()
     @State private var asking = Asking.shared
     @State private var opens = Opens.shared
+    @State private var browser = Browser.shared
     @State private var screen: Screen = .chat
     @State private var forward = true
     @State private var drawer = false
@@ -180,6 +181,13 @@ struct Home: View {
             .presentationBackground(Theme.sheet2)
         }
         .onAppear { chat.open(nil) }
+        .onChange(of: browser.handBacks) { _, _ in
+            // The person handed the browser back mid-task: carry on by itself.
+            Task {
+                while chat.busy { try? await Task.sleep(nanoseconds: 200_000_000) }
+                await chat.send("I've handed the browser back. Carry on from where you stopped.")
+            }
+        }
         .onChange(of: opens.target, initial: true) { _, target in
             guard let target else { return }
             opens.target = nil

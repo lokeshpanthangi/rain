@@ -22,6 +22,19 @@ final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate {
     var sites: [String] = []
     /// The person has taken over; the assistant waits.
     var held = false
+    /// Goes up each time the person hands back a browser the assistant was waiting on.
+    var handBacks = 0
+    /// The assistant tried to act while the person held the browser.
+    @ObservationIgnored private var paused = false
+
+    /// The person is done: the browser is the assistant's again, and a paused task goes on.
+    func handBack() {
+        held = false
+        if paused {
+            paused = false
+            handBacks += 1
+        }
+    }
     /// The assistant is acting in the browser right now.
     var working = false
     var url = ""
@@ -215,6 +228,7 @@ final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate {
         active = false
         showing = false
         held = false
+        paused = false
         sites = []
     }
 
@@ -225,6 +239,7 @@ final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate {
         active = false
         showing = false
         held = false
+        paused = false
     }
 
     // MARK: Commands from the worker thread
@@ -232,7 +247,10 @@ final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate {
     /// Do one command and return the page after it. Never on the main thread.
     nonisolated func run(_ command: BrowserCommand) -> BrowserPage {
         if Thread.isMainThread { return Self.failed("The browser can't be used from here.", "", "") }
-        guard let state = onMain({ done in done((self.held, self.url, self.title)) }) else {
+        guard let state = onMain({ done in
+            if self.held { self.paused = true }
+            done((self.held, self.url, self.title))
+        }) else {
             return Self.failed("The browser didn't answer.", "", "")
         }
         if state.0 { return BrowserPage(url: state.1, title: state.2, snapshot: "", error: nil, held: true) }
@@ -425,7 +443,7 @@ struct BrowserSheet: View {
                     Text(host(browser.url)).font(.rain(13)).foregroundStyle(Theme.muted).lineLimit(1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Button(browser.held ? "Hand back" : "Take control") { browser.held.toggle() }
+                Button(browser.held ? "Hand back" : "Take control") { if browser.held { browser.handBack() } else { browser.held = true } }
                     .font(.rain(15).weight(.semibold))
                     .padding(.horizontal, 16).frame(height: 40)
                     .foregroundStyle(browser.held ? Theme.bg : Theme.ink)
@@ -436,7 +454,7 @@ struct BrowserSheet: View {
             .padding(.horizontal, 12).padding(.vertical, 8)
             Text(
                 browser.held
-                    ? "You have the browser. \(name) waits until you hand it back. Type passwords, cards and codes here yourself."
+                    ? "You have the browser. \(name) carries on when you hand it back. Type passwords, cards and codes here yourself."
                     : browser.working
                         ? "\(name) is using this page."
                         : "\(name)'s browser, kept apart from Safari. Take control to sign in or type something private."

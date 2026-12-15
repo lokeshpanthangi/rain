@@ -537,8 +537,9 @@ impl Session {
         let page = host.browser(command);
         if page.held {
             return Err(
-                "The person has taken over the browser. Wait for them to hand it back, \
-                        and don't act there meanwhile."
+                "The person has taken over the browser. Stop here and tell them in one line \
+                        that you'll carry on when they hand it back. You'll get a note when they do, \
+                        then go on from where you stopped."
                     .into(),
             );
         }
@@ -578,8 +579,8 @@ impl Session {
         });
         if page.held {
             return Err(
-                "The person has the browser right now, so the search waits. \
-                        Try again once they hand it back."
+                "The person has the browser right now, so the search waits. Stop here; \
+                        you'll get a note when they hand it back, then search again."
                     .into(),
             );
         }

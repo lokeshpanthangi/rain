@@ -55,6 +55,19 @@ object Browser {
     val title = MutableStateFlow("")
     /** The person has taken over; the assistant waits. */
     val held = MutableStateFlow(false)
+    /** The assistant tried to act while the person held the browser, so a task is paused. */
+    private val paused = MutableStateFlow(false)
+    /** Fires when the person hands back a browser the assistant was waiting on. */
+    val handedBack = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** The person is done: the browser is the assistant's again, and a paused task goes on. */
+    fun handBack() {
+        held.value = false
+        if (paused.value) {
+            paused.value = false
+            handedBack.tryEmit(Unit)
+        }
+    }
     /** The browser sheet is on screen. */
     val showing = MutableStateFlow(false)
     /** The assistant is acting in the browser right now. */
@@ -162,7 +175,10 @@ object Browser {
 
     /** Do one command from a background thread and return the page after it. */
     fun run(context: Context, command: BrowserCommand): BrowserPage {
-        if (held.value) return page(held = true)
+        if (held.value) {
+            paused.value = true
+            return page(held = true)
+        }
         if (Looper.myLooper() == Looper.getMainLooper()) return failed("The browser can't be used from here.")
         working.value = true
         lastUse = System.currentTimeMillis()
@@ -381,6 +397,7 @@ object Browser {
             active.value = false
             showing.value = false
             held.value = false
+            paused.value = false
             sites.value = emptyList()
             appContext?.getSharedPreferences(SITES, Context.MODE_PRIVATE)?.edit()?.clear()?.apply()
         }
@@ -397,6 +414,7 @@ object Browser {
             active.value = false
             showing.value = false
             held.value = false
+            paused.value = false
         }
     }
 
