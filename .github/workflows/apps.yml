@@ -59,6 +59,7 @@ jobs:
         working-directory: apps/android
         env:
           RAIN_VERSION_CODE: ${{ github.run_number }}
+          RAIN_ABIS: arm64-v8a,armeabi-v7a
           RAIN_KEYSTORE_PASSWORD: ${{ secrets.RAIN_KEYSTORE_PASSWORD }}
           RAIN_KEY_ALIAS: ${{ secrets.RAIN_KEY_ALIAS }}
           RAIN_KEY_PASSWORD: ${{ secrets.RAIN_KEY_PASSWORD }}

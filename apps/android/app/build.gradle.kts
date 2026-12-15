@@ -34,7 +34,9 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders["googleScheme"] = googleScheme
         ndk {
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+            // The download on the site carries phone chips only (set by CI);
+            // test builds keep x86_64 for the emulator.
+            abiFilters += (System.getenv("RAIN_ABIS") ?: "arm64-v8a,armeabi-v7a,x86_64").split(",")
         }
     }
 
