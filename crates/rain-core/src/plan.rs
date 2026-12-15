@@ -402,7 +402,11 @@ impl RainCore {
         self.brief_for(Some(day.to_owned()), phone)
     }
 
-    fn brief_for(&self, picked: Option<String>, phone: Vec<PhoneItem>) -> Result<DayBrief, RainError> {
+    fn brief_for(
+        &self,
+        picked: Option<String>,
+        phone: Vec<PhoneItem>,
+    ) -> Result<DayBrief, RainError> {
         let clock = self.clock();
         let at = now();
         let today = clock.day(at);

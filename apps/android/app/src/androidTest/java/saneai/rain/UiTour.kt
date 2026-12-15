@@ -365,7 +365,7 @@ class UiTour {
             waitFor("What Juno can use on this phone")
             text("Microphone").assertIsDisplayed()
             text("Assistant app").performScrollTo().assertIsDisplayed()
-            text("Allow all").performScrollTo().assertIsDisplayed()
+            text("Allow all").assertIsDisplayed()
         }
         step("connect-apps") {
             text("Skip").performClick()

@@ -937,9 +937,14 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
     func assistantName() throws  -> String
     
     /**
-     * Stop the reply being written now, if any. What arrived is kept.
+     * Stop every reply being written now, if any. What arrived is kept.
      */
     func cancel() 
+    
+    /**
+     * Stop only the reply being written in this chat. Other chats go on.
+     */
+    func cancelConversation(conversationId: String) 
     
     /**
      * Connect again and refresh the list of tools.
@@ -1055,6 +1060,11 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
      * run, and its next run moves one interval on.
      */
     func runRoutine(id: String, choice: ModelChoice, listener: ReplyListener, localModel: LocalModel?, tools: ToolHost?) throws  -> Message
+    
+    /**
+     * Chats with a reply being written now.
+     */
+    func runningConversations()  -> [String]
     
     /**
      * Save a skill: a new one when `id` is none, else new words for that one.
@@ -1234,6 +1244,8 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
      */
     func briefDue() throws  -> Bool
     
+    func briefFor(picked: String?, phone: [PhoneItem]) throws  -> DayBrief
+    
     /**
      * Remove every done task. Returns how many went.
      */
@@ -1244,6 +1256,13 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
      * offline: call [`RainCore::refresh_brief`] to read mail and calendars.
      */
     func dayBrief(phone: [PhoneItem]) throws  -> DayBrief
+    
+    /**
+     * The list for any day picked on the calendar, `YYYY-MM-DD`: what's due,
+     * reminded, planned or leaving that day. `phone` is that day's items
+     * from the phone's calendar.
+     */
+    func dayBriefOn(day: String, phone: [PhoneItem]) throws  -> DayBrief
     
     func deleteTask(id: String) throws 
     
@@ -1477,12 +1496,24 @@ open func assistantName()throws  -> String  {
 }
     
     /**
-     * Stop the reply being written now, if any. What arrived is kept.
+     * Stop every reply being written now, if any. What arrived is kept.
      */
 open func cancel()  {try! rustCall() {
         uniffiCallStatus in
     uniffi_rain_core_fn_method_raincore_cancel(
             self.uniffiCloneHandle(),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Stop only the reply being written in this chat. Other chats go on.
+     */
+open func cancelConversation(conversationId: String)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_cancel_conversation(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(conversationId),uniffiCallStatus
     )
 }
 }
@@ -1813,6 +1844,18 @@ open func runRoutine(id: String, choice: ModelChoice, listener: ReplyListener, l
         FfiConverterTypeReplyListener_lower(listener),
         FfiConverterOptionTypeLocalModel.lower(localModel),
         FfiConverterOptionTypeToolHost.lower(tools),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Chats with a reply being written now.
+     */
+open func runningConversations() -> [String]  {
+    return try!  FfiConverterSequenceString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_running_conversations(
+            self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
 }
@@ -2281,6 +2324,17 @@ open func briefDue()throws  -> Bool  {
 })
 }
     
+open func briefFor(picked: String?, phone: [PhoneItem])throws  -> DayBrief  {
+    return try  FfiConverterTypeDayBrief_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_brief_for(
+            self.uniffiCloneHandle(),
+        FfiConverterOptionString.lower(picked),
+        FfiConverterSequenceTypePhoneItem.lower(phone),uniffiCallStatus
+    )
+})
+}
+    
     /**
      * Remove every done task. Returns how many went.
      */
@@ -2302,6 +2356,22 @@ open func dayBrief(phone: [PhoneItem])throws  -> DayBrief  {
         uniffiCallStatus in
     uniffi_rain_core_fn_method_raincore_day_brief(
             self.uniffiCloneHandle(),
+        FfiConverterSequenceTypePhoneItem.lower(phone),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The list for any day picked on the calendar, `YYYY-MM-DD`: what's due,
+     * reminded, planned or leaving that day. `phone` is that day's items
+     * from the phone's calendar.
+     */
+open func dayBriefOn(day: String, phone: [PhoneItem])throws  -> DayBrief  {
+    return try  FfiConverterTypeDayBrief_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_day_brief_on(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(day),
         FfiConverterSequenceTypePhoneItem.lower(phone),uniffiCallStatus
     )
 })
@@ -8853,7 +8923,10 @@ private let initializationResult: InitializationResult = {
     if (uniffi_rain_core_checksum_method_raincore_assistant_name() != 14584) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_rain_core_checksum_method_raincore_cancel() != 32063) {
+    if (uniffi_rain_core_checksum_method_raincore_cancel() != 21752) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_cancel_conversation() != 8768) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_check_mcp_server() != 13735) {
@@ -8935,6 +9008,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_run_routine() != 40157) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_running_conversations() != 7273) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_save_skill() != 28950) {
@@ -9036,10 +9112,16 @@ private let initializationResult: InitializationResult = {
     if (uniffi_rain_core_checksum_method_raincore_brief_due() != 45335) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_rain_core_checksum_method_raincore_brief_for() != 34096) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_rain_core_checksum_method_raincore_clear_done_tasks() != 51361) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_day_brief() != 50832) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_day_brief_on() != 41215) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_delete_task() != 48743) {

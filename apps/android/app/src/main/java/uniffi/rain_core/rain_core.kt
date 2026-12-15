@@ -907,6 +907,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_cancel(
     ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_cancel_conversation(
+    ): Int
     external fun uniffi_rain_core_checksum_method_raincore_check_mcp_server(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_create_conversation(
@@ -960,6 +962,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_rain_core_checksum_method_raincore_routines(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_run_routine(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_running_conversations(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_save_skill(
     ): Int
@@ -1027,9 +1031,13 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_brief_due(
     ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_brief_for(
+    ): Int
     external fun uniffi_rain_core_checksum_method_raincore_clear_done_tasks(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_day_brief(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_day_brief_on(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_delete_task(
     ): Int
@@ -1133,6 +1141,8 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_cancel(`ptr`: Long,uniffi_out_err: Pointer, 
     ): Unit
+    external fun uniffi_rain_core_fn_method_raincore_cancel_conversation(`ptr`: Long,`conversationId`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
     external fun uniffi_rain_core_fn_method_raincore_check_mcp_server(`ptr`: Long,`id`: RustBuffer.ByValue,`host`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_create_conversation(`ptr`: Long,uniffi_out_err: Pointer, 
@@ -1186,6 +1196,8 @@ internal object UniffiLib {
     external fun uniffi_rain_core_fn_method_raincore_routines(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_run_routine(`ptr`: Long,`id`: RustBuffer.ByValue,`choice`: RustBuffer.ByValue,`listener`: Long,`localModel`: RustBuffer.ByValue,`tools`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_running_conversations(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_save_skill(`ptr`: Long,`id`: RustBuffer.ByValue,`name`: RustBuffer.ByValue,`description`: RustBuffer.ByValue,`steps`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1253,9 +1265,13 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_brief_due(`ptr`: Long,uniffi_out_err: Pointer, 
     ): Byte
+    external fun uniffi_rain_core_fn_method_raincore_brief_for(`ptr`: Long,`picked`: RustBuffer.ByValue,`phone`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_clear_done_tasks(`ptr`: Long,uniffi_out_err: Pointer, 
     ): Int
     external fun uniffi_rain_core_fn_method_raincore_day_brief(`ptr`: Long,`phone`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_day_brief_on(`ptr`: Long,`day`: RustBuffer.ByValue,`phone`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_delete_task(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
@@ -1529,7 +1545,10 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_rain_core_checksum_method_raincore_assistant_name() and 0xFFFF) != 14584) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_rain_core_checksum_method_raincore_cancel() and 0xFFFF) != 32063) {
+    if ((lib.uniffi_rain_core_checksum_method_raincore_cancel() and 0xFFFF) != 21752) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_cancel_conversation() and 0xFFFF) != 8768) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_check_mcp_server() and 0xFFFF) != 13735) {
@@ -1611,6 +1630,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_run_routine() and 0xFFFF) != 40157) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_running_conversations() and 0xFFFF) != 7273) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_save_skill() and 0xFFFF) != 28950) {
@@ -1712,10 +1734,16 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_rain_core_checksum_method_raincore_brief_due() and 0xFFFF) != 45335) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_brief_for() and 0xFFFF) != 34096) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_rain_core_checksum_method_raincore_clear_done_tasks() and 0xFFFF) != 51361) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_day_brief() and 0xFFFF) != 50832) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_day_brief_on() and 0xFFFF) != 41215) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_delete_task() and 0xFFFF) != 48743) {
@@ -2664,9 +2692,14 @@ public interface RainCoreInterface {
     fun `assistantName`(): kotlin.String
     
     /**
-     * Stop the reply being written now, if any. What arrived is kept.
+     * Stop every reply being written now, if any. What arrived is kept.
      */
     fun `cancel`()
+    
+    /**
+     * Stop only the reply being written in this chat. Other chats go on.
+     */
+    fun `cancelConversation`(`conversationId`: kotlin.String)
     
     /**
      * Connect again and refresh the list of tools.
@@ -2782,6 +2815,11 @@ public interface RainCoreInterface {
      * run, and its next run moves one interval on.
      */
     fun `runRoutine`(`id`: kotlin.String, `choice`: ModelChoice, `listener`: ReplyListener, `localModel`: LocalModel?, `tools`: ToolHost?): Message
+    
+    /**
+     * Chats with a reply being written now.
+     */
+    fun `runningConversations`(): List<kotlin.String>
     
     /**
      * Save a skill: a new one when `id` is none, else new words for that one.
@@ -2961,6 +2999,8 @@ public interface RainCoreInterface {
      */
     fun `briefDue`(): kotlin.Boolean
     
+    fun `briefFor`(`picked`: kotlin.String?, `phone`: List<PhoneItem>): DayBrief
+    
     /**
      * Remove every done task. Returns how many went.
      */
@@ -2971,6 +3011,13 @@ public interface RainCoreInterface {
      * offline: call [`RainCore::refresh_brief`] to read mail and calendars.
      */
     fun `dayBrief`(`phone`: List<PhoneItem>): DayBrief
+    
+    /**
+     * The list for any day picked on the calendar, `YYYY-MM-DD`: what's due,
+     * reminded, planned or leaving that day. `phone` is that day's items
+     * from the phone's calendar.
+     */
+    fun `dayBriefOn`(`day`: kotlin.String, `phone`: List<PhoneItem>): DayBrief
     
     fun `deleteTask`(`id`: kotlin.String)
     
@@ -3283,7 +3330,7 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
 
     
     /**
-     * Stop the reply being written now, if any. What arrived is kept.
+     * Stop every reply being written now, if any. What arrived is kept.
      */override fun `cancel`()
         = 
     callWithHandle {
@@ -3291,6 +3338,22 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
     UniffiLib.uniffi_rain_core_fn_method_raincore_cancel(
         it,
         _status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Stop only the reply being written in this chat. Other chats go on.
+     */override fun `cancelConversation`(`conversationId`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_cancel_conversation(
+        it,
+        
+        FfiConverterString.lower(`conversationId`),_status)
 }
     }
     
@@ -3751,6 +3814,22 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
         FfiConverterTypeReplyListener.lower(`listener`),
         FfiConverterOptionalTypeLocalModel.lower(`localModel`),
         FfiConverterOptionalTypeToolHost.lower(`tools`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Chats with a reply being written now.
+     */override fun `runningConversations`(): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_running_conversations(
+        it,
+        _status)
 }
     }
     )
@@ -4382,6 +4461,22 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
     
 
     
+    @Throws(RainException::class)override fun `briefFor`(`picked`: kotlin.String?, `phone`: List<PhoneItem>): DayBrief {
+            return FfiConverterTypeDayBrief.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_brief_for(
+        it,
+        
+        FfiConverterOptionalString.lower(`picked`),
+        FfiConverterSequenceTypePhoneItem.lower(`phone`),_status)
+}
+    }
+    )
+    }
+    
+
+    
     /**
      * Remove every done task. Returns how many went.
      */
@@ -4410,6 +4505,27 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
     UniffiLib.uniffi_rain_core_fn_method_raincore_day_brief(
         it,
         
+        FfiConverterSequenceTypePhoneItem.lower(`phone`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The list for any day picked on the calendar, `YYYY-MM-DD`: what's due,
+     * reminded, planned or leaving that day. `phone` is that day's items
+     * from the phone's calendar.
+     */
+    @Throws(RainException::class)override fun `dayBriefOn`(`day`: kotlin.String, `phone`: List<PhoneItem>): DayBrief {
+            return FfiConverterTypeDayBrief.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_day_brief_on(
+        it,
+        
+        FfiConverterString.lower(`day`),
         FfiConverterSequenceTypePhoneItem.lower(`phone`),_status)
 }
     }

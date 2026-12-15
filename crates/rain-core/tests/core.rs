@@ -2318,7 +2318,15 @@ fn chats_reply_side_by_side_and_stopping_one_leaves_the_other() {
         let gate = gate.clone();
         let id = first.clone();
         std::thread::spawn(move || {
-            core.send_message(id, "one two three four".into(), echo(), gate, None, None, Vec::new())
+            core.send_message(
+                id,
+                "one two three four".into(),
+                echo(),
+                gate,
+                None,
+                None,
+                Vec::new(),
+            )
         })
     };
     started_rx.recv().expect("first reply started");
@@ -2326,8 +2334,16 @@ fn chats_reply_side_by_side_and_stopping_one_leaves_the_other() {
 
     // A second chat replies in full while the first is still being written.
     let other = Arc::new(Collect::default());
-    core.send_message(second.clone(), "five six".into(), echo(), other.clone(), None, None, Vec::new())
-        .expect("second reply");
+    core.send_message(
+        second.clone(),
+        "five six".into(),
+        echo(),
+        other.clone(),
+        None,
+        None,
+        Vec::new(),
+    )
+    .expect("second reply");
     assert!(other.joined().contains("five six"));
 
     // Stopping the second chat does not touch the first.
@@ -2354,7 +2370,11 @@ fn a_reply_that_claims_a_file_it_never_made_says_so() {
             Vec::new(),
         )
         .expect("reply");
-    assert!(reply.text.contains("No file came with this reply"), "{}", reply.text);
+    assert!(
+        reply.text.contains("No file came with this reply"),
+        "{}",
+        reply.text
+    );
 }
 
 #[test]
@@ -2417,7 +2437,9 @@ fn any_day_picked_on_the_calendar_shows_its_own_list() {
     assert!(today.items.iter().any(|i| i.title == "Call Amma"));
     assert!(!today.items.iter().any(|i| i.title == "Book the train"));
 
-    let tomorrow = core.day_brief_on(india_day(1), Vec::new()).expect("tomorrow");
+    let tomorrow = core
+        .day_brief_on(india_day(1), Vec::new())
+        .expect("tomorrow");
     assert_eq!(tomorrow.day, india_day(1));
     assert_eq!(tomorrow.greeting, "Tomorrow");
     let titles: Vec<&str> = tomorrow.items.iter().map(|i| i.title.as_str()).collect();
@@ -2426,6 +2448,10 @@ fn any_day_picked_on_the_calendar_shows_its_own_list() {
 
     let later = core.day_brief_on(india_day(5), Vec::new()).expect("later");
     assert!(later.items.is_empty());
-    assert!(later.summary.starts_with("Nothing on your list for"), "{}", later.summary);
+    assert!(
+        later.summary.starts_with("Nothing on your list for"),
+        "{}",
+        later.summary
+    );
     assert!(core.day_brief_on("next week".into(), Vec::new()).is_err());
 }

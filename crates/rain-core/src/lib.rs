@@ -529,14 +529,37 @@ Ask again and I'll make it.)";
 fn claims_a_file(text: &str) -> bool {
     let t = text.to_lowercase();
     let says = [
-        "attached", "i made", "i've made", "i have made", "i created", "i've created",
-        "i have created", "here is your", "here's your", "i've saved", "i saved",
+        "attached",
+        "i made",
+        "i've made",
+        "i have made",
+        "i created",
+        "i've created",
+        "i have created",
+        "here is your",
+        "here's your",
+        "i've saved",
+        "i saved",
     ]
     .iter()
     .any(|w| t.contains(w));
     let file = [
-        ".pdf", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".docx", ".pptx", ".xlsx", ".csv",
-        " pdf", " png", " image", " picture", "spreadsheet", "slide deck",
+        ".pdf",
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".gif",
+        ".svg",
+        ".docx",
+        ".pptx",
+        ".xlsx",
+        ".csv",
+        " pdf",
+        " png",
+        " image",
+        " picture",
+        "spreadsheet",
+        "slide deck",
     ]
     .iter()
     .any(|w| t.contains(w));
@@ -564,7 +587,11 @@ impl<'a> RunGuard<'a> {
     fn start(core: &'a RainCore, id: &str, flag: Arc<AtomicBool>) -> Self {
         core.runs().insert(id.to_owned(), flag.clone());
         RUN_STOP.with(|s| *s.borrow_mut() = Some(flag.clone()));
-        Self { core, id: id.to_owned(), flag }
+        Self {
+            core,
+            id: id.to_owned(),
+            flag,
+        }
     }
 }
 
@@ -572,7 +599,10 @@ impl Drop for RunGuard<'_> {
     fn drop(&mut self) {
         RUN_STOP.with(|s| *s.borrow_mut() = None);
         let mut runs = self.core.runs();
-        if runs.get(&self.id).is_some_and(|f| Arc::ptr_eq(f, &self.flag)) {
+        if runs
+            .get(&self.id)
+            .is_some_and(|f| Arc::ptr_eq(f, &self.flag))
+        {
             runs.remove(&self.id);
         }
     }
@@ -2654,7 +2684,9 @@ impl RainCore {
     }
 
     fn runs(&self) -> MutexGuard<'_, HashMap<String, Arc<AtomicBool>>> {
-        self.runs.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+        self.runs
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
     /// Whether the reply on this thread should stop: its own chat's flag

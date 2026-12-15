@@ -7,9 +7,9 @@ use std::sync::{Arc, OnceLock};
 use resvg::{tiny_skia, usvg};
 
 use rain_llm::Tool;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
-use super::{store, Done};
+use super::{Done, store};
 
 pub(crate) const MAKE_IMAGE: &str = "make_image";
 
@@ -64,7 +64,9 @@ pub(crate) fn make(input: &Value, dir: &Path) -> Result<Done, String> {
         return Err("Give the picture as SVG in `svg`.".into());
     }
     if svg.len() > MAX_SVG {
-        return Err(format!("The SVG is too long; keep it under {MAX_SVG} characters."));
+        return Err(format!(
+            "The SVG is too long; keep it under {MAX_SVG} characters."
+        ));
     }
     let png = render(svg, input["width"].as_u64())?;
     let file = store(dir, title, "png", "image/png", &png)?;
