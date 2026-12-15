@@ -634,7 +634,7 @@ struct Onboarding: View {
                 .padding(.top, 4)
                 Spacer(minLength: 8)
                 Button("Set up RAIN") { move(1) }.buttonStyle(PillStyle(kind: .ink, wide: true))
-                Text("Beta").font(.rain(13, .bold)).foregroundStyle(Theme.muted)
+                Text("1.0.0 Beta").font(.rain(13, .bold)).foregroundStyle(Theme.muted)
             }
             .padding(.horizontal, 22).padding(.bottom, 12)
             .frame(width: geo.size.width)

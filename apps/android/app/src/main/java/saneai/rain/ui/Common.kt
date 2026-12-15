@@ -485,3 +485,6 @@ fun rupees(paise: Long): String {
     format.minimumFractionDigits = if (paise % 100 == 0L) 0 else 2
     return format.format(paise / 100.0)
 }
+
+/** "1.0.0 Beta": the version, as the person sees it. */
+val shownVersion: String = saneai.rain.BuildConfig.VERSION_NAME.replace("-beta", " Beta")

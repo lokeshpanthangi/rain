@@ -449,7 +449,7 @@ fun SettingsContent(
                             .clip(CircleShape)
                             .background(Rain.s3)
                             .padding(horizontal = 10.dp, vertical = 3.dp),
-                    ) { Text("Beta", color = Rain.ink2, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+                    ) { Text(saneai.rain.ui.shownVersion, color = Rain.ink2, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
                 }
             }
         }

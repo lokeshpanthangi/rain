@@ -27,7 +27,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: in.saneai.rain
         PRODUCT_NAME: RAIN
-        MARKETING_VERSION: "0.1.0"
+        MARKETING_VERSION: "1.0.0"
         CURRENT_PROJECT_VERSION: "1"
         INFOPLIST_FILE: RAIN/Info.plist
         GENERATE_INFOPLIST_FILE: NO

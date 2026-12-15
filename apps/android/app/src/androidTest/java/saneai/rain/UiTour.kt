@@ -303,7 +303,7 @@ class UiTour {
     fun walkTheWholeApp() {
         step("welcome") {
             waitFor("Set up RAIN")
-            text("Beta").assertIsDisplayed()
+            text("1.0.0 Beta").assertIsDisplayed()
         }
         step("name") {
             text("Set up RAIN").performClick()

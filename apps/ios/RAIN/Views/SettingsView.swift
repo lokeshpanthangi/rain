@@ -357,7 +357,7 @@ struct SettingsSheet: View {
                         HStack(spacing: 8) {
                             Wordmark(size: 16)
                             Text("by sane.ai").font(.rain(14)).foregroundStyle(Theme.muted)
-                            Text("Beta").font(.rain(13, .bold)).foregroundStyle(Theme.ink2)
+                            Text("1.0.0 Beta").font(.rain(13, .bold)).foregroundStyle(Theme.ink2)
                                 .padding(.horizontal, 10).padding(.vertical, 3)
                                 .background(Theme.s3, in: Capsule())
                         }

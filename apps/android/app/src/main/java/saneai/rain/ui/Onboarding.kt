@@ -176,7 +176,7 @@ private fun Welcome(onStart: () -> Unit) {
             Spacer(Modifier.weight(1f))
             Pill("Set up RAIN", onStart, Modifier.fillMaxWidth(), height = 54.dp)
             Gap(8.dp)
-            Text("Beta", color = Rain.muted, fontSize = 13.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
+            Text(saneai.rain.ui.shownVersion, color = Rain.muted, fontSize = 13.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
         }
     }
 }
