@@ -1067,6 +1067,11 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
     func setClock(zone: String, offsetMinutes: Int32) 
     
     /**
+     * Colour a space, or set it back to plain with none.
+     */
+    func setConversationColor(id: String, color: String?) throws 
+    
+    /**
      * Turn a connection on or off, and choose whether its actions ask first.
      */
     func setMcpServer(id: String, enabled: Bool, askFirst: Bool) throws 
@@ -1777,6 +1782,19 @@ open func setClock(zone: String, offsetMinutes: Int32)  {try! rustCall() {
             self.uniffiCloneHandle(),
         FfiConverterString.lower(zone),
         FfiConverterInt32.lower(offsetMinutes),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Colour a space, or set it back to plain with none.
+     */
+open func setConversationColor(id: String, color: String?)throws   {try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_set_conversation_color(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),
+        FfiConverterOptionString.lower(color),uniffiCallStatus
     )
 }
 }
@@ -3653,18 +3671,26 @@ public struct Conversation: Equatable, Hashable {
      * The start of the newest message, for the chat list.
      */
     public var preview: String?
+    /**
+     * The space's colour, one of [`SPACE_COLORS`], or none for the plain look.
+     */
+    public var color: String?
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
     public init(id: String, title: String, createdAt: Int64, updatedAt: Int64, 
         /**
          * The start of the newest message, for the chat list.
-         */preview: String?) {
+         */preview: String?, 
+        /**
+         * The space's colour, one of [`SPACE_COLORS`], or none for the plain look.
+         */color: String?) {
         self.id = id
         self.title = title
         self.createdAt = createdAt
         self.updatedAt = updatedAt
         self.preview = preview
+        self.color = color
     }
 
     
@@ -3687,7 +3713,8 @@ public struct FfiConverterTypeConversation: FfiConverterRustBuffer {
                 title: FfiConverterString.read(from: &buf), 
                 createdAt: FfiConverterInt64.read(from: &buf), 
                 updatedAt: FfiConverterInt64.read(from: &buf), 
-                preview: FfiConverterOptionString.read(from: &buf)
+                preview: FfiConverterOptionString.read(from: &buf), 
+                color: FfiConverterOptionString.read(from: &buf)
         )
     }
 
@@ -3697,6 +3724,7 @@ public struct FfiConverterTypeConversation: FfiConverterRustBuffer {
         FfiConverterInt64.write(value.createdAt, into: &buf)
         FfiConverterInt64.write(value.updatedAt, into: &buf)
         FfiConverterOptionString.write(value.preview, into: &buf)
+        FfiConverterOptionString.write(value.color, into: &buf)
     }
 }
 
@@ -8029,6 +8057,16 @@ public func mcpRedirectUri() -> String  {
 })
 }
 /**
+ * The colours a space can take, in the order the picker shows them.
+ */
+public func spaceColors() -> [String]  {
+    return try!  FfiConverterSequenceString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_func_space_colors(uniffiCallStatus
+    )
+})
+}
+/**
  * The secure-store name for the person's Brave Search key, which gives
  * non-Claude models a web search.
  */
@@ -8118,6 +8156,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_func_mcp_redirect_uri() != 41730) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_func_space_colors() != 32078) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_func_web_search_secret_name() != 20477) {
@@ -8244,6 +8285,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_set_clock() != 7137) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_set_conversation_color() != 20039) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_set_mcp_server() != 60346) {

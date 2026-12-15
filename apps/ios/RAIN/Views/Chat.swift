@@ -1,5 +1,6 @@
 import AVFoundation
 import PhotosUI
+import QuickLook
 import Speech
 import SwiftUI
 
@@ -22,6 +23,8 @@ final class ChatModel {
     private(set) var space: String?
     private(set) var conversationId: String?
     private(set) var title = ""
+    /// The space's colour name for its messages; nil is the plain look.
+    private(set) var color: String?
     private(set) var lines: [ChatLine] = []
     /// Goes up each time another chat opens, so the screen can cross-fade.
     private(set) var opened = 0
@@ -96,9 +99,17 @@ final class ChatModel {
         reset(loaded: true)
     }
 
+    /// Colour this space. A new space takes it when its first message makes it.
+    func paint(_ name: String?) {
+        color = name
+        guard let id = conversationId else { return }
+        Task { if case .failure(let e) = await work({ try Store.core.setConversationColor(id: id, color: name) }) { error = friendly(e) } }
+    }
+
     private func reset(loaded: Bool) {
         suggestions = []
         title = ""
+        color = nil
         lines = []
         error = nil
         self.loaded = loaded
@@ -155,14 +166,15 @@ final class ChatModel {
     func reload() async {
         guard let id = conversationId else { loaded = true; return }
         let opening = opened
-        let result = await work { () -> (String?, [Message]) in
+        let result = await work { () -> (String?, String?, [Message]) in
             let chat = try Store.core.listConversations().first { $0.id == id }
-            return (chat?.title, chat == nil ? [] : try Store.core.messages(conversationId: id))
+            return (chat?.title, chat?.color, chat == nil ? [] : try Store.core.messages(conversationId: id))
         }
         // Another chat opened while this one loaded.
         guard opening == opened else { return }
         switch result {
-        case .success(let (t, m)):
+        case .success(let (t, c, m)):
+            color = c
             if t == nil && space == nil {
                 UserDefaults.standard.removeObject(forKey: Prefs.mainChat)
                 conversationId = nil
@@ -200,6 +212,7 @@ final class ChatModel {
             case .success(let chat):
                 id = chat.id
                 conversationId = chat.id
+                if let c = color { _ = await work { try Store.core.setConversationColor(id: chat.id, color: c) } }
                 if space == nil { UserDefaults.standard.set(chat.id, forKey: Prefs.mainChat) } else { space = chat.id }
             case .failure(let e):
                 error = friendly(e)
@@ -232,7 +245,7 @@ final class ChatModel {
         }
         switch result {
         case .success(let reply):
-            update(replyKey) { $0.text = reply.text; $0.messageId = reply.id; $0.live = false }
+            update(replyKey) { $0.text = reply.text; $0.messageId = reply.id; $0.live = false; $0.attachments = reply.attachments }
             if UserDefaults.standard.bool(forKey: Prefs.readAloud) { Voice.shared.speak(key: reply.id, text: reply.text) }
             if !UserDefaults.standard.bool(forKey: Prefs.suggestOff) {
                 let opening = opened
@@ -318,7 +331,7 @@ struct ChatPane: View {
                     ForEach(Array(shown.enumerated()), id: \.element.id) { i, line in
                         Group {
                             if line.mine {
-                                MineBubble(line: line)
+                                MineBubble(line: line, shade: Theme.space(model.color))
                             } else {
                                 ReplyView(
                                     line: line, name: name,
@@ -371,6 +384,7 @@ struct ChatPane: View {
 
 private struct MineBubble: View {
     let line: ChatLine
+    var shade: (bubble: Color, ink: Color, dot: Color)?
     var body: some View {
         VStack(alignment: .trailing, spacing: 6) {
             if !line.attachments.isEmpty {
@@ -385,10 +399,10 @@ private struct MineBubble: View {
         Text(line.text)
             .font(.rain(17))
             .lineSpacing(4)
-            .foregroundStyle(Theme.ink)
+            .foregroundStyle(shade?.ink ?? Theme.ink)
             .padding(.horizontal, 18).padding(.vertical, 12)
             .background(
-                Theme.s3,
+                shade?.bubble ?? Theme.s3,
                 in: UnevenRoundedRectangle(topLeadingRadius: 24, bottomLeadingRadius: 24, bottomTrailingRadius: 8, topTrailingRadius: 24, style: .continuous)
             )
             .contextMenu { Button { UIPasteboard.general.string = line.text } label: { Label("Copy", systemImage: "doc.on.doc") } }
@@ -443,6 +457,10 @@ private struct ReplyView: View {
                     }
                     .transition(still ? .opacity : .opacity.combined(with: .move(edge: .top)))
             }
+            // Files Mira made in this reply: tap to open.
+            if !line.live && !line.attachments.isEmpty {
+                AttachedRow(list: line.attachments, onRemove: nil).padding(.leading, 4).padding(.top, 2)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .animation(still ? nil : Theme.ease(0.28), value: waiting)
@@ -452,9 +470,13 @@ private struct ReplyView: View {
 /// The floating message bar: an error line above it when something failed,
 /// the text box, the mic, and one ink button that sends, or with nothing
 /// typed, listens and sends what you say.
+/// Where a row of the Add to chat sheet leads.
+enum AddPlace { case connections, routines, newChat }
+
 struct MessageBar: View {
     @Bindable var model: ChatModel
     var name: String
+    var onGo: (AddPlace) -> Void = { _ in }
     @State private var voice = Voice.shared
     @State private var explainMic = false
     @State private var before = ""
@@ -466,6 +488,7 @@ struct MessageBar: View {
     @State private var photoItems: [PhotosPickerItem] = []
     @State private var pickingFiles = false
     @State private var camera = false
+    @State private var adding = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -530,6 +553,24 @@ struct MessageBar: View {
         .fileImporter(isPresented: $pickingFiles, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
             if case .success(let urls) = result { model.attach(urls) }
         }
+        .sheet(isPresented: $adding) {
+            AddSheet(name: name, hasCamera: UIImagePickerController.isSourceTypeAvailable(.camera)) { pick in
+                adding = false
+                // Let the sheet go first, or the picker won't show.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    switch pick {
+                    case .camera: camera = true
+                    case .photos: pickingPhotos = true
+                    case .files: pickingFiles = true
+                    case .go(let place): onGo(place)
+                    }
+                }
+            }
+            .presentationDetents([.height(440)])
+            .presentationDragIndicator(.visible)
+            .presentationCornerRadius(32)
+            .presentationBackground(Theme.sheet2)
+        }
         .fullScreenCover(isPresented: $camera) {
             CameraPicker { image in if let image { model.attach(images: [image]) } }
                 .ignoresSafeArea()
@@ -544,20 +585,15 @@ struct MessageBar: View {
 
     private var bar: some View {
         HStack(alignment: .bottom, spacing: 4) {
-            Menu {
-                Button { pickingPhotos = true } label: { Label("Photos", systemImage: "photo.on.rectangle") }
-                if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                    Button { camera = true } label: { Label("Camera", systemImage: "camera") }
-                }
-                Button { pickingFiles = true } label: { Label("Files", systemImage: "doc") }
-            } label: {
+            Button { adding = true } label: {
                 Image(systemName: "plus")
                     .font(.system(size: 20, weight: .semibold))
                     .foregroundStyle(Theme.ink)
                     .frame(width: 46, height: 46)
                     .background(Theme.s1, in: Circle())
             }
-            .accessibilityLabel("Attach a photo or file")
+            .buttonStyle(Pressable())
+            .accessibilityLabel("Add to chat")
             ZStack(alignment: .leading) {
                 if voice.listening && model.draft.isEmpty {
                     HStack(spacing: 10) {
@@ -668,8 +704,22 @@ private struct AttachedTile: View {
     let item: Attachment
     var onRemove: ((Attachment) -> Void)?
     @State private var thumb: UIImage?
+    @State private var preview: URL?
 
     var body: some View {
+        tile
+            // In a sent message or a reply, a tap opens the file, with Share in the viewer.
+            .onTapGesture {
+                guard onRemove == nil else { return }
+                let url = URL(fileURLWithPath: item.path)
+                if FileManager.default.fileExists(atPath: url.path) { preview = url }
+            }
+            .quickLookPreview($preview)
+            .accessibilityAddTraits(onRemove == nil ? .isButton : [])
+            .accessibilityHint(onRemove == nil ? "Opens the file" : "")
+    }
+
+    private var tile: some View {
         ZStack(alignment: .topTrailing) {
             if item.mime.hasPrefix("image/") {
                 Group {
@@ -740,5 +790,71 @@ struct CameraPicker: UIViewControllerRepresentable {
             parent.done(nil)
             parent.dismiss()
         }
+    }
+}
+
+/// "Add to chat": Camera, Photos and Files as big tiles, then rows for the rest.
+struct AddSheet: View {
+    enum Pick { case camera, photos, files, go(AddPlace) }
+    var name: String
+    var hasCamera: Bool
+    var onPick: (Pick) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Add to chat").font(.rain(24).weight(.heavy)).foregroundStyle(Theme.ink)
+                Spacer()
+                CircleIcon(symbol: "xmark", label: "Close", size: 40, fill: Theme.s1, edge: nil) { dismiss() }
+            }
+            .padding(.top, 18).padding(.leading, 6)
+            HStack(spacing: 10) {
+                if hasCamera { tile("camera", "Camera") { onPick(.camera) } }
+                tile("photo.on.rectangle", "Photos") { onPick(.photos) }
+                tile("paperclip", "Files") { onPick(.files) }
+            }
+            VStack(spacing: 0) {
+                row("square.grid.2x2", "Connections", "Mail, calendar and the apps \(name) can use") { onPick(.go(.connections)) }
+                Divider().overlay(Theme.line).padding(.leading, 60)
+                row("clock", "Routines", "Work \(name) does on a schedule") { onPick(.go(.routines)) }
+                Divider().overlay(Theme.line).padding(.leading, 60)
+                row("square.and.pencil", "New chat", "Start fresh in this space") { onPick(.go(.newChat)) }
+            }
+            .background(Theme.s1, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 16)
+    }
+
+    private func tile(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 10) {
+                Image(systemName: symbol).font(.system(size: 24, weight: .medium))
+                Text(label).font(.rain(16).weight(.semibold))
+            }
+            .foregroundStyle(Theme.ink)
+            .frame(maxWidth: .infinity).frame(height: 104)
+            .background(Theme.s1, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        }
+        .buttonStyle(Pressable())
+    }
+
+    private func row(_ symbol: String, _ title: String, _ note: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 18) {
+                Image(systemName: symbol).font(.system(size: 20)).frame(width: 24)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.rain(17).weight(.semibold)).foregroundStyle(Theme.ink)
+                    Text(note).font(.rain(14)).foregroundStyle(Theme.muted)
+                }
+                Spacer()
+                Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.faint)
+            }
+            .foregroundStyle(Theme.ink)
+            .padding(.horizontal, 18).padding(.vertical, 14)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(Pressable())
     }
 }

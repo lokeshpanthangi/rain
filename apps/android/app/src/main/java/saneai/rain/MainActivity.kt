@@ -312,6 +312,8 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
     var screen by rememberSaveable { mutableStateOf(Screen.Chat) }
     var drawer by rememberSaveable { mutableStateOf(false) }
     var settings by rememberSaveable { mutableStateOf(false) }
+    var adding by rememberSaveable { mutableStateOf(false) }
+    val pick = saneai.rain.ui.rememberAttachers(chat)
     // The open space outlives a restart of the screen, like the tab does.
     var openSpace by rememberSaveable { mutableStateOf<String?>(null) }
     val look by app.prefs.look.collectAsState()
@@ -480,7 +482,7 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
                 visible = screen == Screen.Chat,
                 enter = if (reduced) EnterTransition.None else fadeIn(tween(220, 80)) + expandVertically(tween(300, easing = RainEase), expandFrom = Alignment.Bottom),
                 exit = if (reduced) ExitTransition.None else fadeOut(tween(120)) + shrinkVertically(tween(260, easing = RainEase), shrinkTowards = Alignment.Bottom),
-            ) { MessageBar(chat, app, name) }
+            ) { MessageBar(chat, app, name, onAdd = { adding = true }) }
             if (!keyboard) {
                 NavRow(screen = screen, onPick = { screen = it })
             }
@@ -497,6 +499,17 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
                 if (id == null) chat.open(null) else if (id.isEmpty()) chat.startNew() else chat.open(id)
             },
             onSettings = { drawer = false; settings = true },
+        )
+
+        saneai.rain.ui.AddSheet(
+            open = adding,
+            onClose = { adding = false },
+            pick = pick,
+            rows = listOf(
+                saneai.rain.ui.AddRow(saneai.rain.ui.RainIcons.Apps, "Connections", "Mail, calendar and the apps $name can use") { screen = Screen.Connections },
+                saneai.rain.ui.AddRow(saneai.rain.ui.RainIcons.Routines, "Routines", "Work $name does on a schedule") { screen = Screen.Routines },
+                saneai.rain.ui.AddRow(saneai.rain.ui.RainIcons.Chat, "New chat", "Start fresh in this space") { screen = Screen.Chat; chat.startNew() },
+            ),
         )
 
         Sheet(open = settings, onClose = { settings = false }) {
@@ -705,9 +718,14 @@ private fun Drawer(
     val mainChat by app.prefs.mainChat.collectAsState()
     var spaces by remember { mutableStateOf<List<Conversation>>(emptyList()) }
     var deleting by remember { mutableStateOf<Conversation?>(null) }
+    var styling by remember { mutableStateOf<Conversation?>(null) }
+    var main by remember { mutableStateOf<Conversation?>(null) }
 
     suspend fun reload() {
-        io { app.core.listConversations() }.onSuccess { list -> spaces = list.filter { it.id != mainChat } }
+        io { app.core.listConversations() }.onSuccess { list ->
+            spaces = list.filter { it.id != mainChat }
+            main = list.firstOrNull { it.id == mainChat }
+        }
     }
     LaunchedEffect(open, mainChat) { if (open) reload() }
 
@@ -767,7 +785,19 @@ private fun Drawer(
                 HGap(12.dp)
                 Wordmark(size = 30)
             }
-            SpaceRow("Everything", "Your main space", chat.space == null) { onPick(null) }
+            Box(
+                Modifier.combinedClickable(
+                    onClick = { onPick(null) },
+                    onLongClick = {
+                        main?.let {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            styling = it.copy(title = "Everything")
+                        }
+                    },
+                ),
+            ) {
+                SpaceRow("Everything", "Your main space", chat.space == null, null, saneai.rain.ui.spaceShade(main?.color)?.dot)
+            }
             GroupLabel("Spaces")
             LazyColumn(Modifier.weight(1f)) {
                 items(spaces, key = { it.id }) { space ->
@@ -776,11 +806,11 @@ private fun Drawer(
                             onClick = { onPick(space.id) },
                             onLongClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                deleting = space
+                                styling = space
                             },
                         ),
                     ) {
-                        SpaceRow(space.title, whenText(space.updatedAt), chat.space == space.id, null)
+                        SpaceRow(space.title, whenText(space.updatedAt), chat.space == space.id, null, saneai.rain.ui.spaceShade(space.color)?.dot)
                     }
                 }
                 item {
@@ -797,9 +827,38 @@ private fun Drawer(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CircleButton(RainIcons.Person, "Settings", onSettings)
                 HGap(12.dp)
-                Text("Hold a space to delete it", color = Rain.faint, fontSize = 13.sp)
+                Text("Hold a space to colour or delete it", color = Rain.faint, fontSize = 13.sp)
             }
         }
+    }
+
+    styling?.let { space ->
+        var picked by remember(space.id) { mutableStateOf(space.color) }
+        AlertDialog(
+            onDismissRequest = { styling = null },
+            containerColor = Rain.s1,
+            title = { Text(space.title, color = Rain.ink, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Your messages in this space take its colour.", color = Rain.ink2)
+                    saneai.rain.ui.SpaceSwatches(picked) { c ->
+                        picked = c
+                        if (chat.conversationId == space.id) {
+                            chat.paint(c)
+                            scope.launch { reload() }
+                        } else {
+                            scope.launch { io { app.core.setConversationColor(space.id, c) }.onSuccess { reload() } }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { styling = null }) { Text("Done", color = Rain.ink, fontWeight = FontWeight.Bold) } },
+            dismissButton = {
+                if (space.id != mainChat) {
+                    TextButton(onClick = { styling = null; deleting = space }) { Text("Delete space", color = Rain.danger) }
+                }
+            },
+        )
     }
 
     deleting?.let { space ->
@@ -825,7 +884,7 @@ private fun Drawer(
 }
 
 @Composable
-private fun SpaceRow(title: String, sub: String, here: Boolean, onClick: (() -> Unit)?) {
+private fun SpaceRow(title: String, sub: String, here: Boolean, onClick: (() -> Unit)?, tint: Color? = null) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -835,8 +894,8 @@ private fun SpaceRow(title: String, sub: String, here: Boolean, onClick: (() -> 
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(40.dp).clip(CircleShape).background(Rain.s3), contentAlignment = Alignment.Center) {
-            Icon(RainIcons.Space, null, tint = Rain.ink, modifier = Modifier.size(20.dp))
+        Box(Modifier.size(40.dp).clip(CircleShape).background(tint ?: Rain.s3), contentAlignment = Alignment.Center) {
+            Icon(RainIcons.Space, null, tint = if (tint != null) Color(0xFF161814) else Rain.ink, modifier = Modifier.size(20.dp))
         }
         HGap(12.dp)
         Column(Modifier.weight(1f)) {

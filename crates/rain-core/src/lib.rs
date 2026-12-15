@@ -31,6 +31,7 @@ pub use attach::Attachment;
 mod browser;
 mod dates;
 mod db;
+mod docs;
 mod dues;
 mod mcp;
 mod model;
@@ -42,6 +43,7 @@ mod schedule;
 mod texts;
 mod tools;
 mod trips;
+mod video;
 
 pub use apps::{AppKind, AppLink, CatalogAuth, CatalogEntry};
 pub use browser::{BrowserCommand, BrowserPage, browser_script};
@@ -185,6 +187,17 @@ pub struct Conversation {
     pub updated_at: i64,
     /// The start of the newest message, for the chat list.
     pub preview: Option<String>,
+    /// The space's colour, one of [`SPACE_COLORS`], or none for the plain look.
+    pub color: Option<String>,
+}
+
+/// The colours a space can take. The apps hold the shades for light and dark.
+pub const SPACE_COLORS: [&str; 7] = ["leaf", "moss", "sand", "amber", "clay", "rose", "stone"];
+
+/// The colours a space can take, in the order the picker shows them.
+#[uniffi::export]
+pub fn space_colors() -> Vec<String> {
+    SPACE_COLORS.iter().map(|c| c.to_string()).collect()
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
@@ -430,6 +443,8 @@ pub struct RainCore {
     clock: Mutex<assist::Clock>,
     /// Where downloaded models live; the app sets it, else next to the database.
     models_dir: Mutex<Option<std::path::PathBuf>>,
+    /// Files the assistant makes, next to the database.
+    made_dir: Option<std::path::PathBuf>,
 }
 
 impl std::fmt::Debug for RainCore {
@@ -510,6 +525,17 @@ impl RainCore {
                     .filter(|p| !p.as_os_str().is_empty() && path != ":memory:")
                     .map(|p| p.join("models")),
             ),
+            made_dir: if path == ":memory:" {
+                Some(std::env::temp_dir().join(format!("rain-made-{}", std::process::id())))
+            } else {
+                std::path::Path::new(&path).parent().map(|p| {
+                    if p.as_os_str().is_empty() {
+                        std::path::Path::new(".").join("made")
+                    } else {
+                        p.join("made")
+                    }
+                })
+            },
         }))
     }
 
@@ -520,7 +546,8 @@ impl RainCore {
         let mut stmt = db.prepare_cached(
             "SELECT c.id, c.title, c.created_at, c.updated_at,
                     (SELECT substr(m.text, 1, 120) FROM message m
-                      WHERE m.conversation_id = c.id ORDER BY m.rowid DESC LIMIT 1)
+                      WHERE m.conversation_id = c.id ORDER BY m.rowid DESC LIMIT 1),
+                    c.color
                FROM conversation c
               ORDER BY c.updated_at DESC, c.rowid DESC",
         )?;
@@ -531,6 +558,7 @@ impl RainCore {
                 created_at: r.get(2)?,
                 updated_at: r.get(3)?,
                 preview: r.get(4)?,
+                color: r.get(5)?,
             })
         })?;
         Ok(rows.collect::<Result<_, _>>()?)
@@ -545,6 +573,7 @@ impl RainCore {
             created_at: at,
             updated_at: at,
             preview: None,
+            color: None,
         };
         self.db().execute(
             "INSERT INTO conversation (id, title, created_at, updated_at) VALUES (?1, ?2, ?3, ?3)",
@@ -558,6 +587,27 @@ impl RainCore {
         let changed = self.db().execute(
             "UPDATE conversation SET title = ?2 WHERE id = ?1",
             params![id, title],
+        )?;
+        found(changed)
+    }
+
+    /// Colour a space, or set it back to plain with none.
+    pub fn set_conversation_color(
+        &self,
+        id: String,
+        color: Option<String>,
+    ) -> Result<(), RainError> {
+        let color = color.filter(|c| !c.is_empty());
+        if let Some(c) = &color
+            && !SPACE_COLORS.contains(&c.as_str())
+        {
+            return Err(RainError::InvalidInput {
+                reason: format!("\"{c}\" isn't one of the space colours."),
+            });
+        }
+        let changed = self.db().execute(
+            "UPDATE conversation SET color = ?2 WHERE id = ?1",
+            params![id, color],
         )?;
         found(changed)
     }
@@ -612,7 +662,7 @@ impl RainCore {
 
         // Save the person's message and read what the model needs, then let
         // go of the database before the network call.
-        let (instructions, turns) = {
+        let (instructions, turns, chat_files) = {
             let mut db = self.db();
             let tx = db.transaction()?;
             exists(&tx, &conversation_id)?;
@@ -643,23 +693,30 @@ impl RainCore {
             let instructions = instructions(&tx, &self.clock())?;
             // Pictures go only to a cloud model; the on-phone one gets their words.
             let turns = recent_turns(&tx, &conversation_id, wire.is_some())?;
+            let chat_files = chat_files(&tx, &conversation_id)?;
             tx.commit()?;
-            (instructions, turns)
+            (instructions, turns, chat_files)
         };
 
         let relay = Arc::new(Relay {
             inner: listener,
             cancel: self.cancel.clone(),
         });
+        let mut made = Vec::new();
         let reply = match wire {
-            Some(wire) => self.converse(
-                &wire,
-                &model_name,
-                instructions,
-                turns,
-                relay.as_ref(),
-                tools.as_deref(),
-            )?,
+            Some(wire) => {
+                let (reply, files) = self.converse(
+                    &wire,
+                    &model_name,
+                    instructions,
+                    turns,
+                    relay.as_ref(),
+                    tools.as_deref(),
+                    chat_files,
+                )?;
+                made = files;
+                reply
+            }
             None if choice.provider == Provider::OnDevice
                 && phone_models::entry(choice.model.trim()).is_some() =>
             {
@@ -738,7 +795,7 @@ impl RainCore {
             text: reply.text,
             model: Some(model_name.clone()),
             created_at: at,
-            attachments: Vec::new(),
+            attachments: made,
         };
         let cost = match choice.provider {
             Provider::Echo | Provider::OnDevice => Some(0),
@@ -758,6 +815,7 @@ impl RainCore {
                 used_tools
             ],
         )?;
+        attach::save(&tx, &message.id, &message.attachments)?;
         tx.execute(
             "UPDATE conversation SET updated_at = ?2 WHERE id = ?1",
             params![conversation_id, at],
@@ -1599,6 +1657,12 @@ struct Toolkit {
     mcp: HashMap<String, McpEntry>,
     seen: tools::Seen,
     browser: browser::Session,
+    /// Files in this chat that tools can read, oldest first.
+    files: Vec<Attachment>,
+    /// Files made while answering; they go on the reply.
+    made: Vec<Attachment>,
+    /// Where made files are kept.
+    made_dir: Option<std::path::PathBuf>,
 }
 
 #[derive(Debug, Clone)]
@@ -1616,6 +1680,7 @@ impl Toolkit {
 
 impl RainCore {
     /// Talk to a cloud model, running the tools it asks for, until it answers.
+    #[allow(clippy::too_many_arguments)]
     fn converse(
         &self,
         wire: &model::Wire,
@@ -1624,8 +1689,10 @@ impl RainCore {
         mut turns: Vec<Turn>,
         relay: &dyn ReplyListener,
         host: Option<&dyn ToolHost>,
-    ) -> Result<model::Reply, RainError> {
+        files: Vec<Attachment>,
+    ) -> Result<(model::Reply, Vec<Attachment>), RainError> {
         let mut kit = self.toolkit(wire, model_name, host, &turns)?;
+        kit.files = files;
         if !kit.is_empty() {
             system.push_str(TOOL_NOTE);
         }
@@ -1717,7 +1784,7 @@ impl RainCore {
                 turns.push(Turn::tool_results(results));
             }
         }
-        Ok(total)
+        Ok((total, kit.made))
     }
 
     fn toolkit(
@@ -1746,8 +1813,16 @@ impl RainCore {
                 }
             }
         }
+        if web {
+            kit.tools.push(video::watch_tool());
+        }
         kit.tools.extend(assist::memory_tools());
         kit.tools.extend(assist::task_tools());
+        if self.made_dir.is_some() {
+            kit.tools.push(docs::make_tool());
+            kit.tools.push(docs::edit_tool());
+            kit.made_dir.clone_from(&self.made_dir);
+        }
         if host.is_some() {
             kit.tools.extend(assist::reminder_tools());
             kit.tools.extend(assist::routine_tools());
@@ -1782,6 +1857,9 @@ impl RainCore {
                     while kit.mcp.contains_key(&name)
                         || name == tools::FETCH_TOOL
                         || name == tools::SEARCH_TOOL
+                        || name == video::WATCH
+                        || name == docs::MAKE
+                        || name == docs::EDIT_PDF
                         || assist::is_builtin(&name)
                         || browser::is_browser_tool(&name)
                     {
@@ -1865,6 +1943,59 @@ impl RainCore {
                     Ok(text) => {
                         kit.seen.add(&text);
                         result(text, false)
+                    }
+                    Err(reason) => result(reason, true),
+                }
+            }
+            video::WATCH if kit.tools.iter().any(|t| t.name == video::WATCH) => {
+                let Some(url) = input["url"].as_str() else {
+                    return result("Give the video's link as `url`.".into(), true);
+                };
+                if !kit.seen.allows(url) {
+                    return result(
+                        "That link didn't come from the person or a search, so it won't open."
+                            .into(),
+                        true,
+                    );
+                }
+                activity(if url.contains("instagram") {
+                    "Reading the reel".into()
+                } else {
+                    "Watching the video".into()
+                });
+                let key = host.and_then(|h| h.secret(video::GEMINI_SECRET.into()));
+                match video::watch(url, input["question"].as_str(), key.as_deref()) {
+                    Ok(text) => result(text, false),
+                    Err(reason) => result(reason, true),
+                }
+            }
+            docs::MAKE | docs::EDIT_PDF if kit.made_dir.is_some() => {
+                let Some(dir) = kit.made_dir.clone() else {
+                    return result("Files can't be made here.".into(), true);
+                };
+                if kit.made.len() >= attach::MAX_PER_MESSAGE {
+                    return result(
+                        "That's as many files as one reply can carry. Finish this reply, then make the rest."
+                            .into(),
+                        true,
+                    );
+                }
+                let outcome = if call.name == docs::MAKE {
+                    let kind = input["kind"].as_str().unwrap_or("document").to_uppercase();
+                    activity(format!("Making the {kind}"));
+                    docs::make(input, &dir)
+                } else {
+                    activity("Working on the PDF".into());
+                    let mut files = kit.files.clone();
+                    files.extend(kit.made.iter().cloned());
+                    docs::edit(input, &files, &dir)
+                };
+                match outcome {
+                    Ok(done) => {
+                        if let Some(file) = done.file {
+                            kit.made.push(file);
+                        }
+                        result(done.text, false)
                     }
                     Err(reason) => result(reason, true),
                 }
@@ -2578,6 +2709,27 @@ fn instructions(db: &Connection, clock: &assist::Clock) -> rusqlite::Result<Stri
     Ok(text)
 }
 
+/// The files in a chat, theirs and the assistant's, oldest first.
+fn chat_files(db: &Connection, conversation_id: &str) -> rusqlite::Result<Vec<Attachment>> {
+    let mut stmt = db.prepare_cached(
+        "SELECT a.name, a.mime, a.path, a.text FROM attachment a
+           JOIN message m ON m.id = a.message_id
+          WHERE m.conversation_id = ?1
+          ORDER BY m.rowid DESC, a.n DESC LIMIT 60",
+    )?;
+    let rows = stmt.query_map(params![conversation_id], |r| {
+        Ok(Attachment {
+            name: r.get(0)?,
+            mime: r.get(1)?,
+            path: r.get(2)?,
+            text: r.get(3)?,
+        })
+    })?;
+    let mut list = rows.collect::<rusqlite::Result<Vec<_>>>()?;
+    list.reverse();
+    Ok(list)
+}
+
 /// The newest messages of a chat as model turns, oldest first. The list
 /// starts with the person and never has two turns from the same side in a
 /// row (a failed reply can leave two of theirs together; they are joined).
@@ -2609,14 +2761,15 @@ fn recent_turns(
     let mut pictures = Vec::new();
     let mut rows = Vec::with_capacity(raw.len());
     for (i, (role, mut text, id)) in raw.into_iter().enumerate() {
-        if role == Role::User {
-            let list = attach::of(db, &id)?;
-            if !list.is_empty() {
-                text.push_str(&attach::note(&list, Some(i) == newest));
-                if with_images && Some(i) == newest {
-                    pictures = attach::images(&list);
-                }
+        let list = attach::of(db, &id)?;
+        if role == Role::User && !list.is_empty() {
+            text.push_str(&attach::note(&list, Some(i) == newest));
+            if with_images && Some(i) == newest {
+                pictures = attach::images(&list);
             }
+        } else if !list.is_empty() {
+            let names: Vec<&str> = list.iter().map(|a| a.name.as_str()).collect();
+            text.push_str(&format!("\n\n[Files you made: {}]", names.join(", ")));
         }
         rows.push((role, text));
     }

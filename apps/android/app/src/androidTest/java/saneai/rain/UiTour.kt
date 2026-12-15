@@ -461,8 +461,11 @@ class UiTour {
             waitFor("This month", seconds = 30)
         }
         step("connections-lower") {
-            compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
-            waitFor("Start here")
+            if (BuildConfig.READS_TEXTS) {
+                // Back from Texts lands on Connections, still on the Phone shelf.
+                compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+                waitFor("Phone calendar")
+            }
             shelf("Web")
             waitFor("Web search")
         }
@@ -506,7 +509,9 @@ class UiTour {
             waitFor("Your day")
         }
         step("chat-attach-menu") {
-            compose.onNodeWithContentDescription("Attach a photo or file").performClick()
+            compose.onNodeWithContentDescription("Add to chat").performClick()
+            waitFor("Add to chat")
+            waitFor("Routines")
             waitFor("Files")
             waitFor("Camera")
             waitFor("Photos")
@@ -533,7 +538,8 @@ class UiTour {
             reveal("Download a model")
             reveal("Gemma 4 E2B")
             check(count("Best for this phone.", substring = true) == 1) { "One model should be suggested" }
-            reveal("LFM3 1.7B")
+            // The settings sheet reads as one block to the test, so look for the row, don't scroll to it.
+            waitFor("LFM3 1.7B")
             waitFor("Not yet")
             waitFor("\$10 million", substring = true)
         }

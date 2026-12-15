@@ -284,6 +284,8 @@ const MIGRATIONS: &[&str] = &[
     ALTER TABLE routine ADD COLUMN window_from INTEGER;
     ALTER TABLE routine ADD COLUMN window_to INTEGER;
     ",
+    // 12: a colour per space, for its messages.
+    "ALTER TABLE conversation ADD COLUMN color TEXT;",
 ];
 
 /// Open (or create) the database at `path` and bring its schema up to date.

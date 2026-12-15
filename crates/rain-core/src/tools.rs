@@ -512,7 +512,7 @@ pub(crate) fn html_to_text(html: &str) -> String {
     }
 }
 
-fn decode(text: &str) -> String {
+pub(crate) fn decode(text: &str) -> String {
     if !text.contains('&') {
         return text.to_owned();
     }

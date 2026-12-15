@@ -147,6 +147,9 @@ class ChatController(private val app: RainApp, private val scope: CoroutineScope
         private set
     var title by mutableStateOf("")
         private set
+    /** The space's colour name, for its messages; null is the plain look. */
+    var color by mutableStateOf<String?>(null)
+        private set
 
     /** Goes up each time the person opens another chat, so the screen can cross-fade. */
     var opened by mutableIntStateOf(0)
@@ -230,10 +233,18 @@ class ChatController(private val app: RainApp, private val scope: CoroutineScope
         if (busy) app.core.cancel()
         loading?.cancel()
         title = ""
+        color = null
         lines.clear()
         loaded = false
         error = null
         opened++
+    }
+
+    /** Colour this space. A new space takes it when its first message makes it. */
+    fun paint(name: String?) {
+        color = name
+        val id = conversationId ?: return
+        scope.launch { io { app.core.setConversationColor(id, name) }.onFailure { error = it.friendly() } }
     }
 
     /** What the top bar calls this chat. */
@@ -248,8 +259,9 @@ class ChatController(private val app: RainApp, private val scope: CoroutineScope
         val id = conversationId ?: run { loaded = true; return }
         io {
             val chat = app.core.listConversations().firstOrNull { it.id == id }
-            chat?.title to (if (chat != null) app.core.messages(id) else emptyList())
-        }.onSuccess { (t, m) ->
+            Triple(chat?.title, chat?.color, if (chat != null) app.core.messages(id) else emptyList())
+        }.onSuccess { (t, c, m) ->
+            color = c
             if (t == null && space == null) {
                 // The main chat was deleted: start a fresh one on the next message.
                 app.prefs.setMainChat(null)
@@ -339,6 +351,7 @@ class ChatController(private val app: RainApp, private val scope: CoroutineScope
                 return@launch
             }.also { newId ->
                 conversationId = newId
+                color?.let { c -> io { app.core.setConversationColor(newId, c) } }
                 if (space == null) app.prefs.setMainChat(newId) else space = newId
             }
             val result = io {
@@ -406,7 +419,7 @@ class ChatController(private val app: RainApp, private val scope: CoroutineScope
         val answer = saved?.lastOrNull()?.takeIf { it.role == Role.ASSISTANT }
         update(mineKey) { if (user != null) it.copy(id = user.id) else it }
         if (answer != null) {
-            update(replyKey) { it.copy(text = answer.text, id = answer.id, live = false) }
+            update(replyKey) { it.copy(text = answer.text, id = answer.id, live = false, attachments = answer.attachments) }
         } else {
             val i = lines.indexOfFirst { it.key == replyKey }
             if (i >= 0) {
@@ -486,7 +499,7 @@ fun ChatPane(chat: ChatController, app: RainApp, name: String, top: Dp, bottom: 
                     ),
                 ) {
                     if (line.role == Role.USER) {
-                        Mine(line)
+                        Mine(line, spaceShade(chat.color))
                     } else {
                         Reply(
                             line = line,
@@ -570,7 +583,7 @@ private fun Muse(text: String) {
 
 /** What the person sent: a bubble on the right. */
 @Composable
-private fun Mine(line: Line) {
+private fun Mine(line: Line, fill: SpaceShade?) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (line.attachments.isNotEmpty()) AttachedRow(line.attachments, onRemove = null)
         if (line.text.isNotBlank()) {
@@ -579,10 +592,10 @@ private fun Mine(line: Line) {
                     Modifier
                         .widthIn(max = 300.dp)
                         .clip(RoundedCornerShape(24.dp, 24.dp, 8.dp, 24.dp))
-                        .background(Rain.s3)
+                        .background(fill?.bubble ?: Rain.s3)
                         .then(open)
                         .padding(horizontal = 18.dp, vertical = 12.dp),
-                ) { Text(line.text, color = Rain.ink, fontSize = 17.sp, lineHeight = 25.sp) }
+                ) { Text(line.text, color = fill?.ink ?: Rain.ink, fontSize = 17.sp, lineHeight = 25.sp) }
             }
         }
     }
@@ -602,7 +615,14 @@ fun AttachedRow(list: List<Attachment>, onRemove: ((Attachment) -> Unit)?) {
 @Composable
 private fun AttachedTile(item: Attachment, onRemove: ((Attachment) -> Unit)?) {
     val photo = item.mime.startsWith("image/")
-    Box {
+    val context = LocalContext.current
+    // In a sent message or a reply, a tap opens the file in the phone's own app.
+    val open = if (onRemove == null) {
+        Modifier.clickable(onClickLabel = "Open ${item.name}") { openFile(context, item) }
+    } else {
+        Modifier
+    }
+    Box(open) {
         if (photo) {
             val picture by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, item.path) {
                 value = io { Attachments.thumbnail(item.path, 240)?.asImageBitmap() }.getOrNull()
@@ -654,6 +674,43 @@ private fun AttachedTile(item: Attachment, onRemove: ((Attachment) -> Unit)?) {
                 contentAlignment = Alignment.Center,
             ) { Icon(RainIcons.Close, null, tint = Rain.bg, modifier = Modifier.size(14.dp)) }
         }
+    }
+}
+
+/**
+ * Opens a file with the app the person picks, read only. When no app on the
+ * phone opens that type, the share sheet comes up so they can send it on.
+ */
+fun openFile(context: android.content.Context, item: Attachment) {
+    val file = java.io.File(item.path)
+    if (!file.exists()) {
+        android.widget.Toast.makeText(context, "That file is no longer on this phone", android.widget.Toast.LENGTH_SHORT).show()
+        return
+    }
+    val uri = runCatching {
+        androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".files", file)
+    }.getOrNull() ?: return
+    val view = android.content.Intent(android.content.Intent.ACTION_VIEW)
+        .setDataAndType(uri, item.mime)
+        .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+    val opened = runCatching { context.startActivity(view) }.isSuccess
+    if (!opened) shareFile(context, item)
+}
+
+/** Sends a file on through the share sheet. */
+fun shareFile(context: android.content.Context, item: Attachment) {
+    val file = java.io.File(item.path)
+    val uri = runCatching {
+        androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".files", file)
+    }.getOrNull() ?: return
+    val send = android.content.Intent(android.content.Intent.ACTION_SEND)
+        .setType(item.mime)
+        .putExtra(android.content.Intent.EXTRA_STREAM, uri)
+        .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    runCatching {
+        context.startActivity(
+            android.content.Intent.createChooser(send, item.name).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
     }
 }
 
@@ -709,6 +766,10 @@ private fun Reply(line: Line, app: RainApp, name: String, showName: Boolean, sta
                     )
                 }
             }
+        }
+        // Files Mira made in this reply: tap to open, under the words.
+        if (line.attachments.isNotEmpty() && !line.live) {
+            Box(Modifier.padding(start = 4.dp, top = 8.dp)) { AttachedRow(line.attachments, onRemove = null) }
         }
     }
 }
@@ -772,7 +833,7 @@ private fun copy(context: Context, text: String) {
  * are typed into the box as they are heard, a few letters a frame.
  */
 @Composable
-fun MessageBar(chat: ChatController, app: RainApp, name: String) {
+fun MessageBar(chat: ChatController, app: RainApp, name: String, onAdd: () -> Unit) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val reduced = LocalReducedMotion.current
@@ -808,28 +869,6 @@ fun MessageBar(chat: ChatController, app: RainApp, name: String) {
     }
 
     val hasInput = chat.draft.isNotBlank() || chat.pending.isNotEmpty()
-    var attachMenu by remember { mutableStateOf(false) }
-    val pickPhotos = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(8)) { uris ->
-        chat.attach(context, uris)
-    }
-    val pickFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        chat.attach(context, uris)
-    }
-    var shot by remember { mutableStateOf<java.io.File?>(null) }
-    val takePhoto = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
-        val file = shot ?: return@rememberLauncherForActivityResult
-        shot = null
-        if (saved && file.length() > 0) chat.attachPhoto(context, file) else file.delete()
-    }
-    fun openCamera() {
-        val file = Attachments.cameraFile(context)
-        shot = file
-        val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".files", file)
-        runCatching { takePhoto.launch(uri) }.onFailure {
-            shot = null
-            chat.error = "This phone has no camera app to take a photo with."
-        }
-    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         BrowserPill(name)
         // Replies to tap, under the last answer; they go as soon as they're tapped.
@@ -907,39 +946,15 @@ fun MessageBar(chat: ChatController, app: RainApp, name: String) {
                 .padding(start = 7.dp, end = 7.dp, top = 7.dp, bottom = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box {
-                CircleButton(
-                    icon = RainIcons.Plus,
-                    label = "Attach a photo or file",
-                    onClick = { attachMenu = true },
-                    size = 46.dp,
-                    fill = Rain.s1,
-                    edge = null,
-                    iconSize = 22.dp,
-                )
-                DropdownMenu(
-                    expanded = attachMenu,
-                    onDismissRequest = { attachMenu = false },
-                    containerColor = Rain.s1,
-                    shape = RoundedCornerShape(20.dp),
-                ) {
-                    DropdownMenuItem(
-                        text = { Text("Photos", color = Rain.ink, fontSize = 16.sp) },
-                        onClick = {
-                            attachMenu = false
-                            pickPhotos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Camera", color = Rain.ink, fontSize = 16.sp) },
-                        onClick = { attachMenu = false; openCamera() },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Files", color = Rain.ink, fontSize = 16.sp) },
-                        onClick = { attachMenu = false; pickFiles.launch(arrayOf("*/*")) },
-                    )
-                }
-            }
+            CircleButton(
+                icon = RainIcons.Plus,
+                label = "Add to chat",
+                onClick = onAdd,
+                size = 46.dp,
+                fill = Rain.s1,
+                edge = null,
+                iconSize = 22.dp,
+            )
             HGap(6.dp)
             Box(Modifier.weight(1f).padding(vertical = 8.dp)) {
                 if (listening && chat.draft.isEmpty()) {

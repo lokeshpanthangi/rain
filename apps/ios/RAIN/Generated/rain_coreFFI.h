@@ -573,6 +573,11 @@ RustBuffer uniffi_rain_core_fn_method_raincore_set_assistant_name(uint64_t ptr, 
 void uniffi_rain_core_fn_method_raincore_set_clock(uint64_t ptr, RustBuffer zone, int32_t offset_minutes, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SET_CONVERSATION_COLOR
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SET_CONVERSATION_COLOR
+void uniffi_rain_core_fn_method_raincore_set_conversation_color(uint64_t ptr, RustBuffer id, RustBuffer color, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SET_MCP_SERVER
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SET_MCP_SERVER
 void uniffi_rain_core_fn_method_raincore_set_mcp_server(uint64_t ptr, RustBuffer id, int8_t enabled, int8_t ask_first, RustCallStatus *_Nonnull out_status
@@ -847,6 +852,12 @@ RustBuffer uniffi_rain_core_fn_func_core_version(RustCallStatus *_Nonnull out_st
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_MCP_REDIRECT_URI
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_MCP_REDIRECT_URI
 RustBuffer uniffi_rain_core_fn_func_mcp_redirect_uri(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_SPACE_COLORS
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_SPACE_COLORS
+RustBuffer uniffi_rain_core_fn_func_space_colors(RustCallStatus *_Nonnull out_status
     
 );
 #endif
@@ -1157,6 +1168,12 @@ uint16_t uniffi_rain_core_checksum_func_mcp_redirect_uri(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_FUNC_SPACE_COLORS
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_FUNC_SPACE_COLORS
+uint16_t uniffi_rain_core_checksum_func_space_colors(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_FUNC_WEB_SEARCH_SECRET_NAME
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_FUNC_WEB_SEARCH_SECRET_NAME
 uint16_t uniffi_rain_core_checksum_func_web_search_secret_name(void
@@ -1406,6 +1423,12 @@ uint16_t uniffi_rain_core_checksum_method_raincore_set_assistant_name(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SET_CLOCK
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SET_CLOCK
 uint16_t uniffi_rain_core_checksum_method_raincore_set_clock(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SET_CONVERSATION_COLOR
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SET_CONVERSATION_COLOR
+uint16_t uniffi_rain_core_checksum_method_raincore_set_conversation_color(void
     
 );
 #endif

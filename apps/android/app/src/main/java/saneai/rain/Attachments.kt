@@ -96,7 +96,15 @@ object Attachments {
 
     /** Delete the copies for attachments that never got sent. */
     fun discard(list: List<Attachment>) {
-        list.forEach { runCatching { File(it.path).delete() } }
+        list.forEach { item ->
+            runCatching {
+                val file = File(item.path)
+                file.delete()
+                // Files Mira made sit one to a folder; drop the empty folder too.
+                val folder = file.parentFile
+                if (folder?.parentFile?.name == "made" && folder.list().isNullOrEmpty()) folder.delete()
+            }
+        }
     }
 
     /** A small picture of a photo for the chat, or null. */

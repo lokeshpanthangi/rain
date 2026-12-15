@@ -333,7 +333,13 @@ struct Home: View {
     private var dock: some View {
         VStack(spacing: 10) {
             if screen == .chat {
-                MessageBar(model: chat, name: name)
+                MessageBar(model: chat, name: name) { place in
+                    switch place {
+                    case .connections: go(.connections)
+                    case .routines: go(.routines)
+                    case .newChat: chat.startNew()
+                    }
+                }
                     .transition(still ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
             HStack(spacing: 10) {
@@ -396,6 +402,23 @@ struct SpacesDrawer: View {
     var pick: (DrawerPick) -> Void
     @State private var spaces: [Conversation] = []
     @State private var doomed: Conversation?
+    @State private var main: Conversation?
+
+    /// Plain, then each colour; the space's own has a tick.
+    @ViewBuilder private func colours(_ id: String, _ now: String?) -> some View {
+        Menu("Colour", systemImage: "paintpalette") {
+            Button { paint(id, nil) } label: { Label("Plain", systemImage: now == nil ? "checkmark" : "circle") }
+            ForEach(Theme.spaceNames, id: \.0) { key, label in
+                Button { paint(id, key) } label: { Label(label, systemImage: now == key ? "checkmark" : "circle.fill") }
+            }
+        }
+    }
+
+    private func paint(_ id: String, _ color: String?) {
+        if chat.conversationId == id { chat.paint(color) }
+        else { Task { _ = await work { try Store.core.setConversationColor(id: id, color: color) } } }
+        Task { try? await Task.sleep(for: .milliseconds(150)); await load() }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -405,12 +428,16 @@ struct SpacesDrawer: View {
             }
             .padding(.horizontal, 10).padding(.bottom, 14)
             row("Everything", symbol: "bubble.left.and.bubble.right", here: chat.space == nil) { pick(.everything) }
+                .contextMenu {
+                    if let main = main { colours(main.id, main.color) }
+                }
             Text("Spaces").font(.rain(14)).foregroundStyle(Theme.muted).padding(.leading, 14).padding(.top, 14)
             ScrollView {
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(spaces, id: \.id) { space in
                         row(space.title.isEmpty ? "Untitled" : space.title, symbol: "number", here: chat.space == space.id) { pick(.space(space.id)) }
                             .contextMenu {
+                                colours(space.id, space.color)
                                 Button("Delete space", systemImage: "trash", role: .destructive) { doomed = space }
                             }
                     }
@@ -443,9 +470,10 @@ struct SpacesDrawer: View {
     }
 
     private func load() async {
-        let main = UserDefaults.standard.string(forKey: Prefs.mainChat)
+        let mainId = UserDefaults.standard.string(forKey: Prefs.mainChat)
         if case .success(let all) = await work({ try Store.core.listConversations() }) {
-            spaces = all.filter { $0.id != main }
+            spaces = all.filter { $0.id != mainId }
+            main = all.first { $0.id == mainId }
         }
     }
 

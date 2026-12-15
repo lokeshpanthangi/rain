@@ -51,6 +51,27 @@ enum Theme {
     /// The mock-up's easing, cubic-bezier(.2, .8, .2, 1).
     static func ease(_ duration: Double) -> Animation { .timingCurve(0.2, 0.8, 0.2, 1, duration: duration) }
 
+    /// A space's colour: your messages' fill, the ink on it, and a dot for the picker.
+    /// Warm and green only, never blue or violet; names match the core's list.
+    static func space(_ name: String?) -> (bubble: Color, ink: Color, dot: Color)? {
+        guard let name, let s = spaceShades[name] else { return nil }
+        return (dyn(s.0, s.1), dyn(0x161814, s.2), dyn(s.3, s.4))
+    }
+    static let spaceNames: [(String, String)] = [
+        ("leaf", "Leaf"), ("moss", "Moss"), ("sand", "Sand"), ("amber", "Amber"),
+        ("clay", "Clay"), ("rose", "Rose"), ("stone", "Stone"),
+    ]
+    // light fill, dark fill, dark ink, light dot, dark dot
+    private static let spaceShades: [String: (UInt32, UInt32, UInt32, UInt32, UInt32)] = [
+        "leaf": (0xDDEFC9, 0x2F4020, 0xEEF5E6, 0x9FD36A, 0x9FD36A),
+        "moss": (0xD5E0CC, 0x2C3627, 0xEBEFE6, 0x6F8F55, 0x8FAE74),
+        "sand": (0xEFE5CF, 0x3B3424, 0xF3EEE2, 0xC9AE74, 0xD9C08A),
+        "amber": (0xF6DDBB, 0x45321A, 0xF7EBDA, 0xE09A3E, 0xE8A955),
+        "clay": (0xEDD3C3, 0x412B21, 0xF5E7DF, 0xC07752, 0xD08B66),
+        "rose": (0xF2D7D4, 0x432C2A, 0xF6E8E6, 0xD08A84, 0xDDA09A),
+        "stone": (0xDCDDD7, 0x34362F, 0xE9EBE6, 0x8A8E85, 0xA6AAA0),
+    ]
+
     private static func dyn(_ light: UInt32, _ dark: UInt32) -> Color {
         Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) })
     }

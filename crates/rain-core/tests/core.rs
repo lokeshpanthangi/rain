@@ -2098,3 +2098,25 @@ fn attachments_are_kept_with_the_message_and_name_the_chat() {
         .title;
     assert_eq!(title, "bill.pdf");
 }
+
+#[test]
+fn a_space_keeps_its_colour() {
+    let (core, _dir) = core();
+    let space = core.create_conversation().expect("new");
+    assert_eq!(space.color, None);
+    core.set_conversation_color(space.id.clone(), Some("rose".into()))
+        .expect("colour");
+    let listed = core.list_conversations().expect("list");
+    assert_eq!(listed[0].color.as_deref(), Some("rose"));
+    assert!(
+        core.set_conversation_color(space.id.clone(), Some("blue".into()))
+            .is_err()
+    );
+    core.set_conversation_color(space.id, None).expect("plain");
+    assert_eq!(core.list_conversations().expect("list")[0].color, None);
+    assert!(
+        !rain_core::space_colors()
+            .iter()
+            .any(|c| c.contains("blue") || c.contains("violet"))
+    );
+}

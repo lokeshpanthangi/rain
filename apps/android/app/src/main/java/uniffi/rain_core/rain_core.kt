@@ -857,6 +857,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_func_mcp_redirect_uri(
     ): Int
+    external fun uniffi_rain_core_checksum_func_space_colors(
+    ): Int
     external fun uniffi_rain_core_checksum_func_web_search_secret_name(
     ): Int
     external fun uniffi_rain_core_checksum_func_connection_catalog(
@@ -940,6 +942,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_rain_core_checksum_method_raincore_set_assistant_name(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_set_clock(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_set_conversation_color(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_set_mcp_server(
     ): Int
@@ -1145,6 +1149,8 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_set_clock(`ptr`: Long,`zone`: RustBuffer.ByValue,`offsetMinutes`: Int,uniffi_out_err: Pointer, 
     ): Unit
+    external fun uniffi_rain_core_fn_method_raincore_set_conversation_color(`ptr`: Long,`id`: RustBuffer.ByValue,`color`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
     external fun uniffi_rain_core_fn_method_raincore_set_mcp_server(`ptr`: Long,`id`: RustBuffer.ByValue,`enabled`: Byte,`askFirst`: Byte,uniffi_out_err: Pointer, 
     ): Unit
     external fun uniffi_rain_core_fn_method_raincore_set_models_dir(`ptr`: Long,`path`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1254,6 +1260,8 @@ internal object UniffiLib {
     external fun uniffi_rain_core_fn_func_core_version(uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_func_mcp_redirect_uri(uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_func_space_colors(uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_func_web_search_secret_name(uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1392,6 +1400,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_rain_core_checksum_func_mcp_redirect_uri() and 0xFFFF) != 41730) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_rain_core_checksum_func_space_colors() and 0xFFFF) != 32078) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_rain_core_checksum_func_web_search_secret_name() and 0xFFFF) != 20477) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1516,6 +1527,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_set_clock() and 0xFFFF) != 7137) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_set_conversation_color() and 0xFFFF) != 20039) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_set_mcp_server() and 0xFFFF) != 60346) {
@@ -2669,6 +2683,11 @@ public interface RainCoreInterface {
     fun `setClock`(`zone`: kotlin.String, `offsetMinutes`: kotlin.Int)
     
     /**
+     * Colour a space, or set it back to plain with none.
+     */
+    fun `setConversationColor`(`id`: kotlin.String, `color`: kotlin.String?)
+    
+    /**
      * Turn a connection on or off, and choose whether its actions ask first.
      */
     fun `setMcpServer`(`id`: kotlin.String, `enabled`: kotlin.Boolean, `askFirst`: kotlin.Boolean)
@@ -3586,6 +3605,24 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
         
         FfiConverterString.lower(`zone`),
         FfiConverterInt.lower(`offsetMinutes`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Colour a space, or set it back to plain with none.
+     */
+    @Throws(RainException::class)override fun `setConversationColor`(`id`: kotlin.String, `color`: kotlin.String?)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_set_conversation_color(
+        it,
+        
+        FfiConverterString.lower(`id`),
+        FfiConverterOptionalString.lower(`color`),_status)
 }
     }
     
@@ -5694,6 +5731,11 @@ data class Conversation (
      * The start of the newest message, for the chat list.
      */
     var `preview`: kotlin.String?
+    , 
+    /**
+     * The space's colour, one of [`SPACE_COLORS`], or none for the plain look.
+     */
+    var `color`: kotlin.String?
     
 ){
     
@@ -5715,6 +5757,7 @@ public object FfiConverterTypeConversation: FfiConverterRustBuffer<Conversation>
             FfiConverterLong.read(buf),
             FfiConverterLong.read(buf),
             FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
         )
     }
 
@@ -5723,7 +5766,8 @@ public object FfiConverterTypeConversation: FfiConverterRustBuffer<Conversation>
             FfiConverterString.allocationSize(value.`title`) +
             FfiConverterLong.allocationSize(value.`createdAt`) +
             FfiConverterLong.allocationSize(value.`updatedAt`) +
-            FfiConverterOptionalString.allocationSize(value.`preview`)
+            FfiConverterOptionalString.allocationSize(value.`preview`) +
+            FfiConverterOptionalString.allocationSize(value.`color`)
     )
 
     override fun write(value: Conversation, buf: ByteBuffer) {
@@ -5732,6 +5776,7 @@ public object FfiConverterTypeConversation: FfiConverterRustBuffer<Conversation>
             FfiConverterLong.write(value.`createdAt`, buf)
             FfiConverterLong.write(value.`updatedAt`, buf)
             FfiConverterOptionalString.write(value.`preview`, buf)
+            FfiConverterOptionalString.write(value.`color`, buf)
     }
 }
 
@@ -9423,6 +9468,19 @@ public object FfiConverterSequenceTypeTrip: FfiConverterRustBuffer<List<Trip>> {
             return FfiConverterString.lift(
     uniffiRustCall() { _status ->
     UniffiLib.uniffi_rain_core_fn_func_mcp_redirect_uri(
+    
+        _status)
+}
+    )
+    }
+    
+
+        /**
+         * The colours a space can take, in the order the picker shows them.
+         */ fun `spaceColors`(): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_func_space_colors(
     
         _status)
 }
