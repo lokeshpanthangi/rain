@@ -669,7 +669,7 @@ fn data_survives_reopening_the_file() {
 
 // --- tools: web and connections ---------------------------------------------------
 
-use rain_core::{ConnectionStatus, ToolApproval, ToolHost};
+use rain_core::{ConnectionStatus, SpendPeriod, TextMessage, ToolApproval, ToolHost};
 
 /// Serves one canned response per connection, in order, and hands back the
 /// requests it got.
@@ -720,6 +720,7 @@ struct Host {
     asked: Mutex<Vec<ToolApproval>>,
     activity: Mutex<Vec<String>>,
     reminder_syncs: Mutex<u32>,
+    texts: Mutex<Vec<TextMessage>>,
 }
 
 impl ToolHost for Host {
@@ -742,6 +743,21 @@ impl ToolHost for Host {
     }
     fn reminders_changed(&self) {
         *self.reminder_syncs.lock().expect("lock") += 1;
+    }
+    fn can_read_texts(&self) -> bool {
+        !self.texts.lock().expect("lock").is_empty()
+    }
+    fn text_messages(&self, since: i64, limit: u32) -> Vec<TextMessage> {
+        let mut texts: Vec<TextMessage> = self
+            .texts
+            .lock()
+            .expect("lock")
+            .iter()
+            .filter(|t| t.at >= since)
+            .cloned()
+            .collect();
+        texts.truncate(limit as usize);
+        texts
     }
 }
 
@@ -1646,4 +1662,74 @@ fn a_model_that_says_no_sends_nothing() {
     );
     server.join().expect("server");
     assert_eq!(core.check_ins_conversation().expect("chat"), None);
+}
+
+#[test]
+fn texts_are_grouped_codes_hidden_and_spending_added_up() {
+    let (core, _dir) = core();
+    core.set_clock("Asia/Kolkata".into(), 330);
+    let at = unix_now() - 120;
+    let host = Arc::new(Host::default());
+    let off = core.texts_overview(host.clone(), 30).expect("overview");
+    assert!(!off.on);
+    let text = |id: &str, from: &str, body: &str, ago: i64| TextMessage {
+        id: id.into(),
+        from: from.into(),
+        body: body.into(),
+        at: at - ago,
+    };
+    *host.texts.lock().expect("lock") = vec![
+        text(
+            "1",
+            "AX-HDFCBK",
+            "Rs.250.00 debited from A/c XX1234 to VPA swiggy@icici (UPI Ref 1). Avl Bal Rs 900",
+            0,
+        ),
+        // The UPI app's text about the same payment counts once.
+        text(
+            "2",
+            "JM-PAYTM",
+            "Paid Rs.250.00 to swiggy@icici from your bank account via UPI",
+            30,
+        ),
+        text(
+            "3",
+            "VM-HDFCBK",
+            "INR 1,299.00 spent on HDFC Bank Card x5678 at AMAZON on today",
+            60,
+        ),
+        text(
+            "4",
+            "AD-SBIINB",
+            "Your a/c XX9012 is credited with Rs 5000.00 by NEFT from ACME",
+            90,
+        ),
+        text(
+            "5",
+            "VK-OTPSMS",
+            "482913 is your OTP for login. Do not share it.",
+            100,
+        ),
+        text("6", "+919876543210", "Reached home?", 110),
+    ];
+    let overview = core.texts_overview(host.clone(), 30).expect("overview");
+    assert!(overview.on);
+    assert_eq!(overview.hidden_codes, 1);
+    let titles: Vec<&str> = overview.groups.iter().map(|g| g.title.as_str()).collect();
+    assert_eq!(titles, ["Spending", "Money in", "People"]);
+    assert!(
+        overview
+            .groups
+            .iter()
+            .all(|g| g.items.iter().all(|i| !i.body.contains("482913")))
+    );
+
+    let sum = core
+        .spend_summary(host.clone(), SpendPeriod::Today)
+        .expect("sum");
+    assert_eq!(sum.spent, 25_000 + 129_900);
+    assert_eq!(sum.received, 500_000);
+    assert_eq!(sum.count, 2);
+    assert_eq!(sum.by_category[0].name, "Shopping");
+    assert!(sum.note.contains("text"));
 }

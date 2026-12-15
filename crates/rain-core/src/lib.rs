@@ -28,11 +28,16 @@ mod mcp;
 mod model;
 mod nudge;
 mod plan;
+mod texts;
 mod tools;
 
 pub use apps::{AppKind, AppLink, CatalogAuth, CatalogEntry};
 pub use nudge::{Nudge, NudgeSettings};
 pub use plan::{BriefItem, BriefKind, DayBrief, PhoneItem, Task, TaskSource};
+pub use texts::{
+    SpendLine, SpendPeriod, SpendSummary, TextGroup, TextGroupList, TextItem, TextMessage,
+    TextsOverview,
+};
 
 uniffi::setup_scaffolding!();
 
@@ -302,6 +307,12 @@ pub trait ToolHost: Send + Sync {
     /// The reminders changed: schedule the phone's notifications again from
     /// [`RainCore::reminders`].
     fn reminders_changed(&self);
+    /// Whether the person turned on reading text messages and the phone
+    /// allows it. Always false where the phone can't share texts (iPhone).
+    fn can_read_texts(&self) -> bool;
+    /// Text messages received since `since` (unix seconds), newest first, at
+    /// most `limit`. Empty when reading texts is off.
+    fn text_messages(&self, since: i64, limit: u32) -> Vec<TextMessage>;
 }
 
 /// A one-off notification at a set time.
@@ -1407,6 +1418,9 @@ impl RainCore {
             if !self.linked_apps()?.is_empty() {
                 kit.tools.extend(assist::app_tools());
             }
+            if host.is_some_and(|h| h.can_read_texts()) {
+                kit.tools.extend(texts::text_tools());
+            }
             let servers = {
                 let db = self.db();
                 let mut stmt = db.prepare_cached(&format!(
@@ -1724,6 +1738,22 @@ impl RainCore {
                 let query = input["query"].as_str();
                 activity("Reading your mail");
                 self.search_mail_for_model(host, query, input["days"].as_i64().unwrap_or(7))
+            }
+            assist::SEARCH_TEXTS => {
+                let host = host.ok_or("Texts can only be read while the person is here.")?;
+                let query = input["query"].as_str();
+                activity("Reading your texts");
+                self.search_texts_for_model(
+                    host,
+                    query,
+                    input["group"].as_str(),
+                    input["days"].as_i64().unwrap_or(7),
+                )
+            }
+            assist::SPEND_SUMMARY => {
+                let host = host.ok_or("Texts can only be read while the person is here.")?;
+                activity("Adding up your spending");
+                self.spend_for_model(host, input["period"].as_str().unwrap_or("month"))
             }
             assist::LIST_EVENTS => {
                 let host = host.ok_or("Calendars can only be read while the person is here.")?;

@@ -732,6 +732,12 @@ internal interface UniffiCallbackInterfaceToolHostMethod3 : com.sun.jna.Callback
 internal interface UniffiCallbackInterfaceToolHostMethod4 : com.sun.jna.Callback {
     fun callback(`uniffiHandle`: Long,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
 }
+internal interface UniffiCallbackInterfaceToolHostMethod5 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`uniffiOutReturn`: ByteByReference,uniffiCallStatus: UniffiRustCallStatus,)
+}
+internal interface UniffiCallbackInterfaceToolHostMethod6 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`since`: Long,`limit`: Int,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,)
+}
 @Structure.FieldOrder("uniffiFree", "uniffiClone", "isAvailable", "generate")
 internal open class UniffiVTableCallbackInterfaceLocalModel(
     @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
@@ -773,7 +779,7 @@ internal open class UniffiVTableCallbackInterfaceReplyListener(
     }
 
 }
-@Structure.FieldOrder("uniffiFree", "uniffiClone", "secret", "saveSecret", "approve", "onActivity", "remindersChanged")
+@Structure.FieldOrder("uniffiFree", "uniffiClone", "secret", "saveSecret", "approve", "onActivity", "remindersChanged", "canReadTexts", "textMessages")
 internal open class UniffiVTableCallbackInterfaceToolHost(
     @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
     @JvmField internal var `uniffiClone`: UniffiCallbackInterfaceClone? = null,
@@ -782,6 +788,8 @@ internal open class UniffiVTableCallbackInterfaceToolHost(
     @JvmField internal var `approve`: UniffiCallbackInterfaceToolHostMethod2? = null,
     @JvmField internal var `onActivity`: UniffiCallbackInterfaceToolHostMethod3? = null,
     @JvmField internal var `remindersChanged`: UniffiCallbackInterfaceToolHostMethod4? = null,
+    @JvmField internal var `canReadTexts`: UniffiCallbackInterfaceToolHostMethod5? = null,
+    @JvmField internal var `textMessages`: UniffiCallbackInterfaceToolHostMethod6? = null,
 ) : Structure() {
     class UniffiByValue(
         `uniffiFree`: UniffiCallbackInterfaceFree? = null,
@@ -791,7 +799,9 @@ internal open class UniffiVTableCallbackInterfaceToolHost(
         `approve`: UniffiCallbackInterfaceToolHostMethod2? = null,
         `onActivity`: UniffiCallbackInterfaceToolHostMethod3? = null,
         `remindersChanged`: UniffiCallbackInterfaceToolHostMethod4? = null,
-    ): UniffiVTableCallbackInterfaceToolHost(`uniffiFree`,`uniffiClone`,`secret`,`saveSecret`,`approve`,`onActivity`,`remindersChanged`,), Structure.ByValue
+        `canReadTexts`: UniffiCallbackInterfaceToolHostMethod5? = null,
+        `textMessages`: UniffiCallbackInterfaceToolHostMethod6? = null,
+    ): UniffiVTableCallbackInterfaceToolHost(`uniffiFree`,`uniffiClone`,`secret`,`saveSecret`,`approve`,`onActivity`,`remindersChanged`,`canReadTexts`,`textMessages`,), Structure.ByValue
 
    internal fun uniffiSetValue(other: UniffiVTableCallbackInterfaceToolHost) {
         `uniffiFree` = other.`uniffiFree`
@@ -801,6 +811,8 @@ internal open class UniffiVTableCallbackInterfaceToolHost(
         `approve` = other.`approve`
         `onActivity` = other.`onActivity`
         `remindersChanged` = other.`remindersChanged`
+        `canReadTexts` = other.`canReadTexts`
+        `textMessages` = other.`textMessages`
     }
 
 }
@@ -964,6 +976,10 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_rain_core_checksum_method_toolhost_on_activity(
     ): Int
     external fun uniffi_rain_core_checksum_method_toolhost_reminders_changed(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_toolhost_can_read_texts(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_toolhost_text_messages(
     ): Int
     external fun uniffi_rain_core_checksum_constructor_raincore_open(
     ): Int
@@ -1141,6 +1157,10 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_rain_core_fn_method_toolhost_reminders_changed(`ptr`: Long,uniffi_out_err: Pointer, 
     ): Unit
+    external fun uniffi_rain_core_fn_method_toolhost_can_read_texts(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): Byte
+    external fun uniffi_rain_core_fn_method_toolhost_text_messages(`ptr`: Long,`since`: Long,`limit`: Int,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_func_core_version(uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_func_mcp_redirect_uri(uniffi_out_err: Pointer, 
@@ -1472,6 +1492,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_toolhost_reminders_changed() and 0xFFFF) != 37429) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_toolhost_can_read_texts() and 0xFFFF) != 60529) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_toolhost_text_messages() and 0xFFFF) != 61416) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_constructor_raincore_open() and 0xFFFF) != 36938) {
@@ -4182,6 +4208,18 @@ public interface ToolHost {
      */
     fun `remindersChanged`()
     
+    /**
+     * Whether the person turned on reading text messages and the phone
+     * allows it. Always false where the phone can't share texts (iPhone).
+     */
+    fun `canReadTexts`(): kotlin.Boolean
+    
+    /**
+     * Text messages received since `since` (unix seconds), newest first, at
+     * most `limit`. Empty when reading texts is off.
+     */
+    fun `textMessages`(`since`: kotlin.Long, `limit`: kotlin.UInt): List<TextMessage>
+    
     companion object
 }
 
@@ -4380,6 +4418,42 @@ open class ToolHostImpl: Disposable, AutoCloseable, ToolHost
     
 
     
+    /**
+     * Whether the person turned on reading text messages and the phone
+     * allows it. Always false where the phone can't share texts (iPhone).
+     */override fun `canReadTexts`(): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_toolhost_can_read_texts(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Text messages received since `since` (unix seconds), newest first, at
+     * most `limit`. Empty when reading texts is off.
+     */override fun `textMessages`(`since`: kotlin.Long, `limit`: kotlin.UInt): List<TextMessage> {
+            return FfiConverterSequenceTypeTextMessage.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_toolhost_text_messages(
+        it,
+        
+        FfiConverterLong.lower(`since`),
+        FfiConverterUInt.lower(`limit`),_status)
+}
+    }
+    )
+    }
+    
+
+    
 
     
 
@@ -4457,6 +4531,30 @@ internal object uniffiCallbackInterfaceToolHost {
             uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
         }
     }
+    internal object `canReadTexts`: UniffiCallbackInterfaceToolHostMethod5 {
+        override fun callback(`uniffiHandle`: Long,`uniffiOutReturn`: ByteByReference,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeToolHost.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`canReadTexts`(
+                )
+            }
+            val writeReturn = { value: kotlin.Boolean -> uniffiOutReturn.setValue(FfiConverterBoolean.lower(value)) }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
+    internal object `textMessages`: UniffiCallbackInterfaceToolHostMethod6 {
+        override fun callback(`uniffiHandle`: Long,`since`: Long,`limit`: Int,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeToolHost.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`textMessages`(
+                    FfiConverterLong.lift(`since`),
+                    FfiConverterUInt.lift(`limit`),
+                )
+            }
+            val writeReturn = { value: List<TextMessage> -> uniffiOutReturn.setValue(FfiConverterSequenceTypeTextMessage.lower(value)) }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
 
     internal object uniffiFree: UniffiCallbackInterfaceFree {
         override fun callback(handle: Long) {
@@ -4478,6 +4576,8 @@ internal object uniffiCallbackInterfaceToolHost {
         `approve`,
         `onActivity`,
         `remindersChanged`,
+        `canReadTexts`,
+        `textMessages`,
     )
 
     // Registers the foreign callback with the Rust side.
@@ -5485,6 +5585,141 @@ public object FfiConverterTypeRoutine: FfiConverterRustBuffer<Routine> {
 
 
 /**
+ * One row of a spend summary: a category or a shop.
+ */
+data class SpendLine (
+    var `name`: kotlin.String
+    , 
+    /**
+     * Paise.
+     */
+    var `amount`: kotlin.Long
+    , 
+    var `count`: kotlin.UInt
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSpendLine: FfiConverterRustBuffer<SpendLine> {
+    override fun read(buf: ByteBuffer): SpendLine {
+        return SpendLine(
+            FfiConverterString.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SpendLine) = (
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterLong.allocationSize(value.`amount`) +
+            FfiConverterUInt.allocationSize(value.`count`)
+    )
+
+    override fun write(value: SpendLine, buf: ByteBuffer) {
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterLong.write(value.`amount`, buf)
+            FfiConverterUInt.write(value.`count`, buf)
+    }
+}
+
+
+
+/**
+ * Where the money went, from bank and UPI texts.
+ */
+data class SpendSummary (
+    var `period`: SpendPeriod
+    , 
+    /**
+     * "This month", "Today", ...
+     */
+    var `label`: kotlin.String
+    , 
+    /**
+     * Paise spent.
+     */
+    var `spent`: kotlin.Long
+    , 
+    /**
+     * Paise received.
+     */
+    var `received`: kotlin.Long
+    , 
+    var `count`: kotlin.UInt
+    , 
+    var `byCategory`: List<SpendLine>
+    , 
+    /**
+     * The shops and people paid most, at most 8.
+     */
+    var `byMerchant`: List<SpendLine>
+    , 
+    /**
+     * What the numbers can't see.
+     */
+    var `note`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSpendSummary: FfiConverterRustBuffer<SpendSummary> {
+    override fun read(buf: ByteBuffer): SpendSummary {
+        return SpendSummary(
+            FfiConverterTypeSpendPeriod.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterSequenceTypeSpendLine.read(buf),
+            FfiConverterSequenceTypeSpendLine.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SpendSummary) = (
+            FfiConverterTypeSpendPeriod.allocationSize(value.`period`) +
+            FfiConverterString.allocationSize(value.`label`) +
+            FfiConverterLong.allocationSize(value.`spent`) +
+            FfiConverterLong.allocationSize(value.`received`) +
+            FfiConverterUInt.allocationSize(value.`count`) +
+            FfiConverterSequenceTypeSpendLine.allocationSize(value.`byCategory`) +
+            FfiConverterSequenceTypeSpendLine.allocationSize(value.`byMerchant`) +
+            FfiConverterString.allocationSize(value.`note`)
+    )
+
+    override fun write(value: SpendSummary, buf: ByteBuffer) {
+            FfiConverterTypeSpendPeriod.write(value.`period`, buf)
+            FfiConverterString.write(value.`label`, buf)
+            FfiConverterLong.write(value.`spent`, buf)
+            FfiConverterLong.write(value.`received`, buf)
+            FfiConverterUInt.write(value.`count`, buf)
+            FfiConverterSequenceTypeSpendLine.write(value.`byCategory`, buf)
+            FfiConverterSequenceTypeSpendLine.write(value.`byMerchant`, buf)
+            FfiConverterString.write(value.`note`, buf)
+    }
+}
+
+
+
+/**
  * One to-do.
  */
 data class Task (
@@ -5569,6 +5804,244 @@ public object FfiConverterTypeTask: FfiConverterRustBuffer<Task> {
             FfiConverterTypeTaskSource.write(value.`source`, buf)
             FfiConverterOptionalString.write(value.`link`, buf)
             FfiConverterLong.write(value.`createdAt`, buf)
+    }
+}
+
+
+
+/**
+ * Texts of one group, newest first.
+ */
+data class TextGroupList (
+    var `group`: TextGroup
+    , 
+    var `title`: kotlin.String
+    , 
+    var `count`: kotlin.UInt
+    , 
+    var `items`: List<TextItem>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTextGroupList: FfiConverterRustBuffer<TextGroupList> {
+    override fun read(buf: ByteBuffer): TextGroupList {
+        return TextGroupList(
+            FfiConverterTypeTextGroup.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterSequenceTypeTextItem.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: TextGroupList) = (
+            FfiConverterTypeTextGroup.allocationSize(value.`group`) +
+            FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterUInt.allocationSize(value.`count`) +
+            FfiConverterSequenceTypeTextItem.allocationSize(value.`items`)
+    )
+
+    override fun write(value: TextGroupList, buf: ByteBuffer) {
+            FfiConverterTypeTextGroup.write(value.`group`, buf)
+            FfiConverterString.write(value.`title`, buf)
+            FfiConverterUInt.write(value.`count`, buf)
+            FfiConverterSequenceTypeTextItem.write(value.`items`, buf)
+    }
+}
+
+
+
+/**
+ * One text in a group, with what was read from it.
+ */
+data class TextItem (
+    var `id`: kotlin.String
+    , 
+    var `from`: kotlin.String
+    , 
+    var `body`: kotlin.String
+    , 
+    var `at`: kotlin.Long
+    , 
+    /**
+     * For money texts: the amount in paise (hundredths of a rupee).
+     */
+    var `amount`: kotlin.Long?
+    , 
+    /**
+     * For money texts: the shop or person, when the text names one.
+     */
+    var `merchant`: kotlin.String?
+    , 
+    /**
+     * For money texts: the category, like "Food" or "Shopping".
+     */
+    var `category`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTextItem: FfiConverterRustBuffer<TextItem> {
+    override fun read(buf: ByteBuffer): TextItem {
+        return TextItem(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterOptionalLong.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: TextItem) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`from`) +
+            FfiConverterString.allocationSize(value.`body`) +
+            FfiConverterLong.allocationSize(value.`at`) +
+            FfiConverterOptionalLong.allocationSize(value.`amount`) +
+            FfiConverterOptionalString.allocationSize(value.`merchant`) +
+            FfiConverterOptionalString.allocationSize(value.`category`)
+    )
+
+    override fun write(value: TextItem, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`from`, buf)
+            FfiConverterString.write(value.`body`, buf)
+            FfiConverterLong.write(value.`at`, buf)
+            FfiConverterOptionalLong.write(value.`amount`, buf)
+            FfiConverterOptionalString.write(value.`merchant`, buf)
+            FfiConverterOptionalString.write(value.`category`, buf)
+    }
+}
+
+
+
+/**
+ * One text message from the phone's inbox.
+ */
+data class TextMessage (
+    /**
+     * The phone's own id for the message, steady across reads.
+     */
+    var `id`: kotlin.String
+    , 
+    /**
+     * Who sent it: a contact name, a number or a sender id like "AX-HDFCBK".
+     */
+    var `from`: kotlin.String
+    , 
+    var `body`: kotlin.String
+    , 
+    /**
+     * Unix seconds.
+     */
+    var `at`: kotlin.Long
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTextMessage: FfiConverterRustBuffer<TextMessage> {
+    override fun read(buf: ByteBuffer): TextMessage {
+        return TextMessage(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterLong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: TextMessage) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`from`) +
+            FfiConverterString.allocationSize(value.`body`) +
+            FfiConverterLong.allocationSize(value.`at`)
+    )
+
+    override fun write(value: TextMessage, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`from`, buf)
+            FfiConverterString.write(value.`body`, buf)
+            FfiConverterLong.write(value.`at`, buf)
+    }
+}
+
+
+
+/**
+ * The phone's texts, grouped.
+ */
+data class TextsOverview (
+    /**
+     * False when reading texts is off or the phone can't share them.
+     */
+    var `on`: kotlin.Boolean
+    , 
+    var `groups`: List<TextGroupList>
+    , 
+    /**
+     * Messages with one-time codes that were left out.
+     */
+    var `hiddenCodes`: kotlin.UInt
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTextsOverview: FfiConverterRustBuffer<TextsOverview> {
+    override fun read(buf: ByteBuffer): TextsOverview {
+        return TextsOverview(
+            FfiConverterBoolean.read(buf),
+            FfiConverterSequenceTypeTextGroupList.read(buf),
+            FfiConverterUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: TextsOverview) = (
+            FfiConverterBoolean.allocationSize(value.`on`) +
+            FfiConverterSequenceTypeTextGroupList.allocationSize(value.`groups`) +
+            FfiConverterUInt.allocationSize(value.`hiddenCodes`)
+    )
+
+    override fun write(value: TextsOverview, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`on`, buf)
+            FfiConverterSequenceTypeTextGroupList.write(value.`groups`, buf)
+            FfiConverterUInt.write(value.`hiddenCodes`, buf)
     }
 }
 
@@ -6288,6 +6761,51 @@ public object FfiConverterTypeRole: FfiConverterRustBuffer<Role> {
 
 
 /**
+ * Which stretch of time a spend summary covers.
+ */
+
+enum class SpendPeriod {
+    
+    TODAY,
+    /**
+     * The last 7 days, today included.
+     */
+    WEEK,
+    /**
+     * This calendar month so far.
+     */
+    MONTH,
+    LAST_MONTH;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSpendPeriod: FfiConverterRustBuffer<SpendPeriod> {
+    override fun read(buf: ByteBuffer) = try {
+        SpendPeriod.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: SpendPeriod) = 4UL
+
+    override fun write(value: SpendPeriod, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
  * Where a task came from.
  */
 
@@ -6304,7 +6822,11 @@ enum class TaskSource {
     /**
      * Found in the person's mail for the brief.
      */
-    MAIL;
+    MAIL,
+    /**
+     * Found in the phone's text messages for the brief.
+     */
+    TEXT;
 
     
 
@@ -6326,6 +6848,67 @@ public object FfiConverterTypeTaskSource: FfiConverterRustBuffer<TaskSource> {
     override fun allocationSize(value: TaskSource) = 4UL
 
     override fun write(value: TaskSource, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
+ * The groups texts are sorted into. Messages with one-time codes are kept
+ * out of every group.
+ */
+
+enum class TextGroup {
+    
+    /**
+     * Money that left an account: debits, UPI payments, card spends.
+     */
+    SPENDING,
+    /**
+     * Money that came in: credits, refunds, salary.
+     */
+    INCOME,
+    /**
+     * Bills, dues, EMIs, recharges and statements.
+     */
+    BILLS,
+    /**
+     * Orders, shipping and deliveries.
+     */
+    DELIVERIES,
+    /**
+     * Offers, sales and promotions.
+     */
+    OFFERS,
+    /**
+     * Texts from people.
+     */
+    PERSONAL,
+    OTHER;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTextGroup: FfiConverterRustBuffer<TextGroup> {
+    override fun read(buf: ByteBuffer) = try {
+        TextGroup.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: TextGroup) = 4UL
+
+    override fun write(value: TextGroup, buf: ByteBuffer) {
         buf.putInt(value.ordinal + 1)
     }
 }
@@ -6866,6 +7449,34 @@ public object FfiConverterSequenceTypeRoutine: FfiConverterRustBuffer<List<Routi
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeSpendLine: FfiConverterRustBuffer<List<SpendLine>> {
+    override fun read(buf: ByteBuffer): List<SpendLine> {
+        val len = buf.getInt()
+        return List<SpendLine>(len) {
+            FfiConverterTypeSpendLine.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<SpendLine>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeSpendLine.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<SpendLine>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeSpendLine.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeTask: FfiConverterRustBuffer<List<Task>> {
     override fun read(buf: ByteBuffer): List<Task> {
         val len = buf.getInt()
@@ -6884,6 +7495,90 @@ public object FfiConverterSequenceTypeTask: FfiConverterRustBuffer<List<Task>> {
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeTask.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeTextGroupList: FfiConverterRustBuffer<List<TextGroupList>> {
+    override fun read(buf: ByteBuffer): List<TextGroupList> {
+        val len = buf.getInt()
+        return List<TextGroupList>(len) {
+            FfiConverterTypeTextGroupList.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<TextGroupList>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeTextGroupList.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<TextGroupList>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeTextGroupList.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeTextItem: FfiConverterRustBuffer<List<TextItem>> {
+    override fun read(buf: ByteBuffer): List<TextItem> {
+        val len = buf.getInt()
+        return List<TextItem>(len) {
+            FfiConverterTypeTextItem.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<TextItem>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeTextItem.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<TextItem>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeTextItem.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeTextMessage: FfiConverterRustBuffer<List<TextMessage>> {
+    override fun read(buf: ByteBuffer): List<TextMessage> {
+        val len = buf.getInt()
+        return List<TextMessage>(len) {
+            FfiConverterTypeTextMessage.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<TextMessage>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeTextMessage.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<TextMessage>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeTextMessage.write(it, buf)
         }
     }
 }

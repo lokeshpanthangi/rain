@@ -199,6 +199,20 @@ const MIGRATIONS: &[&str] = &[
     );
     CREATE INDEX nudge_by_time ON nudge (at);
     ",
+    // 5: money moving, read from bank and UPI text messages on the phone.
+    "
+    CREATE TABLE txn (
+        key      TEXT PRIMARY KEY,
+        at       INTEGER NOT NULL,
+        amount   INTEGER NOT NULL,
+        kind     TEXT NOT NULL,
+        merchant TEXT NOT NULL DEFAULT '',
+        account  TEXT NOT NULL DEFAULT '',
+        category TEXT NOT NULL DEFAULT 'Other',
+        sender   TEXT NOT NULL DEFAULT ''
+    );
+    CREATE INDEX txn_by_time ON txn (at);
+    ",
 ];
 
 /// Open (or create) the database at `path` and bring its schema up to date.

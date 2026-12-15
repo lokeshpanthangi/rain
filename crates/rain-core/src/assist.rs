@@ -19,6 +19,8 @@ pub(crate) const ADD_TASK: &str = "add_task";
 pub(crate) const LIST_TASKS: &str = "list_tasks";
 pub(crate) const COMPLETE_TASK: &str = "complete_task";
 pub(crate) const SEARCH_MAIL: &str = "search_mail";
+pub(crate) const SEARCH_TEXTS: &str = "search_texts";
+pub(crate) const SPEND_SUMMARY: &str = "spend_summary";
 pub(crate) const LIST_EVENTS: &str = "list_events";
 
 /// Where the person is: a zone name for the model to read, and the offset
@@ -268,7 +270,7 @@ pub(crate) fn every(minutes: u32) -> String {
     }
 }
 
-fn tool(name: &str, description: &str, input_schema: serde_json::Value) -> Tool {
+pub(crate) fn tool(name: &str, description: &str, input_schema: serde_json::Value) -> Tool {
     Tool {
         name: name.into(),
         description: description.into(),
@@ -441,6 +443,8 @@ pub(crate) fn is_builtin(name: &str) -> bool {
         LIST_TASKS,
         COMPLETE_TASK,
         SEARCH_MAIL,
+        SEARCH_TEXTS,
+        SPEND_SUMMARY,
         LIST_EVENTS,
     ]
     .contains(&name)

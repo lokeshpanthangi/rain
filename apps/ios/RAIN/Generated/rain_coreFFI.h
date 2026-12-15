@@ -299,6 +299,20 @@ typedef void (*UniffiCallbackInterfaceToolHostMethod4)(uint64_t, void* _Nonnull,
     );
 
 #endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD5
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD5
+typedef void (*UniffiCallbackInterfaceToolHostMethod5)(uint64_t, int8_t* _Nonnull, 
+        RustCallStatus *_Nonnull uniffiCallStatus
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD6
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD6
+typedef void (*UniffiCallbackInterfaceToolHostMethod6)(uint64_t, int64_t, uint32_t, RustBuffer* _Nonnull, 
+        RustCallStatus *_Nonnull uniffiCallStatus
+    );
+
+#endif
 #ifndef UNIFFI_FFIDEF_V_TABLE_CALLBACK_INTERFACE_LOCAL_MODEL
 #define UNIFFI_FFIDEF_V_TABLE_CALLBACK_INTERFACE_LOCAL_MODEL
 typedef struct UniffiVTableCallbackInterfaceLocalModel {
@@ -328,6 +342,8 @@ typedef struct UniffiVTableCallbackInterfaceToolHost {
     UniffiCallbackInterfaceToolHostMethod2 _Nonnull approve;
     UniffiCallbackInterfaceToolHostMethod3 _Nonnull onActivity;
     UniffiCallbackInterfaceToolHostMethod4 _Nonnull remindersChanged;
+    UniffiCallbackInterfaceToolHostMethod5 _Nonnull canReadTexts;
+    UniffiCallbackInterfaceToolHostMethod6 _Nonnull textMessages;
 } UniffiVTableCallbackInterfaceToolHost;
 
 #endif
@@ -704,6 +720,16 @@ void uniffi_rain_core_fn_method_toolhost_on_activity(uint64_t ptr, RustBuffer te
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_REMINDERS_CHANGED
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_REMINDERS_CHANGED
 void uniffi_rain_core_fn_method_toolhost_reminders_changed(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_CAN_READ_TEXTS
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_CAN_READ_TEXTS
+int8_t uniffi_rain_core_fn_method_toolhost_can_read_texts(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_TEXT_MESSAGES
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_TEXT_MESSAGES
+RustBuffer uniffi_rain_core_fn_method_toolhost_text_messages(uint64_t ptr, int64_t since, uint32_t limit, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_CORE_VERSION
@@ -1401,6 +1427,18 @@ uint16_t uniffi_rain_core_checksum_method_toolhost_on_activity(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_REMINDERS_CHANGED
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_REMINDERS_CHANGED
 uint16_t uniffi_rain_core_checksum_method_toolhost_reminders_changed(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_CAN_READ_TEXTS
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_CAN_READ_TEXTS
+uint16_t uniffi_rain_core_checksum_method_toolhost_can_read_texts(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_TEXT_MESSAGES
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_TEXT_MESSAGES
+uint16_t uniffi_rain_core_checksum_method_toolhost_text_messages(void
     
 );
 #endif

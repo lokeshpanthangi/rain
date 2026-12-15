@@ -2236,6 +2236,18 @@ public protocol ToolHost: AnyObject, Sendable {
      */
     func remindersChanged() 
     
+    /**
+     * Whether the person turned on reading text messages and the phone
+     * allows it. Always false where the phone can't share texts (iPhone).
+     */
+    func canReadTexts()  -> Bool
+    
+    /**
+     * Text messages received since `since` (unix seconds), newest first, at
+     * most `limit`. Empty when reading texts is off.
+     */
+    func textMessages(since: Int64, limit: UInt32)  -> [TextMessage]
+    
 }
 /**
  * What the core needs from the app to use tools: the phone's secure store
@@ -2356,6 +2368,34 @@ open func remindersChanged()  {try! rustCall() {
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 }
+}
+    
+    /**
+     * Whether the person turned on reading text messages and the phone
+     * allows it. Always false where the phone can't share texts (iPhone).
+     */
+open func canReadTexts() -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_toolhost_can_read_texts(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Text messages received since `since` (unix seconds), newest first, at
+     * most `limit`. Empty when reading texts is off.
+     */
+open func textMessages(since: Int64, limit: UInt32) -> [TextMessage]  {
+    return try!  FfiConverterSequenceTypeTextMessage.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_toolhost_text_messages(
+            self.uniffiCloneHandle(),
+        FfiConverterInt64.lower(since),
+        FfiConverterUInt32.lower(limit),uniffiCallStatus
+    )
+})
 }
     
 
@@ -2510,6 +2550,56 @@ fileprivate struct UniffiCallbackInterfaceToolHost {
 
             
             let writeReturn = { () }
+            uniffiTraitInterfaceCall(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn
+            )
+        },
+        canReadTexts: { (
+            uniffiHandle: UInt64,
+            uniffiOutReturn: UnsafeMutablePointer<Int8>,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+
+            let makeCall: @Sendable () throws -> Bool = {
+                () throws -> Bool in
+                guard let uniffiObj = try? FfiConverterTypeToolHost.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return uniffiObj.canReadTexts(
+                )
+            }
+
+            
+            let writeReturn = { uniffiOutReturn.pointee = FfiConverterBool.lower($0) }
+            uniffiTraitInterfaceCall(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn
+            )
+        },
+        textMessages: { (
+            uniffiHandle: UInt64,
+            since: Int64,
+            limit: UInt32,
+            uniffiOutReturn: UnsafeMutablePointer<RustBuffer>,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+
+            let makeCall: @Sendable () throws -> [TextMessage] = {
+                () throws -> [TextMessage] in
+                guard let uniffiObj = try? FfiConverterTypeToolHost.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return uniffiObj.textMessages(
+                     since: try FfiConverterInt64.lift(since),
+                     limit: try FfiConverterUInt32.lift(limit)
+                )
+            }
+
+            
+            let writeReturn = { uniffiOutReturn.pointee = FfiConverterSequenceTypeTextMessage.lower($0) }
             uniffiTraitInterfaceCall(
                 callStatus: uniffiCallStatus,
                 makeCall: makeCall,
@@ -3818,6 +3908,184 @@ public func FfiConverterTypeRoutine_lift(_ buf: RustBuffer) throws -> Routine {
 
 
 /**
+ * One row of a spend summary: a category or a shop.
+ */
+public struct SpendLine: Equatable, Hashable {
+    public var name: String
+    /**
+     * Paise.
+     */
+    public var amount: Int64
+    public var count: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(name: String, 
+        /**
+         * Paise.
+         */amount: Int64, count: UInt32) {
+        self.name = name
+        self.amount = amount
+        self.count = count
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension SpendLine: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSpendLine: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SpendLine {
+        return
+            try SpendLine(
+                name: FfiConverterString.read(from: &buf), 
+                amount: FfiConverterInt64.read(from: &buf), 
+                count: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: SpendLine, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterInt64.write(value.amount, into: &buf)
+        FfiConverterUInt32.write(value.count, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSpendLine_lift(_ buf: RustBuffer) throws -> SpendLine {
+    return try FfiConverterTypeSpendLine.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeSpendLine_lower(_ value: SpendLine) -> RustBuffer {
+    return FfiConverterTypeSpendLine.lower(value)
+}
+
+
+/**
+ * Where the money went, from bank and UPI texts.
+ */
+public struct SpendSummary: Equatable, Hashable {
+    public var period: SpendPeriod
+    /**
+     * "This month", "Today", ...
+     */
+    public var label: String
+    /**
+     * Paise spent.
+     */
+    public var spent: Int64
+    /**
+     * Paise received.
+     */
+    public var received: Int64
+    public var count: UInt32
+    public var byCategory: [SpendLine]
+    /**
+     * The shops and people paid most, at most 8.
+     */
+    public var byMerchant: [SpendLine]
+    /**
+     * What the numbers can't see.
+     */
+    public var note: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(period: SpendPeriod, 
+        /**
+         * "This month", "Today", ...
+         */label: String, 
+        /**
+         * Paise spent.
+         */spent: Int64, 
+        /**
+         * Paise received.
+         */received: Int64, count: UInt32, byCategory: [SpendLine], 
+        /**
+         * The shops and people paid most, at most 8.
+         */byMerchant: [SpendLine], 
+        /**
+         * What the numbers can't see.
+         */note: String) {
+        self.period = period
+        self.label = label
+        self.spent = spent
+        self.received = received
+        self.count = count
+        self.byCategory = byCategory
+        self.byMerchant = byMerchant
+        self.note = note
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension SpendSummary: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSpendSummary: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SpendSummary {
+        return
+            try SpendSummary(
+                period: FfiConverterTypeSpendPeriod.read(from: &buf), 
+                label: FfiConverterString.read(from: &buf), 
+                spent: FfiConverterInt64.read(from: &buf), 
+                received: FfiConverterInt64.read(from: &buf), 
+                count: FfiConverterUInt32.read(from: &buf), 
+                byCategory: FfiConverterSequenceTypeSpendLine.read(from: &buf), 
+                byMerchant: FfiConverterSequenceTypeSpendLine.read(from: &buf), 
+                note: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: SpendSummary, into buf: inout [UInt8]) {
+        FfiConverterTypeSpendPeriod.write(value.period, into: &buf)
+        FfiConverterString.write(value.label, into: &buf)
+        FfiConverterInt64.write(value.spent, into: &buf)
+        FfiConverterInt64.write(value.received, into: &buf)
+        FfiConverterUInt32.write(value.count, into: &buf)
+        FfiConverterSequenceTypeSpendLine.write(value.byCategory, into: &buf)
+        FfiConverterSequenceTypeSpendLine.write(value.byMerchant, into: &buf)
+        FfiConverterString.write(value.note, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSpendSummary_lift(_ buf: RustBuffer) throws -> SpendSummary {
+    return try FfiConverterTypeSpendSummary.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeSpendSummary_lower(_ value: SpendSummary) -> RustBuffer {
+    return FfiConverterTypeSpendSummary.lower(value)
+}
+
+
+/**
  * One to-do.
  */
 public struct Task: Equatable, Hashable {
@@ -3921,6 +4189,322 @@ public func FfiConverterTypeTask_lift(_ buf: RustBuffer) throws -> Task {
 #endif
 @Sendable public func FfiConverterTypeTask_lower(_ value: Task) -> RustBuffer {
     return FfiConverterTypeTask.lower(value)
+}
+
+
+/**
+ * Texts of one group, newest first.
+ */
+public struct TextGroupList: Equatable, Hashable {
+    public var group: TextGroup
+    public var title: String
+    public var count: UInt32
+    public var items: [TextItem]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(group: TextGroup, title: String, count: UInt32, items: [TextItem]) {
+        self.group = group
+        self.title = title
+        self.count = count
+        self.items = items
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension TextGroupList: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTextGroupList: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TextGroupList {
+        return
+            try TextGroupList(
+                group: FfiConverterTypeTextGroup.read(from: &buf), 
+                title: FfiConverterString.read(from: &buf), 
+                count: FfiConverterUInt32.read(from: &buf), 
+                items: FfiConverterSequenceTypeTextItem.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: TextGroupList, into buf: inout [UInt8]) {
+        FfiConverterTypeTextGroup.write(value.group, into: &buf)
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterUInt32.write(value.count, into: &buf)
+        FfiConverterSequenceTypeTextItem.write(value.items, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTextGroupList_lift(_ buf: RustBuffer) throws -> TextGroupList {
+    return try FfiConverterTypeTextGroupList.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeTextGroupList_lower(_ value: TextGroupList) -> RustBuffer {
+    return FfiConverterTypeTextGroupList.lower(value)
+}
+
+
+/**
+ * One text in a group, with what was read from it.
+ */
+public struct TextItem: Equatable, Hashable {
+    public var id: String
+    public var from: String
+    public var body: String
+    public var at: Int64
+    /**
+     * For money texts: the amount in paise (hundredths of a rupee).
+     */
+    public var amount: Int64?
+    /**
+     * For money texts: the shop or person, when the text names one.
+     */
+    public var merchant: String?
+    /**
+     * For money texts: the category, like "Food" or "Shopping".
+     */
+    public var category: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, from: String, body: String, at: Int64, 
+        /**
+         * For money texts: the amount in paise (hundredths of a rupee).
+         */amount: Int64?, 
+        /**
+         * For money texts: the shop or person, when the text names one.
+         */merchant: String?, 
+        /**
+         * For money texts: the category, like "Food" or "Shopping".
+         */category: String?) {
+        self.id = id
+        self.from = from
+        self.body = body
+        self.at = at
+        self.amount = amount
+        self.merchant = merchant
+        self.category = category
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension TextItem: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTextItem: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TextItem {
+        return
+            try TextItem(
+                id: FfiConverterString.read(from: &buf), 
+                from: FfiConverterString.read(from: &buf), 
+                body: FfiConverterString.read(from: &buf), 
+                at: FfiConverterInt64.read(from: &buf), 
+                amount: FfiConverterOptionInt64.read(from: &buf), 
+                merchant: FfiConverterOptionString.read(from: &buf), 
+                category: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: TextItem, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.from, into: &buf)
+        FfiConverterString.write(value.body, into: &buf)
+        FfiConverterInt64.write(value.at, into: &buf)
+        FfiConverterOptionInt64.write(value.amount, into: &buf)
+        FfiConverterOptionString.write(value.merchant, into: &buf)
+        FfiConverterOptionString.write(value.category, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTextItem_lift(_ buf: RustBuffer) throws -> TextItem {
+    return try FfiConverterTypeTextItem.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeTextItem_lower(_ value: TextItem) -> RustBuffer {
+    return FfiConverterTypeTextItem.lower(value)
+}
+
+
+/**
+ * One text message from the phone's inbox.
+ */
+public struct TextMessage: Equatable, Hashable {
+    /**
+     * The phone's own id for the message, steady across reads.
+     */
+    public var id: String
+    /**
+     * Who sent it: a contact name, a number or a sender id like "AX-HDFCBK".
+     */
+    public var from: String
+    public var body: String
+    /**
+     * Unix seconds.
+     */
+    public var at: Int64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * The phone's own id for the message, steady across reads.
+         */id: String, 
+        /**
+         * Who sent it: a contact name, a number or a sender id like "AX-HDFCBK".
+         */from: String, body: String, 
+        /**
+         * Unix seconds.
+         */at: Int64) {
+        self.id = id
+        self.from = from
+        self.body = body
+        self.at = at
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension TextMessage: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTextMessage: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TextMessage {
+        return
+            try TextMessage(
+                id: FfiConverterString.read(from: &buf), 
+                from: FfiConverterString.read(from: &buf), 
+                body: FfiConverterString.read(from: &buf), 
+                at: FfiConverterInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: TextMessage, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.from, into: &buf)
+        FfiConverterString.write(value.body, into: &buf)
+        FfiConverterInt64.write(value.at, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTextMessage_lift(_ buf: RustBuffer) throws -> TextMessage {
+    return try FfiConverterTypeTextMessage.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeTextMessage_lower(_ value: TextMessage) -> RustBuffer {
+    return FfiConverterTypeTextMessage.lower(value)
+}
+
+
+/**
+ * The phone's texts, grouped.
+ */
+public struct TextsOverview: Equatable, Hashable {
+    /**
+     * False when reading texts is off or the phone can't share them.
+     */
+    public var on: Bool
+    public var groups: [TextGroupList]
+    /**
+     * Messages with one-time codes that were left out.
+     */
+    public var hiddenCodes: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * False when reading texts is off or the phone can't share them.
+         */on: Bool, groups: [TextGroupList], 
+        /**
+         * Messages with one-time codes that were left out.
+         */hiddenCodes: UInt32) {
+        self.on = on
+        self.groups = groups
+        self.hiddenCodes = hiddenCodes
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension TextsOverview: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTextsOverview: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TextsOverview {
+        return
+            try TextsOverview(
+                on: FfiConverterBool.read(from: &buf), 
+                groups: FfiConverterSequenceTypeTextGroupList.read(from: &buf), 
+                hiddenCodes: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: TextsOverview, into buf: inout [UInt8]) {
+        FfiConverterBool.write(value.on, into: &buf)
+        FfiConverterSequenceTypeTextGroupList.write(value.groups, into: &buf)
+        FfiConverterUInt32.write(value.hiddenCodes, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTextsOverview_lift(_ buf: RustBuffer) throws -> TextsOverview {
+    return try FfiConverterTypeTextsOverview.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeTextsOverview_lower(_ value: TextsOverview) -> RustBuffer {
+    return FfiConverterTypeTextsOverview.lower(value)
 }
 
 
@@ -4728,6 +5312,95 @@ public func FfiConverterTypeRole_lift(_ buf: RustBuffer) throws -> Role {
 
 
 /**
+ * Which stretch of time a spend summary covers.
+ */
+
+public enum SpendPeriod: Equatable, Hashable {
+    
+    case today
+    /**
+     * The last 7 days, today included.
+     */
+    case week
+    /**
+     * This calendar month so far.
+     */
+    case month
+    case lastMonth
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension SpendPeriod: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSpendPeriod: FfiConverterRustBuffer {
+    typealias SwiftType = SpendPeriod
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SpendPeriod {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .today
+        
+        case 2: return .week
+        
+        case 3: return .month
+        
+        case 4: return .lastMonth
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: SpendPeriod, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .today:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .week:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .month:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .lastMonth:
+            writeInt(&buf, Int32(4))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSpendPeriod_lift(_ buf: RustBuffer) throws -> SpendPeriod {
+    return try FfiConverterTypeSpendPeriod.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeSpendPeriod_lower(_ value: SpendPeriod) -> RustBuffer {
+    return FfiConverterTypeSpendPeriod.lower(value)
+}
+
+
+
+/**
  * Where a task came from.
  */
 
@@ -4745,6 +5418,10 @@ public enum TaskSource: Equatable, Hashable {
      * Found in the person's mail for the brief.
      */
     case mail
+    /**
+     * Found in the phone's text messages for the brief.
+     */
+    case text
 
 
 
@@ -4772,6 +5449,8 @@ public struct FfiConverterTypeTaskSource: FfiConverterRustBuffer {
         
         case 3: return .mail
         
+        case 4: return .text
+        
         default: throw UniffiInternalError.unexpectedEnumCase
         }
     }
@@ -4791,6 +5470,10 @@ public struct FfiConverterTypeTaskSource: FfiConverterRustBuffer {
         case .mail:
             writeInt(&buf, Int32(3))
         
+        
+        case .text:
+            writeInt(&buf, Int32(4))
+        
         }
     }
 }
@@ -4808,6 +5491,129 @@ public func FfiConverterTypeTaskSource_lift(_ buf: RustBuffer) throws -> TaskSou
 #endif
 @Sendable public func FfiConverterTypeTaskSource_lower(_ value: TaskSource) -> RustBuffer {
     return FfiConverterTypeTaskSource.lower(value)
+}
+
+
+
+/**
+ * The groups texts are sorted into. Messages with one-time codes are kept
+ * out of every group.
+ */
+
+public enum TextGroup: Equatable, Hashable {
+    
+    /**
+     * Money that left an account: debits, UPI payments, card spends.
+     */
+    case spending
+    /**
+     * Money that came in: credits, refunds, salary.
+     */
+    case income
+    /**
+     * Bills, dues, EMIs, recharges and statements.
+     */
+    case bills
+    /**
+     * Orders, shipping and deliveries.
+     */
+    case deliveries
+    /**
+     * Offers, sales and promotions.
+     */
+    case offers
+    /**
+     * Texts from people.
+     */
+    case personal
+    case other
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension TextGroup: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTextGroup: FfiConverterRustBuffer {
+    typealias SwiftType = TextGroup
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TextGroup {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .spending
+        
+        case 2: return .income
+        
+        case 3: return .bills
+        
+        case 4: return .deliveries
+        
+        case 5: return .offers
+        
+        case 6: return .personal
+        
+        case 7: return .other
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: TextGroup, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .spending:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .income:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .bills:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .deliveries:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .offers:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .personal:
+            writeInt(&buf, Int32(6))
+        
+        
+        case .other:
+            writeInt(&buf, Int32(7))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTextGroup_lift(_ buf: RustBuffer) throws -> TextGroup {
+    return try FfiConverterTypeTextGroup.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeTextGroup_lower(_ value: TextGroup) -> RustBuffer {
+    return FfiConverterTypeTextGroup.lower(value)
 }
 
 
@@ -5258,6 +6064,31 @@ fileprivate struct FfiConverterSequenceTypeRoutine: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeSpendLine: FfiConverterRustBuffer {
+    typealias SwiftType = [SpendLine]
+
+    public static func write(_ value: [SpendLine], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeSpendLine.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [SpendLine] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [SpendLine]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeSpendLine.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeTask: FfiConverterRustBuffer {
     typealias SwiftType = [Task]
 
@@ -5275,6 +6106,81 @@ fileprivate struct FfiConverterSequenceTypeTask: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeTask.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeTextGroupList: FfiConverterRustBuffer {
+    typealias SwiftType = [TextGroupList]
+
+    public static func write(_ value: [TextGroupList], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeTextGroupList.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [TextGroupList] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [TextGroupList]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeTextGroupList.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeTextItem: FfiConverterRustBuffer {
+    typealias SwiftType = [TextItem]
+
+    public static func write(_ value: [TextItem], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeTextItem.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [TextItem] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [TextItem]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeTextItem.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeTextMessage: FfiConverterRustBuffer {
+    typealias SwiftType = [TextMessage]
+
+    public static func write(_ value: [TextMessage], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeTextMessage.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [TextMessage] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [TextMessage]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeTextMessage.read(from: &buf))
         }
         return seq
     }
@@ -5550,6 +6456,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_toolhost_reminders_changed() != 37429) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_toolhost_can_read_texts() != 60529) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_toolhost_text_messages() != 61416) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_constructor_raincore_open() != 36938) {
