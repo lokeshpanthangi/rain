@@ -213,6 +213,11 @@ const MIGRATIONS: &[&str] = &[
     );
     CREATE INDEX txn_by_time ON txn (at);
     ",
+    // 6: one thing arriving from several places is kept once, with each place.
+    "
+    ALTER TABLE task ADD COLUMN more_links TEXT NOT NULL DEFAULT '';
+    ALTER TABLE txn ADD COLUMN also TEXT NOT NULL DEFAULT '';
+    ",
 ];
 
 /// Open (or create) the database at `path` and bring its schema up to date.

@@ -779,8 +779,63 @@ fn rupees(paise: i64) -> String {
     }
 }
 
-const SPEND_NOTE: &str = "Counts only money that a bank or UPI app sent a text about; cash and \
-                          payments without a text aren't here.";
+const SPEND_NOTE: &str = "Counts only money that a bank or UPI app told you about by text, or by \
+                          mail when mail is connected; one payment told both ways counts once. Cash and \
+                          payments nobody wrote about aren't here.";
+
+/// Keep one payment, unless it is one already kept from another text or
+/// mail: then only note where else it was told.
+pub(crate) fn record_txn(
+    tx: &rusqlite::Transaction<'_>,
+    key: &str,
+    at: i64,
+    m: &Txn,
+    sender: &str,
+) -> Result<(), RainError> {
+    let kind = if m.spent { "spent" } else { "received" };
+    let mut stmt = tx.prepare_cached(
+        "SELECT key, at, merchant, account, also FROM txn
+          WHERE amount = ?1 AND kind = ?2 AND at BETWEEN ?3 AND ?4",
+    )?;
+    let near = stmt
+        .query_map(params![m.amount, kind, at - 900, at + 900], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, i64>(1)?,
+                r.get::<_, String>(2)?,
+                r.get::<_, String>(3)?,
+                r.get::<_, String>(4)?,
+            ))
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+    drop(stmt);
+    let twin = near.into_iter().find(|(k, t, merchant, account, also)| {
+        k == key
+            || also.lines().any(|l| l == key)
+            || crate::same::same_payment(
+                (*t, m.amount, kind, merchant, account),
+                (at, m.amount, kind, &m.merchant, &m.account),
+            )
+    });
+    match twin {
+        Some((k, _, _, _, also)) => {
+            if k != key && !also.lines().any(|l| l == key) {
+                tx.execute(
+                    "UPDATE txn SET also = also || ?2 || char(10) WHERE key = ?1",
+                    params![k, key],
+                )?;
+            }
+        }
+        None => {
+            tx.execute(
+                "INSERT OR IGNORE INTO txn (key, at, amount, kind, merchant, account, category, sender)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                params![key, at, m.amount, kind, m.merchant, m.account, m.category, sender],
+            )?;
+        }
+    }
+    Ok(())
+}
 
 impl RainCore {
     /// Read new texts and keep the money they mention. Returns false when
@@ -802,30 +857,29 @@ impl RainCore {
                 let Some(m) = parse_txn(&t.body) else {
                     continue;
                 };
-                let kind = if m.spent { "spent" } else { "received" };
-                let key = format!("sms:{}", t.id);
-                // Bank and UPI app often both text about one payment.
-                let twin: bool = tx
-                    .query_row(
-                        "SELECT 1 FROM txn WHERE key <> ?1 AND amount = ?2 AND kind = ?3
-                           AND abs(at - ?4) < 300 LIMIT 1",
-                        params![key, m.amount, kind, t.at],
-                        |_| Ok(()),
-                    )
-                    .is_ok();
-                if twin {
-                    continue;
-                }
-                tx.execute(
-                    "INSERT OR IGNORE INTO txn (key, at, amount, kind, merchant, account, category, sender)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
-                    params![key, t.at, m.amount, kind, m.merchant, m.account, m.category, t.from],
-                )?;
+                record_txn(&tx, &format!("sms:{}", t.id), t.at, &m, &t.from)?;
             }
             tx.commit()?;
         }
         self.set_setting("texts.synced_at".into(), at.to_string())?;
         Ok(true)
+    }
+
+    /// Keep the payments that bank and UPI mail tell of, beside those from texts.
+    pub(crate) fn payments_from_mail(&self, mail: &[apps::Mail]) -> Result<(), RainError> {
+        let mut db = self.db();
+        let tx = db.transaction()?;
+        for m in mail.iter().filter(|m| !m.key.starts_with("sms:")) {
+            let body = format!("{}\n{}", m.subject, m.preview);
+            if has_one_time_code(&body) {
+                continue;
+            }
+            if let Some(t) = parse_txn(&body) {
+                record_txn(&tx, &m.key, m.at, &t, &m.from)?;
+            }
+        }
+        tx.commit()?;
+        Ok(())
     }
 
     fn period_range(&self, period: SpendPeriod) -> (i64, i64, &'static str) {
@@ -1159,6 +1213,42 @@ mod tests {
         );
         assert_eq!(group_of("Amma", "Call me"), TextGroup::Other);
         assert_eq!(group_of("Asha Rao", "Call me"), TextGroup::Personal);
+    }
+
+    #[test]
+    fn one_payment_told_by_text_and_mail_counts_once() {
+        let dir = std::env::temp_dir().join(format!("rain-txn-{}", ulid::Ulid::generate()));
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        let path = dir.join("rain.db");
+        let mut db = crate::db::open(path.to_str().expect("utf-8")).expect("open");
+        let tx = db.transaction().expect("tx");
+        let sms = parse_txn("Rs.250.00 debited from A/c XX1234 to VPA swiggy@icici (UPI Ref 1).")
+            .expect("sms");
+        let mail = parse_txn("Alert: Rs 250.00 debited from account XX1234 at SWIGGY via UPI")
+            .expect("mail");
+        let other = parse_txn("Rs.250.00 debited from A/c XX1234 to VPA zomato@icici (UPI Ref 2).")
+            .expect("other");
+        record_txn(&tx, "sms:1", 1_000, &sms, "AX-HDFCBK").expect("sms");
+        record_txn(&tx, "gmail:a", 1_200, &mail, "alerts@hdfcbank.net").expect("mail");
+        // The same mail again (Outlook too, or a second read) changes nothing.
+        record_txn(&tx, "gmail:a", 1_200, &mail, "alerts@hdfcbank.net").expect("again");
+        record_txn(&tx, "sms:2", 1_100, &other, "AX-HDFCBK").expect("other");
+        let kept: Vec<(String, String)> = {
+            let mut stmt = tx
+                .prepare("SELECT key, also FROM txn ORDER BY key")
+                .expect("select");
+            stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+                .expect("rows")
+                .collect::<Result<_, _>>()
+                .expect("rows")
+        };
+        assert_eq!(
+            kept,
+            [
+                ("sms:1".to_owned(), "gmail:a\n".to_owned()),
+                ("sms:2".to_owned(), String::new())
+            ]
+        );
     }
 
     #[test]

@@ -441,6 +441,8 @@ impl RainCore {
                     mail.extend(found);
                 }
             }
+            // One mail in two inboxes is mentioned once.
+            let mut mail = crate::same::unique_mail(mail);
             if !mail.is_empty() {
                 mail.sort_by_key(|m| -m.at);
                 out.push(format!(

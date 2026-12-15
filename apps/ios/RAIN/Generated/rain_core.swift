@@ -2840,6 +2840,16 @@ public struct BriefItem: Equatable, Hashable {
      * A task whose day has passed.
      */
     public var overdue: Bool
+    /**
+     * Every place this line came from, like "Tasks", "Google Calendar",
+     * "Phone calendar" or "Reminder". More than one when the same thing
+     * arrived from several places and was kept as one line.
+     */
+    public var sources: [String]
+    /**
+     * Links to it in each place that has one.
+     */
+    public var links: [String]
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -2852,7 +2862,15 @@ public struct BriefItem: Equatable, Hashable {
          */taskId: String?, link: String?, 
         /**
          * A task whose day has passed.
-         */overdue: Bool) {
+         */overdue: Bool, 
+        /**
+         * Every place this line came from, like "Tasks", "Google Calendar",
+         * "Phone calendar" or "Reminder". More than one when the same thing
+         * arrived from several places and was kept as one line.
+         */sources: [String], 
+        /**
+         * Links to it in each place that has one.
+         */links: [String]) {
         self.key = key
         self.title = title
         self.detail = detail
@@ -2862,6 +2880,8 @@ public struct BriefItem: Equatable, Hashable {
         self.taskId = taskId
         self.link = link
         self.overdue = overdue
+        self.sources = sources
+        self.links = links
     }
 
     
@@ -2888,7 +2908,9 @@ public struct FfiConverterTypeBriefItem: FfiConverterRustBuffer {
                 done: FfiConverterBool.read(from: &buf), 
                 taskId: FfiConverterOptionString.read(from: &buf), 
                 link: FfiConverterOptionString.read(from: &buf), 
-                overdue: FfiConverterBool.read(from: &buf)
+                overdue: FfiConverterBool.read(from: &buf), 
+                sources: FfiConverterSequenceString.read(from: &buf), 
+                links: FfiConverterSequenceString.read(from: &buf)
         )
     }
 
@@ -2902,6 +2924,8 @@ public struct FfiConverterTypeBriefItem: FfiConverterRustBuffer {
         FfiConverterOptionString.write(value.taskId, into: &buf)
         FfiConverterOptionString.write(value.link, into: &buf)
         FfiConverterBool.write(value.overdue, into: &buf)
+        FfiConverterSequenceString.write(value.sources, into: &buf)
+        FfiConverterSequenceString.write(value.links, into: &buf)
     }
 }
 
@@ -4464,6 +4488,11 @@ public struct TodoTask: Equatable, Hashable {
      */
     public var link: String?
     public var createdAt: Int64
+    /**
+     * Every place it came from: `link` first, then any mail or text that
+     * said the same thing later.
+     */
+    public var links: [String]
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -4476,7 +4505,11 @@ public struct TodoTask: Equatable, Hashable {
          */dueAt: Int64?, done: Bool, doneAt: Int64?, source: TaskSource, 
         /**
          * Where it came from, like the mail it was found in.
-         */link: String?, createdAt: Int64) {
+         */link: String?, createdAt: Int64, 
+        /**
+         * Every place it came from: `link` first, then any mail or text that
+         * said the same thing later.
+         */links: [String]) {
         self.id = id
         self.title = title
         self.notes = notes
@@ -4487,6 +4520,7 @@ public struct TodoTask: Equatable, Hashable {
         self.source = source
         self.link = link
         self.createdAt = createdAt
+        self.links = links
     }
 
     
@@ -4514,7 +4548,8 @@ public struct FfiConverterTypeTodoTask: FfiConverterRustBuffer {
                 doneAt: FfiConverterOptionInt64.read(from: &buf), 
                 source: FfiConverterTypeTaskSource.read(from: &buf), 
                 link: FfiConverterOptionString.read(from: &buf), 
-                createdAt: FfiConverterInt64.read(from: &buf)
+                createdAt: FfiConverterInt64.read(from: &buf), 
+                links: FfiConverterSequenceString.read(from: &buf)
         )
     }
 
@@ -4529,6 +4564,7 @@ public struct FfiConverterTypeTodoTask: FfiConverterRustBuffer {
         FfiConverterTypeTaskSource.write(value.source, into: &buf)
         FfiConverterOptionString.write(value.link, into: &buf)
         FfiConverterInt64.write(value.createdAt, into: &buf)
+        FfiConverterSequenceString.write(value.links, into: &buf)
     }
 }
 

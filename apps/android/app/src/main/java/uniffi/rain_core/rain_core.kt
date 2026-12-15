@@ -4796,6 +4796,18 @@ data class BriefItem (
      * A task whose day has passed.
      */
     var `overdue`: kotlin.Boolean
+    , 
+    /**
+     * Every place this line came from, like "Tasks", "Google Calendar",
+     * "Phone calendar" or "Reminder". More than one when the same thing
+     * arrived from several places and was kept as one line.
+     */
+    var `sources`: List<kotlin.String>
+    , 
+    /**
+     * Links to it in each place that has one.
+     */
+    var `links`: List<kotlin.String>
     
 ){
     
@@ -4821,6 +4833,8 @@ public object FfiConverterTypeBriefItem: FfiConverterRustBuffer<BriefItem> {
             FfiConverterOptionalString.read(buf),
             FfiConverterOptionalString.read(buf),
             FfiConverterBoolean.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterSequenceString.read(buf),
         )
     }
 
@@ -4833,7 +4847,9 @@ public object FfiConverterTypeBriefItem: FfiConverterRustBuffer<BriefItem> {
             FfiConverterBoolean.allocationSize(value.`done`) +
             FfiConverterOptionalString.allocationSize(value.`taskId`) +
             FfiConverterOptionalString.allocationSize(value.`link`) +
-            FfiConverterBoolean.allocationSize(value.`overdue`)
+            FfiConverterBoolean.allocationSize(value.`overdue`) +
+            FfiConverterSequenceString.allocationSize(value.`sources`) +
+            FfiConverterSequenceString.allocationSize(value.`links`)
     )
 
     override fun write(value: BriefItem, buf: ByteBuffer) {
@@ -4846,6 +4862,8 @@ public object FfiConverterTypeBriefItem: FfiConverterRustBuffer<BriefItem> {
             FfiConverterOptionalString.write(value.`taskId`, buf)
             FfiConverterOptionalString.write(value.`link`, buf)
             FfiConverterBoolean.write(value.`overdue`, buf)
+            FfiConverterSequenceString.write(value.`sources`, buf)
+            FfiConverterSequenceString.write(value.`links`, buf)
     }
 }
 
@@ -6053,6 +6071,12 @@ data class TodoTask (
     var `link`: kotlin.String?
     , 
     var `createdAt`: kotlin.Long
+    , 
+    /**
+     * Every place it came from: `link` first, then any mail or text that
+     * said the same thing later.
+     */
+    var `links`: List<kotlin.String>
     
 ){
     
@@ -6079,6 +6103,7 @@ public object FfiConverterTypeTodoTask: FfiConverterRustBuffer<TodoTask> {
             FfiConverterTypeTaskSource.read(buf),
             FfiConverterOptionalString.read(buf),
             FfiConverterLong.read(buf),
+            FfiConverterSequenceString.read(buf),
         )
     }
 
@@ -6092,7 +6117,8 @@ public object FfiConverterTypeTodoTask: FfiConverterRustBuffer<TodoTask> {
             FfiConverterOptionalLong.allocationSize(value.`doneAt`) +
             FfiConverterTypeTaskSource.allocationSize(value.`source`) +
             FfiConverterOptionalString.allocationSize(value.`link`) +
-            FfiConverterLong.allocationSize(value.`createdAt`)
+            FfiConverterLong.allocationSize(value.`createdAt`) +
+            FfiConverterSequenceString.allocationSize(value.`links`)
     )
 
     override fun write(value: TodoTask, buf: ByteBuffer) {
@@ -6106,6 +6132,7 @@ public object FfiConverterTypeTodoTask: FfiConverterRustBuffer<TodoTask> {
             FfiConverterTypeTaskSource.write(value.`source`, buf)
             FfiConverterOptionalString.write(value.`link`, buf)
             FfiConverterLong.write(value.`createdAt`, buf)
+            FfiConverterSequenceString.write(value.`links`, buf)
     }
 }
 

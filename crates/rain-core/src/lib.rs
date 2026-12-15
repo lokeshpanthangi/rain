@@ -28,6 +28,7 @@ mod mcp;
 mod model;
 mod nudge;
 mod plan;
+mod same;
 mod texts;
 mod tools;
 

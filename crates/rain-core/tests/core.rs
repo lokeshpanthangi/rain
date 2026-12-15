@@ -1565,6 +1565,115 @@ fn the_model_adds_lists_and_ticks_tasks() {
     assert_eq!(tasks[0].due_day.as_deref(), Some(india_day(2).as_str()));
 }
 
+#[test]
+fn the_same_thing_from_several_places_is_one_line() {
+    let (core, _dir) = core();
+    core.set_clock("Asia/Kolkata".into(), 330);
+    core.add_task("Pay the rent".into(), "".into(), Some(india_day(0)), None)
+        .expect("add");
+    let now = unix_now();
+    let item = |key: &str, title: &str, at: Option<i64>, kind: BriefKind, source: &str| PhoneItem {
+        key: key.into(),
+        title: title.into(),
+        starts_at: at,
+        ends_at: at.map(|t| t + 3600),
+        all_day: false,
+        kind,
+        source: source.into(),
+        done: false,
+    };
+    let phone = vec![
+        // One lunch in two calendars, five minutes apart.
+        item(
+            "a",
+            "Team lunch",
+            Some(now + 3600),
+            BriefKind::Event,
+            "Calendar",
+        ),
+        item(
+            "b",
+            "Team lunch",
+            Some(now + 3900),
+            BriefKind::Event,
+            "Work",
+        ),
+        // The phone's own reminder to pay rent, beside the task.
+        item("c", "pay rent", None, BriefKind::Reminder, "Reminders"),
+        // A different lunch the next evening isn't the same one.
+        item(
+            "d",
+            "Team lunch",
+            Some(now + 30 * 3600),
+            BriefKind::Event,
+            "Calendar",
+        ),
+    ];
+    let brief = core.day_brief(phone).expect("brief");
+    let lunches: Vec<_> = brief
+        .items
+        .iter()
+        .filter(|i| i.title == "Team lunch")
+        .collect();
+    assert_eq!(lunches.len(), 2, "{:?}", brief.items);
+    let lunch = lunches
+        .iter()
+        .find(|i| i.sources.len() == 2)
+        .expect("merged lunch");
+    assert_eq!(lunch.sources, ["Calendar", "Work"]);
+    assert!(lunch.detail.contains("Also in Work"), "{}", lunch.detail);
+    let rent: Vec<_> = brief
+        .items
+        .iter()
+        .filter(|i| i.title.to_lowercase().contains("rent"))
+        .collect();
+    assert_eq!(rent.len(), 1);
+    // The task is kept, so ticking it ticks the task.
+    assert_eq!(rent[0].kind, BriefKind::Task);
+    assert!(rent[0].task_id.is_some());
+    assert_eq!(rent[0].sources, ["Tasks", "Reminders"]);
+}
+
+#[test]
+fn the_model_doesnt_add_a_task_that_is_already_there() {
+    let (core, _dir) = core();
+    core.set_clock("Asia/Kolkata".into(), 330);
+    core.add_task(
+        "Pay the electricity bill".into(),
+        "".into(),
+        Some(india_day(0)),
+        None,
+    )
+    .expect("add");
+    let chat = core.create_conversation().expect("create");
+    let (base, server) = serve_many(vec![
+        (
+            "200 OK",
+            "text/event-stream",
+            tool_call_reply(
+                "add_task",
+                &format!(
+                    r#"{{"title":"Pay electricity bill","due":"{}"}}"#,
+                    india_day(0)
+                ),
+            ),
+        ),
+        ("200 OK", "text/event-stream", text_reply("It's there.")),
+    ]);
+    core.send_message(
+        chat.id,
+        "remind me to pay the electricity bill".into(),
+        home_model(&base),
+        Arc::new(Collect::default()),
+        None,
+        Some(Arc::new(Host::default())),
+    )
+    .expect("send");
+    let requests = server.join().expect("server");
+    assert!(requests[1].contains("already in Tasks"), "{}", requests[1]);
+    assert_eq!(core.tasks(false).expect("tasks").len(), 1);
+}
+
 fn always_awake(core: &RainCore) {
     let mut settings = core.nudge_settings().expect("settings");
     assert!(settings.enabled && settings.brief_enabled);
