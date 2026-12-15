@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -21,6 +22,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.hasScrollAction
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -163,7 +168,55 @@ class UiTour {
             last = done.exceptionOrNull()
             Thread.sleep(600)
         }
+        // Some rows never match a scroll-to-node search; scroll by hand as a
+        // person would, the tallest list first, and look after each swipe.
+        if (runCatching { swipeTo(text) }.getOrDefault(false)) return
         throw last ?: AssertionError("No list on screen holds \"$text\"")
+    }
+
+    /** Scrolls the list that holds a button named [desc] until the button sits above the search bar and tab bar. */
+    private fun revealDesc(desc: String) {
+        hideKeyboard()
+        compose.waitForIdle()
+        val lists = compose.onAllNodes(hasScrollToNodeAction())
+        for (i in 0 until lists.fetchSemanticsNodes().size) {
+            if (runCatching { lists[i].performScrollToNode(hasContentDescription(desc)) }.isSuccess) {
+                compose.waitForIdle()
+                val height = compose.activity.resources.displayMetrics.heightPixels.toFloat()
+                val box = compose.onNodeWithContentDescription(desc).fetchSemanticsNode().boundsInRoot
+                val past = box.bottom - height * 0.6f
+                if (past > 0f) {
+                    lists[i].performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, past) }
+                    compose.waitForIdle()
+                }
+                return
+            }
+        }
+        throw AssertionError("No list on screen holds a button named \"$desc\"")
+    }
+
+    private fun swipeTo(text: String): Boolean {
+        val lists = compose.onAllNodes(hasScrollAction())
+        val order = lists.fetchSemanticsNodes().withIndex()
+            .sortedByDescending { it.value.boundsInRoot.height }
+            .map { it.index }
+        for (i in order) {
+            repeat(2) { pass ->
+                repeat(14) {
+                    if (count(text) > 0 && onScreen(text)) return true
+                    lists[i].performTouchInput { if (pass == 0) swipeUp() else swipeDown() }
+                    compose.waitForIdle()
+                }
+            }
+        }
+        return count(text) > 0 && onScreen(text)
+    }
+
+    private fun onScreen(text: String): Boolean {
+        val node = compose.onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull() ?: return false
+        val height = compose.activity.resources.displayMetrics.heightPixels.toFloat()
+        val box = node.boundsInRoot
+        return box.height > 0f && box.top >= 0f && box.bottom <= height - 120f
     }
 
     private fun revealOnce(text: String) {
@@ -336,6 +389,7 @@ class UiTour {
             waitFor("Phone calendar")
         }
         step("texts") {
+            revealDesc("Connect Texts")
             compose.onNodeWithContentDescription("Connect Texts").performClick()
             waitFor("Open texts")
             text("Open texts").performClick()
@@ -348,13 +402,14 @@ class UiTour {
             waitFor("Web search")
         }
         step("connections-browser") {
+            revealDesc("Manage Browser")
             compose.onNodeWithContentDescription("Manage Browser").performClick()
             reveal("Clear all")
         }
         step("connections-custom") {
             text("All").performClick()
-            reveal("Add custom connector")
-            text("Add custom connector").performClick()
+            revealDesc("Add custom connector")
+            compose.onNodeWithContentDescription("Add custom connector").performClick()
             reveal("Server address")
         }
         step("browser-sheet") {

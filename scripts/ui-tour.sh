@@ -33,7 +33,7 @@ walk() {
   grep -q "OK (1 test)" "$OUT/$name-instrument.txt" || status=1
   adb exec-out run-as "$APP" tar cf - files/shots | tar xf - -C "$OUT" || status=1
   adb logcat -d > "$OUT/$name-logcat.txt"
-  grep "UiTour" "$OUT/$name-logcat.txt" | grep -E "START|PASS|FAIL|DID" | tail -40
+  grep "UiTour" "$OUT/$name-logcat.txt" | grep -E "START|PASS|FAIL|DID|Error|Exception|at saneai" | tail -80
   adb shell am force-stop "$APP"
 }
 

@@ -46,6 +46,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -118,6 +120,7 @@ private const val FIRST_ROWS = 6
 fun ConnectionsPage(app: RainApp, name: String, top: Dp, bottom: Dp, onTexts: () -> Unit) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val focus = LocalFocusManager.current
     val host = remember { AppTools(app) }
     val catalog = remember { runCatching { connectionCatalog() }.getOrDefault(emptyList()) }
     val signIn by SignIns.result.collectAsState()
@@ -232,6 +235,7 @@ fun ConnectionsPage(app: RainApp, name: String, top: Dp, bottom: Dp, onTexts: ()
     }
 
     fun connect(c: Connector) {
+        focus.clearFocus()
         when {
             c.id.startsWith("app-") -> {
                 val link = links.firstOrNull { "app-${it.kind.name}" == c.id }
@@ -277,7 +281,7 @@ fun ConnectionsPage(app: RainApp, name: String, top: Dp, bottom: Dp, onTexts: ()
                     }
                 }
             }
-            item(key = "shelves") { Shelves(shelf) { shelf = it; open = null } }
+            item(key = "shelves") { Shelves(shelf) { shelf = it; open = null; focus.clearFocus() } }
             item(key = "start") {
                 Text(
                     if (shelf == Shelf.All && words.isEmpty()) "Start here" else shelf.label,
@@ -360,7 +364,7 @@ fun ConnectionsPage(app: RainApp, name: String, top: Dp, bottom: Dp, onTexts: ()
             }
         }
         SearchBar(
-            query, { query = it; if (it.isNotBlank()) open = null },
+            query, { query = it; if (it.isNotBlank()) open = null }, { focus.clearFocus() },
             Modifier
                 .align(Alignment.BottomCenter)
                 .padding(start = 16.dp, end = 16.dp, bottom = bottom + 8.dp),
@@ -604,6 +608,7 @@ private fun GroupRowWith(
     Row(
         Modifier
             .fillMaxWidth()
+            .semantics { contentDescription = title }
             .press(onClick = onClick)
             .heightIn(min = 64.dp)
             .padding(horizontal = 16.dp, vertical = 10.dp),
@@ -621,7 +626,7 @@ private fun GroupRowWith(
 
 /** Search, pinned above the tab bar. */
 @Composable
-private fun SearchBar(query: String, onQuery: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun SearchBar(query: String, onQuery: (String) -> Unit, onDone: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier
             .fillMaxWidth()
@@ -643,13 +648,14 @@ private fun SearchBar(query: String, onQuery: (String) -> Unit, modifier: Modifi
                 textStyle = TextStyle(color = Rain.ink, fontSize = 17.sp),
                 cursorBrush = SolidColor(Rain.ink),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { onDone() }),
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Search connections" },
             )
         }
         if (query.isNotEmpty()) {
             Icon(
                 RainIcons.Close, "Clear search", tint = Rain.muted,
-                modifier = Modifier.size(22.dp).press(onClick = { onQuery("") }),
+                modifier = Modifier.size(22.dp).press(onClick = { onQuery(""); onDone() }),
             )
         }
     }
