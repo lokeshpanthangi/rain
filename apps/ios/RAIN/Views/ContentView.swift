@@ -65,7 +65,7 @@ struct AskFirstCard: View {
 
 /// The four places on the home screen, in the order they sit left to right,
 /// so a change of place can slide the right way.
-private enum Screen: Int { case chat, today, tasks, routines, memory, connections }
+private enum Screen: Int { case chat, today, tasks, routines, memory, connections, bills, trips }
 
 /// The home screen: the chat or a page between a floating top bar and the dock.
 /// Both bars sit on a solid band of the background with a short fade at the
@@ -107,7 +107,8 @@ struct Home: View {
                         .transition(.opacity)
                 case .today:
                     BriefView(name: name, top: top, bottom: bottom,
-                              onConnections: { go(.connections) }, onTasks: { go(.tasks) })
+                              onConnections: { go(.connections) }, onTasks: { go(.tasks) },
+                              onBills: { go(.bills) }, onTrips: { go(.trips) })
                         .transition(slide)
                 case .tasks:
                     TasksView(name: name, top: top, bottom: bottom).transition(slide)
@@ -120,6 +121,10 @@ struct Home: View {
                     MemoryView(name: name, top: top, bottom: bottom).transition(slide)
                 case .connections:
                     ConnectionsPage(name: name, top: top, bottom: bottom).transition(slide)
+                case .bills:
+                    BillsView(name: name, top: top, bottom: bottom).transition(slide)
+                case .trips:
+                    TripsView(name: name, top: top, bottom: bottom).transition(slide)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -205,6 +210,8 @@ struct Home: View {
             settings = false
             if target == "brief" { go(.today) }
             else if target == "tasks" { go(.tasks) }
+            else if target == "bills" { go(.bills) }
+            else if target == "trips" { go(.trips) }
             else if target.hasPrefix("chat:") { chat.open(String(target.dropFirst(5))); go(.chat) }
         }
     }
@@ -223,6 +230,8 @@ struct Home: View {
         case .routines: return "Routines"
         case .memory: return "Memory"
         case .connections: return "Connections"
+        case .bills: return "Bills"
+        case .trips: return "Trips"
         }
     }
 
@@ -253,8 +262,10 @@ struct Home: View {
 
     private var topBar: some View {
         HStack(spacing: 8) {
-            if screen == .connections || screen == .memory {
-                CircleIcon(symbol: "chevron.left", label: "Back", size: 52) { go(.chat) }
+            if screen == .connections || screen == .memory || screen == .bills || screen == .trips {
+                CircleIcon(symbol: "chevron.left", label: "Back", size: 52) {
+                    go(screen == .bills || screen == .trips ? .today : .chat)
+                }
                     .transition(.opacity)
             } else {
                 CircleIcon(symbol: "line.3.horizontal", label: "Spaces", size: 52) {

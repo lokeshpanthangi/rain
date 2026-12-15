@@ -8,6 +8,8 @@ struct BriefView: View {
     var bottom: CGFloat
     var onConnections: () -> Void
     var onTasks: () -> Void
+    var onBills: () -> Void = {}
+    var onTrips: () -> Void = {}
     @Environment(\.openURL) private var openURL
     @State private var brief: DayBrief?
     @State private var looking = false
@@ -63,8 +65,16 @@ struct BriefView: View {
                         TickRow(title: item.title, detail: detail(item), done: item.done, late: item.overdue,
                                 onToggle: { toggle(item) }, onOpen: opener(item), sources: item.sources)
                     }
-                    Button(action: onTasks) { Label("All tasks", systemImage: "checklist") }
-                        .buttonStyle(PillStyle(kind: .soft, height: 44))
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            Button(action: onTasks) { Label("All tasks", systemImage: "checklist") }
+                                .buttonStyle(PillStyle(kind: .soft, height: 44))
+                            Button(action: onBills) { Label("Bills", systemImage: "doc.text") }
+                                .buttonStyle(PillStyle(kind: .soft, height: 44))
+                            Button(action: onTrips) { Label("Trips", systemImage: "tram") }
+                                .buttonStyle(PillStyle(kind: .soft, height: 44))
+                        }
+                    }
                 }
             }
 
