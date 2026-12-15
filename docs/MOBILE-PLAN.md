@@ -141,3 +141,39 @@ Still no backend. The phone talks to everything itself.
   connection. Routines in the background never get a yes.
 - At most 10 tool rounds per reply and 64 connection tools at once; page text
   is capped at 15k characters and tool results at 20k.
+
+## Tasks, day brief, texts, browser (Dec 15)
+
+- **Tasks page** on both phones: tasks from chat, mail, texts and the
+  calendar, with due days; ticked tasks leave the list. The model has
+  `add_task`, `list_tasks`, `complete_task`.
+- **Day brief** (Today tab): a to-do list for the day from tasks, reminders,
+  calendars, Gmail/Outlook and (Android) texts, made each morning on a
+  schedule and on demand.
+- **Mail and calendar sign-in** for Google and Microsoft, from the phone.
+  Setup in `docs/CONNECTORS.md`.
+- **Messages on its own:** the model decides whether a check-in is worth
+  sending (mail to look at, how the day went), within quiet hours and a
+  daily cap the person sets. Runs on the phone.
+- **Texts (Android only, off by default):** read only, never sent. One-time
+  codes are never stored or shown. Bank and UPI alerts become spending,
+  summed by day, week or month, shop and category.
+- **One of each:** the same payment by text and mail, the same mail in two
+  inboxes, the same meeting in two calendars, or a task that is already
+  there shows once, with links to every source (`same.rs`).
+- **Background:** no always-running service or notification. Reminders are
+  exact alarms; routines, the brief and check-ins run as scheduled work and
+  are set again after a restart or update. iPhone: local notifications and
+  background refresh.
+- **Look:** Small, Default and Large under Settings > Look, on top of the
+  phone's own text size.
+- **Voice:** the live voice call is gone for now. The mic keeps listening
+  through pauses until Send or Stop.
+- **Browser:** a real WebView (Android) or WKWebView (iPhone) the model can
+  open, read, tap, type in, scroll and go back in, in its own cookie store
+  with "Clear sign-ins". Pages open only from addresses the person or a
+  search gave. Taps that could book, pay, send, post, sign up or accept terms
+  ask first. Password, card and code boxes are never typed in: the person
+  takes control in the browser sheet and types them. It isn't offered to
+  routines in the background. No screenshots go to the model; it reads the
+  page as text.
