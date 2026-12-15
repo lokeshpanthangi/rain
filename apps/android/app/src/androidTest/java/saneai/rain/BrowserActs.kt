@@ -85,7 +85,9 @@ class BrowserActs {
 
     private fun walkFixture(mode: String) {
         val url = "data:text/html;base64," + Base64.encodeToString(fixture.toByteArray(), Base64.NO_WRAP)
+        log("STEP $mode open fixture")
         var page = Browser.run(context, BrowserCommand.Open(url))
+        log("STEP $mode opened, ${page.snapshot.length} chars, error=${page.error}")
         val from = ref(page, Regex("""\[(e\d+) item[^\]]*\] From"""))
         check(mode, "from-listed", from != null, page)
         if (from == null) return
@@ -133,17 +135,27 @@ class BrowserActs {
     @Test
     fun acts() {
         // With the app on screen: the page is parked in its window and takes real taps and keys.
+        log("STEP start")
         ActivityScenario.launch(MainActivity::class.java).use {
+            log("STEP app on screen")
             Thread.sleep(2_000)
             runCatching { walkFixture("screen") }.onFailure { log("FAIL screen crashed ${it.stackTraceToString().take(800)}") }
-            runCatching { redBus("screen") }.onFailure { log("FAIL redbus-screen crashed ${it.stackTraceToString().take(800)}") }
             Browser.close()
             Thread.sleep(500)
         }
         // With no screen: the page's own events only.
         Thread.sleep(1_000)
+        log("STEP no screen")
         runCatching { walkFixture("noscreen") }.onFailure { log("FAIL noscreen crashed ${it.stackTraceToString().take(800)}") }
         Browser.close()
+        // Last, a real site, which is the slowest part.
+        ActivityScenario.launch(MainActivity::class.java).use {
+            log("STEP redbus")
+            Thread.sleep(2_000)
+            runCatching { redBus("screen") }.onFailure { log("FAIL redbus-screen crashed ${it.stackTraceToString().take(800)}") }
+            Browser.close()
+            Thread.sleep(500)
+        }
         log("DONE")
     }
 }

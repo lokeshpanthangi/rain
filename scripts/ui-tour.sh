@@ -55,10 +55,15 @@ adb shell am force-stop "$APP"
 echo "== Browser acts"
 adb shell pm clear "$APP" >/dev/null
 adb logcat -c
-timeout 420 adb shell am instrument -w -e class saneai.rain.BrowserActs \
+adb logcat -G 16M || true
+# Keep the lines as they come, so a slow page can't push them out of the log buffer.
+adb logcat -v brief -s RAIN-ACTS:I > "$OUT/acts.txt" &
+ACTS_LOG=$!
+timeout 600 adb shell am instrument -w -e class saneai.rain.BrowserActs \
   "$APP.test/androidx.test.runner.AndroidJUnitRunner" | tee "$OUT/acts-instrument.txt"
-adb logcat -d | grep "RAIN-ACTS" > "$OUT/acts.txt"
-grep -E "PASS|FAIL|KEYS|DONE" "$OUT/acts.txt"
+sleep 2
+kill "$ACTS_LOG" 2>/dev/null || true
+grep -E "PASS|FAIL|KEYS|DONE|STEP|REDBUS [a-z]+ (open|From|To|typed|picked)" "$OUT/acts.txt" | cut -c1-300
 adb exec-out run-as "$APP" tar cf - files/shots/acts | tar xf - -C "$OUT" || true
 adb shell am force-stop "$APP"
 ls -R "$OUT" | head -100
