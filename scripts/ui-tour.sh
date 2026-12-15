@@ -66,5 +66,25 @@ kill "$ACTS_LOG" 2>/dev/null || true
 grep -E "PASS|FAIL|KEYS|DONE|STEP|REDBUS [a-z]+ (open|From|To|typed|picked)" "$OUT/acts.txt" | cut -c1-300
 adb exec-out run-as "$APP" tar cf - files/shots/acts | tar xf - -C "$OUT" || true
 adb shell am force-stop "$APP"
+# The assistant role, on the build that reads texts: a real text arrives,
+# RAIN gets the role and reads it, then loses the role and stops.
+echo "== Assistant role"
+FULL_APK=apps/android/app/build/outputs/apk/full/debug/app-full-debug.apk
+FULL_TEST=apps/android/app/build/outputs/apk/androidTest/full/debug/app-full-debug-androidTest.apk
+adb install -r "$FULL_APK" && adb install -r "$FULL_TEST"
+adb shell pm clear "$APP" >/dev/null
+adb shell pm grant "$APP" android.permission.READ_SMS
+adb emu sms send 5550100 "Airtel: your bill of Rs 649 is due on 20 Dec." || true
+sleep 5
+adb shell cmd role add-role-holder android.app.role.ASSISTANT "$APP" 2>&1
+adb logcat -c
+timeout 180 adb shell am instrument -w -e class saneai.rain.AssistantRole#holds \
+  "$APP.test/androidx.test.runner.AndroidJUnitRunner" | tee "$OUT/role-holds.txt"
+grep -q "OK (1 test)" "$OUT/role-holds.txt" || status=1
+adb shell cmd role remove-role-holder android.app.role.ASSISTANT "$APP" 2>&1
+timeout 180 adb shell am instrument -w -e class saneai.rain.AssistantRole#lost \
+  "$APP.test/androidx.test.runner.AndroidJUnitRunner" | tee "$OUT/role-lost.txt"
+grep -q "OK (1 test)" "$OUT/role-lost.txt" || status=1
+adb logcat -d -s RAIN-ROLE:I | tee "$OUT/role.txt"
 ls -R "$OUT" | head -100
 exit $status

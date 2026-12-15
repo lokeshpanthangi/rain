@@ -53,7 +53,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit tests and the test apps
         working-directory: apps/android
-        run: ./gradlew --no-daemon testSiteDebugUnitTest assembleSiteDebug assembleSiteDebugAndroidTest
+        run: ./gradlew --no-daemon testSiteDebugUnitTest assembleSiteDebug assembleSiteDebugAndroidTest assembleFullDebug assembleFullDebugAndroidTest
       - name: Drop build caches the emulator doesn't need
         run: |
           rm -rf target
