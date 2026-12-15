@@ -265,7 +265,7 @@ class UiTour {
                 waitFor(text)
                 // A row "in view" can still sit under the floating tab bar;
                 // scroll on until it clears it, as a person would.
-                val floor = compose.onAllNodesWithContentDescription("Memory").fetchSemanticsNodes()
+                val floor = compose.onAllNodesWithContentDescription("Browser").fetchSemanticsNodes()
                     .minOfOrNull { it.boundsInRoot.top }
                 if (floor != null) {
                     val row = bounds(this.text(text))
@@ -434,8 +434,17 @@ class UiTour {
             waitFor("Pay the electricity bill")
         }
         step("memory") {
-            compose.onNodeWithContentDescription("Memory").performClick()
+            // Memory lives in the side menu now; the button by the tabs is the browser.
+            compose.onNodeWithContentDescription("Spaces").performClick()
+            waitFor("Skills")
+            text("Memory").performClick()
             waitFor("Search notes")
+        }
+        step("skills") {
+            compose.onNodeWithContentDescription("Spaces").performClick()
+            waitFor("Skills")
+            text("Skills").performClick()
+            waitFor("Write a skill")
         }
         step("connections") {
             compose.onNodeWithContentDescription("Connections").performClick()

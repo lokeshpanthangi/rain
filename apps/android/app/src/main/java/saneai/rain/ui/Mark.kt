@@ -2,6 +2,7 @@ package saneai.rain.ui
 
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -32,12 +33,30 @@ private val curlBounds by lazy { curl.getBounds() }
 /** How the mark moves: still, breathing slowly, or spinning while RAIN thinks. */
 enum class MarkMotion { Still, Idle, Thinking }
 
-private val ThinkEase = CubicBezierEasing(0.55f, 0.15f, 0.45f, 0.85f)
+private val ThinkEase = CubicBezierEasing(0.45f, 0f, 0.25f, 1f)
+
+/**
+ * Thinking, one loop of 1.7 s: the mark turns a little as it shrinks to
+ * nothing, waits a beat, then grows back with a small overshoot while it
+ * finishes the turn. Nani picked this, "Shrink with a turn", Dec 15.
+ * Returns scale and rotation for a point in the loop (0 to 1).
+ */
+internal fun thinkingFrame(p: Float): Pair<Float, Float> {
+    fun seg(a: Float, b: Float) = ThinkEase.transform(((p - a) / (b - a)).coerceIn(0f, 1f))
+    fun mix(from: Float, to: Float, t: Float) = from + (to - from) * t
+    return when {
+        p < 0.42f -> seg(0f, 0.42f).let { mix(1f, 0f, it) to mix(0f, -120f, it) }
+        p < 0.54f -> 0f to -120f
+        p < 0.82f -> seg(0.54f, 0.82f).let { mix(0f, 1.08f, it) to mix(-120f, -355f, it) }
+        else -> seg(0.82f, 1f).let { mix(1.08f, 1f, it) to mix(-355f, -360f, it) }
+    }
+}
 
 /**
  * The Curl, RAIN's mark: the glyph alone, no box, in ink. It breathes when
- * idle (1 to 1.045 over 4.5 s) and turns once every 1.4 s on its own centre
- * while RAIN is thinking. Still when the phone asks for less motion.
+ * idle (1 to 1.045 over 4.5 s). While RAIN is thinking it shrinks to nothing
+ * with a turn and grows back. With less motion asked for, it stays put, and
+ * while thinking only fades gently in and out.
  */
 @Composable
 fun CurlMark(
@@ -50,8 +69,9 @@ fun CurlMark(
     val reduced = LocalReducedMotion.current
     val move = if (reduced) MarkMotion.Still else motion
     // Only the motion in use runs, so a still mark costs nothing per frame.
-    val turn: State<Float>? = if (move == MarkMotion.Thinking) spin() else null
+    val loop: State<Float>? = if (move == MarkMotion.Thinking) thinking() else null
     val breathe: State<Float>? = if (move == MarkMotion.Idle) breath() else null
+    val fade: State<Float>? = if (reduced && motion == MarkMotion.Thinking) fading() else null
     val described = if (label != null) Modifier.semantics { contentDescription = label } else Modifier
     Canvas(
         modifier
@@ -59,7 +79,13 @@ fun CurlMark(
             .then(described)
             .graphicsLayer {
                 transformOrigin = TransformOrigin.Center
-                turn?.let { rotationZ = it.value }
+                loop?.let {
+                    val (scale, turn) = thinkingFrame(it.value)
+                    scaleX = scale
+                    scaleY = scale
+                    rotationZ = turn
+                }
+                fade?.let { alpha = it.value }
                 breathe?.let {
                     scaleX = it.value
                     scaleY = it.value
@@ -81,11 +107,19 @@ fun CurlMark(
 }
 
 @Composable
-private fun spin(): State<Float> = rememberInfiniteTransition(label = "spin").animateFloat(
+private fun thinking(): State<Float> = rememberInfiniteTransition(label = "thinking").animateFloat(
     initialValue = 0f,
-    targetValue = 360f,
-    animationSpec = infiniteRepeatable(tween(1400, easing = ThinkEase), RepeatMode.Restart),
-    label = "turn",
+    targetValue = 1f,
+    animationSpec = infiniteRepeatable(tween(1700, easing = LinearEasing), RepeatMode.Restart),
+    label = "loop",
+)
+
+@Composable
+private fun fading(): State<Float> = rememberInfiniteTransition(label = "fade").animateFloat(
+    initialValue = 1f,
+    targetValue = 0.35f,
+    animationSpec = infiniteRepeatable(tween(1200, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+    label = "alpha",
 )
 
 @Composable

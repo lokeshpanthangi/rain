@@ -364,10 +364,16 @@ struct Home: View {
                 .overlay(Capsule().stroke(Theme.line, lineWidth: 1))
                 Spacer(minLength: 0)
                 // The browser, for the person to use; it glows while the assistant uses it.
-                CircleIcon(symbol: "globe", label: browsing ? "Browser, in use now" : "Browser", size: 62,
-                           fill: Theme.s1, edge: browsing ? nil : Theme.line, tint: Theme.ink) {
-                    browser.openForPerson()
+                Button { browser.openForPerson() } label: {
+                    Text("Browser").font(.rain(15, .bold)).lineLimit(1)
+                        .foregroundStyle(Theme.ink)
+                        .padding(.horizontal, 18).frame(height: 62)
+                        .background(Theme.s1, in: Capsule())
+                        .overlay { if !browsing { Capsule().stroke(Theme.line, lineWidth: 1) } }
+                        .contentShape(Capsule())
                 }
+                .buttonStyle(Pressable())
+                .accessibilityLabel(browsing ? "Browser, in use now" : "Browser")
                 .agentGlow(browsing, color: Theme.glow(chat.color), corner: 31)
             }
         }
@@ -389,11 +395,8 @@ struct Home: View {
 
     private func tabButton(_ title: String, symbol: String, here: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            // Four tabs share the pill: icon over a label that shrinks before it cuts.
-            VStack(spacing: 2) {
-                Image(systemName: symbol).font(.system(size: 17, weight: .semibold))
-                Text(title).font(.rain(12, .bold)).lineLimit(1).minimumScaleFactor(0.7)
-            }
+            // Words only, no icons (Nani, Dec 15). The label shrinks before it cuts.
+            Text(title).font(.rain(15, here ? .bold : .semibold)).lineLimit(1).minimumScaleFactor(0.7)
             .padding(.horizontal, 4).frame(maxWidth: .infinity).frame(height: 52)
             .foregroundStyle(here ? Theme.bg : Theme.ink)
             .background(here ? Theme.ink : Color.clear, in: Capsule())

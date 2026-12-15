@@ -30,8 +30,9 @@ private let curlBox: (midX: CGFloat, midY: CGFloat, extent: CGFloat) = {
 
 enum MarkMotion { case still, idle, thinking }
 
-/// The Curl in the ink colour. Idle breathes; thinking turns on its own centre.
-/// With Reduce Motion on, it stays still.
+/// The Curl in the ink colour. Idle breathes. Thinking shrinks it to nothing
+/// with a turn and grows it back ("Shrink with a turn", Nani's pick, Dec 15).
+/// With Reduce Motion on it stays put, and while thinking only fades gently.
 struct CurlMark: View {
     var size: CGFloat
     var motion: MarkMotion = .still
@@ -39,21 +40,39 @@ struct CurlMark: View {
     @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: nil, paused: still || motion == .still)) { context in
+        TimelineView(.animation(minimumInterval: nil, paused: motion == .still || (still && motion != .thinking))) { context in
             let t = context.date.timeIntervalSinceReferenceDate
+            let frame = thinkingFrame(t)
             CurlShape()
                 .fill(color)
                 .frame(width: size, height: size)
-                .scaleEffect(scale(t))
-                .rotationEffect(.degrees(angle(t)))
+                .scaleEffect(scale(t) * frame.scale)
+                .rotationEffect(.degrees(frame.angle))
+                .opacity(fade(t))
         }
         .accessibilityHidden(true)
     }
 
-    private func angle(_ t: TimeInterval) -> Double {
-        guard !still, motion == .thinking else { return 0 }
-        let x = t.truncatingRemainder(dividingBy: 1.4) / 1.4
-        return 360 * ease(x)
+    /// One loop of 1.7 s: shrink to nothing while turning, wait a beat, grow
+    /// back with a small overshoot while the turn finishes.
+    private func thinkingFrame(_ t: TimeInterval) -> (scale: CGFloat, angle: Double) {
+        guard !still, motion == .thinking else { return (1, 0) }
+        let p = t.truncatingRemainder(dividingBy: 1.7) / 1.7
+        func seg(_ a: Double, _ b: Double) -> Double { ease(min(max((p - a) / (b - a), 0), 1)) }
+        func mix(_ from: Double, _ to: Double, _ k: Double) -> Double { from + (to - from) * k }
+        switch p {
+        case ..<0.42: let k = seg(0, 0.42); return (CGFloat(mix(1, 0, k)), mix(0, -120, k))
+        case ..<0.54: return (0, -120)
+        case ..<0.82: let k = seg(0.54, 0.82); return (CGFloat(mix(0, 1.08, k)), mix(-120, -355, k))
+        default: let k = seg(0.82, 1); return (CGFloat(mix(1.08, 1, k)), mix(-355, -360, k))
+        }
+    }
+
+    /// Reduce Motion while thinking: a slow fade in and out, nothing moves.
+    private func fade(_ t: TimeInterval) -> Double {
+        guard still, motion == .thinking else { return 1 }
+        let x = t.truncatingRemainder(dividingBy: 2.4) / 2.4
+        return 1 - 0.65 * (1 - cos(x * 2 * .pi)) / 2
     }
 
     private func scale(_ t: TimeInterval) -> CGFloat {
@@ -62,10 +81,19 @@ struct CurlMark: View {
         return 1 + 0.045 * CGFloat((1 - cos(x * 2 * .pi)) / 2)
     }
 
-    /// The mock-up's cubic-bezier(.55, .15, .45, .85), close enough as a smoothstep blend.
+    /// cubic-bezier(.45, 0, .25, 1), solved for x by a few Newton steps.
     private func ease(_ x: Double) -> Double {
-        let s = x * x * (3 - 2 * x)
-        return 0.35 * x + 0.65 * s
+        let (x1, y1, x2, y2) = (0.45, 0.0, 0.25, 1.0)
+        func bez(_ t: Double, _ a: Double, _ b: Double) -> Double {
+            3 * (1 - t) * (1 - t) * t * a + 3 * (1 - t) * t * t * b + t * t * t
+        }
+        var t = x
+        for _ in 0..<6 {
+            let dx = 3 * (1 - t) * (1 - t) * x1 + 6 * (1 - t) * t * (x2 - x1) + 3 * t * t * (1 - x2)
+            if abs(dx) < 1e-6 { break }
+            t = min(max(t - (bez(t, x1, x2) - x) / dx, 0), 1)
+        }
+        return bez(t, y1, y2)
     }
 }
 

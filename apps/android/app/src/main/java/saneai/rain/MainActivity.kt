@@ -29,6 +29,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -95,7 +97,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.TextStyle
@@ -696,20 +697,14 @@ private fun NavRow(screen: Screen, onPick: (Screen) -> Unit, browsing: Boolean, 
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        val icon: ImageVector = when (t) {
-                            Screen.Chat -> RainIcons.Chat
-                            Screen.Today -> RainIcons.Sun
-                            Screen.Tasks -> RainIcons.Tasks
-                            else -> RainIcons.Routines
-                        }
-                        Icon(icon, null, tint = tint, modifier = Modifier.size(22.dp))
-                        // Four tabs share the pill: the label shrinks before it cuts.
+                        // Words only, no icons (Nani, Dec 15). Four tabs share
+                        // the pill: the label shrinks before it cuts.
                         BasicText(
                             t.label,
-                            style = TextStyle(color = tint, fontWeight = FontWeight.Bold, fontSize = 12.sp),
+                            style = TextStyle(color = tint, fontWeight = if (here) FontWeight.Bold else FontWeight.SemiBold, fontSize = 15.sp),
                             maxLines = 1,
-                            autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
-                            modifier = Modifier.padding(horizontal = 2.dp),
+                            autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 15.sp, stepSize = 0.5.sp),
+                            modifier = Modifier.padding(horizontal = 3.dp),
                         )
                     }
                 }
@@ -717,15 +712,23 @@ private fun NavRow(screen: Screen, onPick: (Screen) -> Unit, browsing: Boolean, 
         }
         // The browser: open it to use it yourself, or watch Mira. It glows
         // in the space's colour while Mira is using it.
-        CircleButton(
-            RainIcons.Globe,
-            if (browsing) "Browser, in use now" else "Browser",
-            onBrowser,
-            modifier = Modifier.agentGlow(browsing, glow, corner = 34.dp),
-            size = 68.dp,
-            fill = Rain.s1,
-            edge = if (browsing) null else Rain.line,
-        )
+        Box(
+            Modifier
+                .agentGlow(browsing, glow, corner = 34.dp)
+                .height(68.dp)
+                .clip(RoundedCornerShape(34.dp))
+                .background(Rain.s1)
+                .then(if (browsing) Modifier else Modifier.border(1.dp, Rain.line, RoundedCornerShape(34.dp)))
+                .press(haptic = true) { onBrowser() }
+                .semantics(mergeDescendants = true) {
+                    contentDescription = if (browsing) "Browser, in use now" else "Browser"
+                    role = Role.Button
+                }
+                .padding(horizontal = 18.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            BasicText("Browser", style = TextStyle(color = Rain.ink, fontWeight = FontWeight.Bold, fontSize = 15.sp), maxLines = 1)
+        }
     }
 }
 
