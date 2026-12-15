@@ -2,7 +2,6 @@ package saneai.rain
 
 import android.content.Intent
 import android.util.Log
-import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Test
@@ -29,10 +28,7 @@ class AssistantRole {
         Opens.target.value = null
         val intent = Intent(Intent.ACTION_ASSIST).setClass(app, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        ActivityScenario.launch<MainActivity>(intent).use {
-            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
-            return Opens.listen.value
-        }
+        return withRainOpen(intent) { Opens.listen.value }
     }
 
     @Test

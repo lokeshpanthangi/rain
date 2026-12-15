@@ -2,7 +2,6 @@ package saneai.rain
 
 import android.util.Base64
 import android.util.Log
-import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertFalse
@@ -67,7 +66,7 @@ class BrowserWindows {
 
     @Test
     fun newWindowsOpenInThePage() {
-        ActivityScenario.launch(MainActivity::class.java).use {
+        withRainOpen {
             Thread.sleep(2_000)
             try {
                 walk("screen")

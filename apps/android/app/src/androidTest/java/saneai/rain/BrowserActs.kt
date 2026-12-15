@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.util.Base64
 import android.util.Log
-import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
@@ -136,7 +135,7 @@ class BrowserActs {
     fun acts() {
         // With the app on screen: the page is parked in its window and takes real taps and keys.
         log("STEP start")
-        ActivityScenario.launch(MainActivity::class.java).use {
+        withRainOpen {
             log("STEP app on screen")
             Thread.sleep(2_000)
             runCatching { walkFixture("screen") }.onFailure { log("FAIL screen crashed ${it.stackTraceToString().take(800)}") }
@@ -149,7 +148,7 @@ class BrowserActs {
         runCatching { walkFixture("noscreen") }.onFailure { log("FAIL noscreen crashed ${it.stackTraceToString().take(800)}") }
         Browser.close()
         // Last, a real site, which is the slowest part.
-        ActivityScenario.launch(MainActivity::class.java).use {
+        withRainOpen {
             log("STEP redbus")
             Thread.sleep(2_000)
             runCatching { redBus("screen") }.onFailure { log("FAIL redbus-screen crashed ${it.stackTraceToString().take(800)}") }
