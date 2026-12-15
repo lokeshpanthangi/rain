@@ -43,6 +43,8 @@
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>So your day brief can list today's events. RAIN only reads your calendars, on this iPhone.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>So you can talk to your assistant instead of typing. Your voice is turned into text on this iPhone when it can be.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

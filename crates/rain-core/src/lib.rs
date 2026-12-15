@@ -33,7 +33,7 @@ mod tools;
 
 pub use apps::{AppKind, AppLink, CatalogAuth, CatalogEntry};
 pub use nudge::{Nudge, NudgeSettings};
-pub use plan::{BriefItem, BriefKind, DayBrief, PhoneItem, Task, TaskSource};
+pub use plan::{BriefItem, BriefKind, DayBrief, PhoneItem, TaskSource, TodoTask};
 pub use texts::{
     SpendLine, SpendPeriod, SpendSummary, TextGroup, TextGroupList, TextItem, TextMessage,
     TextsOverview,

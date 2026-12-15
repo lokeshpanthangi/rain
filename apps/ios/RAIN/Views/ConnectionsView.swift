@@ -65,7 +65,7 @@ struct ConnectionsCard: View {
 
     var body: some View {
         Card {
-            Text("Connections").font(.rain(17, .medium))
+            Text("Your connections").font(.rain(17, .medium))
             Note("Connect services that offer an MCP server, like your notes or task list. RAIN talks to them straight from this iPhone.")
             if let note { Text(note).foregroundStyle(Theme.ok) }
 
@@ -210,13 +210,250 @@ struct ConnectionsCard: View {
 
 /// The Connections page: services RAIN can reach, and the internet.
 struct ConnectionsPage: View {
+    var name: String
     var top: CGFloat
     var bottom: CGFloat
     var body: some View {
         PageScroll(top: top, bottom: bottom) {
-                Note("Services you add here work from this iPhone. Anything that sends, changes or deletes waits for your yes.")
-                ConnectionsCard()
-                InternetCard()
+            Note("Everything you connect works from this iPhone. Anything that sends, changes or deletes waits for your yes.")
+            GroupLabel("Mail and calendar")
+            MailAndCalendar(name: name)
+            GroupLabel("This iPhone")
+            PhoneCalendarRow(name: name)
+            GroupLabel("Apps")
+            AppCatalog()
+            ConnectionsCard()
+            InternetCard()
+        }
+    }
+}
+
+/// Google and Microsoft: one sign-in each brings in mail and calendar.
+struct MailAndCalendar: View {
+    var name: String
+    @Environment(\.webAuthenticationSession) private var webAuth
+    @State private var links: [AppLink] = []
+    @State private var busy: AppKind?
+    @State private var note: String?
+    @State private var error: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            RowGroup {
+                ForEach(Array(links.enumerated()), id: \.offset) { i, link in
+                    if i > 0 { Divider().overlay(Theme.line).padding(.leading, 18) }
+                    HStack(spacing: 14) {
+                        Image(systemName: link.kind == .google ? "envelope" : "calendar").font(.system(size: 18, weight: .semibold))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(link.name).font(.rain(17, .bold))
+                            Text(sub(link)).font(.rain(14)).foregroundStyle(Theme.muted)
+                        }
+                        Spacer(minLength: 8)
+                        if busy == link.kind {
+                            ProgressView()
+                        } else if link.linked {
+                            Button("Disconnect") { unlink(link.kind) }.buttonStyle(PillStyle(kind: .outline, height: 38))
+                        } else if link.available {
+                            Button("Connect") { connect(link.kind) }.buttonStyle(PillStyle(kind: .ink, height: 38))
+                        }
+                    }
+                    .padding(.horizontal, 18).padding(.vertical, 12).frame(minHeight: 62)
+                }
+            }
+            if let note { Note(note).padding(.leading, 18) }
+            ErrorLine(text: error)
+            Note("\(name) reads mail and calendar only, for your day brief and when you ask. Sign-in keys stay in this iPhone's Keychain.")
+                .padding(.leading, 18)
+        }
+        .task { await reload() }
+    }
+
+    private func sub(_ link: AppLink) -> String {
+        if link.linked { return link.account.isEmpty ? "Connected" : "Connected as \(link.account)" }
+        if !link.available { return "Not set up in this build yet" }
+        return link.detail
+    }
+
+    private func reload() async {
+        if case .success(let list) = await work({ try Store.core.appLinks() }) { links = list }
+    }
+
+    private func connect(_ kind: AppKind) {
+        busy = kind
+        error = nil
+        note = nil
+        Task {
+            defer { busy = nil }
+            guard case .success(let page) = await work({ try Store.core.startAppSignIn(kind: kind) }),
+                  let start = URL(string: page) else {
+                error = "Couldn't start the sign-in."
+                return
+            }
+            let scheme = kind == .google ? googleRedirectScheme() : "in.saneai.rain"
+            do {
+                let back = try await webAuth.authenticate(using: start, callbackURLScheme: scheme)
+                let callback = back.absoluteString
+                switch await work({ try Store.core.finishAppSignIn(callbackUrl: callback, host: AppTools.shared) }) {
+                case .success(let link):
+                    note = link.account.isEmpty ? "Connected \(link.name)." : "Connected \(link.name) as \(link.account)."
+                    Briefs.markStale()
+                case .failure(let e): error = friendly(e)
+                }
+            } catch {
+                // Closing the sign-in page is a no, not an error.
+            }
+            await reload()
+        }
+    }
+
+    private func unlink(_ kind: AppKind) {
+        busy = kind
+        Task {
+            if case .failure(let e) = await work({ try Store.core.unlinkApp(kind: kind, host: AppTools.shared) }) { error = friendly(e) }
+            Briefs.markStale()
+            await reload()
+            busy = nil
+        }
+    }
+}
+
+/// This iPhone's own calendar, read for the day brief once turned on.
+struct PhoneCalendarRow: View {
+    var name: String
+    @State private var on = PhoneCalendar.on
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            RowGroup {
+                InkToggle(title: "Phone calendar",
+                          sub: "Today's events from every calendar on this iPhone go into your day brief.",
+                          on: Binding(get: { on }, set: { want in
+                              if want {
+                                  Task { on = await PhoneCalendar.turnOn(); Briefs.markStale() }
+                              } else {
+                                  PhoneCalendar.turnOff()
+                                  on = false
+                              }
+                          }))
+            }
+            Note("\(name) only reads it, and only on this iPhone. iPhone apps can't read your texts.").padding(.leading, 18)
+        }
+    }
+}
+
+/// Ready-made apps: one tap to add, then sign in or paste a key.
+struct AppCatalog: View {
+    @Environment(\.webAuthenticationSession) private var webAuth
+    @Environment(\.openURL) private var openURL
+    private let catalog = connectionCatalog()
+    @State private var added: Set<String> = []
+    @State private var open: String?
+    @State private var token = ""
+    @State private var address = ""
+    @State private var busy: String?
+    @State private var error: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            RowGroup {
+                ForEach(Array(catalog.enumerated()), id: \.offset) { i, entry in
+                    if i > 0 { Divider().overlay(Theme.line).padding(.leading, 18) }
+                    row(entry)
+                }
+            }
+            ErrorLine(text: error)
+        }
+        .task { await reload() }
+    }
+
+    @ViewBuilder
+    private func row(_ entry: CatalogEntry) -> some View {
+        let isAdded = !entry.url.isEmpty && added.contains(entry.url)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 14) {
+                Image(systemName: "square.grid.2x2").font(.system(size: 18, weight: .semibold))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(entry.name).font(.rain(17, .bold))
+                    Text(isAdded ? "Added. Manage it under Connections below." : entry.detail).font(.rain(14)).foregroundStyle(Theme.muted)
+                }
+                Spacer(minLength: 8)
+                if isAdded {
+                    Image(systemName: "checkmark").font(.system(size: 17, weight: .bold))
+                } else if busy == entry.name {
+                    ProgressView()
+                } else {
+                    Button("Add") {
+                        if case .signIn = entry.auth { add(entry, url: entry.url, key: nil) }
+                        else { open = open == entry.name ? nil : entry.name }
+                    }
+                    .buttonStyle(PillStyle(kind: .outline, height: 38))
+                }
+            }
+            if open == entry.name { form(entry) }
+        }
+        .padding(.horizontal, 18).padding(.vertical, 12).frame(minHeight: 62)
+    }
+
+    @ViewBuilder
+    private func form(_ entry: CatalogEntry) -> some View {
+        let (hint, help, isAddress): (String, String, Bool) = {
+            switch entry.auth {
+            case .token(let hint, let help): return (hint, help, false)
+            case .address(let hint, let help): return (hint, help, true)
+            case .signIn: return ("", "", false)
+            }
+        }()
+        Note(hint)
+        if isAddress {
+            Field(label: "Server address", text: $address)
+                .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+        } else {
+            SecureField("Key", text: $token)
+                .font(.rain(17))
+                .padding(.horizontal, 18).padding(.vertical, 14)
+                .background(Theme.field, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        }
+        HStack(spacing: 8) {
+            Button("Connect") {
+                if isAddress { add(entry, url: address.trimmingCharacters(in: .whitespaces), key: nil) }
+                else { add(entry, url: entry.url, key: token.trimmingCharacters(in: .whitespaces)) }
+            }
+            .buttonStyle(PrimaryButtonStyle())
+            .disabled(isAddress ? address.trimmingCharacters(in: .whitespaces).isEmpty : token.trimmingCharacters(in: .whitespaces).isEmpty)
+            if let url = URL(string: help), !help.isEmpty {
+                Button("Where to get it") { openURL(url) }.buttonStyle(QuietButtonStyle())
+            }
+        }
+    }
+
+    private func reload() async {
+        if case .success(let servers) = await work({ try Store.core.mcpServers() }) { added = Set(servers.map(\.url)) }
+    }
+
+    private func add(_ entry: CatalogEntry, url: String, key: String?) {
+        busy = entry.name
+        error = nil
+        let name = entry.name
+        let signIn: Bool = { if case .signIn = entry.auth { return true } else { return false } }()
+        Task {
+            defer { busy = nil }
+            switch await work({ try Store.core.addMcpServer(name: name, url: url, token: key, host: AppTools.shared) }) {
+            case .success(let server):
+                open = nil; token = ""; address = ""
+                if signIn && server.status == .needsSignIn {
+                    let id = server.id
+                    if case .success(let page) = await work({ try Store.core.startMcpSignIn(id: id) }), let start = URL(string: page) {
+                        if let back = try? await webAuth.authenticate(using: start, callbackURLScheme: "in.saneai.rain") {
+                            let callback = back.absoluteString
+                            if case .failure(let e) = await work({ try Store.core.finishMcpSignIn(callbackUrl: callback, host: AppTools.shared) }) {
+                                error = friendly(e)
+                            }
+                        }
+                    }
+                }
+            case .failure(let e): error = friendly(e)
+            }
+            await reload()
         }
     }
 }
@@ -231,7 +468,8 @@ struct PageScroll<Content: View>: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) { content }
                 .padding(.horizontal, 16)
-                .padding(.top, top + 12)
+                // Clear of the top bar and its fade, so the first line never sits under it.
+                .padding(.top, top + 22)
                 .padding(.bottom, bottom + 24)
         }
         .scrollDismissesKeyboard(.interactively)

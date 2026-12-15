@@ -58,7 +58,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import saneai.rain.Briefs
 import saneai.rain.RainApp
-import uniffi.rain_core.Task
+import uniffi.rain_core.TodoTask
 import uniffi.rain_core.TaskSource
 import java.time.Instant
 import java.time.LocalDate
@@ -82,7 +82,7 @@ private sealed class Due {
     }
 
     companion object {
-        fun of(task: Task): Due {
+        fun of(task: TodoTask): Due {
             val d = task.dueDay?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return None
             val today = LocalDate.now()
             return when (d) {
@@ -111,7 +111,7 @@ internal fun dayText(day: LocalDate): String {
 internal fun timeText(at: Long): String =
     Instant.ofEpochSecond(at).atZone(ZoneId.systemDefault()).format(shortTime)
 
-private fun detailOf(task: Task, showDay: Boolean): String {
+private fun detailOf(task: TodoTask, showDay: Boolean): String {
     val parts = mutableListOf<String>()
     val day = task.dueDay?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
     if (showDay && day != null) parts += dayText(day)
@@ -271,11 +271,11 @@ private fun DayPicker(onPick: (LocalDate) -> Unit, onClose: () -> Unit) {
 fun TasksScreen(app: RainApp, name: String, top: Dp, bottom: Dp) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    var tasks by remember { mutableStateOf<List<Task>?>(null) }
+    var tasks by remember { mutableStateOf<List<TodoTask>?>(null) }
     var title by remember { mutableStateOf("") }
     var due by remember { mutableStateOf<Due>(Due.Today) }
     var showDone by remember { mutableStateOf(false) }
-    var editing by remember { mutableStateOf<Task?>(null) }
+    var editing by remember { mutableStateOf<TodoTask?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
 
     suspend fun reload() {
@@ -291,7 +291,7 @@ fun TasksScreen(app: RainApp, name: String, top: Dp, bottom: Dp) {
         }
     }
 
-    fun toggle(task: Task) {
+    fun toggle(task: TodoTask) {
         // Ticks show at once; the list settles after the save.
         tasks = tasks?.map { if (it.id == task.id) it.copy(done = !task.done) else it }
         act { app.core.setTaskDone(task.id, !task.done) }
@@ -308,7 +308,7 @@ fun TasksScreen(app: RainApp, name: String, top: Dp, bottom: Dp) {
     val all = tasks.orEmpty()
     val open = all.filter { !it.done }
     val done = all.filter { it.done }.sortedByDescending { it.doneAt ?: 0 }
-    fun dayOf(t: Task) = t.dueDay?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    fun dayOf(t: TodoTask) = t.dueDay?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
     val groups = listOf(
         "Overdue" to open.filter { dayOf(it)?.isBefore(today) == true },
         "Today" to open.filter { dayOf(it) == today },
@@ -399,7 +399,7 @@ fun TasksScreen(app: RainApp, name: String, top: Dp, bottom: Dp) {
 
 @Composable
 private fun EditTask(
-    task: Task,
+    task: TodoTask,
     onClose: () -> Unit,
     onSave: (String, String, Due) -> Unit,
     onDelete: () -> Unit,

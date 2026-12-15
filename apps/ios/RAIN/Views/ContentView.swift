@@ -5,6 +5,7 @@ struct ContentView: View {
     @AppStorage(Prefs.setUp) private var setUp = false
     @State private var name = "RAIN"
     @State private var asking = Asking.shared
+    @State private var opens = Opens.shared
     @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
@@ -61,7 +62,7 @@ struct AskFirstCard: View {
 
 /// The four places on the home screen, in the order they sit left to right,
 /// so a change of place can slide the right way.
-private enum Screen: Int { case chat, routines, memory, connections }
+private enum Screen: Int { case chat, today, tasks, routines, memory, connections }
 
 /// The home screen: the chat or a page between a floating top bar and the dock.
 /// Both bars sit on a solid band of the background with a short fade at the
@@ -97,6 +98,12 @@ struct Home: View {
                     ChatPane(model: chat, name: name, top: top, bottom: bottom)
                         .id(chat.opened)
                         .transition(.opacity)
+                case .today:
+                    BriefView(name: name, top: top, bottom: bottom,
+                              onConnections: { go(.connections) }, onTasks: { go(.tasks) })
+                        .transition(slide)
+                case .tasks:
+                    TasksView(name: name, top: top, bottom: bottom).transition(slide)
                 case .routines:
                     RoutinesView(name: name, top: top, bottom: bottom) { id in
                         chat.open(id); go(.chat)
@@ -105,7 +112,7 @@ struct Home: View {
                 case .memory:
                     MemoryView(name: name, top: top, bottom: bottom).transition(slide)
                 case .connections:
-                    ConnectionsPage(top: top, bottom: bottom).transition(slide)
+                    ConnectionsPage(name: name, top: top, bottom: bottom).transition(slide)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -147,6 +154,15 @@ struct Home: View {
             .presentationBackground(Theme.sheet2)
         }
         .onAppear { chat.open(nil) }
+        .onChange(of: opens.target, initial: true) { _, target in
+            guard let target else { return }
+            opens.target = nil
+            drawer = false
+            settings = false
+            if target == "brief" { go(.today) }
+            else if target == "tasks" { go(.tasks) }
+            else if target.hasPrefix("chat:") { chat.open(String(target.dropFirst(5))); go(.chat) }
+        }
     }
 
     private func go(_ to: Screen) {
@@ -158,6 +174,8 @@ struct Home: View {
     private var title: String {
         switch screen {
         case .chat: return chat.label
+        case .today: return "Today"
+        case .tasks: return "Tasks"
         case .routines: return "Routines"
         case .memory: return "Memory"
         case .connections: return "Connections"
@@ -240,8 +258,10 @@ struct Home: View {
                     .transition(still ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
             HStack(spacing: 10) {
-                HStack(spacing: 4) {
+                HStack(spacing: 2) {
                     tabButton("Chat", symbol: "bubble.left", here: screen == .chat) { go(.chat) }
+                    tabButton("Today", symbol: "sun.max", here: screen == .today) { go(.today) }
+                    tabButton("Tasks", symbol: "checklist", here: screen == .tasks) { go(.tasks) }
                     tabButton("Routines", symbol: "clock", here: screen == .routines) { go(.routines) }
                 }
                 .padding(5)
@@ -273,11 +293,12 @@ struct Home: View {
 
     private func tabButton(_ title: String, symbol: String, here: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 8) {
-                Image(systemName: symbol).font(.system(size: 16, weight: .semibold))
-                Text(title).font(.rain(16, .bold))
+            // Four tabs share the pill: icon over a label that shrinks before it cuts.
+            VStack(spacing: 2) {
+                Image(systemName: symbol).font(.system(size: 17, weight: .semibold))
+                Text(title).font(.rain(12, .bold)).lineLimit(1).minimumScaleFactor(0.7)
             }
-            .padding(.horizontal, 18).frame(height: 50)
+            .padding(.horizontal, 4).frame(maxWidth: .infinity).frame(height: 52)
             .foregroundStyle(here ? Theme.bg : Theme.ink)
             .background(here ? Theme.ink : Color.clear, in: Capsule())
             .contentShape(Capsule())

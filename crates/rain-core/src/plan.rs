@@ -50,7 +50,7 @@ impl TaskSource {
 
 /// One to-do.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct Task {
+pub struct TodoTask {
     pub id: String,
     pub title: String,
     pub notes: String,
@@ -136,9 +136,9 @@ const MAIL_TODOS: usize = 8;
 /// Texts the brief reads at most each time.
 const TEXTS_PER_BRIEF: usize = 40;
 
-fn read_task(r: &rusqlite::Row<'_>) -> rusqlite::Result<Task> {
+fn read_task(r: &rusqlite::Row<'_>) -> rusqlite::Result<TodoTask> {
     let done_at: Option<i64> = r.get(5)?;
-    Ok(Task {
+    Ok(TodoTask {
         id: r.get(0)?,
         title: r.get(1)?,
         notes: r.get(2)?,
@@ -152,7 +152,7 @@ fn read_task(r: &rusqlite::Row<'_>) -> rusqlite::Result<Task> {
     })
 }
 
-fn task(db: &Connection, id: &str) -> Result<Task, RainError> {
+fn task(db: &Connection, id: &str) -> Result<TodoTask, RainError> {
     Ok(db.query_row(
         &format!("{TASK_SELECT} WHERE id = ?1"),
         params![id],
@@ -217,7 +217,7 @@ impl RainCore {
 
     /// Open tasks, soonest first and undated last. With `include_done`, the
     /// most recently done follow them.
-    pub fn tasks(&self, include_done: bool) -> Result<Vec<Task>, RainError> {
+    pub fn tasks(&self, include_done: bool) -> Result<Vec<TodoTask>, RainError> {
         let db = self.db();
         let mut stmt = db.prepare_cached(&format!(
             "{TASK_SELECT} WHERE done_at IS NULL
@@ -245,7 +245,7 @@ impl RainCore {
         notes: String,
         due_day: Option<String>,
         due_at: Option<i64>,
-    ) -> Result<Task, RainError> {
+    ) -> Result<TodoTask, RainError> {
         self.insert_task(&title, &notes, due_day, due_at, TaskSource::You, None, None)
     }
 
@@ -256,7 +256,7 @@ impl RainCore {
         notes: String,
         due_day: Option<String>,
         due_at: Option<i64>,
-    ) -> Result<Task, RainError> {
+    ) -> Result<TodoTask, RainError> {
         let title = not_blank(&title, "A task")?;
         let (due_day, due_at) = due(&self.clock(), due_day, due_at)?;
         let db = self.db();
@@ -269,7 +269,7 @@ impl RainCore {
         task(&db, &id)
     }
 
-    pub fn set_task_done(&self, id: String, done: bool) -> Result<Task, RainError> {
+    pub fn set_task_done(&self, id: String, done: bool) -> Result<TodoTask, RainError> {
         let db = self.db();
         let at = now();
         let changed = db.execute(
@@ -719,7 +719,7 @@ impl RainCore {
         source: TaskSource,
         source_ref: Option<&str>,
         link: Option<&str>,
-    ) -> Result<Task, RainError> {
+    ) -> Result<TodoTask, RainError> {
         let title = not_blank(title, "A task")?;
         let (due_day, due_at) = due(&self.clock(), due_day, due_at)?;
         let id = new_id();

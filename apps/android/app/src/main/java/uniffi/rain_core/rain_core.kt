@@ -1454,7 +1454,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_rain_core_checksum_method_raincore_set_nudge_settings() and 0xFFFF) != 50522) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_rain_core_checksum_method_raincore_add_task() and 0xFFFF) != 43879) {
+    if ((lib.uniffi_rain_core_checksum_method_raincore_add_task() and 0xFFFF) != 10134) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_brief_due() and 0xFFFF) != 45335) {
@@ -1475,13 +1475,13 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_rain_core_checksum_method_raincore_set_brief_item_done() and 0xFFFF) != 42528) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_rain_core_checksum_method_raincore_set_task_done() and 0xFFFF) != 41360) {
+    if ((lib.uniffi_rain_core_checksum_method_raincore_set_task_done() and 0xFFFF) != 3031) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_rain_core_checksum_method_raincore_tasks() and 0xFFFF) != 30747) {
+    if ((lib.uniffi_rain_core_checksum_method_raincore_tasks() and 0xFFFF) != 29133) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_rain_core_checksum_method_raincore_update_task() and 0xFFFF) != 23985) {
+    if ((lib.uniffi_rain_core_checksum_method_raincore_update_task() and 0xFFFF) != 20125) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_spend_summary() and 0xFFFF) != 6494) {
@@ -2569,7 +2569,7 @@ public interface RainCoreInterface {
     /**
      * Add a task. `due_at` (a time) wins over `due_day` when both are set.
      */
-    fun `addTask`(`title`: kotlin.String, `notes`: kotlin.String, `dueDay`: kotlin.String?, `dueAt`: kotlin.Long?): Task
+    fun `addTask`(`title`: kotlin.String, `notes`: kotlin.String, `dueDay`: kotlin.String?, `dueAt`: kotlin.Long?): TodoTask
     
     /**
      * Whether today's brief hasn't been made yet and its time has come.
@@ -2603,15 +2603,15 @@ public interface RainCoreInterface {
      */
     fun `setBriefItemDone`(`day`: kotlin.String, `key`: kotlin.String, `done`: kotlin.Boolean)
     
-    fun `setTaskDone`(`id`: kotlin.String, `done`: kotlin.Boolean): Task
+    fun `setTaskDone`(`id`: kotlin.String, `done`: kotlin.Boolean): TodoTask
     
     /**
      * Open tasks, soonest first and undated last. With `include_done`, the
      * most recently done follow them.
      */
-    fun `tasks`(`includeDone`: kotlin.Boolean): List<Task>
+    fun `tasks`(`includeDone`: kotlin.Boolean): List<TodoTask>
     
-    fun `updateTask`(`id`: kotlin.String, `title`: kotlin.String, `notes`: kotlin.String, `dueDay`: kotlin.String?, `dueAt`: kotlin.Long?): Task
+    fun `updateTask`(`id`: kotlin.String, `title`: kotlin.String, `notes`: kotlin.String, `dueDay`: kotlin.String?, `dueAt`: kotlin.Long?): TodoTask
     
     /**
      * Spending and money in for `period`, from bank and UPI texts.
@@ -3542,8 +3542,8 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
     /**
      * Add a task. `due_at` (a time) wins over `due_day` when both are set.
      */
-    @Throws(RainException::class)override fun `addTask`(`title`: kotlin.String, `notes`: kotlin.String, `dueDay`: kotlin.String?, `dueAt`: kotlin.Long?): Task {
-            return FfiConverterTypeTask.lift(
+    @Throws(RainException::class)override fun `addTask`(`title`: kotlin.String, `notes`: kotlin.String, `dueDay`: kotlin.String?, `dueAt`: kotlin.Long?): TodoTask {
+            return FfiConverterTypeTodoTask.lift(
     callWithHandle {
     uniffiRustCallWithError(RainException) { _status ->
     UniffiLib.uniffi_rain_core_fn_method_raincore_add_task(
@@ -3670,8 +3670,8 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
     
 
     
-    @Throws(RainException::class)override fun `setTaskDone`(`id`: kotlin.String, `done`: kotlin.Boolean): Task {
-            return FfiConverterTypeTask.lift(
+    @Throws(RainException::class)override fun `setTaskDone`(`id`: kotlin.String, `done`: kotlin.Boolean): TodoTask {
+            return FfiConverterTypeTodoTask.lift(
     callWithHandle {
     uniffiRustCallWithError(RainException) { _status ->
     UniffiLib.uniffi_rain_core_fn_method_raincore_set_task_done(
@@ -3690,8 +3690,8 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
      * Open tasks, soonest first and undated last. With `include_done`, the
      * most recently done follow them.
      */
-    @Throws(RainException::class)override fun `tasks`(`includeDone`: kotlin.Boolean): List<Task> {
-            return FfiConverterSequenceTypeTask.lift(
+    @Throws(RainException::class)override fun `tasks`(`includeDone`: kotlin.Boolean): List<TodoTask> {
+            return FfiConverterSequenceTypeTodoTask.lift(
     callWithHandle {
     uniffiRustCallWithError(RainException) { _status ->
     UniffiLib.uniffi_rain_core_fn_method_raincore_tasks(
@@ -3705,8 +3705,8 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
     
 
     
-    @Throws(RainException::class)override fun `updateTask`(`id`: kotlin.String, `title`: kotlin.String, `notes`: kotlin.String, `dueDay`: kotlin.String?, `dueAt`: kotlin.Long?): Task {
-            return FfiConverterTypeTask.lift(
+    @Throws(RainException::class)override fun `updateTask`(`id`: kotlin.String, `title`: kotlin.String, `notes`: kotlin.String, `dueDay`: kotlin.String?, `dueAt`: kotlin.Long?): TodoTask {
+            return FfiConverterTypeTodoTask.lift(
     callWithHandle {
     uniffiRustCallWithError(RainException) { _status ->
     UniffiLib.uniffi_rain_core_fn_method_raincore_update_task(
@@ -5784,96 +5784,6 @@ public object FfiConverterTypeSpendSummary: FfiConverterRustBuffer<SpendSummary>
 
 
 /**
- * One to-do.
- */
-data class Task (
-    var `id`: kotlin.String
-    , 
-    var `title`: kotlin.String
-    , 
-    var `notes`: kotlin.String
-    , 
-    /**
-     * The local day it's due, as `YYYY-MM-DD`.
-     */
-    var `dueDay`: kotlin.String?
-    , 
-    /**
-     * A time on that day, Unix seconds.
-     */
-    var `dueAt`: kotlin.Long?
-    , 
-    var `done`: kotlin.Boolean
-    , 
-    var `doneAt`: kotlin.Long?
-    , 
-    var `source`: TaskSource
-    , 
-    /**
-     * Where it came from, like the mail it was found in.
-     */
-    var `link`: kotlin.String?
-    , 
-    var `createdAt`: kotlin.Long
-    
-){
-    
-
-    
-
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeTask: FfiConverterRustBuffer<Task> {
-    override fun read(buf: ByteBuffer): Task {
-        return Task(
-            FfiConverterString.read(buf),
-            FfiConverterString.read(buf),
-            FfiConverterString.read(buf),
-            FfiConverterOptionalString.read(buf),
-            FfiConverterOptionalLong.read(buf),
-            FfiConverterBoolean.read(buf),
-            FfiConverterOptionalLong.read(buf),
-            FfiConverterTypeTaskSource.read(buf),
-            FfiConverterOptionalString.read(buf),
-            FfiConverterLong.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: Task) = (
-            FfiConverterString.allocationSize(value.`id`) +
-            FfiConverterString.allocationSize(value.`title`) +
-            FfiConverterString.allocationSize(value.`notes`) +
-            FfiConverterOptionalString.allocationSize(value.`dueDay`) +
-            FfiConverterOptionalLong.allocationSize(value.`dueAt`) +
-            FfiConverterBoolean.allocationSize(value.`done`) +
-            FfiConverterOptionalLong.allocationSize(value.`doneAt`) +
-            FfiConverterTypeTaskSource.allocationSize(value.`source`) +
-            FfiConverterOptionalString.allocationSize(value.`link`) +
-            FfiConverterLong.allocationSize(value.`createdAt`)
-    )
-
-    override fun write(value: Task, buf: ByteBuffer) {
-            FfiConverterString.write(value.`id`, buf)
-            FfiConverterString.write(value.`title`, buf)
-            FfiConverterString.write(value.`notes`, buf)
-            FfiConverterOptionalString.write(value.`dueDay`, buf)
-            FfiConverterOptionalLong.write(value.`dueAt`, buf)
-            FfiConverterBoolean.write(value.`done`, buf)
-            FfiConverterOptionalLong.write(value.`doneAt`, buf)
-            FfiConverterTypeTaskSource.write(value.`source`, buf)
-            FfiConverterOptionalString.write(value.`link`, buf)
-            FfiConverterLong.write(value.`createdAt`, buf)
-    }
-}
-
-
-
-/**
  * Texts of one group, newest first.
  */
 data class TextGroupList (
@@ -6106,6 +6016,96 @@ public object FfiConverterTypeTextsOverview: FfiConverterRustBuffer<TextsOvervie
             FfiConverterBoolean.write(value.`on`, buf)
             FfiConverterSequenceTypeTextGroupList.write(value.`groups`, buf)
             FfiConverterUInt.write(value.`hiddenCodes`, buf)
+    }
+}
+
+
+
+/**
+ * One to-do.
+ */
+data class TodoTask (
+    var `id`: kotlin.String
+    , 
+    var `title`: kotlin.String
+    , 
+    var `notes`: kotlin.String
+    , 
+    /**
+     * The local day it's due, as `YYYY-MM-DD`.
+     */
+    var `dueDay`: kotlin.String?
+    , 
+    /**
+     * A time on that day, Unix seconds.
+     */
+    var `dueAt`: kotlin.Long?
+    , 
+    var `done`: kotlin.Boolean
+    , 
+    var `doneAt`: kotlin.Long?
+    , 
+    var `source`: TaskSource
+    , 
+    /**
+     * Where it came from, like the mail it was found in.
+     */
+    var `link`: kotlin.String?
+    , 
+    var `createdAt`: kotlin.Long
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTodoTask: FfiConverterRustBuffer<TodoTask> {
+    override fun read(buf: ByteBuffer): TodoTask {
+        return TodoTask(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalLong.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterOptionalLong.read(buf),
+            FfiConverterTypeTaskSource.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterLong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: TodoTask) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterString.allocationSize(value.`notes`) +
+            FfiConverterOptionalString.allocationSize(value.`dueDay`) +
+            FfiConverterOptionalLong.allocationSize(value.`dueAt`) +
+            FfiConverterBoolean.allocationSize(value.`done`) +
+            FfiConverterOptionalLong.allocationSize(value.`doneAt`) +
+            FfiConverterTypeTaskSource.allocationSize(value.`source`) +
+            FfiConverterOptionalString.allocationSize(value.`link`) +
+            FfiConverterLong.allocationSize(value.`createdAt`)
+    )
+
+    override fun write(value: TodoTask, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`title`, buf)
+            FfiConverterString.write(value.`notes`, buf)
+            FfiConverterOptionalString.write(value.`dueDay`, buf)
+            FfiConverterOptionalLong.write(value.`dueAt`, buf)
+            FfiConverterBoolean.write(value.`done`, buf)
+            FfiConverterOptionalLong.write(value.`doneAt`, buf)
+            FfiConverterTypeTaskSource.write(value.`source`, buf)
+            FfiConverterOptionalString.write(value.`link`, buf)
+            FfiConverterLong.write(value.`createdAt`, buf)
     }
 }
 
@@ -7541,34 +7541,6 @@ public object FfiConverterSequenceTypeSpendLine: FfiConverterRustBuffer<List<Spe
 /**
  * @suppress
  */
-public object FfiConverterSequenceTypeTask: FfiConverterRustBuffer<List<Task>> {
-    override fun read(buf: ByteBuffer): List<Task> {
-        val len = buf.getInt()
-        return List<Task>(len) {
-            FfiConverterTypeTask.read(buf)
-        }
-    }
-
-    override fun allocationSize(value: List<Task>): ULong {
-        val sizeForLength = 4UL
-        val sizeForItems = value.map { FfiConverterTypeTask.allocationSize(it) }.sum()
-        return sizeForLength + sizeForItems
-    }
-
-    override fun write(value: List<Task>, buf: ByteBuffer) {
-        buf.putInt(value.size)
-        value.iterator().forEach {
-            FfiConverterTypeTask.write(it, buf)
-        }
-    }
-}
-
-
-
-
-/**
- * @suppress
- */
 public object FfiConverterSequenceTypeTextGroupList: FfiConverterRustBuffer<List<TextGroupList>> {
     override fun read(buf: ByteBuffer): List<TextGroupList> {
         val len = buf.getInt()
@@ -7643,6 +7615,34 @@ public object FfiConverterSequenceTypeTextMessage: FfiConverterRustBuffer<List<T
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeTextMessage.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeTodoTask: FfiConverterRustBuffer<List<TodoTask>> {
+    override fun read(buf: ByteBuffer): List<TodoTask> {
+        val len = buf.getInt()
+        return List<TodoTask>(len) {
+            FfiConverterTypeTodoTask.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<TodoTask>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeTodoTask.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<TodoTask>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeTodoTask.write(it, buf)
         }
     }
 }

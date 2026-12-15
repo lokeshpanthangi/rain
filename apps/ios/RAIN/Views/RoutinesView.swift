@@ -22,14 +22,21 @@ struct RoutinesView: View {
     @State private var every: UInt32 = 60
     @State private var running: String?
     @State private var error: String?
+    @State private var now = Date()
+
+    /// A reminder that has rung is done: it leaves the list.
+    private var upcoming: [Reminder] {
+        let t = Int64(now.timeIntervalSince1970)
+        return reminders.filter { $0.dueAt > t }
+    }
 
     var body: some View {
             PageScroll(top: top, bottom: bottom) {
                     Text("Reminders").font(.rain(20, .heavy)).padding(.top, 4)
-                    if reminders.isEmpty {
+                    if upcoming.isEmpty {
                         Note("Ask \(name) in chat, like \"remind me tomorrow at 9 to call the bank\". Reminders ring on the minute.")
                     }
-                    ForEach(reminders, id: \.id) { reminder in
+                    ForEach(upcoming, id: \.id) { reminder in
                         HStack(alignment: .center, spacing: 12) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(reminder.text).font(.rain(17, .medium))
@@ -46,7 +53,7 @@ struct RoutinesView: View {
                         .background(Theme.s1, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
                     }
                     Text("Routines").font(.rain(20, .heavy)).padding(.top, 14)
-                    Note("\(name) runs these on its own and lets you know when a reply is ready. iOS picks the exact times, so they can run a little late.")
+                    Note("\(name) runs these on its own and lets you know when a reply is ready. iOS picks the exact times, so they can run a little late. Reminders show here until they ring.")
                     Card {
                         Field(label: "Name", text: $title)
                         Field(label: "What \(name) should do", text: $prompt, lines: 2...6)
@@ -70,6 +77,7 @@ struct RoutinesView: View {
             }
             .task { await reload() }
             .onReceive(NotificationCenter.default.publisher(for: Reminders.changed)) { _ in Task { await reload() } }
+            .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { now = $0 }
     }
 
     @ViewBuilder

@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 @main
 struct RAINApp: App {
@@ -8,6 +9,7 @@ struct RAINApp: App {
 
     init() {
         Routines.register()
+        UNUserNotificationCenter.current().delegate = NoteTaps.shared
         PhoneClock.sync()
         Reminders.sync()
     }

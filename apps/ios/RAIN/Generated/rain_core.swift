@@ -1112,7 +1112,7 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
     /**
      * Add a task. `due_at` (a time) wins over `due_day` when both are set.
      */
-    func addTask(title: String, notes: String, dueDay: String?, dueAt: Int64?) throws  -> Task
+    func addTask(title: String, notes: String, dueDay: String?, dueAt: Int64?) throws  -> TodoTask
     
     /**
      * Whether today's brief hasn't been made yet and its time has come.
@@ -1146,15 +1146,15 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
      */
     func setBriefItemDone(day: String, key: String, done: Bool) throws 
     
-    func setTaskDone(id: String, done: Bool) throws  -> Task
+    func setTaskDone(id: String, done: Bool) throws  -> TodoTask
     
     /**
      * Open tasks, soonest first and undated last. With `include_done`, the
      * most recently done follow them.
      */
-    func tasks(includeDone: Bool) throws  -> [Task]
+    func tasks(includeDone: Bool) throws  -> [TodoTask]
     
-    func updateTask(id: String, title: String, notes: String, dueDay: String?, dueAt: Int64?) throws  -> Task
+    func updateTask(id: String, title: String, notes: String, dueDay: String?, dueAt: Int64?) throws  -> TodoTask
     
     /**
      * Spending and money in for `period`, from bank and UPI texts.
@@ -1819,8 +1819,8 @@ open func setNudgeSettings(settings: NudgeSettings)throws  -> NudgeSettings  {
     /**
      * Add a task. `due_at` (a time) wins over `due_day` when both are set.
      */
-open func addTask(title: String, notes: String, dueDay: String?, dueAt: Int64?)throws  -> Task  {
-    return try  FfiConverterTypeTask_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+open func addTask(title: String, notes: String, dueDay: String?, dueAt: Int64?)throws  -> TodoTask  {
+    return try  FfiConverterTypeTodoTask_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
         uniffiCallStatus in
     uniffi_rain_core_fn_method_raincore_add_task(
             self.uniffiCloneHandle(),
@@ -1912,8 +1912,8 @@ open func setBriefItemDone(day: String, key: String, done: Bool)throws   {try ru
 }
 }
     
-open func setTaskDone(id: String, done: Bool)throws  -> Task  {
-    return try  FfiConverterTypeTask_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+open func setTaskDone(id: String, done: Bool)throws  -> TodoTask  {
+    return try  FfiConverterTypeTodoTask_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
         uniffiCallStatus in
     uniffi_rain_core_fn_method_raincore_set_task_done(
             self.uniffiCloneHandle(),
@@ -1927,8 +1927,8 @@ open func setTaskDone(id: String, done: Bool)throws  -> Task  {
      * Open tasks, soonest first and undated last. With `include_done`, the
      * most recently done follow them.
      */
-open func tasks(includeDone: Bool)throws  -> [Task]  {
-    return try  FfiConverterSequenceTypeTask.lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+open func tasks(includeDone: Bool)throws  -> [TodoTask]  {
+    return try  FfiConverterSequenceTypeTodoTask.lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
         uniffiCallStatus in
     uniffi_rain_core_fn_method_raincore_tasks(
             self.uniffiCloneHandle(),
@@ -1937,8 +1937,8 @@ open func tasks(includeDone: Bool)throws  -> [Task]  {
 })
 }
     
-open func updateTask(id: String, title: String, notes: String, dueDay: String?, dueAt: Int64?)throws  -> Task  {
-    return try  FfiConverterTypeTask_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+open func updateTask(id: String, title: String, notes: String, dueDay: String?, dueAt: Int64?)throws  -> TodoTask  {
+    return try  FfiConverterTypeTodoTask_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
         uniffiCallStatus in
     uniffi_rain_core_fn_method_raincore_update_task(
             self.uniffiCloneHandle(),
@@ -4126,113 +4126,6 @@ public func FfiConverterTypeSpendSummary_lift(_ buf: RustBuffer) throws -> Spend
 
 
 /**
- * One to-do.
- */
-public struct Task: Equatable, Hashable {
-    public var id: String
-    public var title: String
-    public var notes: String
-    /**
-     * The local day it's due, as `YYYY-MM-DD`.
-     */
-    public var dueDay: String?
-    /**
-     * A time on that day, Unix seconds.
-     */
-    public var dueAt: Int64?
-    public var done: Bool
-    public var doneAt: Int64?
-    public var source: TaskSource
-    /**
-     * Where it came from, like the mail it was found in.
-     */
-    public var link: String?
-    public var createdAt: Int64
-
-    // Default memberwise initializers are never public by default, so we
-    // declare one manually.
-    public init(id: String, title: String, notes: String, 
-        /**
-         * The local day it's due, as `YYYY-MM-DD`.
-         */dueDay: String?, 
-        /**
-         * A time on that day, Unix seconds.
-         */dueAt: Int64?, done: Bool, doneAt: Int64?, source: TaskSource, 
-        /**
-         * Where it came from, like the mail it was found in.
-         */link: String?, createdAt: Int64) {
-        self.id = id
-        self.title = title
-        self.notes = notes
-        self.dueDay = dueDay
-        self.dueAt = dueAt
-        self.done = done
-        self.doneAt = doneAt
-        self.source = source
-        self.link = link
-        self.createdAt = createdAt
-    }
-
-    
-
-    
-}
-
-#if compiler(>=6)
-extension Task: Sendable {}
-#endif
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public struct FfiConverterTypeTask: FfiConverterRustBuffer {
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Task {
-        return
-            try Task(
-                id: FfiConverterString.read(from: &buf), 
-                title: FfiConverterString.read(from: &buf), 
-                notes: FfiConverterString.read(from: &buf), 
-                dueDay: FfiConverterOptionString.read(from: &buf), 
-                dueAt: FfiConverterOptionInt64.read(from: &buf), 
-                done: FfiConverterBool.read(from: &buf), 
-                doneAt: FfiConverterOptionInt64.read(from: &buf), 
-                source: FfiConverterTypeTaskSource.read(from: &buf), 
-                link: FfiConverterOptionString.read(from: &buf), 
-                createdAt: FfiConverterInt64.read(from: &buf)
-        )
-    }
-
-    public static func write(_ value: Task, into buf: inout [UInt8]) {
-        FfiConverterString.write(value.id, into: &buf)
-        FfiConverterString.write(value.title, into: &buf)
-        FfiConverterString.write(value.notes, into: &buf)
-        FfiConverterOptionString.write(value.dueDay, into: &buf)
-        FfiConverterOptionInt64.write(value.dueAt, into: &buf)
-        FfiConverterBool.write(value.done, into: &buf)
-        FfiConverterOptionInt64.write(value.doneAt, into: &buf)
-        FfiConverterTypeTaskSource.write(value.source, into: &buf)
-        FfiConverterOptionString.write(value.link, into: &buf)
-        FfiConverterInt64.write(value.createdAt, into: &buf)
-    }
-}
-
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypeTask_lift(_ buf: RustBuffer) throws -> Task {
-    return try FfiConverterTypeTask.lift(buf)
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-@Sendable public func FfiConverterTypeTask_lower(_ value: Task) -> RustBuffer {
-    return FfiConverterTypeTask.lower(value)
-}
-
-
-/**
  * Texts of one group, newest first.
  */
 public struct TextGroupList: Equatable, Hashable {
@@ -4545,6 +4438,113 @@ public func FfiConverterTypeTextsOverview_lift(_ buf: RustBuffer) throws -> Text
 #endif
 @Sendable public func FfiConverterTypeTextsOverview_lower(_ value: TextsOverview) -> RustBuffer {
     return FfiConverterTypeTextsOverview.lower(value)
+}
+
+
+/**
+ * One to-do.
+ */
+public struct TodoTask: Equatable, Hashable {
+    public var id: String
+    public var title: String
+    public var notes: String
+    /**
+     * The local day it's due, as `YYYY-MM-DD`.
+     */
+    public var dueDay: String?
+    /**
+     * A time on that day, Unix seconds.
+     */
+    public var dueAt: Int64?
+    public var done: Bool
+    public var doneAt: Int64?
+    public var source: TaskSource
+    /**
+     * Where it came from, like the mail it was found in.
+     */
+    public var link: String?
+    public var createdAt: Int64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, title: String, notes: String, 
+        /**
+         * The local day it's due, as `YYYY-MM-DD`.
+         */dueDay: String?, 
+        /**
+         * A time on that day, Unix seconds.
+         */dueAt: Int64?, done: Bool, doneAt: Int64?, source: TaskSource, 
+        /**
+         * Where it came from, like the mail it was found in.
+         */link: String?, createdAt: Int64) {
+        self.id = id
+        self.title = title
+        self.notes = notes
+        self.dueDay = dueDay
+        self.dueAt = dueAt
+        self.done = done
+        self.doneAt = doneAt
+        self.source = source
+        self.link = link
+        self.createdAt = createdAt
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension TodoTask: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTodoTask: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TodoTask {
+        return
+            try TodoTask(
+                id: FfiConverterString.read(from: &buf), 
+                title: FfiConverterString.read(from: &buf), 
+                notes: FfiConverterString.read(from: &buf), 
+                dueDay: FfiConverterOptionString.read(from: &buf), 
+                dueAt: FfiConverterOptionInt64.read(from: &buf), 
+                done: FfiConverterBool.read(from: &buf), 
+                doneAt: FfiConverterOptionInt64.read(from: &buf), 
+                source: FfiConverterTypeTaskSource.read(from: &buf), 
+                link: FfiConverterOptionString.read(from: &buf), 
+                createdAt: FfiConverterInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: TodoTask, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterString.write(value.notes, into: &buf)
+        FfiConverterOptionString.write(value.dueDay, into: &buf)
+        FfiConverterOptionInt64.write(value.dueAt, into: &buf)
+        FfiConverterBool.write(value.done, into: &buf)
+        FfiConverterOptionInt64.write(value.doneAt, into: &buf)
+        FfiConverterTypeTaskSource.write(value.source, into: &buf)
+        FfiConverterOptionString.write(value.link, into: &buf)
+        FfiConverterInt64.write(value.createdAt, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTodoTask_lift(_ buf: RustBuffer) throws -> TodoTask {
+    return try FfiConverterTypeTodoTask.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeTodoTask_lower(_ value: TodoTask) -> RustBuffer {
+    return FfiConverterTypeTodoTask.lower(value)
 }
 
 
@@ -6129,31 +6129,6 @@ fileprivate struct FfiConverterSequenceTypeSpendLine: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-fileprivate struct FfiConverterSequenceTypeTask: FfiConverterRustBuffer {
-    typealias SwiftType = [Task]
-
-    public static func write(_ value: [Task], into buf: inout [UInt8]) {
-        let len = Int32(value.count)
-        writeInt(&buf, len)
-        for item in value {
-            FfiConverterTypeTask.write(item, into: &buf)
-        }
-    }
-
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [Task] {
-        let len: Int32 = try readInt(&buf)
-        var seq = [Task]()
-        seq.reserveCapacity(Int(len))
-        for _ in 0 ..< len {
-            seq.append(try FfiConverterTypeTask.read(from: &buf))
-        }
-        return seq
-    }
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
 fileprivate struct FfiConverterSequenceTypeTextGroupList: FfiConverterRustBuffer {
     typealias SwiftType = [TextGroupList]
 
@@ -6221,6 +6196,31 @@ fileprivate struct FfiConverterSequenceTypeTextMessage: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeTextMessage.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeTodoTask: FfiConverterRustBuffer {
+    typealias SwiftType = [TodoTask]
+
+    public static func write(_ value: [TodoTask], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeTodoTask.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [TodoTask] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [TodoTask]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeTodoTask.read(from: &buf))
         }
         return seq
     }
@@ -6450,7 +6450,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_rain_core_checksum_method_raincore_set_nudge_settings() != 50522) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_rain_core_checksum_method_raincore_add_task() != 43879) {
+    if (uniffi_rain_core_checksum_method_raincore_add_task() != 10134) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_brief_due() != 45335) {
@@ -6471,13 +6471,13 @@ private let initializationResult: InitializationResult = {
     if (uniffi_rain_core_checksum_method_raincore_set_brief_item_done() != 42528) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_rain_core_checksum_method_raincore_set_task_done() != 41360) {
+    if (uniffi_rain_core_checksum_method_raincore_set_task_done() != 3031) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_rain_core_checksum_method_raincore_tasks() != 30747) {
+    if (uniffi_rain_core_checksum_method_raincore_tasks() != 29133) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_rain_core_checksum_method_raincore_update_task() != 23985) {
+    if (uniffi_rain_core_checksum_method_raincore_update_task() != 20125) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_spend_summary() != 6494) {

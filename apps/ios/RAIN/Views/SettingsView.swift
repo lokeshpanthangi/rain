@@ -283,6 +283,8 @@ struct SettingsSheet: View {
                                       }
                                   }))
                     }
+                    GroupLabel("\(name) starts the talk")
+                    OnItsOwn(name: name)
                     GroupLabel("Apps and the internet")
                     RowGroup {
                         Button(action: onConnections) {
@@ -357,5 +359,68 @@ struct SettingsSheet: View {
             if case .success(let u) = await work({ try Store.core.usageSince(since: since) }) { usage = u }
             if case .success(let t) = await work({ try Store.core.currentInstructions() }) { told = t }
         }
+    }
+}
+
+/// Messages RAIN starts on its own and the morning brief. The model decides
+/// what to say from the day; these only set when it may speak and how often.
+struct OnItsOwn: View {
+    var name: String
+    @State private var s: NudgeSettings?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let now = s {
+                RowGroup {
+                    InkToggle(title: "Morning brief",
+                              sub: "Your to-do list for the day, from mail, calendar and tasks.",
+                              on: Binding(get: { now.briefEnabled }, set: { v in var n = now; n.briefEnabled = v; save(n) }))
+                    if now.briefEnabled {
+                        Divider().overlay(Theme.line).padding(.leading, 18)
+                        timeRow("Brief at", now.briefAt) { v in var n = now; n.briefAt = v; save(n) }
+                    }
+                    Divider().overlay(Theme.line).padding(.leading, 18)
+                    InkToggle(title: "Message me on my own",
+                              sub: "\(name) looks at your day and writes when something is worth it: new mail to check, a task, or how your day went.",
+                              on: Binding(get: { now.enabled }, set: { v in var n = now; n.enabled = v; save(n) }))
+                    if now.enabled {
+                        Divider().overlay(Theme.line).padding(.leading, 18)
+                        timeRow("Quiet from", now.quietFrom) { v in var n = now; n.quietFrom = v; save(n) }
+                        Divider().overlay(Theme.line).padding(.leading, 18)
+                        timeRow("Quiet until", now.quietTo) { v in var n = now; n.quietTo = v; save(n) }
+                        Divider().overlay(Theme.line).padding(.leading, 18)
+                        HStack {
+                            Text("At most").font(.rain(17, .bold))
+                            Spacer()
+                            Picker("At most", selection: Binding(get: { now.maxPerDay }, set: { v in var n = now; n.maxPerDay = v; save(n) })) {
+                                ForEach([UInt32(2), 4, 6], id: \.self) { Text("\($0) a day").tag($0) }
+                            }
+                            .pickerStyle(.segmented).frame(maxWidth: 220)
+                        }
+                        .padding(.horizontal, 18).padding(.vertical, 10)
+                    }
+                }
+                Note("iPhone decides when \(name) may wake up, so these can come a little late.").padding(.leading, 18).padding(.top, 4)
+            }
+        }
+        .task { if case .success(let v) = await work({ try Store.core.nudgeSettings() }) { s = v } }
+    }
+
+    private func timeRow(_ title: String, _ hm: String, _ set: @escaping (String) -> Void) -> some View {
+        let parts = hm.split(separator: ":").compactMap { Int($0) }
+        let date = Calendar.current.date(bySettingHour: parts.first ?? 8, minute: parts.count > 1 ? parts[1] : 0, second: 0, of: Date()) ?? Date()
+        return DatePicker(title, selection: Binding(get: { date }, set: { d in
+            let c = Calendar.current.dateComponents([.hour, .minute], from: d)
+            set(String(format: "%02d:%02d", c.hour ?? 0, c.minute ?? 0))
+        }), displayedComponents: .hourAndMinute)
+        .font(.rain(17, .bold))
+        .tint(Theme.ink)
+        .padding(.horizontal, 18).padding(.vertical, 8)
+    }
+
+    private func save(_ next: NudgeSettings) {
+        s = next
+        if next.enabled || next.briefEnabled { Routines.askToNotify() }
+        Task { if case .success(let v) = await work({ try Store.core.setNudgeSettings(settings: next) }) { s = v } }
     }
 }

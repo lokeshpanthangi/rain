@@ -267,7 +267,7 @@ struct ChatPane: View {
                     }
                 }
                 .padding(.horizontal, 16)
-                .padding(.top, top + 8)
+                .padding(.top, top + 20)
                 .padding(.bottom, bottom + 16)
                 .animation(still ? nil : Theme.ease(0.42), value: model.lines.count)
             }
