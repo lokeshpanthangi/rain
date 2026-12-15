@@ -305,11 +305,9 @@ class UiTour {
     private fun countDesc(desc: String) =
         compose.onAllNodesWithContentDescription(desc).fetchSemanticsNodes().size
 
-    /** Opens the side menu, then Settings in it: the top bar has no Settings button. */
+    /** The Settings button on the right of the top bar. */
     private fun openSettings() {
-        compose.onNodeWithContentDescription("Spaces").performClick()
-        compose.waitUntil(10_000) { countDesc("Settings") > 0 }
-        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.onAllNodesWithContentDescription("Settings")[0].performClick()
     }
 
     /** A file Juno made, as the app would hand it to another app to open. */
@@ -427,7 +425,7 @@ class UiTour {
             // Icons only in the bottom bar: no tab names written out.
             check(count("Today") == 0 && count("Routines") == 0) { "The tabs show names" }
             // Nothing on the right of the top bar any more.
-            check(countDesc("Connections") == 0 && countDesc("Settings") == 0) { "The top bar still has icons" }
+            check(countDesc("Connections") == 1 && countDesc("Settings") == 1) { "The top bar lost Connections or Settings" }
         }
         step("drawer") {
             compose.onNodeWithContentDescription("Spaces").performClick()
@@ -540,11 +538,7 @@ class UiTour {
             waitFor("Write a skill")
         }
         step("connections") {
-            // Connections live in Settings now, not in the top bar.
-            openSettings()
-            waitFor("Done")
-            reveal("Connections")
-            text("Connections").performClick()
+            compose.onAllNodesWithContentDescription("Connections")[0].performClick()
             waitFor("Start here")
             waitFor("connected", substring = true)
         }

@@ -511,6 +511,8 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
             needs = if (asking != null) 1 else 0,
             busy = chat.busy,
             onDrawer = { drawer = true },
+            onConnections = { screen = if (screen == Screen.Connections) Screen.Chat else Screen.Connections },
+            onSettings = { settings = true },
             modifier = Modifier.onSizeChanged { topPx = it.height },
         )
 
@@ -606,6 +608,8 @@ private fun TopBar(
     needs: Int,
     busy: Boolean,
     onDrawer: () -> Unit,
+    onConnections: () -> Unit,
+    onSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -626,13 +630,10 @@ private fun TopBar(
                 .press(onClick = onDrawer)
                 .background(Rain.s1)
                 .border(1.dp, Rain.line, RoundedCornerShape(28.dp))
-                .padding(start = 8.dp, end = 14.dp),
+                .padding(start = 20.dp, end = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(40.dp).clip(CircleShape).background(Rain.s3), contentAlignment = Alignment.Center) {
-                CurlMark(24.dp, motion = if (busy) MarkMotion.Thinking else MarkMotion.Still)
-            }
-            HGap(10.dp)
+            // Just the space's name: no RAIN mark in the pill (Nani, Dec 15).
             Column(Modifier.weight(1f)) {
                 // Shrinks a step or two before it cuts off, so "Connections"
                 // or a space's name still reads with large text.
@@ -661,8 +662,18 @@ private fun TopBar(
                 // "Nothing" read like an error on narrow phones.
             }
         }
-        // No icons on the right (Nani, Dec 15): Connections are under +,
-        // Settings in the side menu.
+        Row(
+            Modifier
+                .height(56.dp)
+                .clip(RoundedCornerShape(28.dp))
+                .background(Rain.s1)
+                .border(1.dp, Rain.line, RoundedCornerShape(28.dp))
+                .padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CircleButton(RainIcons.Apps, "Connections", onConnections, size = 46.dp, edge = null, iconSize = 22.dp)
+            CircleButton(RainIcons.Person, "Settings", onSettings, size = 46.dp, edge = null, iconSize = 22.dp)
+        }
     }
 }
 
