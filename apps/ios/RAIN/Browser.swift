@@ -425,6 +425,7 @@ struct BrowserPageView: UIViewRepresentable {
 struct BrowserSheet: View {
     var name: String
     @State private var browser = Browser.shared
+    @State private var about = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -437,12 +438,32 @@ struct BrowserSheet: View {
                 .buttonStyle(Pressable())
                 .foregroundStyle(Theme.ink)
                 .accessibilityLabel("Hide the browser")
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(browser.title.isEmpty ? "Browser" : browser.title)
-                        .font(.rain(16).weight(.bold)).foregroundStyle(Theme.ink).lineLimit(1)
-                    Text(host(browser.url)).font(.rain(13)).foregroundStyle(Theme.muted).lineLimit(1)
+                HStack(spacing: 8) {
+                    if browser.url.hasPrefix("https://") {
+                        Image(systemName: "lock.fill").font(.system(size: 11)).foregroundStyle(Theme.muted)
+                    }
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(host(browser.url).isEmpty ? "Browser" : host(browser.url))
+                            .font(.rain(14).weight(.bold)).foregroundStyle(Theme.ink).lineLimit(1)
+                        if !browser.title.isEmpty {
+                            Text(browser.title).font(.rain(12)).foregroundStyle(Theme.muted).lineLimit(1)
+                        }
+                    }
                 }
+                .padding(.horizontal, 14).padding(.vertical, 7)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Theme.s1, in: Capsule())
+                Menu {
+                    Button("About this browser") { about = true }
+                    Button("Close page") { browser.close() }
+                    Button("Clear sign-ins") { browser.clear() }
+                } label: {
+                    Image(systemName: "ellipsis").font(.system(size: 15, weight: .bold))
+                        .frame(width: 40, height: 40)
+                        .background(Theme.s1, in: Circle())
+                        .foregroundStyle(Theme.ink)
+                }
+                .accessibilityLabel("More")
                 Button(browser.held ? "Hand back" : "Take control") { if browser.held { browser.handBack() } else { browser.held = true } }
                     .font(.rain(15).weight(.semibold))
                     .padding(.horizontal, 16).frame(height: 40)
@@ -451,25 +472,19 @@ struct BrowserSheet: View {
                     .overlay(Capsule().stroke(Theme.line2, lineWidth: browser.held ? 0 : 1))
                     .buttonStyle(Pressable())
             }
-            .padding(.horizontal, 12).padding(.vertical, 8)
-            Text(
-                browser.held
-                    ? "You have the browser. \(name) carries on when you hand it back. Type passwords, cards and codes here yourself."
-                    : browser.working
-                        ? "\(name) is using this page."
-                        : "\(name)'s browser, kept apart from Safari. Take control to sign in or type something private."
-            )
-            .font(.rain(13)).foregroundStyle(Theme.ink2)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 16).padding(.bottom, 8)
+            .padding(.horizontal, 12).padding(.vertical, 10)
             if Browser.refusesSignIn(browser.url) {
-                Text("Google doesn't allow signing in inside apps. To bring in Gmail, connect it in Connections, under Mail and calendar.")
-                    .font(.rain(13)).foregroundStyle(Theme.ink)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(12)
-                    .background(Theme.s2, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .padding(.horizontal, 12).padding(.bottom, 8)
-                    .accessibilityLabel("Google sign-in note")
+                Button { about = true } label: {
+                    HStack {
+                        Text("Gmail and Google Calendar connect in Connections").font(.rain(13)).foregroundStyle(Theme.ink2).lineLimit(1)
+                        Spacer(minLength: 8)
+                        Text("Why").font(.rain(13).weight(.bold)).foregroundStyle(Theme.ink)
+                    }
+                    .padding(.horizontal, 14).padding(.vertical, 8)
+                    .background(Theme.s1, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                }
+                .buttonStyle(Pressable())
+                .padding(.horizontal, 12).padding(.bottom, 8)
             }
             ZStack {
                 BrowserPageView()
@@ -479,25 +494,16 @@ struct BrowserSheet: View {
                         .accessibilityLabel("Page, watching only")
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Theme.line, lineWidth: 1))
-            .padding(.horizontal, 8)
-            HStack(spacing: 10) {
-                sheetButton("Close page") { browser.close() }
-                sheetButton("Clear sign-ins") { browser.clear() }
-            }
-            .padding(12)
+            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(browser.held ? Theme.ink : Theme.line, lineWidth: browser.held ? 2 : 1))
+            .padding(.horizontal, 10).padding(.bottom, 10)
         }
         .background(Theme.bg.ignoresSafeArea())
-    }
-
-    private func sheetButton(_ label: String, _ action: @escaping () -> Void) -> some View {
-        Button(label, action: action)
-            .font(.rain(15).weight(.semibold))
-            .frame(maxWidth: .infinity).frame(height: 44)
-            .foregroundStyle(Theme.ink)
-            .overlay(Capsule().stroke(Theme.line2, lineWidth: 1))
-            .buttonStyle(Pressable())
+        .alert("\(name)'s browser", isPresented: $about) {
+            Button("Got it", role: .cancel) {}
+        } message: {
+            Text("It's kept apart from Safari. \(name) never types passwords, cards or codes: take control to type them yourself.\n\nGoogle doesn't allow signing in inside apps. Connect Gmail and Google Calendar in Connections instead.")
+        }
     }
 
     private func host(_ address: String) -> String {
