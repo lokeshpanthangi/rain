@@ -34,4 +34,14 @@ cp "$app/vendor/three-0.187.0/three.module.js" \
    "$app/vendor/three-0.187.0/three.core.js" \
    "$app/vendor/three-0.187.0/LICENSE" "$out/static/vendor/three-0.187.0/"
 
+# Each page asks for its styles and scripts by their content, so a browser
+# or the host's cache never pairs a new page with old styles.
+for f in "$out"/static/*.css "$out"/static/*.js; do
+  name=$(basename "$f")
+  v=$(sha256sum "$f" | cut -c1-10)
+  for page in "$out"/*.html "$out"/*/index.html; do
+    sed -i "s#/static/$name\"#/static/$name?v=$v\"#g" "$page"
+  done
+done
+
 echo "Built $out"
