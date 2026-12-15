@@ -110,6 +110,8 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.core:core-ktx:1.16.0")
     implementation("androidx.exifinterface:exifinterface:1.4.1")
+    // Lets the browser add RAIN's start-of-page script before a page's own.
+    implementation("androidx.webkit:webkit:1.12.1")
     // Reads the text in photos and scanned pages on the phone; the model comes with Google Play services.
     implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
     implementation("com.google.android.gms:play-services-auth-api-phone:18.2.0")

@@ -71,6 +71,29 @@ pub fn browser_script() -> String {
     SCRIPT.to_owned()
 }
 
+/// A script for the very start of every page, before the page's own: it
+/// notes which elements the page listens to taps on, so rows and buttons a
+/// page drew without links or buttons still show as things to tap. It
+/// changes nothing the page does and sends nothing anywhere.
+#[uniffi::export]
+pub fn browser_start_script() -> String {
+    START.to_owned()
+}
+
+const START: &str = r#"(function () {
+  if (window.__rainTaps) return;
+  var taps = new WeakSet();
+  window.__rainTaps = taps;
+  var TAPS = /^(click|mousedown|mouseup|pointerdown|pointerup|touchstart|touchend)$/;
+  var add = EventTarget.prototype.addEventListener;
+  var listen = function addEventListener(type, fn, opts) {
+    try { if (this && this.nodeType === 1 && TAPS.test(type)) taps.add(this); } catch (e) {}
+    return add.call(this, type, fn, opts);
+  };
+  try { Object.defineProperty(listen, 'toString', { value: function () { return add.toString(); } }); } catch (e) {}
+  EventTarget.prototype.addEventListener = listen;
+})();"#;
+
 const SCRIPT: &str = r#"(function () {
   if (window.__rain) return;
   var PRIVATE = /pass|card|cc-|cvv|cvc|csc|otp|one.?time|\bpin\b|security.?code|verification|aadhaar|ssn|iban|account.?number/i;
@@ -107,6 +130,8 @@ const SCRIPT: &str = r#"(function () {
     if (tag === 'select' || r === 'combobox' || r === 'listbox') return 'select';
     if (tag === 'textarea' || tag === 'input' || el.isContentEditable || r === 'textbox' || r === 'searchbox') return 'textbox';
     if (r === 'link' || r === 'tab' || r === 'menuitem' || r === 'option') return r;
+    // A suggestion in a list that opened under a box (cities, stations, airports).
+    if (tag === 'li' && el.closest('[role=listbox],[class*=suggest],[class*=Suggest],[class*=autocomplete],[class*=Autocomplete],[class*=dropdown],[class*=Dropdown],[id*=suggest],[id*=autocomplete]')) return 'option';
     if (clickable(el)) return 'item';
     return '';
   }
@@ -120,9 +145,26 @@ const SCRIPT: &str = r#"(function () {
     var parent = el.parentElement;
     if (hand && parent && getComputedStyle(parent).cursor === 'pointer') return false;
     var act = el.getAttribute('jsaction') || '';
-    if (!hand && !el.onclick && !/click|tap/.test(act)) return false;
+    if (!hand && !el.onclick && !/click|tap/.test(act)) {
+      // A listener the page added, or a React tap handler: only small things,
+      // not a list that handles taps for all its rows.
+      if (!listens(el) || el.children.length > 3 || el.querySelectorAll(INNER).length > 2) return false;
+      var few = clean(el.innerText);
+      return few.length >= 1 && few.length <= 300;
+    }
     var words = clean(el.innerText);
     return words.length >= 2 && words.length <= 600;
+  }
+  function listens(el) {
+    if (window.__rainTaps && window.__rainTaps.has(el)) return true;
+    var own = Object.keys(el);
+    for (var i = 0; i < own.length; i++) {
+      if (own[i].indexOf('__reactProps') === 0) {
+        var p = el[own[i]];
+        return !!(p && (p.onClick || p.onMouseDown || p.onPointerDown || p.onTouchStart || p.onPointerUp || p.onTouchEnd));
+      }
+    }
+    return false;
   }
   // The words drawn inside an element, a space between each piece, so a
   // row's sender, subject and preview don't run together.
@@ -170,8 +212,21 @@ const SCRIPT: &str = r#"(function () {
     return /search|query|\bq\b/i.test(hay);
   }
   var BLOCK = /^(P|DIV|LI|TR|H1|H2|H3|H4|H5|H6|SECTION|ARTICLE|HEADER|FOOTER|NAV|MAIN|UL|OL|TABLE|FORM|BR|DT|DD|FIGCAPTION|BLOCKQUOTE)$/;
+  var focusNow = null;
+  // The element that has the keyboard, looking inside shadow trees and frames.
+  function active() {
+    var a = document.activeElement;
+    while (a) {
+      if (a.shadowRoot && a.shadowRoot.activeElement) { a = a.shadowRoot.activeElement; continue; }
+      if ((a.tagName === 'IFRAME' || a.tagName === 'FRAME')) {
+        try { if (a.contentDocument && a.contentDocument.activeElement) { a = a.contentDocument.activeElement; continue; } } catch (e) {}
+      }
+      break;
+    }
+    return a;
+  }
   function snap() {
-    els = {}; count = 0;
+    els = {}; count = 0; focusNow = active();
     var lines = [], buf = [], size = 0, cut = false, words = 0;
     function push(line, text) {
       if (cut) return;
@@ -205,6 +260,7 @@ const SCRIPT: &str = r#"(function () {
         }
         if ((role === 'checkbox' || role === 'radio') && (el.checked || el.getAttribute('aria-checked') === 'true')) flags.push('checked');
         if (el.disabled || el.getAttribute('aria-disabled') === 'true') flags.push('disabled');
+        if (el === focusNow) flags.push('focused');
         var label = labelOf(el);
         if (role === 'item' || ((role === 'link' || role === 'option') && label.length < 160)) {
           var said = wordsOf(el);
@@ -262,20 +318,64 @@ const SCRIPT: &str = r#"(function () {
     if (cut) lines.push('(More below. Scroll to read on.)');
     return JSON.stringify({ url: location.href, title: document.title, text: lines.join('\n') });
   }
+  // A control by its ref, or, for "text:words", the thing on the page that
+  // shows those words, so what isn't listed as a control can still be tapped.
   function find(ref) {
+    if (ref.indexOf('text:') === 0) return byWords(ref.slice(5));
     var el = els[ref];
     if (!el || !el.isConnected) return null;
     return el;
   }
-  function tap(ref) {
-    var el = find(ref);
-    if (!el) return JSON.stringify({ error: 'That control is gone. Read the page again.' });
-    el.scrollIntoView({ block: 'center' });
-    press(el);
-    return JSON.stringify({ ok: true });
+  function seen(el) {
+    if (!boxed(el)) return false;
+    for (var e = el; e && e.nodeType === 1; e = e.parentElement) if (gone(e)) return false;
+    return true;
   }
-  // A finger's tap as the page hears it: pointer and mouse down and up on
-  // what is drawn at the control's middle, then a click.
+  function byWords(words) {
+    var want = clean(words).toLowerCase();
+    if (!want || !document.body) return null;
+    var best = null, score = 0, walker = document.createTreeWalker(document.body, 4);
+    var n;
+    while ((n = walker.nextNode())) {
+      var t = clean(n.nodeValue).toLowerCase();
+      if (!t || t.indexOf(want) < 0) continue;
+      var el = n.parentElement;
+      if (!el || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(el.tagName) || !seen(el)) continue;
+      // Exact words win, then words at the start, then anywhere; ties go to
+      // what is on screen now.
+      var s = t === want ? 3 : t.indexOf(want) === 0 ? 2 : 1;
+      var r = el.getBoundingClientRect();
+      if (r.bottom > 0 && r.top < innerHeight) s += 0.5;
+      if (s > score) { best = el; score = s; }
+    }
+    if (!best) return null;
+    // Tap what the page made tappable around the words, if anything.
+    for (var e = best; e && e !== document.body; e = e.parentElement) {
+      if (roleOf(e)) return e;
+    }
+    return best;
+  }
+  function editable(el) {
+    if (!el || el.nodeType !== 1) return false;
+    if (el.isContentEditable) return true;
+    if (el.tagName === 'TEXTAREA') return !el.disabled && !el.readOnly;
+    if (el.tagName !== 'INPUT') return false;
+    var t = (el.getAttribute('type') || 'text').toLowerCase();
+    return !el.disabled && !el.readOnly && /^(text|search|email|tel|url|number|date|time|datetime-local|month|week|password)$/.test(t);
+  }
+  // Where a control is drawn, as parts of the window (0 to 1), after
+  // scrolling it to the middle: the app taps there with a real finger.
+  function where(ref) {
+    var el = find(ref);
+    if (!el) return JSON.stringify({ error: ref.indexOf('text:') === 0 ? 'Nothing on the page shows those words. Read the page again.' : 'That control is gone. Read the page again.' });
+    el.scrollIntoView({ block: 'center', inline: 'center' });
+    var r = el.getBoundingClientRect();
+    var x = r.left + r.width / 2, y = r.top + Math.min(r.height / 2, 24);
+    var hit = document.elementFromPoint(x, y);
+    return JSON.stringify({ x: x / innerWidth, y: y / innerHeight, inView: x >= 0 && y >= 0 && x <= innerWidth && y <= innerHeight, covered: !!(hit && !el.contains(hit) && !hit.contains(el)), select: el.tagName === 'SELECT' });
+  }
+  // A finger's tap as the page hears it: pointer, touch and mouse down and
+  // up on what is drawn at the control's middle, then a click.
   function press(el) {
     var r = el.getBoundingClientRect();
     var x = r.left + r.width / 2, y = r.top + Math.min(r.height / 2, 24);
@@ -283,51 +383,164 @@ const SCRIPT: &str = r#"(function () {
     var t = top && el.contains(top) ? top : el;
     var o = { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, view: window, button: 0, isPrimary: true, pointerType: 'touch' };
     try { t.dispatchEvent(new PointerEvent('pointerdown', o)); } catch (e) {}
+    try { var tt = new Touch({ identifier: 1, target: t, clientX: x, clientY: y }); t.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, cancelable: true, composed: true, touches: [tt], targetTouches: [tt], changedTouches: [tt] })); t.dispatchEvent(new TouchEvent('touchend', { bubbles: true, cancelable: true, composed: true, touches: [], targetTouches: [], changedTouches: [tt] })); } catch (e) {}
     t.dispatchEvent(new MouseEvent('mousedown', o));
     if (el.focus) el.focus();
     try { t.dispatchEvent(new PointerEvent('pointerup', o)); } catch (e) {}
     t.dispatchEvent(new MouseEvent('mouseup', o));
     t.click();
   }
+  function tap(ref) {
+    var el = find(ref);
+    if (!el) return where(ref);
+    el.scrollIntoView({ block: 'center', inline: 'center' });
+    press(el);
+    return JSON.stringify({ ok: true });
+  }
+  var cur = null;
+  // After the control was tapped, find the box the typing goes into: the
+  // one that now has the keyboard (often a new box in a panel that opened),
+  // the control itself, a box inside it, or a box that just appeared.
+  function focusFor(ref) {
+    var el = find(ref);
+    var a = active();
+    var box = editable(a) ? a : editable(el) ? el : null;
+    if (!box && el && el.querySelectorAll) {
+      var inside = el.querySelectorAll('input,textarea,[contenteditable=true]');
+      for (var i = 0; i < inside.length && !box; i++) if (editable(inside[i]) && seen(inside[i])) box = inside[i];
+    }
+    if (!box) {
+      // A box drawn on top, like a search panel that slid in.
+      var all = document.querySelectorAll('input,textarea,[contenteditable=true]');
+      for (var j = 0; j < all.length; j++) {
+        var b = all[j];
+        if (!editable(b) || !seen(b) || isPrivate(b)) continue;
+        var r = b.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > innerHeight) continue;
+        for (var p = b; p && p !== document.body; p = p.parentElement) {
+          var pos = getComputedStyle(p).position;
+          if (pos === 'fixed' || p.getAttribute('role') === 'dialog' || p.getAttribute('aria-modal') === 'true') { box = b; break; }
+        }
+        if (box) break;
+      }
+    }
+    if (!box && el && el.tagName === 'SELECT') { cur = el; return JSON.stringify({ ok: true, select: true }); }
+    if (!box) return JSON.stringify({ error: 'There is no box to type in there. Tap the box itself, or what opens it, and read the page again.' });
+    if (isPrivate(box)) return JSON.stringify({ error: 'private' });
+    cur = box;
+    if (active() !== box && box.focus) box.focus();
+    // Select what's there, so the typing replaces it.
+    try {
+      if (box.isContentEditable) { var range = document.createRange(); range.selectNodeContents(box); var sel = getSelection(); sel.removeAllRanges(); sel.addRange(range); }
+      else if (box.select) box.select();
+    } catch (e) {}
+    return JSON.stringify({ ok: true });
+  }
+  function valueOf(box) { return clean(box.isContentEditable ? box.innerText : box.value); }
+  // One character, as a keyboard types it: the page hears the key and the
+  // browser puts the letter in, as it does for a person.
+  function key(ch) {
+    var box = cur;
+    if (!box || !box.isConnected) return JSON.stringify({ error: 'The box is gone. Read the page again.' });
+    var code = ch.length === 1 ? ch.charCodeAt(0) : 0;
+    var o = { key: ch, bubbles: true, cancelable: true, composed: true, keyCode: code, which: code, charCode: code };
+    var go = box.dispatchEvent(new KeyboardEvent('keydown', o));
+    if (go) {
+      box.dispatchEvent(new KeyboardEvent('keypress', o));
+      var put = false;
+      try { put = document.execCommand('insertText', false, ch); } catch (e) {}
+      if (!put) {
+        if (box.isContentEditable) box.textContent += ch;
+        else setValue(box, (box.value || '') + ch);
+        try { box.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true, inputType: 'insertText', data: ch })); } catch (e) { box.dispatchEvent(new Event('input', { bubbles: true })); }
+      }
+    }
+    box.dispatchEvent(new KeyboardEvent('keyup', o));
+    return JSON.stringify({ ok: true });
+  }
   function setValue(el, text) {
     var proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
     var desc = Object.getOwnPropertyDescriptor(proto, 'value');
     if (desc && desc.set) desc.set.call(el, text); else el.value = text;
   }
-  function type(ref, text, submit) {
-    var el = find(ref);
-    if (!el) return JSON.stringify({ error: 'That box is gone. Read the page again.' });
-    if (isPrivate(el)) return JSON.stringify({ error: 'private' });
-    el.scrollIntoView({ block: 'center' });
-    if (el.focus) el.focus();
-    if (el.tagName === 'SELECT') {
-      var want = clean(text).toLowerCase(), hit = -1;
-      for (var i = 0; i < el.options.length; i++) {
-        var o = clean(el.options[i].text).toLowerCase();
-        if (o === want || (hit < 0 && o.indexOf(want) >= 0)) hit = i;
-      }
-      if (hit < 0) return JSON.stringify({ error: 'No choice called "' + text + '" here.' });
-      el.selectedIndex = hit;
-    } else if (el.isContentEditable) {
-      el.textContent = text;
-    } else {
-      setValue(el, text);
+  // Last resort: set the whole value at once and tell the page.
+  function fill(text) {
+    var box = cur;
+    if (!box || !box.isConnected) return JSON.stringify({ error: 'The box is gone. Read the page again.' });
+    if (box.isContentEditable) box.textContent = text; else setValue(box, text);
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+    box.dispatchEvent(new Event('change', { bubbles: true }));
+    return JSON.stringify({ ok: true });
+  }
+  function pick(text) {
+    var el = cur;
+    var want = clean(text).toLowerCase(), hit = -1;
+    for (var i = 0; i < el.options.length; i++) {
+      var o = clean(el.options[i].text).toLowerCase();
+      if (o === want || (hit < 0 && o.indexOf(want) >= 0)) hit = i;
     }
+    if (hit < 0) return JSON.stringify({ error: 'No choice called "' + text + '" here.' });
+    el.selectedIndex = hit;
     el.dispatchEvent(new Event('input', { bubbles: true }));
     el.dispatchEvent(new Event('change', { bubbles: true }));
-    if (submit) {
-      var opts = { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true };
-      el.dispatchEvent(new KeyboardEvent('keydown', opts));
-      el.dispatchEvent(new KeyboardEvent('keyup', opts));
-      if (el.form) { if (el.form.requestSubmit) el.form.requestSubmit(); else el.form.submit(); }
-    }
     return JSON.stringify({ ok: true });
   }
+  // Did the box take the words? Pages may reformat them, so letters only.
+  function took(text) {
+    var box = cur;
+    if (!box || !box.isConnected) return JSON.stringify({ ok: true, gone: true });
+    var squash = function (t) { return clean(t).toLowerCase().replace(/[^a-z0-9\u0080-￿]/g, ''); };
+    var want = squash(text);
+    if (box.tagName === 'SELECT') return JSON.stringify({ ok: true });
+    var have = squash(valueOf(box));
+    return JSON.stringify({ ok: !want || have.indexOf(want) >= 0 || (want.length > 4 && have.indexOf(want.slice(0, 4)) >= 0) });
+  }
+  function enter() {
+    var box = cur;
+    if (!box || !box.isConnected) return JSON.stringify({ ok: true });
+    var opts = { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true };
+    var go = box.dispatchEvent(new KeyboardEvent('keydown', opts));
+    box.dispatchEvent(new KeyboardEvent('keypress', opts));
+    box.dispatchEvent(new KeyboardEvent('keyup', opts));
+    if (go && box.form) { if (box.form.requestSubmit) box.form.requestSubmit(); else box.form.submit(); }
+    return JSON.stringify({ ok: true });
+  }
+  // The whole of typing, in the page alone (when the app can't tap for real).
+  function type(ref, text, submit) {
+    var el = find(ref);
+    if (!el) return where(ref);
+    el.scrollIntoView({ block: 'center' });
+    if (!editable(el) && el.tagName !== 'SELECT') press(el);
+    else if (el.focus) el.focus();
+    var f = JSON.parse(focusFor(ref));
+    if (f.error) return JSON.stringify(f);
+    if (f.select) return pick(text);
+    for (var i = 0; i < text.length; i++) key(text.charAt(i));
+    if (!JSON.parse(took(text)).ok) fill(text);
+    if (submit) enter();
+    return JSON.stringify({ ok: true });
+  }
+  // A screen down or up: the page, or the panel that scrolls inside it.
   function scroll(down) {
-    window.scrollBy(0, (down ? 1 : -1) * window.innerHeight * 0.8);
-    return JSON.stringify({ ok: true });
+    var dy = (down ? 1 : -1) * innerHeight * 0.8;
+    var before = scrollY;
+    window.scrollBy(0, dy);
+    if (Math.abs(scrollY - before) > 2) return JSON.stringify({ ok: true });
+    var best = null, area = 0, all = document.querySelectorAll('*');
+    for (var i = 0; i < all.length && i < 5000; i++) {
+      var e = all[i];
+      if (e.scrollHeight <= e.clientHeight + 4) continue;
+      var oy = getComputedStyle(e).overflowY;
+      if (oy !== 'auto' && oy !== 'scroll') continue;
+      if (down ? e.scrollTop + e.clientHeight >= e.scrollHeight - 2 : e.scrollTop <= 0) continue;
+      var r = e.getBoundingClientRect();
+      var a = Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0)) * Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
+      if (a > area) { area = a; best = e; }
+    }
+    if (best) { best.scrollTop += (down ? 1 : -1) * best.clientHeight * 0.8; return JSON.stringify({ ok: true }); }
+    return JSON.stringify({ ok: true, end: true });
   }
-  window.__rain = { snap: snap, tap: tap, type: type, scroll: scroll };
+  window.__rain = { snap: snap, tap: tap, type: type, scroll: scroll, where: where, focusFor: focusFor, key: key, fill: fill, pick: pick, took: took, enter: enter };
 })();"#;
 
 /// Words on a control that mean tapping it may commit the person to something.
@@ -436,6 +649,29 @@ fn asks_first(label: &str) -> bool {
     label.split_whitespace().count() <= 8 && commits(label)
 }
 
+/// Choices on the page that match what was just typed, like the cities a
+/// search box lists: tappable lines holding the typed words, boxes left out.
+fn suggestions(snapshot: &str, typed: &str) -> Option<String> {
+    let want = typed.trim().to_lowercase();
+    if want.chars().count() < 2 {
+        return None;
+    }
+    let found: Vec<&str> = snapshot
+        .lines()
+        .filter(|line| {
+            let Some((head, label)) = line.strip_prefix('[').and_then(|l| l.split_once(']')) else {
+                return false;
+            };
+            let tappable = ["option", "item", "link", "button", "menuitem"]
+                .iter()
+                .any(|r| head.split_whitespace().nth(1) == Some(*r));
+            tappable && label.to_lowercase().contains(&want)
+        })
+        .take(6)
+        .collect();
+    (!found.is_empty()).then(|| found.join("\n"))
+}
+
 /// True when text looks like a card number: 13 to 19 digits, spaces allowed.
 fn looks_like_card(text: &str) -> bool {
     let digits: String = text
@@ -491,17 +727,28 @@ pub(crate) fn browser_tools() -> Vec<rain_llm::Tool> {
         ),
         assist::tool(
             TAP,
-            "Tap a control on the browser's page by its ref. Before a tap that could book, buy, \
-             pay, send, post, sign up, delete or accept terms, the person is asked first. Never \
-             tap through anything the person didn't ask for.",
-            json!({ "type": "object", "properties": { "ref": reference }, "required": ["ref"] }),
+            "Tap on the browser's page with a real finger: a control by its ref, or, when what \
+             you need isn't listed as a control (a choice in a list that opened, a date in a \
+             calendar, a menu entry), the words shown on it as `text`. Before a tap that could \
+             book, buy, pay, send, post, sign up, delete or accept terms, the person is asked \
+             first. Never tap through anything the person didn't ask for.",
+            json!({
+                "type": "object",
+                "properties": {
+                    "ref": reference,
+                    "text": { "type": "string", "description": "The words shown on the thing to tap, when it has no ref" }
+                }
+            }),
         ),
         assist::tool(
             TYPE,
-            "Type into a box on the browser's page, or pick a choice in a list by its words. \
-             Boxes marked private (passwords, card numbers, codes, PINs) are never typed into: \
-             show the browser so the person types those themselves. Set `submit` to press Enter \
-             after, like for a search.",
+            "Type into a box on the browser's page like a person: it taps the box (or the field \
+             that opens a search panel, like From or To on a travel site), then types letter by \
+             letter so the page's suggestions appear. Matching choices come back first; when a \
+             box needs a choice picked, tap the right one. In a drop-down list it picks the \
+             choice with these words. Boxes marked private (passwords, card numbers, codes, \
+             PINs) are never typed into: show the browser so the person types those \
+             themselves. Set `submit` to press Enter after, like for a search.",
             json!({
                 "type": "object",
                 "properties": {
@@ -584,6 +831,35 @@ impl Session {
                 BrowserCommand::Open { url }
             }
             READ => BrowserCommand::Read,
+            TAP if input["ref"].as_str().is_none_or(|r| r.trim().is_empty()) => {
+                let words = input["text"].as_str().unwrap_or("").trim().to_owned();
+                if words.is_empty() {
+                    return Err(
+                        "Give the control's `ref`, like e4, or the `text` shown on what \
+                                to tap."
+                            .into(),
+                    );
+                }
+                if asks_first(&words) {
+                    let allowed = host.approve(ToolApproval {
+                        connection: "Browser".into(),
+                        action: format!("Tap “{}”", short(&words)),
+                        details: format!(
+                            "On {}. This may book, pay, send, post, sign up or accept terms for you.",
+                            site(&self.url())
+                        ),
+                    });
+                    if !allowed {
+                        return Err("The person said no, so nothing was tapped. Don't try \
+                                    another way to do the same thing."
+                            .into());
+                    }
+                }
+                host.on_activity(format!("Tapping “{}”", short(&words)));
+                BrowserCommand::Tap {
+                    target: format!("text:{words}"),
+                }
+            }
             TAP => {
                 let target = target()?;
                 let Some(c) = control(&self.last, &target) else {
@@ -628,8 +904,8 @@ impl Session {
                             .into(),
                     );
                 }
-                if !c.flags.iter().any(|f| f == "textbox" || f == "select") {
-                    return Err(format!("{target} isn't a box to type in."));
+                if c.flags.iter().any(|f| f == "disabled") {
+                    return Err("That box is turned off on the page.".into());
                 }
                 if submit && !c.flags.iter().any(|f| f == "search") {
                     let allowed = host.approve(ToolApproval {
@@ -683,6 +959,15 @@ impl Session {
         seen.add(&text);
         Ok(if name == SHOW {
             format!("The browser is on the person's screen now.\n\n{text}")
+        } else if name == TYPE {
+            let typed = input["text"].as_str().unwrap_or("");
+            match suggestions(&page.snapshot, typed) {
+                Some(list) => format!(
+                    "Typed it. These choices now match what you typed; when the box needs one \
+                     picked, tap it:\n{list}\n\n{text}"
+                ),
+                None => text,
+            }
         } else {
             text
         })
@@ -884,6 +1169,16 @@ mod tests {
         ] {
             assert!(!commits(no), "{no}");
         }
+    }
+
+    #[test]
+    fn typed_words_bring_their_choices_first() {
+        let page = "[e1 item] From\n[e2 textbox search focused] Search city = \"Hyde\"\n\
+                    [e3 option] Hyderabad\n[e4 item] Hyderabad Airport\n[e5 link] Help";
+        let list = suggestions(page, "Hyde").expect("choices");
+        assert_eq!(list, "[e3 option] Hyderabad\n[e4 item] Hyderabad Airport");
+        assert!(suggestions(page, "Koraput").is_none());
+        assert!(suggestions(page, "H").is_none());
     }
 
     #[test]

@@ -867,6 +867,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_func_browser_script(
     ): Int
+    external fun uniffi_rain_core_checksum_func_browser_start_script(
+    ): Int
     external fun uniffi_rain_core_checksum_func_sign_in_code_in_text(
     ): Int
     external fun uniffi_rain_core_checksum_func_flight_key_secret_name(
@@ -1271,6 +1273,8 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_func_browser_script(uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_func_browser_start_script(uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_func_sign_in_code_in_text(`site`: RustBuffer.ByValue,`from`: RustBuffer.ByValue,`body`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_func_flight_key_secret_name(uniffi_out_err: Pointer, 
@@ -1413,6 +1417,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_func_browser_script() and 0xFFFF) != 57830) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_func_browser_start_script() and 0xFFFF) != 64187) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_func_sign_in_code_in_text() and 0xFFFF) != 17169) {
@@ -9538,6 +9545,22 @@ public object FfiConverterSequenceTypeTrip: FfiConverterRustBuffer<List<Trip>> {
             return FfiConverterString.lift(
     uniffiRustCall() { _status ->
     UniffiLib.uniffi_rain_core_fn_func_browser_script(
+    
+        _status)
+}
+    )
+    }
+    
+
+        /**
+         * A script for the very start of every page, before the page's own: it
+         * notes which elements the page listens to taps on, so rows and buttons a
+         * page drew without links or buttons still show as things to tap. It
+         * changes nothing the page does and sends nothing anywhere.
+         */ fun `browserStartScript`(): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_func_browser_start_script(
     
         _status)
 }

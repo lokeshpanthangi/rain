@@ -5,7 +5,14 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.KeyCharacterMap
+import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
+import android.view.inputmethod.InputMethodManager
+import android.widget.FrameLayout
 import android.view.ViewGroup
 import android.app.Activity
 import android.content.MutableContextWrapper
@@ -29,6 +36,9 @@ import uniffi.rain_core.BrowserCommand
 import uniffi.rain_core.BrowserPage
 import uniffi.rain_core.SignInCode
 import uniffi.rain_core.browserScript
+import uniffi.rain_core.browserStartScript
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 
 /**
  * The phone's own browser, for the assistant to use: one WebView, kept apart
@@ -190,6 +200,12 @@ object Browser {
 
     fun activityGone(activity: Activity) {
         if (host?.get() === activity) host = null
+        view?.let { web ->
+            if (web.parent != null && web.translationX != 0f) {
+                (web.parent as? ViewGroup)?.removeView(web)
+                sizeOffScreen(web, activity.applicationContext)
+            }
+        }
         (view?.context as? MutableContextWrapper)?.let { if (it.baseContext === activity) it.baseContext = activity.applicationContext }
     }
 
@@ -279,6 +295,10 @@ object Browser {
         val web = WebView(MutableContextWrapper(host?.get() ?: context.applicationContext))
         web.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_YES
         web.addJavascriptInterface(Bridge(), "RainLogins")
+        // Before each page's own scripts: note what it listens to taps on.
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            runCatching { WebViewCompat.addDocumentStartJavaScript(web, browserStartScript(), setOf("*")) }
+        }
         web.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -388,6 +408,7 @@ object Browser {
         if (Looper.myLooper() == Looper.getMainLooper()) return failed("The browser can't be used from here.")
         working.value = true
         lastUse = System.currentTimeMillis()
+        onMain { view?.let { park(it) } }
         try {
             when (command) {
                 is BrowserCommand.Open -> {
@@ -402,9 +423,8 @@ object Browser {
                 BrowserCommand.Read -> {
                     if (view == null) return failed("No page is open. Open one first.")
                 }
-                is BrowserCommand.Tap -> act("window.__rain.tap(${quote(command.target)})")?.let { return it }
-                is BrowserCommand.Type ->
-                    act("window.__rain.type(${quote(command.target)}, ${quote(command.text)}, ${command.submit})")?.let { return it }
+                is BrowserCommand.Tap -> tapLikeAPerson(command.target)?.let { return it }
+                is BrowserCommand.Type -> typeLikeAPerson(command.target, command.text, command.submit)?.let { return it }
                 is BrowserCommand.Scroll -> act("window.__rain.scroll(${command.down})")?.let { return it }
                 BrowserCommand.Back -> {
                     val wait = CompletableFuture<Unit>()
@@ -433,7 +453,205 @@ object Browser {
             lastUse = System.currentTimeMillis()
             main.removeCallbacks(letGo)
             main.postDelayed(letGo, IDLE_MS)
+            main.removeCallbacks(unpark)
+            main.postDelayed(unpark, PARK_MS)
         }
+    }
+
+    /**
+     * While Mira acts and the sheet is closed, the page waits in the app's own
+     * window, off to the side where nobody sees it: attached to a window, it
+     * takes real taps and keys like a page on screen. It never takes the
+     * keyboard, autofill or screen-reader focus there.
+     */
+    private fun park(web: WebView) {
+        if (web.parent != null) return
+        val activity = host?.get() ?: return
+        if (activity.isFinishing || activity.isDestroyed) return
+        val root = activity.findViewById<ViewGroup>(android.R.id.content) ?: return
+        val m = activity.resources.displayMetrics
+        val w = m.widthPixels.coerceAtLeast(720)
+        val h = m.heightPixels.coerceAtLeast(1280)
+        web.isFocusable = false
+        web.isFocusableInTouchMode = false
+        web.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+        web.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        web.translationX = -2f * w
+        root.addView(web, 0, FrameLayout.LayoutParams(w, h))
+    }
+
+    /** Half a minute after Mira's last step, the parked page leaves the window. */
+    private const val PARK_MS = 30_000L
+    private val unpark = Runnable {
+        val web = view ?: return@Runnable
+        if (working.value || showing.value || web.translationX == 0f) return@Runnable
+        (web.parent as? ViewGroup)?.removeView(web)
+        appContext?.let { sizeOffScreen(web, it) }
+    }
+
+    /** The sheet takes the page: it is the person's to see, touch and autofill again. */
+    fun forSheet(web: WebView) {
+        main.removeCallbacks(unpark)
+        (web.parent as? ViewGroup)?.removeView(web)
+        web.translationX = 0f
+        web.isFocusable = true
+        web.isFocusableInTouchMode = true
+        web.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_YES
+        web.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+    }
+
+    /** Real taps and keys reach the page only while it is in a window people can see. */
+    private fun canTouch(): Boolean = onMain {
+        val web = view
+        web != null && web.isAttachedToWindow && web.windowVisibility == View.VISIBLE && web.width > 0 && web.height > 0
+    } == true
+
+    /** A finger's tap at a point given as parts (0 to 1) of the page's window. */
+    private fun touch(fx: Double, fy: Double): Boolean {
+        val down = onMain {
+            val web = view ?: return@onMain null
+            val x = (fx * web.width).toFloat()
+            val y = (fy * web.height).toFloat()
+            val t = SystemClock.uptimeMillis()
+            val e = MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, x, y, 0)
+            e.source = InputDevice.SOURCE_TOUCHSCREEN
+            web.dispatchTouchEvent(e)
+            e.recycle()
+            Triple(t, x, y)
+        } ?: return false
+        Thread.sleep(70)
+        onMain {
+            val web = view ?: return@onMain
+            val e = MotionEvent.obtain(down.first, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, down.second, down.third, 0)
+            e.source = InputDevice.SOURCE_TOUCHSCREEN
+            web.dispatchTouchEvent(e)
+            e.recycle()
+        }
+        return true
+    }
+
+    /** One character as a keyboard sends it; false when no key makes it. */
+    private val keys by lazy { KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD) }
+
+    private fun press(c: Char): Boolean {
+        val events = keys.getEvents(charArrayOf(c)) ?: return false
+        return onMain {
+            val web = view ?: return@onMain false
+            for (e in events) web.dispatchKeyEvent(e)
+            true
+        } == true
+    }
+
+    private fun pressKey(code: Int) {
+        onMain {
+            val web = view ?: return@onMain
+            val t = SystemClock.uptimeMillis()
+            web.dispatchKeyEvent(KeyEvent(t, t, KeyEvent.ACTION_DOWN, code, 0))
+            web.dispatchKeyEvent(KeyEvent(t, t + 30, KeyEvent.ACTION_UP, code, 0))
+        }
+    }
+
+    /** Mira's typing never leaves the phone's keyboard up over the chat. */
+    private fun dropKeyboard() {
+        if (held.value) return
+        onMain {
+            val web = view ?: return@onMain
+            val imm = web.context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+            imm?.hideSoftInputFromWindow(web.windowToken, 0)
+        }
+    }
+
+    /** Where a control is drawn, scrolled into view, or the page's reason it can't be found. */
+    private fun spot(target: String): Pair<JSONObject?, String?> {
+        val at = eval("window.__rain.where(${quote(target)})") ?: return null to "The page didn't answer."
+        at.optString("error").takeIf { it.isNotEmpty() }?.let { return null to it }
+        return at to null
+    }
+
+    /**
+     * Tap like a person: a real finger on the control's middle when the page
+     * is in a window, else the page's own tap. Then wait for what it opens.
+     */
+    private fun tapLikeAPerson(target: String): BrowserPage? {
+        if (view == null) return failed("No page is open. Open one first.")
+        val wait = CompletableFuture<Unit>()
+        onMain { loaded = wait }
+        val (at, error) = spot(target)
+        if (at == null) return failed(error ?: "That control is gone. Read the page again.")
+        val real = canTouch() && at.optBoolean("inView") && !at.optBoolean("covered") && !at.optBoolean("select")
+        if (real) {
+            touch(at.getDouble("x"), at.getDouble("y"))
+            dropKeyboard()
+        } else {
+            val answer = eval("window.__rain.tap(${quote(target)})") ?: return failed("The page didn't answer.")
+            answer.optString("error").takeIf { it.isNotEmpty() }?.let { return failed(it) }
+        }
+        afterAct(wait)
+        return null
+    }
+
+    /**
+     * Type like a person: tap the box (or what opens it), then send each
+     * letter as a key, so search boxes and suggestion lists react as they
+     * would to a thumb. If the page didn't take the keys, the page's own
+     * typing goes in, and as a last resort the whole value at once.
+     */
+    private fun typeLikeAPerson(target: String, text: String, submit: Boolean): BrowserPage? {
+        if (view == null) return failed("No page is open. Open one first.")
+        val wait = CompletableFuture<Unit>()
+        onMain { loaded = wait }
+        val (at, error) = spot(target)
+        if (at == null) return failed(error ?: "That box is gone. Read the page again.")
+        val real = canTouch() && at.optBoolean("inView") && !at.optBoolean("covered") && !at.optBoolean("select")
+        if (!real) {
+            return act("window.__rain.type(${quote(target)}, ${quote(text)}, $submit)")
+        }
+        touch(at.getDouble("x"), at.getDouble("y"))
+        Thread.sleep(250)
+        ready()
+        val box = eval("window.__rain.focusFor(${quote(target)})") ?: return failed("The page didn't answer.")
+        box.optString("error").takeIf { it.isNotEmpty() }?.let { dropKeyboard(); return failed(it) }
+        if (box.optBoolean("select")) {
+            dropKeyboard()
+            val picked = eval("window.__rain.pick(${quote(text)})") ?: return failed("The page didn't answer.")
+            picked.optString("error").takeIf { it.isNotEmpty() }?.let { return failed(it) }
+            afterAct(wait)
+            return null
+        }
+        // Keys, a letter at a time, as a person types; long text goes in at the end in one go.
+        val byKey = text.take(60)
+        for (c in byKey) {
+            if (!press(c)) eval("window.__rain.key(${quote(c.toString())})")
+            Thread.sleep(35)
+        }
+        if (text.length > byKey.length) eval("(function(){var t=${quote(text.drop(60))};for(var i=0;i<t.length;i++)window.__rain.key(t.charAt(i));return '{}';})()")
+        Thread.sleep(120)
+        val landed = eval("window.__rain.took(${quote(text)})")?.optBoolean("ok") == true
+        if (!landed) {
+            // The keys didn't land: select again and let the page type.
+            eval("window.__rain.focusFor(${quote(target)})")
+            eval("(function(){var t=${quote(text)};for(var i=0;i<t.length;i++)window.__rain.key(t.charAt(i));return '{}';})()")
+            if (eval("window.__rain.took(${quote(text)})")?.optBoolean("ok") != true) eval("window.__rain.fill(${quote(text)})")
+        }
+        if (submit) {
+            // Enter the way the text went in: a real key after real keys, else the page's own.
+            if (landed) pressKey(KeyEvent.KEYCODE_ENTER) else eval("window.__rain.enter()")
+        }
+        dropKeyboard()
+        afterAct(wait)
+        return null
+    }
+
+    /** After a tap or typing: wait for a new page, or for this one to settle. */
+    private fun afterAct(wait: CompletableFuture<Unit>) {
+        for (i in 0 until 5) {
+            if (loading) break
+            Thread.sleep(60)
+        }
+        if (loading) settle(wait) else ready()
+        // Suggestion lists and panels often draw a moment later.
+        Thread.sleep(200)
+        ready()
     }
 
     /** Run an action in the page, then wait for anything it set loading. */

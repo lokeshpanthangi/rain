@@ -885,6 +885,12 @@ RustBuffer uniffi_rain_core_fn_func_browser_script(RustCallStatus *_Nonnull out_
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_BROWSER_START_SCRIPT
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_BROWSER_START_SCRIPT
+RustBuffer uniffi_rain_core_fn_func_browser_start_script(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_SIGN_IN_CODE_IN_TEXT
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_SIGN_IN_CODE_IN_TEXT
 RustBuffer uniffi_rain_core_fn_func_sign_in_code_in_text(RustBuffer site, RustBuffer from, RustBuffer body, RustCallStatus *_Nonnull out_status
@@ -1195,6 +1201,12 @@ uint16_t uniffi_rain_core_checksum_func_google_redirect_scheme(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_FUNC_BROWSER_SCRIPT
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_FUNC_BROWSER_SCRIPT
 uint16_t uniffi_rain_core_checksum_func_browser_script(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_FUNC_BROWSER_START_SCRIPT
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_FUNC_BROWSER_START_SCRIPT
+uint16_t uniffi_rain_core_checksum_func_browser_start_script(void
     
 );
 #endif

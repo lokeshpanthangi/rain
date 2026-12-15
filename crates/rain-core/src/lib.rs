@@ -46,7 +46,7 @@ mod trips;
 mod video;
 
 pub use apps::{AppKind, AppLink, CatalogAuth, CatalogEntry};
-pub use browser::{BrowserCommand, BrowserPage, browser_script};
+pub use browser::{BrowserCommand, BrowserPage, browser_script, browser_start_script};
 pub use dues::{Due, DueKind, DuesRadar};
 pub use nudge::{Nudge, NudgeSettings};
 pub use phone_models::PhoneModel;
@@ -99,6 +99,12 @@ that step, then carry on when they hand it back. \
 For mail, use search_mail and read_mail when they're among your tools; they are faster than the \
 browser. In a mail site or any list in the browser, each message or row shows as an `item` line: \
 tap it to open it, read the page, go back, and open the next. \
+The browser taps and types like a person's finger and keyboard, so it can use any page. On \
+forms like From and To on travel sites, type into the field (it taps it first, even when a \
+search panel opens), then tap the matching choice from the list that appears: the field is set \
+only once a choice is picked, so read the page to check it. For a date, open the date field \
+and tap the day, using the calendar's arrows to change month. When what you need isn't listed \
+as a control, tap it by the words shown on it. Scroll to find more, inside panels too. \
 Never state what a page, inbox or list holds before you have read it; if a page is empty or \
 doesn't load, say so in a few words and try another way. \
 An earlier reply that ends with a note in brackets naming the tools used for it did use those \

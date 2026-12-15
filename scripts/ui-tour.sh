@@ -51,5 +51,15 @@ timeout 300 adb shell am instrument -w -e class saneai.rain.BrowserSpeed \
   "$APP.test/androidx.test.runner.AndroidJUnitRunner" | tee "$OUT/speed-instrument.txt"
 adb logcat -d | grep "RAIN-SPEED" | tee "$OUT/speed.txt"
 adb shell am force-stop "$APP"
+# The browser acting like a person: a test page, then redBus. Reports only; never fails the run.
+echo "== Browser acts"
+adb shell pm clear "$APP" >/dev/null
+adb logcat -c
+timeout 420 adb shell am instrument -w -e class saneai.rain.BrowserActs \
+  "$APP.test/androidx.test.runner.AndroidJUnitRunner" | tee "$OUT/acts-instrument.txt"
+adb logcat -d | grep "RAIN-ACTS" > "$OUT/acts.txt"
+grep -E "PASS|FAIL|KEYS|DONE" "$OUT/acts.txt"
+adb exec-out run-as "$APP" tar cf - files/shots/acts | tar xf - -C "$OUT" || true
+adb shell am force-stop "$APP"
 ls -R "$OUT" | head -100
 exit $status

@@ -8112,6 +8112,19 @@ public func browserScript() -> String  {
 })
 }
 /**
+ * A script for the very start of every page, before the page's own: it
+ * notes which elements the page listens to taps on, so rows and buttons a
+ * page drew without links or buttons still show as things to tap. It
+ * changes nothing the page does and sends nothing anywhere.
+ */
+public func browserStartScript() -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_func_browser_start_script(uniffiCallStatus
+    )
+})
+}
+/**
  * The code in one text, when it is the site's own and about signing in.
  * `from` is empty when the phone didn't say who sent it; the words must then
  * name the site.
@@ -8171,6 +8184,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_func_browser_script() != 57830) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_func_browser_start_script() != 64187) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_func_sign_in_code_in_text() != 17169) {

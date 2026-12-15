@@ -65,6 +65,10 @@ final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate {
         config.preferences.javaScriptCanOpenWindowsAutomatically = false
         config.mediaTypesRequiringUserActionForPlayback = .all
         config.allowsInlineMediaPlayback = true
+        // Before each page's own scripts: note what it listens to taps on.
+        config.userContentController.addUserScript(
+            WKUserScript(source: browserStartScript(), injectionTime: .atDocumentStart, forMainFrameOnly: false)
+        )
         let view = WKWebView(frame: UIScreen.main.bounds, configuration: config)
         view.navigationDelegate = self
         view.uiDelegate = self

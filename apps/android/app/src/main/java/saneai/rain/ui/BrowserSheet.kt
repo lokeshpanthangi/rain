@@ -225,7 +225,7 @@ fun BrowserSheet(name: String) {
                 AndroidView(
                     factory = { ctx ->
                         Browser.webView(ctx).also { web ->
-                            (web.parent as? ViewGroup)?.removeView(web)
+                            Browser.forSheet(web)
                             web.layoutParams = ViewGroup.LayoutParams(
                                 ViewGroup.LayoutParams.MATCH_PARENT,
                                 ViewGroup.LayoutParams.MATCH_PARENT,
