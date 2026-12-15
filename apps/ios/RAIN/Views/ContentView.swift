@@ -5,7 +5,6 @@ struct ContentView: View {
     @AppStorage(Prefs.setUp) private var setUp = false
     @State private var name = "RAIN"
     @State private var asking = Asking.shared
-    @State private var opens = Opens.shared
     @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
@@ -71,6 +70,7 @@ struct Home: View {
     @Binding var name: String
     @State private var chat = ChatModel()
     @State private var asking = Asking.shared
+    @State private var opens = Opens.shared
     @State private var screen: Screen = .chat
     @State private var forward = true
     @State private var drawer = false

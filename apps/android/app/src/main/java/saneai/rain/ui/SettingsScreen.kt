@@ -108,7 +108,7 @@ fun SizePicker(size: UiSize, onSize: (UiSize) -> Unit) {
                     .height(46.dp)
                     .clip(RoundedCornerShape(23.dp))
                     .background(if (here) Rain.s1 else Rain.s2)
-                    .then(if (here) Modifier.border(1.dp, Rain.line2, RoundedCornerShape(23.dp)) else Modifier)
+                    .then(if (here) Modifier.border(1.dp, Rain.line2, RoundedCornerShape(23.dp)) else Modifier),
                 contentAlignment = Alignment.Center,
             ) {
                 val px = when (option) { UiSize.SMALL -> 13; UiSize.DEFAULT -> 15; UiSize.LARGE -> 17 }
