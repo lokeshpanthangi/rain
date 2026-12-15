@@ -23,6 +23,9 @@ use serde_json::Value;
 
 mod apps;
 mod assist;
+mod attach;
+
+pub use attach::Attachment;
 mod browser;
 mod dates;
 mod db;
@@ -187,6 +190,8 @@ pub struct Message {
     /// The model that wrote it, for replies.
     pub model: Option<String>,
     pub created_at: i64,
+    /// Files and photos the person attached.
+    pub attachments: Vec<Attachment>,
 }
 
 /// One turn handed to the on-device model.
@@ -564,7 +569,11 @@ impl RainCore {
               WHERE conversation_id = ?1 ORDER BY rowid",
         )?;
         let rows = stmt.query_map(params![conversation_id], read_message)?;
-        Ok(rows.collect::<Result<_, _>>()?)
+        let mut list: Vec<Message> = rows.collect::<Result<_, _>>()?;
+        for m in list.iter_mut().filter(|m| m.role == Role::User) {
+            m.attachments = attach::of(&db, &m.id)?;
+        }
+        Ok(list)
     }
 
     /// Send a message and wait for the reply, which streams to `listener` as
@@ -572,6 +581,7 @@ impl RainCore {
     /// arrived is kept. `local_model` is only used for [`Provider::OnDevice`].
     /// With `tools`, cloud models can search the web, read pages and use the
     /// person's connections.
+    #[allow(clippy::too_many_arguments)]
     pub fn send_message(
         &self,
         conversation_id: String,
@@ -580,8 +590,13 @@ impl RainCore {
         listener: Arc<dyn ReplyListener>,
         local_model: Option<Arc<dyn LocalModel>>,
         tools: Option<Arc<dyn ToolHost>>,
+        attachments: Vec<Attachment>,
     ) -> Result<Message, RainError> {
-        let text = not_blank(&text, "A message")?;
+        let text = if attachments.is_empty() {
+            not_blank(&text, "A message")?
+        } else {
+            text.trim().to_owned()
+        };
         let wire = wire_for(&choice)?;
         let model_name = model_name(&choice);
         self.cancel.store(false, Ordering::Relaxed);
@@ -593,21 +608,32 @@ impl RainCore {
             let tx = db.transaction()?;
             exists(&tx, &conversation_id)?;
             let at = now();
+            let mine = new_id();
             tx.execute(
                 "INSERT INTO message (id, conversation_id, role, text, created_at)
                  VALUES (?1, ?2, 'user', ?3, ?4)",
-                params![new_id(), conversation_id, text, at],
+                params![mine, conversation_id, text, at],
             )?;
+            attach::save(&tx, &mine, &attachments)?;
+            let named = if text.is_empty() {
+                attachments
+                    .first()
+                    .map(|a| a.name.clone())
+                    .unwrap_or_default()
+            } else {
+                text.clone()
+            };
             // The first message names the chat.
             tx.execute(
                 "UPDATE conversation SET updated_at = ?2,
                         title = CASE WHEN title = ?4 THEN ?3 ELSE title END
                   WHERE id = ?1",
-                params![conversation_id, at, title_from(&text), NEW_CHAT],
+                params![conversation_id, at, title_from(&named), NEW_CHAT],
             )?;
             nudge::note_reply(&tx, &conversation_id, at)?;
             let instructions = instructions(&tx, &self.clock())?;
-            let turns = recent_turns(&tx, &conversation_id)?;
+            // Pictures go only to a cloud model; the on-phone one gets their words.
+            let turns = recent_turns(&tx, &conversation_id, wire.is_some())?;
             tx.commit()?;
             (instructions, turns)
         };
@@ -696,6 +722,7 @@ impl RainCore {
             text: reply.text,
             model: Some(model_name.clone()),
             created_at: at,
+            attachments: Vec::new(),
         };
         let cost = match choice.provider {
             Provider::Echo | Provider::OnDevice => Some(0),
@@ -758,8 +785,14 @@ impl RainCore {
             else {
                 return Vec::new();
             };
-            let answered = rows.iter().find(|(role, _)| role == "assistant").map(|r| r.1.clone());
-            let asked = rows.iter().find(|(role, _)| role == "user").map(|r| r.1.clone());
+            let answered = rows
+                .iter()
+                .find(|(role, _)| role == "assistant")
+                .map(|r| r.1.clone());
+            let asked = rows
+                .iter()
+                .find(|(role, _)| role == "user")
+                .map(|r| r.1.clone());
             match (asked, answered) {
                 (Some(a), Some(b)) => (a, b),
                 _ => return Vec::new(),
@@ -1098,6 +1131,7 @@ impl RainCore {
             listener,
             local_model,
             tools,
+            Vec::new(),
         )
     }
 
@@ -2325,6 +2359,7 @@ fn read_message(r: &rusqlite::Row<'_>) -> rusqlite::Result<Message> {
         text: r.get(3)?,
         model: r.get(4)?,
         created_at: r.get(5)?,
+        attachments: Vec::new(),
     })
 }
 
@@ -2380,16 +2415,40 @@ fn instructions(db: &Connection, clock: &assist::Clock) -> rusqlite::Result<Stri
 /// The newest messages of a chat as model turns, oldest first. The list
 /// starts with the person and never has two turns from the same side in a
 /// row (a failed reply can leave two of theirs together; they are joined).
-fn recent_turns(db: &Connection, conversation_id: &str) -> rusqlite::Result<Vec<Turn>> {
+fn recent_turns(
+    db: &Connection,
+    conversation_id: &str,
+    with_images: bool,
+) -> rusqlite::Result<Vec<Turn>> {
     let mut stmt = db.prepare_cached(
-        "SELECT role, text FROM message WHERE conversation_id = ?1 ORDER BY rowid DESC LIMIT ?2",
+        "SELECT role, text, id FROM message WHERE conversation_id = ?1 ORDER BY rowid DESC LIMIT ?2",
     )?;
-    let mut rows = stmt
+    let mut raw = stmt
         .query_map(params![conversation_id, CONTEXT_MESSAGES as i64], |r| {
-            Ok((Role::parse(&r.get::<_, String>(0)?), r.get::<_, String>(1)?))
+            Ok((
+                Role::parse(&r.get::<_, String>(0)?),
+                r.get::<_, String>(1)?,
+                r.get::<_, String>(2)?,
+            ))
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
-    rows.reverse();
+    raw.reverse();
+    // Attachments ride along as words; the newest message's pictures too, for a cloud model.
+    let newest = raw.iter().rposition(|(role, _, _)| *role == Role::User);
+    let mut pictures = Vec::new();
+    let mut rows = Vec::with_capacity(raw.len());
+    for (i, (role, mut text, id)) in raw.into_iter().enumerate() {
+        if role == Role::User {
+            let list = attach::of(db, &id)?;
+            if !list.is_empty() {
+                text.push_str(&attach::note(&list, Some(i) == newest));
+                if with_images && Some(i) == newest {
+                    pictures = attach::images(&list);
+                }
+            }
+        }
+        rows.push((role, text));
+    }
     let mut turns: Vec<Turn> = Vec::with_capacity(rows.len());
     for (role, text) in rows {
         if turns.is_empty() && role == Role::Assistant {
@@ -2405,6 +2464,11 @@ fn recent_turns(db: &Connection, conversation_id: &str) -> rusqlite::Result<Vec<
                 Role::Assistant => Turn::assistant(text),
             }),
         }
+    }
+    if !pictures.is_empty()
+        && let Some(last) = turns.last_mut().filter(|t| t.role == TurnRole::User)
+    {
+        last.images = pictures;
     }
     Ok(turns)
 }
@@ -2564,7 +2628,9 @@ fn suggestions_from(text: &str) -> Vec<String> {
     for line in text.lines() {
         let line = line
             .trim()
-            .trim_start_matches(|c: char| c.is_ascii_digit() || matches!(c, '.' | ')' | '-' | '*' | '\u{2022}'))
+            .trim_start_matches(|c: char| {
+                c.is_ascii_digit() || matches!(c, '.' | ')' | '-' | '*' | '\u{2022}')
+            })
             .trim()
             .trim_matches(|c: char| c == '"' || c == '\u{201c}' || c == '\u{201d}')
             .trim();
@@ -2593,8 +2659,17 @@ mod suggestion_tests {
 
     #[test]
     fn keeps_three_short_lines() {
-        let got = suggestions_from("1. Show me the cheapest\n- \"Add it to my tasks\"\nNONE\nadd it to my tasks\nWhat about Friday?\nOne more");
-        assert_eq!(got, vec!["Show me the cheapest", "Add it to my tasks", "What about Friday?"]);
+        let got = suggestions_from(
+            "1. Show me the cheapest\n- \"Add it to my tasks\"\nNONE\nadd it to my tasks\nWhat about Friday?\nOne more",
+        );
+        assert_eq!(
+            got,
+            vec![
+                "Show me the cheapest",
+                "Add it to my tasks",
+                "What about Friday?"
+            ]
+        );
         assert!(suggestions_from("NONE").is_empty());
     }
 }

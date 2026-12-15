@@ -30,6 +30,6 @@ pub use provider::{ApiKey, DeltaStream, Provider};
 pub use router::{ModelRef, Router, TaskKind};
 pub use sse::EventDecoder;
 pub use types::{
-    Completion, Delta, Effort, Request, StopReason, Tool, ToolCall, ToolResult, Turn, TurnRole,
-    Usage,
+    Completion, Delta, Effort, Image, Request, StopReason, Tool, ToolCall, ToolResult, Turn,
+    TurnRole, Usage,
 };

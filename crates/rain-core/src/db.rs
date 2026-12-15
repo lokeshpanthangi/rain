@@ -261,6 +261,18 @@ const MIGRATIONS: &[&str] = &[
     );
     CREATE INDEX trip_by_day ON trip (day);
     ",
+    // 9: files and photos attached to messages. The files stay in the app's storage.
+    "
+    CREATE TABLE attachment (
+        message_id TEXT NOT NULL REFERENCES message(id) ON DELETE CASCADE,
+        n          INTEGER NOT NULL,
+        name       TEXT NOT NULL,
+        mime       TEXT NOT NULL,
+        path       TEXT NOT NULL,
+        text       TEXT,
+        PRIMARY KEY (message_id, n)
+    );
+    ",
 ];
 
 /// Open (or create) the database at `path` and bring its schema up to date.

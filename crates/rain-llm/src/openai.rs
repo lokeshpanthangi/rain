@@ -117,7 +117,20 @@ fn push_messages(messages: &mut Vec<Value>, turn: &Turn) {
         }));
     }
     if turn.tool_calls.is_empty() {
-        if !turn.text.is_empty() || turn.tool_results.is_empty() {
+        if !turn.images.is_empty() {
+            let mut parts: Vec<Value> = turn
+                .images
+                .iter()
+                .map(|image| {
+                    json!({
+                        "type": "image_url",
+                        "image_url": { "url": format!("data:{};base64,{}", image.media_type, image.data) },
+                    })
+                })
+                .collect();
+            parts.push(json!({ "type": "text", "text": turn.text }));
+            messages.push(json!({ "role": turn.role.as_str(), "content": parts }));
+        } else if !turn.text.is_empty() || turn.tool_results.is_empty() {
             messages.push(json!({ "role": turn.role.as_str(), "content": turn.text }));
         }
         return;

@@ -31,6 +31,17 @@ pub struct Turn {
     /// as it came (Anthropic: thinking, server tools, citations). When set,
     /// it replaces `text` and `tool_calls` in the request.
     pub raw: Option<Value>,
+    /// Pictures the person attached (user turns), for models that can see.
+    pub images: Vec<Image>,
+}
+
+/// A picture sent with a turn, already encoded.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Image {
+    /// "image/jpeg", "image/png", "image/webp" or "image/gif".
+    pub media_type: String,
+    /// The bytes, base64 encoded.
+    pub data: String,
 }
 
 impl Turn {
@@ -41,6 +52,7 @@ impl Turn {
             tool_calls: Vec::new(),
             tool_results: Vec::new(),
             raw: None,
+            images: Vec::new(),
         }
     }
 

@@ -175,6 +175,7 @@ fn echo_replies_stream_and_both_sides_are_saved() {
             listener.clone(),
             None,
             None,
+            vec![],
         )
         .expect("send");
     assert_eq!(reply.role, Role::Assistant);
@@ -205,11 +206,27 @@ fn blank_messages_and_unknown_chats_are_refused() {
     let chat = core.create_conversation().expect("create");
     let listener = Arc::new(Collect::default());
     assert!(matches!(
-        core.send_message(chat.id, "   ".into(), echo(), listener.clone(), None, None),
+        core.send_message(
+            chat.id,
+            "   ".into(),
+            echo(),
+            listener.clone(),
+            None,
+            None,
+            vec![]
+        ),
         Err(RainError::InvalidInput { .. })
     ));
     assert!(matches!(
-        core.send_message("nope".into(), "hi".into(), echo(), listener, None, None),
+        core.send_message(
+            "nope".into(),
+            "hi".into(),
+            echo(),
+            listener,
+            None,
+            None,
+            vec![]
+        ),
         Err(RainError::NotFound)
     ));
 }
@@ -230,6 +247,7 @@ fn stopping_a_reply_keeps_what_arrived() {
             listener,
             None,
             None,
+            vec![],
         )
         .expect("send");
     assert_eq!(reply.text, "You said:");
@@ -257,6 +275,7 @@ fn claude_replies_stream_with_memory_in_the_instructions_and_usage_counted() {
             listener.clone(),
             None,
             None,
+            vec![],
         )
         .expect("send");
     assert_eq!(reply.text, "Hello there");
@@ -305,6 +324,7 @@ fn openai_compatible_servers_stream_too() {
             Arc::new(Collect::default()),
             None,
             None,
+            vec![],
         )
         .expect("send");
     assert_eq!(reply.text, "Hi!");
@@ -336,6 +356,7 @@ fn rate_limits_come_back_with_the_wait() {
             Arc::new(Collect::default()),
             None,
             None,
+            vec![],
         )
         .expect_err("limited");
     match err {
@@ -370,6 +391,7 @@ fn a_missing_key_or_model_is_explained() {
             Arc::new(Collect::default()),
             None,
             None,
+            vec![],
         )
         .expect_err("no key");
     assert!(err.to_string().contains("Anthropic key"));
@@ -388,6 +410,7 @@ fn a_missing_key_or_model_is_explained() {
             Arc::new(Collect::default()),
             None,
             None,
+            vec![],
         )
         .expect_err("no model");
     assert!(err.to_string().contains("model name"));
@@ -442,6 +465,7 @@ fn the_phones_own_model_gets_instructions_and_turns() {
             listener.clone(),
             Some(local.clone()),
             None,
+            vec![],
         )
         .expect("send");
     assert_eq!(reply.text, "From the phone");
@@ -469,7 +493,8 @@ fn the_phones_own_model_gets_instructions_and_turns() {
             on_device.clone(),
             Arc::new(Collect::default()),
             Some(unavailable),
-            None
+            None,
+            vec![]
         ),
         Err(RainError::NoLocalModel)
     ));
@@ -480,7 +505,8 @@ fn the_phones_own_model_gets_instructions_and_turns() {
             on_device,
             Arc::new(Collect::default()),
             None,
-            None
+            None,
+            vec![]
         ),
         Err(RainError::NoLocalModel)
     ));
@@ -499,6 +525,7 @@ fn turns_alternate_even_after_a_failed_reply() {
         Arc::new(Collect::default()),
         None,
         None,
+        vec![],
     );
 
     let local = Arc::new(FakeLocal {
@@ -518,6 +545,7 @@ fn turns_alternate_even_after_a_failed_reply() {
         Arc::new(Collect::default()),
         Some(local.clone()),
         None,
+        vec![],
     )
     .expect("send");
     let (_, turns) = local.seen.lock().expect("lock").clone().expect("called");
@@ -826,6 +854,7 @@ fn claude_gets_its_own_web_tools_unless_web_access_is_off() {
         Arc::new(Collect::default()),
         None,
         None,
+        vec![],
     )
     .expect("send");
     let request = server.join().expect("server");
@@ -850,6 +879,7 @@ fn claude_gets_its_own_web_tools_unless_web_access_is_off() {
         Arc::new(Collect::default()),
         None,
         None,
+        vec![],
     )
     .expect("send");
     let request = server.join().expect("server");
@@ -882,6 +912,7 @@ fn the_model_cannot_open_an_address_nobody_gave_it() {
             listener.clone(),
             None,
             Some(host.clone()),
+            vec![],
         )
         .expect("send");
     assert_eq!(reply.text, "I couldn't open that.");
@@ -1017,6 +1048,7 @@ fn actions_ask_first_and_a_no_stops_them() {
             Arc::new(Collect::default()),
             None,
             Some(host.clone()),
+            vec![],
         )
         .expect("send");
     assert_eq!(reply.text, "Okay, I won't.");
@@ -1082,6 +1114,7 @@ fn allowed_actions_run_on_the_connection_and_the_result_goes_back() {
             Arc::new(Collect::default()),
             None,
             Some(host.clone()),
+            vec![],
         )
         .expect("send");
     assert_eq!(reply.text, "Saved.");
@@ -1168,6 +1201,7 @@ fn the_model_sets_a_reminder_in_local_time_and_the_app_hears_of_it() {
         Arc::new(Collect::default()),
         None,
         Some(host.clone()),
+        vec![],
     )
     .expect("send");
     let requests = server.join().expect("server");
@@ -1235,6 +1269,7 @@ fn a_routine_from_chat_needs_the_persons_yes() {
         Arc::new(Collect::default()),
         None,
         Some(host.clone()),
+        vec![],
     )
     .expect("send");
     let requests = server.join().expect("server");
@@ -1265,6 +1300,7 @@ fn a_routine_from_chat_needs_the_persons_yes() {
         Arc::new(Collect::default()),
         None,
         Some(yes),
+        vec![],
     )
     .expect("send");
     let requests = server.join().expect("server");
@@ -1300,6 +1336,7 @@ fn the_model_can_save_and_find_memory_notes() {
         Arc::new(Collect::default()),
         None,
         None,
+        vec![],
     )
     .expect("send");
     let requests = server.join().expect("server");
@@ -1565,6 +1602,7 @@ fn the_model_adds_lists_and_ticks_tasks() {
         Arc::new(Collect::default()),
         None,
         Some(host),
+        vec![],
     )
     .expect("send");
     let requests = server.join().expect("server");
@@ -1685,6 +1723,7 @@ fn the_model_doesnt_add_a_task_that_is_already_there() {
         Arc::new(Collect::default()),
         None,
         Some(Arc::new(Host::default())),
+        vec![],
     )
     .expect("send");
     let requests = server.join().expect("server");
@@ -1749,6 +1788,7 @@ fn rain_writes_first_only_when_the_model_says_so_and_not_too_often() {
         Arc::new(Collect::default()),
         None,
         None,
+        vec![],
     )
     .expect("reply");
 }
@@ -1909,6 +1949,7 @@ fn the_browser_asks_before_ordering_and_never_types_a_card() {
         Arc::new(Collect::default()),
         None,
         Some(host.clone()),
+        vec![],
     )
     .expect("send");
     let requests = server.join().expect("server");
@@ -1953,6 +1994,7 @@ fn the_browser_is_offered_only_where_the_phone_has_one() {
         Arc::new(Collect::default()),
         None,
         Some(Arc::new(Host::default())),
+        vec![],
     )
     .expect("send");
     let requests = server.join().expect("server");
@@ -1966,4 +2008,38 @@ fn the_page_script_is_shared_and_sends_nothing() {
     assert!(!script.contains("fetch("));
     assert!(!script.contains("XMLHttpRequest"));
     assert!(!script.contains("sendBeacon"));
+}
+
+#[test]
+fn attachments_are_kept_with_the_message_and_name_the_chat() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create");
+    let listener = Arc::new(Collect::default());
+    let file = rain_core::Attachment {
+        name: "bill.pdf".into(),
+        mime: "application/pdf".into(),
+        path: "/nowhere/bill.pdf".into(),
+        text: Some("Total due 450".into()),
+    };
+    core.send_message(
+        chat.id.clone(),
+        "  ".into(),
+        echo(),
+        listener,
+        None,
+        None,
+        vec![file.clone()],
+    )
+    .expect("a file alone can be sent");
+    let saved = core.messages(chat.id.clone()).expect("messages");
+    assert_eq!(saved[0].attachments, vec![file]);
+    assert!(saved[1].attachments.is_empty());
+    let title = core
+        .list_conversations()
+        .expect("list")
+        .into_iter()
+        .find(|c| c.id == chat.id)
+        .expect("chat")
+        .title;
+    assert_eq!(title, "bill.pdf");
 }

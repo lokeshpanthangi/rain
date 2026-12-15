@@ -108,10 +108,16 @@ fn message(turn: &Turn) -> Value {
     if let Some(raw) = &turn.raw {
         return json!({ "role": turn.role.as_str(), "content": raw });
     }
-    if !turn.has_tools() {
+    if !turn.has_tools() && turn.images.is_empty() {
         return json!({ "role": turn.role.as_str(), "content": turn.text });
     }
     let mut blocks = Vec::new();
+    for image in &turn.images {
+        blocks.push(json!({
+            "type": "image",
+            "source": { "type": "base64", "media_type": image.media_type, "data": image.data },
+        }));
+    }
     for result in &turn.tool_results {
         blocks.push(json!({
             "type": "tool_result",
