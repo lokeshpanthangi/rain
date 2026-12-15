@@ -797,19 +797,188 @@
   gap: var(--s-2);
 }
 
-/* Phones: the run panel stays put under the bar while you scroll, and only
-   the step and its card change inside it. JS turns this on, and only where
-   the screen is tall enough to hold the whole panel. */
-@media (max-width: 959px) and (min-height: 560px) {
+/* Pinned run: the panel stays in the middle of the screen while you scroll
+   past it, and the three steps change inside it like slides: step 1, then
+   step 2, then step 3. The tall wrapper gives the scroll room; each step
+   gets about two thirds of a screen. JS turns this on only where the screen
+   is tall enough and motion is allowed. Without it every step stays open
+   and the run reads top to bottom. */
+.k-run-wrap.is-pinned {
+  --run-h: calc(100svh - 112px);
+  height: calc(var(--run-h) + 210svh);
+}
+
+@media (min-width: 960px) {
   .k-run-wrap.is-pinned {
-    height: 250svh;
+    --run-h: min(620px, calc(100svh - 132px));
+  }
+}
+
+.is-pinned .k-run {
+  position: sticky;
+  top: calc(84px + (100svh - 84px - var(--run-h)) / 2);
+  height: var(--run-h);
+  min-height: 0;
+}
+
+.is-pinned .k-run-side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.is-pinned .k-steps {
+  grid-template-areas: "step";
+  margin: auto 0;
+}
+
+/* One step at a time. The next one waits below and the last one leaves
+   upward, so the slides move the way you scroll. */
+.is-pinned .k-stepitem {
+  grid-area: step;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(28px);
+  transition: opacity 420ms var(--ease-out), transform 520ms var(--ease-out), visibility 0s linear 520ms;
+}
+
+.is-pinned .k-stepitem.is-past {
+  transform: translateY(-28px);
+}
+
+.is-pinned .k-stepitem.is-open {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 420ms var(--ease-out) 80ms, transform 520ms var(--ease-out) 80ms, visibility 0s;
+}
+
+.is-pinned .k-card {
+  grid-area: 1 / 1;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(24px) scale(.97);
+  transition: opacity 380ms var(--ease-out), transform 520ms var(--ease-out), visibility 0s linear 520ms;
+}
+
+.is-pinned .k-card.is-past {
+  transform: translateY(-24px) scale(.97);
+}
+
+.is-pinned .k-card.is-shown {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 380ms var(--ease-out) 60ms, transform 520ms var(--ease-out) 60ms, visibility 0s;
+}
+
+/* The rows of the slide that comes in arrive one after another. */
+.is-pinned .k-card.is-shown .k-rows li,
+.is-pinned .k-card.is-shown .k-card-ask,
+.is-pinned .k-card.is-shown .k-card-acts {
+  animation: k-row-in 460ms var(--ease-out) both;
+  animation-delay: 140ms;
+}
+
+.is-pinned .k-card.is-shown .k-rows li:nth-child(2),
+.is-pinned .k-card.is-shown .k-card-acts {
+  animation-delay: 210ms;
+}
+
+.is-pinned .k-card.is-shown .k-rows li:nth-child(3) {
+  animation-delay: 280ms;
+}
+
+.is-pinned .k-card.is-shown .k-rows li:nth-child(4) {
+  animation-delay: 350ms;
+}
+
+@keyframes k-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* Progress under the slides: one bar per step, the current one green.
+   Each bar is a button that scrolls to its step. */
+.k-run-dots {
+  display: none;
+}
+
+.is-pinned .k-run-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--s-4);
+}
+
+.k-run-dots button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.k-run-dots button::before {
+  content: "";
+  width: 100%;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--k-line-strong);
+  transition: background-color var(--t-ui) ease;
+}
+
+.k-run-dots button.is-on::before {
+  background: var(--c-accent);
+}
+
+.k-run-count {
+  margin-left: var(--s-2);
+  font-size: var(--fs-tiny);
+  color: var(--k-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Wide screens: each slide gets room, so its words read larger. */
+@media (min-width: 960px) {
+  .is-pinned .k-run {
+    grid-template-columns: minmax(400px, .72fr) 1fr;
   }
 
+  .is-pinned .k-run-side {
+    padding: var(--s-7) var(--s-7) var(--s-6);
+  }
+
+  .is-pinned .k-stephead {
+    font-size: 1.5rem;
+    letter-spacing: -.01em;
+  }
+
+  .is-pinned .k-stepnum {
+    width: 34px;
+    height: 34px;
+    font-size: var(--fs-small);
+  }
+
+  .is-pinned .k-stepbody {
+    padding-left: calc(34px + var(--s-3));
+    font-size: var(--fs-body);
+  }
+
+  .is-pinned .k-stepsub {
+    font-size: 1.125rem;
+  }
+}
+
+/* Phones: the panel fills the screen under the bar, with the slide on top
+   and its card under it. */
+@media (max-width: 959px) {
   .is-pinned .k-run {
-    position: sticky;
-    top: 84px;
-    height: calc(100svh - 100px);
-    min-height: 0;
     grid-template-rows: auto minmax(0, 1fr);
   }
 
@@ -822,27 +991,16 @@
     font-size: var(--fs-small);
   }
 
-  .is-pinned .k-steps {
-    grid-template-areas: "step";
-  }
-
-  .is-pinned .k-stepitem {
-    grid-area: step;
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(10px);
-    transition: opacity 280ms var(--ease-out), transform 280ms var(--ease-out), visibility 0s linear 280ms;
-  }
-
-  .is-pinned .k-stepitem.is-open {
-    opacity: 1;
-    visibility: visible;
-    transform: none;
-    transition: opacity 280ms var(--ease-out), transform 280ms var(--ease-out), visibility 0s;
-  }
-
   .is-pinned .k-stepbody {
     padding-bottom: var(--s-2);
+  }
+
+  .is-pinned .k-stephead {
+    min-height: 44px;
+  }
+
+  .is-pinned .k-run-dots {
+    margin-top: var(--s-2);
   }
 
   .is-pinned .k-run-view {
@@ -852,17 +1010,6 @@
 
   .is-pinned .k-cards {
     gap: 0;
-  }
-
-  .is-pinned .k-card {
-    grid-area: 1 / 1;
-    opacity: 0;
-    transform: translateY(8px) scale(.98);
-  }
-
-  .is-pinned .k-card.is-shown {
-    opacity: 1;
-    transform: none;
   }
 
   .is-pinned .k-card {
@@ -877,38 +1024,10 @@
   .is-pinned .k-rows li {
     padding: var(--s-2) 0;
   }
-
-  .is-pinned .k-stephead {
-    min-height: 44px;
-  }
-
-  .k-run-dots {
-    display: flex;
-    gap: 6px;
-    margin-top: var(--s-3);
-  }
-
-  .k-run-dots i {
-    width: 22px;
-    height: 3px;
-    border-radius: 2px;
-    background: var(--k-line-strong);
-    transition: background-color var(--t-ui) ease;
-  }
-
-  .k-run-dots i.is-on {
-    background: var(--c-accent);
-  }
 }
 
-@media (max-width: 959px) and (max-height: 720px) {
+@media (max-height: 760px) {
   .is-pinned .k-run-intro {
-    display: none;
-  }
-}
-
-@media (min-width: 960px) {
-  .k-run-dots {
     display: none;
   }
 }
@@ -933,10 +1052,49 @@
   }
 }
 
-/* One product for now: the card keeps the width it has beside others. */
+/* One product for now: its card takes the whole row, with the words on the
+   left and the picture on the right, so no empty space sits beside it.
+   When a second product comes, the cards go back to sharing the row. */
 @media (min-width: 860px) {
   .k-pgrid:has(> .k-pcard:only-child) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .k-pcard:only-child {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas:
+      "top  art"
+      "head art"
+      "body art"
+      "link art";
+    column-gap: var(--s-8);
+    row-gap: var(--s-4);
+    padding: var(--s-7);
+  }
+
+  .k-pcard:only-child > .k-pcard-top { grid-area: top; }
+  .k-pcard:only-child > h3 { grid-area: head; margin-top: var(--s-6); font-size: var(--fs-h1); line-height: 1.08; }
+  .k-pcard:only-child > p { grid-area: body; max-width: 34ch; font-size: var(--fs-lede); }
+  .k-pcard:only-child > .k-link { grid-area: link; align-self: end; }
+
+  .k-pcard:only-child > .k-pcard-art {
+    grid-area: art;
+    height: auto;
+    min-height: 340px;
+    margin: 0;
+  }
+
+  .k-pcard:only-child .k-mini {
+    width: min(78%, 380px);
+    gap: var(--s-3);
+    font-size: 1.0625rem;
+  }
+
+  .k-pcard:only-child .k-mini-line {
+    padding: var(--s-3) var(--s-4);
+    box-shadow: var(--shadow-raised);
   }
 }
 
@@ -1139,6 +1297,16 @@
   }
 }
 
+/* The three pictures line up at the bottom, whatever their height. */
+.k-ncol {
+  display: flex;
+  flex-direction: column;
+}
+
+.k-ncol > .k-shot {
+  flex: 1;
+}
+
 .k-ncol h3 {
   font-size: var(--fs-body);
   font-weight: 700;
@@ -1165,8 +1333,9 @@
   background: linear-gradient(160deg, #6b6e63, #2a2c26);
 }
 
-.k-shot-wheat {
-  background: linear-gradient(160deg, #f6e7b4, #d8cdb6);
+/* Warm clay, the same dusty rose family as the hero glow. Not yellow. */
+.k-shot-clay {
+  background: linear-gradient(160deg, #ecdfd8, #cdb8ae);
 }
 
 .k-ui {
@@ -1279,6 +1448,327 @@
   justify-content: space-between;
   font-size: var(--fs-tiny);
   color: var(--c-ink-soft);
+}
+
+/* Memory map: "You" in the middle, and each note pops out on its own
+   line. A small light runs along each line now and then. The finished
+   map is the resting state; the motion only plays once JS marks the card
+   live, which it never does for reduced motion. */
+.k-mem {
+  container-type: inline-size;
+}
+
+.k-mem-map {
+  position: relative;
+  aspect-ratio: 100 / 78;
+  margin: var(--s-1) 0 var(--s-3);
+}
+
+.k-mem-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.k-mem-lines path {
+  fill: none;
+  stroke: rgb(241 242 237 / .34);
+  stroke-width: .45;
+}
+
+.k-mem-lines .k-mem-flow {
+  stroke: rgb(241 242 237 / .85);
+  stroke-width: .8;
+  stroke-linecap: round;
+  stroke-dasharray: 0 100;
+  opacity: 0;
+}
+
+.k-mem-you,
+.k-mem-node {
+  position: absolute;
+  white-space: nowrap;
+  border-radius: var(--round);
+}
+
+.k-mem-you {
+  left: 50%;
+  top: 45%;
+  translate: -50% -50%;
+  padding: 6px 16px;
+  background: var(--k-text);
+  color: var(--k-ink);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  box-shadow: 0 0 0 7px rgb(241 242 237 / .08);
+}
+
+.k-mem-node {
+  left: var(--x);
+  top: var(--y);
+  translate: var(--ax) -50%;
+  padding: 4px 10px;
+  border: 1px solid var(--k-line-strong);
+  background: var(--k-panel-up);
+  color: var(--k-text);
+  font-size: var(--fs-tiny);
+}
+
+.k-mem-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding-top: var(--s-3);
+  border-top: 1px solid rgb(255 255 255 / .12);
+  font-size: var(--fs-tiny);
+  color: var(--k-muted);
+}
+
+.k-mem-count {
+  color: var(--k-text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+@container (max-width: 250px) {
+  .k-mem-node:nth-of-type(4),
+  .k-mem-node:nth-of-type(6) {
+    display: none;
+  }
+
+  .k-mem-node {
+    padding: 3px 8px;
+    font-size: .75rem;
+  }
+}
+
+.k-mem.is-live .k-mem-you {
+  animation: k-pop 700ms cubic-bezier(.34, 1.56, .64, 1) both;
+}
+
+.k-mem.is-live .k-mem-lines path:not(.k-mem-flow) {
+  stroke-dasharray: 100;
+  animation: k-draw 520ms var(--ease-out) both;
+  animation-delay: calc(240ms + var(--i) * 200ms);
+}
+
+.k-mem.is-live .k-mem-node {
+  animation:
+    k-pop 640ms cubic-bezier(.34, 1.56, .64, 1) both,
+    k-float 5s ease-in-out infinite;
+  animation-delay:
+    calc(420ms + var(--i) * 200ms),
+    calc(1.6s + var(--i) * -.9s);
+}
+
+.k-mem.is-live .k-mem-flow {
+  animation: k-flow 3.2s ease-in-out infinite;
+  animation-delay: calc(1.8s + var(--i) * .55s);
+}
+
+@keyframes k-pop {
+  from {
+    opacity: 0;
+    scale: .3;
+  }
+}
+
+@keyframes k-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+
+@keyframes k-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+/* A short bright stretch slides from "You" out to the note and fades. */
+@keyframes k-flow {
+  0% { stroke-dasharray: 0 100; stroke-dashoffset: 0; opacity: 0; }
+  10% { opacity: 1; }
+  45% { stroke-dasharray: 14 100; stroke-dashoffset: -86; opacity: 1; }
+  55%, 100% { stroke-dasharray: 0 100; stroke-dashoffset: -100; opacity: 0; }
+}
+
+/* Routine week: a "now" line walks Monday to Sunday. Each routine's dot
+   fills when the line reaches its day; the one that pays turns green and
+   holds with "Asks first", because it waits for your yes. At rest (no JS
+   or reduced motion) it shows Thursday: the bill check ran, the bill
+   waits, Sunday's plan is still to come. */
+.k-rtn {
+  container-type: inline-size;
+}
+
+.k-week {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 3.6fr) repeat(7, minmax(0, 1fr));
+  grid-template-rows: 22px repeat(3, 40px);
+  align-items: center;
+  row-gap: var(--s-2);
+  margin: var(--s-1) 0 var(--s-3);
+  font-size: var(--fs-small);
+}
+
+.k-week-day {
+  padding-bottom: var(--s-1);
+  text-align: center;
+  font-size: var(--fs-tiny);
+  color: var(--c-ink-soft);
+}
+
+.k-week-name {
+  display: flex;
+  align-items: center;
+  padding-right: var(--s-2);
+  font-size: var(--fs-tiny);
+  line-height: 1.2;
+}
+
+.k-week-track {
+  position: relative;
+  grid-column: 2 / -1;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--c-mist);
+}
+
+.k-week-dot {
+  position: absolute;
+  top: 50%;
+  left: calc((var(--d) + .5) / 7 * 100%);
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border: 1.5px solid var(--c-ink-soft);
+  border-radius: 50%;
+  background: var(--c-ink-soft);
+}
+
+.k-week-later {
+  background: transparent;
+}
+
+.k-week-ask {
+  border-color: var(--c-ink);
+  background: var(--c-accent);
+  box-shadow: 0 0 0 4px rgb(159 211 106 / .4);
+}
+
+.k-week-pill {
+  position: absolute;
+  top: 50%;
+  left: calc((var(--d) + .5) / 7 * 100% + 12px);
+  translate: 0 -50%;
+  padding: 2px 8px;
+  border-radius: var(--r-s);
+  background: var(--c-accent-wash);
+  font-size: var(--fs-tiny);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Over the day columns only: the name column is 3.6 of 10.6 parts. */
+.k-week-now {
+  position: absolute;
+  top: 26px;
+  bottom: -4px;
+  left: calc(100% * 3.6 / 10.6);
+  right: 0;
+  pointer-events: none;
+}
+
+.k-week-now i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 57%;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--c-ink);
+}
+
+.k-week-now i::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c-ink);
+}
+
+.k-rtn-foot {
+  border-top-color: var(--c-rule);
+  color: var(--c-ink-soft);
+}
+
+@container (max-width: 260px) {
+  .k-week-pill {
+    display: none;
+  }
+
+  .k-week {
+    font-size: var(--fs-tiny);
+  }
+}
+
+.k-rtn.is-live .k-week-now i {
+  animation: k-sweep 7s linear infinite;
+}
+
+.k-rtn.is-live .k-week-dot {
+  animation: k-run-dot 7s linear infinite;
+  animation-delay: calc((var(--d) + .5) * 1s - 7s);
+}
+
+.k-rtn.is-live .k-week-ask {
+  animation-name: k-ask-dot;
+}
+
+.k-rtn.is-live .k-week-pill {
+  animation: k-ask-pill 7s linear infinite;
+  animation-delay: calc((var(--d) + .5) * 1s - 7s);
+}
+
+@keyframes k-sweep {
+  from { left: 0; }
+  to { left: 100%; }
+}
+
+@keyframes k-run-dot {
+  0% { scale: 1.9; background: var(--c-ink); }
+  8% { scale: 1; background: var(--c-ink-soft); }
+  68% { background: var(--c-ink-soft); }
+  76%, 100% { scale: 1; background: transparent; }
+}
+
+@keyframes k-ask-dot {
+  0% { scale: 1.9; background: var(--c-accent); box-shadow: 0 0 0 0 rgb(159 211 106 / .6); }
+  8% { scale: 1; }
+  20%, 44%, 68% { box-shadow: 0 0 0 7px rgb(159 211 106 / 0); }
+  32%, 56% { box-shadow: 0 0 0 4px rgb(159 211 106 / .45); }
+  76% { background: var(--c-accent); border-color: var(--c-ink); box-shadow: 0 0 0 0 rgb(159 211 106 / 0); }
+  84%, 100% { scale: 1; background: transparent; border-color: var(--c-ink-soft); box-shadow: none; }
+}
+
+@keyframes k-ask-pill {
+  0% { opacity: 0; translate: -6px -50%; }
+  6% { opacity: 1; translate: 0 -50%; }
+  76% { opacity: 1; }
+  84%, 100% { opacity: 0; }
+}
+
+/* Off screen, the motion rests. */
+.is-live.is-paused *,
+.is-live.is-paused *::before {
+  animation-play-state: paused !important;
 }
 
 /* ---------- 5. Results ---------- */
@@ -1785,5 +2275,12 @@
   .k-stepitem,
   .pill {
     transition: none;
+  }
+
+  .k-card .k-rows li,
+  .k-card-ask,
+  .k-card-acts,
+  .is-live * {
+    animation: none !important;
   }
 }
