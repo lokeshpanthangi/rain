@@ -55,8 +55,17 @@ class UiTour {
     @get:Rule
     val rules: TestRule = RuleChain
         .outerRule(
-            if (Build.VERSION.SDK_INT >= 33) GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS)
-            else TestRule { base, _ -> base },
+            // Texts and the phone calendar ask the phone only when turned on;
+            // granting here keeps the system dialog out of the walk.
+            if (Build.VERSION.SDK_INT >= 33) {
+                GrantPermissionRule.grant(
+                    Manifest.permission.POST_NOTIFICATIONS,
+                    Manifest.permission.READ_SMS,
+                    Manifest.permission.READ_CALENDAR,
+                )
+            } else {
+                GrantPermissionRule.grant(Manifest.permission.READ_SMS, Manifest.permission.READ_CALENDAR)
+            },
         )
         .around(compose)
 
@@ -278,13 +287,41 @@ class UiTour {
         step("routines-lower") {
             reveal("Morning news")
         }
+        step("today") {
+            text("Today").performClick()
+            waitFor("To do today")
+        }
+        step("tasks") {
+            text("Tasks").performClick()
+            waitFor("Add a task")
+        }
+        step("task-added") {
+            compose.onNode(hasSetTextAction()).performTextInput("Pay the electricity bill")
+            hideKeyboard()
+            text("Add task").performClick()
+            waitFor("Pay the electricity bill")
+        }
         step("memory") {
             compose.onNodeWithContentDescription("Memory").performClick()
             waitFor("Search notes")
         }
         step("connections") {
             compose.onNodeWithContentDescription("Connections").performClick()
-            waitFor("Internet")
+            waitFor("Mail and calendar")
+        }
+        step("connections-phone") {
+            reveal("Read my texts")
+        }
+        step("texts") {
+            text("Read my texts").performClick()
+            waitFor("Open texts")
+            text("Open texts").performClick()
+            waitFor("This month")
+        }
+        step("connections-lower") {
+            compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+            waitFor("Mail and calendar")
+            reveal("Internet")
         }
         step("chat-again") {
             text("Chat").performClick()
@@ -299,6 +336,9 @@ class UiTour {
         }
         step("settings-always-on") {
             reveal("Always on")
+        }
+        step("settings-on-its-own") {
+            reveal("Message me on my own")
         }
         step("chat-dark") {
             text("Done").performClick()

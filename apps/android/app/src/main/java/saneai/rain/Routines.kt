@@ -23,6 +23,12 @@ import uniffi.rain_core.ReplyListener
  */
 object RoutineRunner {
     const val CHANNEL = "routines"
+    /** The morning brief's note. */
+    const val BRIEF_CHANNEL = "brief"
+    /** Messages the assistant starts on its own. */
+    const val CHECK_IN_CHANNEL = "check_ins"
+    /** The intent extra that says which page a note opens: "brief" or "chat:<id>". */
+    const val OPEN = "open"
     private val lock = Mutex()
 
     suspend fun runDue(app: RainApp) = lock.withLock {
@@ -34,25 +40,51 @@ object RoutineRunner {
             for (routine in runCatching { core.dueRoutines(now) }.getOrDefault(emptyList())) {
                 runCatching {
                     core.runRoutine(routine.id, Models.choice(app), Quiet, OnDeviceModel, AppTools.quiet(app))
-                }.onSuccess { reply -> notify(app, name, routine.title, reply.text, routine.id.hashCode()) }
+                }.onSuccess { reply ->
+                    notify(app, CHANNEL, name, routine.title, reply.text, routine.id.hashCode(), "chat:${reply.conversationId}")
+                }
             }
+            morningBrief(app, name)
+            checkIn(app, name)
         }
     }
+
+    /** At the person's brief time, read mail, calendars and texts, then say what today holds. */
+    private fun morningBrief(app: RainApp, name: String) {
+        val core = app.core
+        if (!runCatching { core.briefDue() }.getOrDefault(false)) return
+        runCatching { core.refreshBrief(Models.choice(app), OnDeviceModel, AppTools.quiet(app)) }
+        val brief = runCatching { core.dayBrief(Phone.today(app)) }.getOrNull() ?: return
+        val open = brief.items.filter { !it.done }
+        val lines = open.take(5).joinToString("\n") { "• " + it.title }
+        val text = if (lines.isEmpty()) brief.summary else brief.summary + "\n" + lines
+        notify(app, BRIEF_CHANNEL, name, brief.greeting, text, BRIEF_NOTE, "brief")
+    }
+
+    /** Let the model decide whether to write first, from the person's own day. */
+    private fun checkIn(app: RainApp, name: String) {
+        val nudge = runCatching {
+            app.core.nudgeCheck(Models.choice(app), OnDeviceModel, AppTools.quiet(app), Phone.today(app))
+        }.getOrNull() ?: return
+        notify(app, CHECK_IN_CHANNEL, name, name, nudge.text, nudge.id.hashCode(), "chat:${nudge.conversationId}")
+    }
+
+    private const val BRIEF_NOTE = 4_242
 
     /** Seconds since 1970 when the next routine is due, or null with none on. */
     fun nextDue(app: RainApp): Long? =
         runCatching { app.core.routines().filter { it.enabled }.minOfOrNull { it.nextRunAt } }.getOrNull()
 
     @SuppressLint("MissingPermission") // checked just below
-    private fun notify(context: Context, name: String, title: String, text: String, id: Int) {
+    private fun notify(context: Context, channel: String, name: String, title: String, text: String, id: Int, open: String) {
         if (!notesAllowed(context)) return
-        val note = NotificationCompat.Builder(context, CHANNEL)
+        val note = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setSubText(name)
             .setContentText(text.take(120))
             .setStyle(NotificationCompat.BigTextStyle().bigText(text.take(600)))
-            .setContentIntent(openApp(context))
+            .setContentIntent(openApp(context, open, id))
             .setAutoCancel(true)
             .build()
         NotificationManagerCompat.from(context).notify(id, note)
@@ -62,10 +94,12 @@ object RoutineRunner {
         Build.VERSION.SDK_INT < 33 ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
-    fun openApp(context: Context): PendingIntent = PendingIntent.getActivity(
-        context, 0,
-        Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
-        PendingIntent.FLAG_IMMUTABLE,
+    fun openApp(context: Context, open: String? = null, request: Int = 0): PendingIntent = PendingIntent.getActivity(
+        context, request,
+        Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .apply { if (open != null) putExtra(OPEN, open) },
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
     private object Quiet : ReplyListener {

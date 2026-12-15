@@ -5,6 +5,7 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import uniffi.rain_core.TextMessage
 import uniffi.rain_core.ToolApproval
 import uniffi.rain_core.ToolHost
 import uniffi.rain_core.webSearchSecretName
@@ -49,6 +50,11 @@ class AppTools(private val app: RainApp, private val background: Boolean = false
 
     override fun remindersChanged() = Reminders.sync(app)
 
+    override fun canReadTexts(): Boolean = Phone.canReadTexts(app)
+
+    override fun textMessages(since: Long, limit: UInt): List<TextMessage> =
+        if (Phone.canReadTexts(app)) Phone.texts(app, since, limit.toInt()) else emptyList()
+
     companion object {
         private val pending = MutableStateFlow<AskFirst?>(null)
         private val activity = MutableStateFlow<String?>(null)
@@ -73,4 +79,14 @@ class AppTools(private val app: RainApp, private val background: Boolean = false
 /** The answer to a connection's sign-in, for Settings to show. */
 object SignIns {
     val result = MutableStateFlow<String?>(null)
+}
+
+/** The page a tapped note asked for: "brief", "tasks" or "chat:<id>". */
+object Opens {
+    val target = MutableStateFlow<String?>(null)
+}
+
+/** Something the brief reads changed (an app was connected): read again. */
+object Briefs {
+    val stale = MutableStateFlow(false)
 }

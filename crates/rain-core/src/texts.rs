@@ -850,7 +850,10 @@ impl RainCore {
             }
         }
     }
+}
 
+#[uniffi::export]
+impl RainCore {
     /// Spending and money in for `period`, from bank and UPI texts.
     pub fn spend_summary(
         &self,
@@ -961,7 +964,9 @@ impl RainCore {
             hidden_codes,
         })
     }
+}
 
+impl RainCore {
     /// The `spend_summary` tool's answer.
     pub(crate) fn spend_for_model(
         &self,

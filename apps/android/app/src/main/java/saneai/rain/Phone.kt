@@ -1,0 +1,102 @@
+package saneai.rain
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.provider.CalendarContract
+import android.provider.Telephony
+import androidx.core.content.ContextCompat
+import uniffi.rain_core.BriefKind
+import uniffi.rain_core.PhoneItem
+import uniffi.rain_core.TextMessage
+
+/**
+ * What the phone itself can share, each only when the person turned it on
+ * and allowed it: text messages (read only) and the phone's calendar.
+ * Nothing here leaves the phone on its own.
+ */
+object Phone {
+    private fun granted(context: Context, permission: String): Boolean =
+        ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+
+    fun textsAllowed(context: Context): Boolean = granted(context, Manifest.permission.READ_SMS)
+
+    fun canReadTexts(app: RainApp): Boolean = app.prefs.readTexts.value && textsAllowed(app)
+
+    /** The inbox's texts since [since] (unix seconds), newest first. */
+    fun texts(context: Context, since: Long, limit: Int): List<TextMessage> {
+        if (!textsAllowed(context) || limit <= 0) return emptyList()
+        val out = ArrayList<TextMessage>()
+        runCatching {
+            context.contentResolver.query(
+                Telephony.Sms.Inbox.CONTENT_URI,
+                arrayOf(Telephony.Sms._ID, Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE),
+                "${Telephony.Sms.DATE} >= ?",
+                arrayOf((since * 1000).toString()),
+                "${Telephony.Sms.DATE} DESC",
+            )?.use { c ->
+                while (c.moveToNext() && out.size < limit) {
+                    val body = c.getString(2) ?: continue
+                    out += TextMessage(
+                        id = c.getLong(0).toString(),
+                        from = c.getString(1).orEmpty(),
+                        body = body,
+                        at = c.getLong(3) / 1000,
+                    )
+                }
+            }
+        }
+        return out
+    }
+
+    fun calendarAllowed(context: Context): Boolean = granted(context, Manifest.permission.READ_CALENDAR)
+
+    fun readsCalendar(app: RainApp): Boolean = app.prefs.phoneCalendar.value && calendarAllowed(app)
+
+    /** The phone calendar's events between two times (unix seconds), for the brief. */
+    fun calendar(app: RainApp, from: Long, to: Long): List<PhoneItem> {
+        if (!readsCalendar(app)) return emptyList()
+        val out = ArrayList<PhoneItem>()
+        runCatching {
+            CalendarContract.Instances.query(
+                app.contentResolver,
+                arrayOf(
+                    CalendarContract.Instances.EVENT_ID,
+                    CalendarContract.Instances.TITLE,
+                    CalendarContract.Instances.BEGIN,
+                    CalendarContract.Instances.END,
+                    CalendarContract.Instances.ALL_DAY,
+                    CalendarContract.Instances.CALENDAR_DISPLAY_NAME,
+                    CalendarContract.Instances.SELF_ATTENDEE_STATUS,
+                ),
+                from * 1000,
+                to * 1000,
+            )?.use { c ->
+                while (c.moveToNext() && out.size < 60) {
+                    // Events the person said no to aren't on their day.
+                    if (c.getInt(6) == CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED) continue
+                    val title = c.getString(1)?.takeIf { it.isNotBlank() } ?: continue
+                    val begin = c.getLong(2) / 1000
+                    out += PhoneItem(
+                        key = "cal:${c.getLong(0)}:$begin",
+                        title = title,
+                        startsAt = begin,
+                        endsAt = c.getLong(3) / 1000,
+                        allDay = c.getInt(4) == 1,
+                        kind = BriefKind.EVENT,
+                        source = c.getString(5)?.takeIf { it.isNotBlank() } ?: "Calendar",
+                        done = false,
+                    )
+                }
+            }
+        }
+        return out
+    }
+
+    /** Today's phone calendar, from local midnight to the next. */
+    fun today(app: RainApp): List<PhoneItem> {
+        val zone = java.time.ZoneId.systemDefault()
+        val start = java.time.LocalDate.now(zone).atStartOfDay(zone).toEpochSecond()
+        return calendar(app, start, start + 86_400)
+    }
+}

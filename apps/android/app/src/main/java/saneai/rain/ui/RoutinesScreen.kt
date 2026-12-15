@@ -64,7 +64,11 @@ fun RoutinesScreen(app: RainApp, name: String, top: Dp, bottom: Dp, onOpen: (Str
     var error by remember { mutableStateOf<String?>(null) }
     var reminders by remember { mutableStateOf<List<Reminder>>(emptyList()) }
     val remindersChanged by Reminders.changed.collectAsState()
-    LaunchedEffect(remindersChanged) { io { app.core.reminders() }.onSuccess { reminders = it } }
+    // A reminder leaves the list once its time has passed: read again each
+    // minute and whenever the app comes back.
+    val now = minuteTick()
+    LaunchedEffect(remindersChanged, now) { io { app.core.reminders() }.onSuccess { reminders = it } }
+    val upcoming = reminders.filter { it.dueAt > now }
 
     val askToNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     fun notifyAllowed(): Boolean =
@@ -89,7 +93,7 @@ fun RoutinesScreen(app: RainApp, name: String, top: Dp, bottom: Dp, onOpen: (Str
     }
 
     PageList(top, bottom) {
-            item { Note("$name runs these on its own and lets you know when a reply is ready. Ask $name to remind you of something and it shows up here too.") }
+            item { Note("$name runs these on its own and tells you when there's a reply. Reminders you ask for show here until they go off.") }
             item {
                 Card {
                     OutlinedTextField(
@@ -133,9 +137,9 @@ fun RoutinesScreen(app: RainApp, name: String, top: Dp, bottom: Dp, onOpen: (Str
                 }
             }
             item { ErrorLine(error) }
-            if (reminders.isNotEmpty()) {
+            if (upcoming.isNotEmpty()) {
                 item { Note("Reminders") }
-                items(reminders, key = { "r-" + it.id }) { reminder ->
+                items(upcoming, key = { "r-" + it.id }) { reminder ->
                     Card {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {

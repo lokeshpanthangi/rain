@@ -43,6 +43,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -324,7 +326,7 @@ fun ToggleRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit, sub:
 fun PageList(top: Dp, bottom: Dp, content: LazyListScope.() -> Unit) {
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = top + 12.dp, bottom = bottom + 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = top + 22.dp, bottom = bottom + 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         content = content,
     )
@@ -454,3 +456,32 @@ fun Gap(h: Dp) = Spacer(Modifier.height(h))
 
 @Composable
 fun HGap(w: Dp) = Spacer(Modifier.width(w))
+
+/**
+ * The time now in unix seconds, updated each minute while the screen is in
+ * front and again whenever the app comes back, so lists of things with a
+ * time (reminders, today's events) drop what has passed.
+ */
+@Composable
+fun minuteTick(): Long {
+    var now by androidx.compose.runtime.remember { androidx.compose.runtime.mutableLongStateOf(System.currentTimeMillis() / 1000) }
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.LaunchedEffect(owner) {
+        owner.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+            while (true) {
+                val ms = System.currentTimeMillis()
+                now = ms / 1000
+                kotlinx.coroutines.delay(60_000 - ms % 60_000 + 50)
+            }
+        }
+    }
+    return now
+}
+
+/** "₹1,23,456" or "₹250.50", from paise. */
+fun rupees(paise: Long): String {
+    val format = java.text.NumberFormat.getCurrencyInstance(java.util.Locale.forLanguageTag("en-IN"))
+    format.maximumFractionDigits = if (paise % 100 == 0L) 0 else 2
+    format.minimumFractionDigits = if (paise % 100 == 0L) 0 else 2
+    return format.format(paise / 100.0)
+}

@@ -24,7 +24,16 @@ class RainApp : Application() {
             getString(R.string.routines_channel),
             NotificationManager.IMPORTANCE_DEFAULT,
         ).apply { description = getString(R.string.routines_channel_about) }
-        getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        val manager = getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(channel)
+        manager.createNotificationChannel(
+            NotificationChannel(RoutineRunner.BRIEF_CHANNEL, "Morning brief", NotificationManager.IMPORTANCE_DEFAULT)
+                .apply { description = "What today holds, once a morning." },
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(RoutineRunner.CHECK_IN_CHANNEL, "Check-ins", NotificationManager.IMPORTANCE_DEFAULT)
+                .apply { description = "Messages the assistant starts on its own, outside your quiet hours." },
+        )
         RoutineWorker.schedule(this)
         AlwaysOn.channel(this)
         Reminders.channel(this)

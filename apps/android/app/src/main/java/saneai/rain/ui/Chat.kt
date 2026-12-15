@@ -380,7 +380,7 @@ fun ChatPane(chat: ChatController, app: RainApp, name: String, top: Dp, bottom: 
             state = listState,
             reverseLayout = true,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = top + 12.dp, bottom = bottom + 16.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = top + 20.dp, bottom = bottom + 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.Bottom),
         ) {
             itemsIndexed(shown, key = { _, line -> line.key }, contentType = { _, line -> line.role }) { r, line ->

@@ -1156,6 +1156,17 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
     
     func updateTask(id: String, title: String, notes: String, dueDay: String?, dueAt: Int64?) throws  -> Task
     
+    /**
+     * Spending and money in for `period`, from bank and UPI texts.
+     */
+    func spendSummary(tools: ToolHost, period: SpendPeriod) throws  -> SpendSummary
+    
+    /**
+     * The phone's texts from the last `days` days, sorted into groups,
+     * newest first, at most 40 a group. Codes are left out.
+     */
+    func textsOverview(tools: ToolHost, days: UInt32) throws  -> TextsOverview
+    
 }
 /**
  * Everything RAIN does on the phone. Open one per app and share it.
@@ -1936,6 +1947,35 @@ open func updateTask(id: String, title: String, notes: String, dueDay: String?, 
         FfiConverterString.lower(notes),
         FfiConverterOptionString.lower(dueDay),
         FfiConverterOptionInt64.lower(dueAt),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Spending and money in for `period`, from bank and UPI texts.
+     */
+open func spendSummary(tools: ToolHost, period: SpendPeriod)throws  -> SpendSummary  {
+    return try  FfiConverterTypeSpendSummary_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_spend_summary(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeToolHost_lower(tools),
+        FfiConverterTypeSpendPeriod_lower(period),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The phone's texts from the last `days` days, sorted into groups,
+     * newest first, at most 40 a group. Codes are left out.
+     */
+open func textsOverview(tools: ToolHost, days: UInt32)throws  -> TextsOverview  {
+    return try  FfiConverterTypeTextsOverview_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_texts_overview(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeToolHost_lower(tools),
+        FfiConverterUInt32.lower(days),uniffiCallStatus
     )
 })
 }
@@ -6438,6 +6478,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_update_task() != 23985) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_spend_summary() != 6494) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_texts_overview() != 657) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_replylistener_on_text() != 4234) {

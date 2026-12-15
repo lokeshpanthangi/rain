@@ -96,6 +96,9 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import kotlinx.coroutines.launch
 import saneai.rain.ui.AskFirstDialog
+import saneai.rain.ui.BriefScreen
+import saneai.rain.ui.TasksScreen
+import saneai.rain.ui.TextsScreen
 import saneai.rain.ui.ChatController
 import saneai.rain.ui.ChatPane
 import saneai.rain.ui.CircleButton
@@ -128,6 +131,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val app = application as RainApp
         handleSignIn(intent)
+        handleOpen(intent)
         // Back in the app: make sure Always on is running if it should be.
         if (app.prefs.alwaysOn.value) AlwaysOn.start(this)
         setContent {
@@ -148,20 +152,40 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleSignIn(intent)
+        handleOpen(intent)
     }
 
-    /** A connection's sign-in page sent the person back: finish signing in. */
+    /** A note was tapped: open the page it's about. */
+    private fun handleOpen(intent: Intent?) {
+        val open = intent?.getStringExtra(RoutineRunner.OPEN) ?: return
+        Opens.target.value = open
+        intent.removeExtra(RoutineRunner.OPEN)
+    }
+
+    /** A sign-in page sent the person back: finish signing in. */
     private fun handleSignIn(intent: Intent?) {
         val data = intent?.data ?: return
-        if (data.scheme != "in.saneai.rain") return
         val app = application as RainApp
+        val url = data.toString()
+        val ours = data.scheme == "in.saneai.rain" || data.scheme?.startsWith("com.googleusercontent.apps.") == true
+        if (!ours) return
         SignIns.result.value = "Finishing sign-in…"
         Thread {
-            val message = runCatching { app.core.finishMcpSignIn(data.toString(), AppTools(app)) }
-                .fold(
+            val host = AppTools(app)
+            val message = if (runCatching { app.core.isAppSignIn(url) }.getOrDefault(false)) {
+                runCatching { app.core.finishAppSignIn(url, host) }.fold(
+                    onSuccess = { link ->
+                        Briefs.stale.value = true
+                        "Connected ${link.name}" + if (link.account.isNotBlank()) " as ${link.account}." else "."
+                    },
+                    onFailure = { it.message ?: "Sign-in didn't finish." },
+                )
+            } else {
+                runCatching { app.core.finishMcpSignIn(url, host) }.fold(
                     onSuccess = { "Signed in to ${it.name}." },
                     onFailure = { it.message ?: "Sign-in didn't finish." },
                 )
+            }
             SignIns.result.value = message
         }.start()
         setIntent(Intent(intent).setData(null))
@@ -199,7 +223,15 @@ private fun Root(app: RainApp) {
  * The four places under the bars, in the order they sit side by side:
  * moving to one further right slides in from the right, and back from the left.
  */
-private enum class Screen(val label: String) { Chat("Chat"), Routines("Routines"), Memory("Memory"), Connections("Connections") }
+private enum class Screen(val label: String) {
+    Chat("Chat"),
+    Today("Today"),
+    Tasks("Tasks"),
+    Routines("Routines"),
+    Memory("Memory"),
+    Connections("Connections"),
+    Texts("Texts"),
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -224,6 +256,23 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
     LaunchedEffect(Unit) { if (openSpace.isNullOrEmpty()) chat.open(null) else chat.open(openSpace) }
     LaunchedEffect(chat.space) { openSpace = chat.space }
 
+    // A tapped note names the page it's about.
+    val target by Opens.target.collectAsState()
+    LaunchedEffect(target) {
+        val open = target ?: return@LaunchedEffect
+        Opens.target.value = null
+        drawer = false
+        settings = false
+        when {
+            open == "brief" -> screen = Screen.Today
+            open == "tasks" -> screen = Screen.Tasks
+            open.startsWith("chat:") -> {
+                chat.open(open.removePrefix("chat:"))
+                screen = Screen.Chat
+            }
+        }
+    }
+
     // A reminder was set but notifications are off: ask once, right then.
     val needsNotes by Reminders.needsNotifications.collectAsState()
     val askNotes = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -238,6 +287,7 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
         when {
             settings -> settings = false
             drawer -> drawer = false
+            screen == Screen.Texts -> screen = Screen.Connections
             else -> screen = Screen.Chat
         }
     }
@@ -271,8 +321,16 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
                     chat.open(id)
                     screen = Screen.Chat
                 }
+                Screen.Today -> BriefScreen(
+                    app, name, top, bottom,
+                    onConnections = { screen = Screen.Connections },
+                    onTasks = { screen = Screen.Tasks },
+                    onTexts = { screen = Screen.Texts },
+                )
+                Screen.Tasks -> TasksScreen(app, name, top, bottom)
                 Screen.Memory -> MemoryScreen(app, name, top, bottom)
-                Screen.Connections -> ConnectionsPage(app, top, bottom)
+                Screen.Connections -> ConnectionsPage(app, name, top, bottom, onTexts = { screen = Screen.Texts })
+                Screen.Texts -> TextsScreen(app, name, top, bottom)
             }
         }
 
@@ -343,7 +401,8 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
 /** The page colour behind a floating bar of [height], fading out toward the page. */
 @Composable
 private fun BarBackdrop(height: Dp, fromTop: Boolean, modifier: Modifier = Modifier) {
-    val fade = 20.dp
+    // Shorter than the room pages leave under the bars, so nothing at rest sits in it.
+    val fade = 16.dp
     Column(modifier.fillMaxWidth()) {
         if (!fromTop) Box(Modifier.fillMaxWidth().height(fade).background(Brush.verticalGradient(listOf(Color.Transparent, Rain.bg))))
         Box(Modifier.fillMaxWidth().height(height).background(Rain.bg))
@@ -430,13 +489,13 @@ private fun TopBar(
 }
 
 /**
- * Chat and Routines in one pill, Memory in its own circle. The light patch
+ * Chat, Today, Tasks and Routines in one pill, Memory in its own circle. The light patch
  * behind the chosen tab slides to the tab you pick.
  */
 @Composable
 private fun NavRow(screen: Screen, onPick: (Screen) -> Unit) {
     val reduced = saneai.rain.ui.LocalReducedMotion.current
-    val tabs = listOf(Screen.Chat, Screen.Routines)
+    val tabs = listOf(Screen.Chat, Screen.Today, Screen.Tasks, Screen.Routines)
     val chosen = tabs.indexOf(screen)
     val slide by animateFloatAsState(
         targetValue = chosen.coerceAtLeast(0).toFloat(),
@@ -458,11 +517,11 @@ private fun NavRow(screen: Screen, onPick: (Screen) -> Unit) {
                 .border(1.dp, Rain.line, RoundedCornerShape(34.dp))
                 .padding(6.dp),
         ) {
-            val half = maxWidth / 2
+            val part = maxWidth / tabs.size
             Box(
                 Modifier
-                    .offset(x = half * slide)
-                    .width(half)
+                    .offset(x = part * slide)
+                    .width(part)
                     .fillMaxHeight()
                     .graphicsLayer { alpha = patch }
                     .clip(RoundedCornerShape(28.dp))
@@ -483,9 +542,21 @@ private fun NavRow(screen: Screen, onPick: (Screen) -> Unit) {
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        val icon: ImageVector = if (t == Screen.Chat) RainIcons.Chat else RainIcons.Routines
+                        val icon: ImageVector = when (t) {
+                            Screen.Chat -> RainIcons.Chat
+                            Screen.Today -> RainIcons.Sun
+                            Screen.Tasks -> RainIcons.Tasks
+                            else -> RainIcons.Routines
+                        }
                         Icon(icon, null, tint = tint, modifier = Modifier.size(22.dp))
-                        Text(t.label, color = tint, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        // Four tabs share the pill: the label shrinks before it cuts.
+                        BasicText(
+                            t.label,
+                            style = TextStyle(color = tint, fontWeight = FontWeight.Bold, fontSize = 12.sp),
+                            maxLines = 1,
+                            autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
+                            modifier = Modifier.padding(horizontal = 2.dp),
+                        )
                     }
                 }
             }

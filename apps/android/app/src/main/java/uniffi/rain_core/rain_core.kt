@@ -965,6 +965,10 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_update_task(
     ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_spend_summary(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_texts_overview(
+    ): Int
     external fun uniffi_rain_core_checksum_method_replylistener_on_text(
     ): Int
     external fun uniffi_rain_core_checksum_method_toolhost_secret(
@@ -1132,6 +1136,10 @@ internal object UniffiLib {
     external fun uniffi_rain_core_fn_method_raincore_tasks(`ptr`: Long,`includeDone`: Byte,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_update_task(`ptr`: Long,`id`: RustBuffer.ByValue,`title`: RustBuffer.ByValue,`notes`: RustBuffer.ByValue,`dueDay`: RustBuffer.ByValue,`dueAt`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_spend_summary(`ptr`: Long,`tools`: Long,`period`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_texts_overview(`ptr`: Long,`tools`: Long,`days`: Int,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_clone_replylistener(`handle`: Long,uniffi_out_err: Pointer, 
     ): Long
@@ -1474,6 +1482,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_update_task() and 0xFFFF) != 23985) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_spend_summary() and 0xFFFF) != 6494) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_texts_overview() and 0xFFFF) != 657) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_replylistener_on_text() and 0xFFFF) != 4234) {
@@ -2599,6 +2613,17 @@ public interface RainCoreInterface {
     
     fun `updateTask`(`id`: kotlin.String, `title`: kotlin.String, `notes`: kotlin.String, `dueDay`: kotlin.String?, `dueAt`: kotlin.Long?): Task
     
+    /**
+     * Spending and money in for `period`, from bank and UPI texts.
+     */
+    fun `spendSummary`(`tools`: ToolHost, `period`: SpendPeriod): SpendSummary
+    
+    /**
+     * The phone's texts from the last `days` days, sorted into groups,
+     * newest first, at most 40 a group. Codes are left out.
+     */
+    fun `textsOverview`(`tools`: ToolHost, `days`: kotlin.UInt): TextsOverview
+    
     companion object
 }
 
@@ -3692,6 +3717,45 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
         FfiConverterString.lower(`notes`),
         FfiConverterOptionalString.lower(`dueDay`),
         FfiConverterOptionalLong.lower(`dueAt`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Spending and money in for `period`, from bank and UPI texts.
+     */
+    @Throws(RainException::class)override fun `spendSummary`(`tools`: ToolHost, `period`: SpendPeriod): SpendSummary {
+            return FfiConverterTypeSpendSummary.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_spend_summary(
+        it,
+        
+        FfiConverterTypeToolHost.lower(`tools`),
+        FfiConverterTypeSpendPeriod.lower(`period`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The phone's texts from the last `days` days, sorted into groups,
+     * newest first, at most 40 a group. Codes are left out.
+     */
+    @Throws(RainException::class)override fun `textsOverview`(`tools`: ToolHost, `days`: kotlin.UInt): TextsOverview {
+            return FfiConverterTypeTextsOverview.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_texts_overview(
+        it,
+        
+        FfiConverterTypeToolHost.lower(`tools`),
+        FfiConverterUInt.lower(`days`),_status)
 }
     }
     )

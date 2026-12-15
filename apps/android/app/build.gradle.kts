@@ -9,6 +9,18 @@ plugins {
 // install; such builds can't update an install signed with another key.
 val releaseStore: String? = System.getenv("RAIN_KEYSTORE_PATH")
 
+// Google sends its sign-in back to "com.googleusercontent.apps.<client id
+// start>", so the app must claim that scheme. The client ID lives in the
+// core's apps.json; without one, a scheme nobody uses stands in.
+val googleScheme: String = run {
+    val json = rootProject.file("../../crates/rain-core/apps.json")
+    val id = if (json.exists()) {
+        Regex("\"google_client_id\"\\s*:\\s*\"([^\"]*)\"").find(json.readText())?.groupValues?.get(1).orEmpty()
+    } else ""
+    val prefix = id.removeSuffix(".apps.googleusercontent.com").trim()
+    if (prefix.isEmpty()) "in.saneai.rain.google" else "com.googleusercontent.apps.$prefix"
+}
+
 android {
     namespace = "saneai.rain"
     compileSdk = 36
@@ -20,6 +32,7 @@ android {
         versionCode = (System.getenv("RAIN_VERSION_CODE") ?: "1").toInt()
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        manifestPlaceholders["googleScheme"] = googleScheme
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
         }

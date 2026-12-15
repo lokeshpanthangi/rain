@@ -59,7 +59,27 @@ class Prefs(context: Context) {
         store.edit().putBoolean(ALWAYS_ON, on).apply()
     }
 
+    private val readTextsFlow = MutableStateFlow(store.getBoolean(READ_TEXTS, false))
+    /** The assistant may read the phone's text messages. Off unless the person turns it on. */
+    val readTexts: StateFlow<Boolean> = readTextsFlow.asStateFlow()
+
+    fun setReadTexts(on: Boolean) {
+        readTextsFlow.value = on
+        store.edit().putBoolean(READ_TEXTS, on).apply()
+    }
+
+    private val phoneCalendarFlow = MutableStateFlow(store.getBoolean(PHONE_CALENDAR, false))
+    /** The day brief reads the phone's own calendar. Off unless the person turns it on. */
+    val phoneCalendar: StateFlow<Boolean> = phoneCalendarFlow.asStateFlow()
+
+    fun setPhoneCalendar(on: Boolean) {
+        phoneCalendarFlow.value = on
+        store.edit().putBoolean(PHONE_CALENDAR, on).apply()
+    }
+
     private companion object {
+        const val READ_TEXTS = "read_texts"
+        const val PHONE_CALENDAR = "phone_calendar"
         const val LOOK = "look"
         const val SET_UP = "set_up"
         const val READ_ALOUD = "read_aloud"

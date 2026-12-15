@@ -71,6 +71,11 @@ final class AppTools: ToolHost, @unchecked Sendable {
 
     func remindersChanged() { Reminders.sync() }
 
+    // iPhone apps can't read SMS, so texts are never offered here.
+    func canReadTexts() -> Bool { false }
+
+    func textMessages(since: Int64, limit: UInt32) -> [TextMessage] { [] }
+
     func onActivity(text: String) {
         guard !background else { return }
         DispatchQueue.main.async { MainActor.assumeIsolated { Asking.shared.doing = text } }

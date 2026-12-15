@@ -662,6 +662,16 @@ RustBuffer uniffi_rain_core_fn_method_raincore_tasks(uint64_t ptr, int8_t includ
 RustBuffer uniffi_rain_core_fn_method_raincore_update_task(uint64_t ptr, RustBuffer id, RustBuffer title, RustBuffer notes, RustBuffer due_day, RustBuffer due_at, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SPEND_SUMMARY
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SPEND_SUMMARY
+RustBuffer uniffi_rain_core_fn_method_raincore_spend_summary(uint64_t ptr, uint64_t tools, RustBuffer period, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_TEXTS_OVERVIEW
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_TEXTS_OVERVIEW
+RustBuffer uniffi_rain_core_fn_method_raincore_texts_overview(uint64_t ptr, uint64_t tools, uint32_t days, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_CLONE_REPLYLISTENER
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_CLONE_REPLYLISTENER
 uint64_t uniffi_rain_core_fn_clone_replylistener(uint64_t handle, RustCallStatus *_Nonnull out_status
@@ -1391,6 +1401,18 @@ uint16_t uniffi_rain_core_checksum_method_raincore_tasks(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_UPDATE_TASK
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_UPDATE_TASK
 uint16_t uniffi_rain_core_checksum_method_raincore_update_task(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SPEND_SUMMARY
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SPEND_SUMMARY
+uint16_t uniffi_rain_core_checksum_method_raincore_spend_summary(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_TEXTS_OVERVIEW
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_TEXTS_OVERVIEW
+uint16_t uniffi_rain_core_checksum_method_raincore_texts_overview(void
     
 );
 #endif

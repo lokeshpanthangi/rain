@@ -16,6 +16,11 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- Text messages, read only and only after the person turns on "Read my texts" in
+         Connections. RAIN never sends a text. Codes in texts are dropped before anything sees them. -->
+    <uses-permission android:name="android.permission.READ_SMS" />
+    <!-- The phone's calendar for the day brief, only after the person turns it on. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
 
     <!-- The phone's own speech recogniser and voice, for talking and reading aloud. -->
     <queries>
@@ -53,6 +58,20 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="in.saneai.rain" android:path="/oauth" />
+            </intent-filter>
+            <!-- Microsoft sign-in comes back as in.saneai.rain://auth. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="in.saneai.rain" android:host="auth" />
+            </intent-filter>
+            <!-- Google sign-in comes back on the scheme Google gives the app's client ID. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="${googleScheme}" android:path="/oauth2redirect" />
             </intent-filter>
         </activity>
 

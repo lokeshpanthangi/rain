@@ -1,5 +1,10 @@
 package saneai.rain.ui
 
+import android.app.TimePickerDialog
+import android.text.format.DateFormat
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import uniffi.rain_core.NudgeSettings
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -331,6 +336,8 @@ fun SettingsContent(
         }
         item { GroupLabel("In the background") }
         item { AlwaysOnRow(app, name) }
+        item { GroupLabel("$name starts the talk") }
+        item { OnItsOwn(app, name) }
         item { GroupLabel("Apps and the internet") }
         item {
             Group {
@@ -463,4 +470,71 @@ private fun AlwaysOnRow(app: RainApp, name: String) {
             ) { Icon(RainIcons.Forward, null, tint = Rain.muted, modifier = Modifier.size(20.dp)) }
         }
     }
+}
+
+/**
+ * Messages RAIN starts on its own and the morning brief. The model decides
+ * what to say from the day; these only set when it may speak and how often.
+ */
+@Composable
+private fun OnItsOwn(app: RainApp, name: String) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var s by remember { mutableStateOf<NudgeSettings?>(null) }
+    LaunchedEffect(Unit) { io { app.core.nudgeSettings() }.onSuccess { s = it } }
+    val now = s ?: return
+
+    fun save(next: NudgeSettings) {
+        s = next
+        scope.launch { io { app.core.setNudgeSettings(next) }.onSuccess { s = it } }
+    }
+    fun pick(current: String, onPicked: (String) -> Unit) {
+        val (h, m) = current.split(":").let { (it.getOrNull(0)?.toIntOrNull() ?: 8) to (it.getOrNull(1)?.toIntOrNull() ?: 0) }
+        TimePickerDialog(context, { _, hh, mm -> onPicked(String.format(Locale.US, "%02d:%02d", hh, mm)) }, h, m, DateFormat.is24HourFormat(context)).show()
+    }
+
+    Group {
+        ToggleRow(
+            "Morning brief",
+            now.briefEnabled,
+            { save(now.copy(briefEnabled = it)) },
+            sub = "Your to-do list for the day, from mail, calendar, texts and tasks.",
+            icon = RainIcons.Sun,
+        )
+        if (now.briefEnabled) {
+            RowLine()
+            GroupRow("Brief at", timeLabel(context, now.briefAt), RainIcons.Bell, onClick = { pick(now.briefAt) { save(now.copy(briefAt = it)) } })
+        }
+        RowLine()
+        ToggleRow(
+            "Message me on my own",
+            now.enabled,
+            { save(now.copy(enabled = it)) },
+            sub = "$name looks at your day and writes when something is worth it: new mail to check, a task, or how your day went.",
+            icon = RainIcons.Chat,
+        )
+        if (now.enabled) {
+            RowLine()
+            GroupRow(
+                "Quiet hours",
+                "${timeLabel(context, now.quietFrom)} to ${timeLabel(context, now.quietTo)}",
+                RainIcons.Moon,
+                onClick = { pick(now.quietFrom) { from -> pick(now.quietTo) { to -> save(now.copy(quietFrom = from, quietTo = to)) } } },
+            )
+            RowLine()
+            GroupRow("At most", "${now.maxPerDay} a day", RainIcons.Gauge) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(2u, 4u, 6u).forEach { n -> Chip("$n", now.maxPerDay == n) { save(now.copy(maxPerDay = n)) } }
+                }
+            }
+        }
+    }
+    Note("With Always on they arrive on time. Without it the phone may hold them back a while.", Modifier.padding(start = 18.dp, top = 8.dp))
+}
+
+private fun timeLabel(context: android.content.Context, hm: String): String {
+    val parts = hm.split(":")
+    val t = java.time.LocalTime.of(parts.getOrNull(0)?.toIntOrNull() ?: 0, parts.getOrNull(1)?.toIntOrNull() ?: 0)
+    val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a"
+    return t.format(java.time.format.DateTimeFormatter.ofPattern(pattern, Locale.getDefault()))
 }

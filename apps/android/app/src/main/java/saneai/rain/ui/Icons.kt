@@ -69,6 +69,16 @@ object RainIcons {
     val Trash = icon("Trash", 1.9f, "M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12")
     val Gauge = icon("Gauge", 1.9f, "M4.5 17a8.5 8.5 0 1 1 15 0", "M12 13l3-4")
     val Globe = icon("Globe", 1.8f, circle(12f, 12f, 8.5f), "M3.5 12h17M12 3.5c2.5 2.6 3.5 5.4 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.4-3.5-8.5s1-5.9 3.5-8.5z")
+    val Tasks = icon("Tasks", 1.9f, "M4 6.5l1.8 1.8L9 5M4 12.5l1.8 1.8L9 11M4 18.5l1.8 1.8L9 17", "M12.5 7h7.5M12.5 13h7.5M12.5 19h7.5")
+    val Texts = icon(
+        "Texts", 1.9f,
+        "M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8l-4.5 3.5V17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z", "M7.5 9.5h9M7.5 12.5h6",
+    )
+    val Calendar = icon("Calendar", 1.9f, rect(4f, 5.5f, 16f, 15f, 2.5f), "M4 10h16M8.5 3.5v4M15.5 3.5v4")
+    val Mail = icon("Mail", 1.9f, rect(3.5f, 5.5f, 17f, 13f, 2.5f), "M4.5 7.5l7.5 5.5 7.5-5.5")
+    val Refresh = icon("Refresh", 2f, "M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4")
+    val Bell = icon("Bell", 1.9f, "M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5h4")
+    val Rupee = icon("Rupee", 1.9f, "M7 5h10M7 9h10M7 5c5 0 6.5 2 6.5 4S11.5 13 7 13l7.5 6")
     val Lock = icon("Lock", 1.8f, rect(5f, 10.5f, 14f, 10f, 2.5f), "M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5")
 }
 
