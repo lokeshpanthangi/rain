@@ -399,6 +399,7 @@ struct MessageBar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
+            BrowserPill(name: name)
             if let error = model.error {
                 HStack(alignment: .top, spacing: 8) {
                     Text(error).font(.rain(15)).foregroundStyle(Theme.danger).frame(maxWidth: .infinity, alignment: .leading)

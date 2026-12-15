@@ -224,6 +224,28 @@ struct ConnectionsPage: View {
             AppCatalog()
             ConnectionsCard()
             InternetCard()
+            GroupLabel("Browser")
+            BrowserCard(name: name)
+        }
+    }
+}
+
+/// The assistant's own browser: what it is, and a way to forget every sign-in in it.
+struct BrowserCard: View {
+    var name: String
+    @State private var cleared = false
+
+    var body: some View {
+        Card {
+            Text("\(name)'s browser").font(.rain(17, .medium))
+            Note(cleared
+                ? "Cleared. Sites have forgotten you here."
+                : "A real browser on this iPhone, apart from Safari. \(name) asks before anything that books, pays, sends, posts or signs up, and never types passwords or cards.")
+            Button("Clear sign-ins") {
+                Browser.shared.clear()
+                cleared = true
+            }
+            .buttonStyle(QuietButtonStyle())
         }
     }
 }

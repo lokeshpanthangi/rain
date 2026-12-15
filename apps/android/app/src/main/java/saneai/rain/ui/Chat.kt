@@ -650,6 +650,7 @@ fun MessageBar(chat: ChatController, app: RainApp, name: String) {
 
     val hasInput = chat.draft.isNotBlank()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        BrowserPill(name)
         // Problems show right above the box, where the eyes already are.
         AnimatedVisibility(
             visible = chat.error != null,

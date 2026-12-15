@@ -23,6 +23,7 @@ use serde_json::Value;
 
 mod apps;
 mod assist;
+mod browser;
 mod db;
 mod mcp;
 mod model;
@@ -33,6 +34,7 @@ mod texts;
 mod tools;
 
 pub use apps::{AppKind, AppLink, CatalogAuth, CatalogEntry};
+pub use browser::{BrowserCommand, BrowserPage, browser_script};
 pub use nudge::{Nudge, NudgeSettings};
 pub use plan::{BriefItem, BriefKind, DayBrief, PhoneItem, TaskSource, TodoTask};
 pub use texts::{
@@ -314,6 +316,12 @@ pub trait ToolHost: Send + Sync {
     /// Text messages received since `since` (unix seconds), newest first, at
     /// most `limit`. Empty when reading texts is off.
     fn text_messages(&self, since: i64, limit: u32) -> Vec<TextMessage>;
+    /// Whether the phone's own browser is there for RAIN to use. False in
+    /// the background, where nobody can watch or take over.
+    fn has_browser(&self) -> bool;
+    /// Do one thing in the phone's browser and return the page after it.
+    /// Blocks until the page settles.
+    fn browser(&self, command: BrowserCommand) -> BrowserPage;
 }
 
 /// A one-off notification at a set time.
@@ -1270,6 +1278,7 @@ struct Toolkit {
     /// Model-facing name → the connection's tool.
     mcp: HashMap<String, McpEntry>,
     seen: tools::Seen,
+    browser: browser::Session,
 }
 
 #[derive(Debug, Clone)]
@@ -1364,6 +1373,10 @@ impl RainCore {
                 relay.on_text(note.into());
                 break;
             }
+            // Addresses a search on the model's side found may be opened.
+            if let Some(raw) = &reply.raw {
+                kit.seen.add(&raw.to_string());
+            }
             let mut assistant = Turn::assistant(reply.text.clone());
             assistant.tool_calls = reply.tool_calls.clone();
             assistant.raw = reply.raw.clone();
@@ -1422,6 +1435,9 @@ impl RainCore {
             if host.is_some_and(|h| h.can_read_texts()) {
                 kit.tools.extend(texts::text_tools());
             }
+            if host.is_some_and(|h| h.has_browser()) {
+                kit.tools.extend(browser::browser_tools());
+            }
             let servers = {
                 let db = self.db();
                 let mut stmt = db.prepare_cached(&format!(
@@ -1441,6 +1457,7 @@ impl RainCore {
                         || name == tools::FETCH_TOOL
                         || name == tools::SEARCH_TOOL
                         || assist::is_builtin(&name)
+                        || browser::is_browser_tool(&name)
                     {
                         let suffix = format!("_{n}");
                         name.truncate(64 - suffix.len());
@@ -1494,6 +1511,14 @@ impl RainCore {
             }
         };
         let input = &call.input;
+        if browser::is_browser_tool(&call.name)
+            && let Some(host) = host.filter(|h| h.has_browser())
+        {
+            return match kit.browser.run(&call.name, input, host, &mut kit.seen) {
+                Ok(text) => result(text, false),
+                Err(reason) => result(reason, true),
+            };
+        }
         match call.name.as_str() {
             tools::FETCH_TOOL if kit.tools.iter().any(|t| t.name == tools::FETCH_TOOL) => {
                 let Some(url) = input["url"].as_str() else {

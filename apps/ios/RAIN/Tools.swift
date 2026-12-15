@@ -76,6 +76,17 @@ final class AppTools: ToolHost, @unchecked Sendable {
 
     func textMessages(since: Int64, limit: UInt32) -> [TextMessage] { [] }
 
+    // Only with the person there to watch and take over, never in the background.
+    func hasBrowser() -> Bool { !background }
+
+    func browser(command: BrowserCommand) -> BrowserPage {
+        if Thread.isMainThread {
+            return BrowserPage(url: "", title: "", snapshot: "", error: "The browser can't be used from here.", held: false)
+        }
+        let browser = DispatchQueue.main.sync { MainActor.assumeIsolated { Browser.shared } }
+        return browser.run(command)
+    }
+
     func onActivity(text: String) {
         guard !background else { return }
         DispatchQueue.main.async { MainActor.assumeIsolated { Asking.shared.doing = text } }

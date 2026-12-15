@@ -96,6 +96,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import kotlinx.coroutines.launch
 import saneai.rain.ui.AskFirstDialog
+import saneai.rain.ui.BrowserSheet
 import saneai.rain.ui.BriefScreen
 import saneai.rain.ui.TasksScreen
 import saneai.rain.ui.TextsScreen
@@ -215,6 +216,7 @@ private fun Root(app: RainApp) {
             }
         }
         AskFirstDialog()
+        BrowserSheet(name)
     }
 }
 

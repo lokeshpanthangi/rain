@@ -313,6 +313,20 @@ typedef void (*UniffiCallbackInterfaceToolHostMethod6)(uint64_t, int64_t, uint32
     );
 
 #endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD7
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD7
+typedef void (*UniffiCallbackInterfaceToolHostMethod7)(uint64_t, int8_t* _Nonnull, 
+        RustCallStatus *_Nonnull uniffiCallStatus
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD8
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD8
+typedef void (*UniffiCallbackInterfaceToolHostMethod8)(uint64_t, RustBuffer, RustBuffer* _Nonnull, 
+        RustCallStatus *_Nonnull uniffiCallStatus
+    );
+
+#endif
 #ifndef UNIFFI_FFIDEF_V_TABLE_CALLBACK_INTERFACE_LOCAL_MODEL
 #define UNIFFI_FFIDEF_V_TABLE_CALLBACK_INTERFACE_LOCAL_MODEL
 typedef struct UniffiVTableCallbackInterfaceLocalModel {
@@ -344,6 +358,8 @@ typedef struct UniffiVTableCallbackInterfaceToolHost {
     UniffiCallbackInterfaceToolHostMethod4 _Nonnull remindersChanged;
     UniffiCallbackInterfaceToolHostMethod5 _Nonnull canReadTexts;
     UniffiCallbackInterfaceToolHostMethod6 _Nonnull textMessages;
+    UniffiCallbackInterfaceToolHostMethod7 _Nonnull hasBrowser;
+    UniffiCallbackInterfaceToolHostMethod8 _Nonnull browser;
 } UniffiVTableCallbackInterfaceToolHost;
 
 #endif
@@ -742,6 +758,16 @@ int8_t uniffi_rain_core_fn_method_toolhost_can_read_texts(uint64_t ptr, RustCall
 RustBuffer uniffi_rain_core_fn_method_toolhost_text_messages(uint64_t ptr, int64_t since, uint32_t limit, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_HAS_BROWSER
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_HAS_BROWSER
+int8_t uniffi_rain_core_fn_method_toolhost_has_browser(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_BROWSER
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_BROWSER
+RustBuffer uniffi_rain_core_fn_method_toolhost_browser(uint64_t ptr, RustBuffer command, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_CORE_VERSION
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_CORE_VERSION
 RustBuffer uniffi_rain_core_fn_func_core_version(RustCallStatus *_Nonnull out_status
@@ -769,6 +795,12 @@ RustBuffer uniffi_rain_core_fn_func_connection_catalog(RustCallStatus *_Nonnull 
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_GOOGLE_REDIRECT_SCHEME
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_GOOGLE_REDIRECT_SCHEME
 RustBuffer uniffi_rain_core_fn_func_google_redirect_scheme(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_BROWSER_SCRIPT
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_BROWSER_SCRIPT
+RustBuffer uniffi_rain_core_fn_func_browser_script(RustCallStatus *_Nonnull out_status
     
 );
 #endif
@@ -1059,6 +1091,12 @@ uint16_t uniffi_rain_core_checksum_func_connection_catalog(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_FUNC_GOOGLE_REDIRECT_SCHEME
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_FUNC_GOOGLE_REDIRECT_SCHEME
 uint16_t uniffi_rain_core_checksum_func_google_redirect_scheme(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_FUNC_BROWSER_SCRIPT
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_FUNC_BROWSER_SCRIPT
+uint16_t uniffi_rain_core_checksum_func_browser_script(void
     
 );
 #endif
@@ -1461,6 +1499,18 @@ uint16_t uniffi_rain_core_checksum_method_toolhost_can_read_texts(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_TEXT_MESSAGES
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_TEXT_MESSAGES
 uint16_t uniffi_rain_core_checksum_method_toolhost_text_messages(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_HAS_BROWSER
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_HAS_BROWSER
+uint16_t uniffi_rain_core_checksum_method_toolhost_has_browser(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_BROWSER
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_BROWSER
+uint16_t uniffi_rain_core_checksum_method_toolhost_browser(void
     
 );
 #endif

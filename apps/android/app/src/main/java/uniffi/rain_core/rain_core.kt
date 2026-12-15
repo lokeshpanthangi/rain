@@ -738,6 +738,12 @@ internal interface UniffiCallbackInterfaceToolHostMethod5 : com.sun.jna.Callback
 internal interface UniffiCallbackInterfaceToolHostMethod6 : com.sun.jna.Callback {
     fun callback(`uniffiHandle`: Long,`since`: Long,`limit`: Int,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,)
 }
+internal interface UniffiCallbackInterfaceToolHostMethod7 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`uniffiOutReturn`: ByteByReference,uniffiCallStatus: UniffiRustCallStatus,)
+}
+internal interface UniffiCallbackInterfaceToolHostMethod8 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`command`: RustBuffer.ByValue,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,)
+}
 @Structure.FieldOrder("uniffiFree", "uniffiClone", "isAvailable", "generate")
 internal open class UniffiVTableCallbackInterfaceLocalModel(
     @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
@@ -779,7 +785,7 @@ internal open class UniffiVTableCallbackInterfaceReplyListener(
     }
 
 }
-@Structure.FieldOrder("uniffiFree", "uniffiClone", "secret", "saveSecret", "approve", "onActivity", "remindersChanged", "canReadTexts", "textMessages")
+@Structure.FieldOrder("uniffiFree", "uniffiClone", "secret", "saveSecret", "approve", "onActivity", "remindersChanged", "canReadTexts", "textMessages", "hasBrowser", "browser")
 internal open class UniffiVTableCallbackInterfaceToolHost(
     @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
     @JvmField internal var `uniffiClone`: UniffiCallbackInterfaceClone? = null,
@@ -790,6 +796,8 @@ internal open class UniffiVTableCallbackInterfaceToolHost(
     @JvmField internal var `remindersChanged`: UniffiCallbackInterfaceToolHostMethod4? = null,
     @JvmField internal var `canReadTexts`: UniffiCallbackInterfaceToolHostMethod5? = null,
     @JvmField internal var `textMessages`: UniffiCallbackInterfaceToolHostMethod6? = null,
+    @JvmField internal var `hasBrowser`: UniffiCallbackInterfaceToolHostMethod7? = null,
+    @JvmField internal var `browser`: UniffiCallbackInterfaceToolHostMethod8? = null,
 ) : Structure() {
     class UniffiByValue(
         `uniffiFree`: UniffiCallbackInterfaceFree? = null,
@@ -801,7 +809,9 @@ internal open class UniffiVTableCallbackInterfaceToolHost(
         `remindersChanged`: UniffiCallbackInterfaceToolHostMethod4? = null,
         `canReadTexts`: UniffiCallbackInterfaceToolHostMethod5? = null,
         `textMessages`: UniffiCallbackInterfaceToolHostMethod6? = null,
-    ): UniffiVTableCallbackInterfaceToolHost(`uniffiFree`,`uniffiClone`,`secret`,`saveSecret`,`approve`,`onActivity`,`remindersChanged`,`canReadTexts`,`textMessages`,), Structure.ByValue
+        `hasBrowser`: UniffiCallbackInterfaceToolHostMethod7? = null,
+        `browser`: UniffiCallbackInterfaceToolHostMethod8? = null,
+    ): UniffiVTableCallbackInterfaceToolHost(`uniffiFree`,`uniffiClone`,`secret`,`saveSecret`,`approve`,`onActivity`,`remindersChanged`,`canReadTexts`,`textMessages`,`hasBrowser`,`browser`,), Structure.ByValue
 
    internal fun uniffiSetValue(other: UniffiVTableCallbackInterfaceToolHost) {
         `uniffiFree` = other.`uniffiFree`
@@ -813,6 +823,8 @@ internal open class UniffiVTableCallbackInterfaceToolHost(
         `remindersChanged` = other.`remindersChanged`
         `canReadTexts` = other.`canReadTexts`
         `textMessages` = other.`textMessages`
+        `hasBrowser` = other.`hasBrowser`
+        `browser` = other.`browser`
     }
 
 }
@@ -850,6 +862,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_rain_core_checksum_func_connection_catalog(
     ): Int
     external fun uniffi_rain_core_checksum_func_google_redirect_scheme(
+    ): Int
+    external fun uniffi_rain_core_checksum_func_browser_script(
     ): Int
     external fun uniffi_rain_core_checksum_method_localmodel_is_available(
     ): Int
@@ -984,6 +998,10 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_rain_core_checksum_method_toolhost_can_read_texts(
     ): Int
     external fun uniffi_rain_core_checksum_method_toolhost_text_messages(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_toolhost_has_browser(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_toolhost_browser(
     ): Int
     external fun uniffi_rain_core_checksum_constructor_raincore_open(
     ): Int
@@ -1169,6 +1187,10 @@ internal object UniffiLib {
     ): Byte
     external fun uniffi_rain_core_fn_method_toolhost_text_messages(`ptr`: Long,`since`: Long,`limit`: Int,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_toolhost_has_browser(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): Byte
+    external fun uniffi_rain_core_fn_method_toolhost_browser(`ptr`: Long,`command`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_func_core_version(uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_func_mcp_redirect_uri(uniffi_out_err: Pointer, 
@@ -1178,6 +1200,8 @@ internal object UniffiLib {
     external fun uniffi_rain_core_fn_func_connection_catalog(uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_func_google_redirect_scheme(uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_func_browser_script(uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun ffi_rain_core_rustbuffer_alloc(`size`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1311,6 +1335,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_func_google_redirect_scheme() and 0xFFFF) != 12687) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_func_browser_script() and 0xFFFF) != 57830) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_localmodel_is_available() and 0xFFFF) != 27276) {
@@ -1512,6 +1539,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_toolhost_text_messages() and 0xFFFF) != 61416) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_toolhost_has_browser() and 0xFFFF) != 16063) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_toolhost_browser() and 0xFFFF) != 49175) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_constructor_raincore_open() and 0xFFFF) != 36938) {
@@ -4284,6 +4317,18 @@ public interface ToolHost {
      */
     fun `textMessages`(`since`: kotlin.Long, `limit`: kotlin.UInt): List<TextMessage>
     
+    /**
+     * Whether the phone's own browser is there for RAIN to use. False in
+     * the background, where nobody can watch or take over.
+     */
+    fun `hasBrowser`(): kotlin.Boolean
+    
+    /**
+     * Do one thing in the phone's browser and return the page after it.
+     * Blocks until the page settles.
+     */
+    fun `browser`(`command`: BrowserCommand): BrowserPage
+    
     companion object
 }
 
@@ -4518,6 +4563,41 @@ open class ToolHostImpl: Disposable, AutoCloseable, ToolHost
     
 
     
+    /**
+     * Whether the phone's own browser is there for RAIN to use. False in
+     * the background, where nobody can watch or take over.
+     */override fun `hasBrowser`(): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_toolhost_has_browser(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Do one thing in the phone's browser and return the page after it.
+     * Blocks until the page settles.
+     */override fun `browser`(`command`: BrowserCommand): BrowserPage {
+            return FfiConverterTypeBrowserPage.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_toolhost_browser(
+        it,
+        
+        FfiConverterTypeBrowserCommand.lower(`command`),_status)
+}
+    }
+    )
+    }
+    
+
+    
 
     
 
@@ -4619,6 +4699,29 @@ internal object uniffiCallbackInterfaceToolHost {
             uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
         }
     }
+    internal object `hasBrowser`: UniffiCallbackInterfaceToolHostMethod7 {
+        override fun callback(`uniffiHandle`: Long,`uniffiOutReturn`: ByteByReference,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeToolHost.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`hasBrowser`(
+                )
+            }
+            val writeReturn = { value: kotlin.Boolean -> uniffiOutReturn.setValue(FfiConverterBoolean.lower(value)) }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
+    internal object `browser`: UniffiCallbackInterfaceToolHostMethod8 {
+        override fun callback(`uniffiHandle`: Long,`command`: RustBuffer.ByValue,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeToolHost.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`browser`(
+                    FfiConverterTypeBrowserCommand.lift(`command`),
+                )
+            }
+            val writeReturn = { value: BrowserPage -> uniffiOutReturn.setValue(FfiConverterTypeBrowserPage.lower(value)) }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
 
     internal object uniffiFree: UniffiCallbackInterfaceFree {
         override fun callback(handle: Long) {
@@ -4642,6 +4745,8 @@ internal object uniffiCallbackInterfaceToolHost {
         `remindersChanged`,
         `canReadTexts`,
         `textMessages`,
+        `hasBrowser`,
+        `browser`,
     )
 
     // Registers the foreign callback with the Rust side.
@@ -4864,6 +4969,71 @@ public object FfiConverterTypeBriefItem: FfiConverterRustBuffer<BriefItem> {
             FfiConverterBoolean.write(value.`overdue`, buf)
             FfiConverterSequenceString.write(value.`sources`, buf)
             FfiConverterSequenceString.write(value.`links`, buf)
+    }
+}
+
+
+
+/**
+ * What the browser shows after a command.
+ */
+data class BrowserPage (
+    var `url`: kotlin.String
+    , 
+    var `title`: kotlin.String
+    , 
+    /**
+     * The page as text, from [`browser_script`]'s `snap()`.
+     */
+    var `snapshot`: kotlin.String
+    , 
+    /**
+     * What went wrong, if anything.
+     */
+    var `error`: kotlin.String?
+    , 
+    /**
+     * The person has taken control; the assistant waits.
+     */
+    var `held`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeBrowserPage: FfiConverterRustBuffer<BrowserPage> {
+    override fun read(buf: ByteBuffer): BrowserPage {
+        return BrowserPage(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: BrowserPage) = (
+            FfiConverterString.allocationSize(value.`url`) +
+            FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterString.allocationSize(value.`snapshot`) +
+            FfiConverterOptionalString.allocationSize(value.`error`) +
+            FfiConverterBoolean.allocationSize(value.`held`)
+    )
+
+    override fun write(value: BrowserPage, buf: ByteBuffer) {
+            FfiConverterString.write(value.`url`, buf)
+            FfiConverterString.write(value.`title`, buf)
+            FfiConverterString.write(value.`snapshot`, buf)
+            FfiConverterOptionalString.write(value.`error`, buf)
+            FfiConverterBoolean.write(value.`held`, buf)
     }
 }
 
@@ -6334,6 +6504,211 @@ public object FfiConverterTypeBriefKind: FfiConverterRustBuffer<BriefKind> {
 
 
 /**
+ * What the app is asked to do in its browser.
+ */
+sealed class BrowserCommand {
+    
+    /**
+     * Load this address.
+     */
+    data class Open(
+        val `url`: kotlin.String) : BrowserCommand()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * Read the page as it is now.
+     */
+    object Read : BrowserCommand()
+    
+    
+    /**
+     * Tap the control with this ref, like "e4".
+     */
+    data class Tap(
+        val `target`: kotlin.String) : BrowserCommand()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * Put text into a box, and press Enter after it when `submit`.
+     */
+    data class Type(
+        val `target`: kotlin.String, 
+        val `text`: kotlin.String, 
+        val `submit`: kotlin.Boolean) : BrowserCommand()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * Scroll a screen down, or up.
+     */
+    data class Scroll(
+        val `down`: kotlin.Boolean) : BrowserCommand()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * Go back a page.
+     */
+    object Back : BrowserCommand()
+    
+    
+    /**
+     * Open the browser sheet so the person can watch or take over.
+     */
+    object Show : BrowserCommand()
+    
+    
+
+    
+
+    
+    
+
+
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeBrowserCommand : FfiConverterRustBuffer<BrowserCommand>{
+    override fun read(buf: ByteBuffer): BrowserCommand {
+        return when(buf.getInt()) {
+            1 -> BrowserCommand.Open(
+                FfiConverterString.read(buf),
+                )
+            2 -> BrowserCommand.Read
+            3 -> BrowserCommand.Tap(
+                FfiConverterString.read(buf),
+                )
+            4 -> BrowserCommand.Type(
+                FfiConverterString.read(buf),
+                FfiConverterString.read(buf),
+                FfiConverterBoolean.read(buf),
+                )
+            5 -> BrowserCommand.Scroll(
+                FfiConverterBoolean.read(buf),
+                )
+            6 -> BrowserCommand.Back
+            7 -> BrowserCommand.Show
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: BrowserCommand): ULong = when(value) {
+        is BrowserCommand.Open -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`url`)
+            )
+        }
+        is BrowserCommand.Read -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is BrowserCommand.Tap -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`target`)
+            )
+        }
+        is BrowserCommand.Type -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`target`)
+                + FfiConverterString.allocationSize(value.`text`)
+                + FfiConverterBoolean.allocationSize(value.`submit`)
+            )
+        }
+        is BrowserCommand.Scroll -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterBoolean.allocationSize(value.`down`)
+            )
+        }
+        is BrowserCommand.Back -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is BrowserCommand.Show -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+    }
+
+    override fun write(value: BrowserCommand, buf: ByteBuffer) {
+        when(value) {
+            is BrowserCommand.Open -> {
+                buf.putInt(1)
+                FfiConverterString.write(value.`url`, buf)
+                Unit
+            }
+            is BrowserCommand.Read -> {
+                buf.putInt(2)
+                Unit
+            }
+            is BrowserCommand.Tap -> {
+                buf.putInt(3)
+                FfiConverterString.write(value.`target`, buf)
+                Unit
+            }
+            is BrowserCommand.Type -> {
+                buf.putInt(4)
+                FfiConverterString.write(value.`target`, buf)
+                FfiConverterString.write(value.`text`, buf)
+                FfiConverterBoolean.write(value.`submit`, buf)
+                Unit
+            }
+            is BrowserCommand.Scroll -> {
+                buf.putInt(5)
+                FfiConverterBoolean.write(value.`down`, buf)
+                Unit
+            }
+            is BrowserCommand.Back -> {
+                buf.putInt(6)
+                Unit
+            }
+            is BrowserCommand.Show -> {
+                buf.putInt(7)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+/**
  * How a ready-made connection is added.
  */
 sealed class CatalogAuth {
@@ -7734,6 +8109,22 @@ public object FfiConverterSequenceTypeTodoTask: FfiConverterRustBuffer<List<Todo
             return FfiConverterString.lift(
     uniffiRustCall() { _status ->
     UniffiLib.uniffi_rain_core_fn_func_google_redirect_scheme(
+    
+        _status)
+}
+    )
+    }
+    
+
+        /**
+         * The script the app runs in every page. It adds `window.__rain` with
+         * `snap()`, `tap(ref)`, `type(ref, text, submit)` and `scroll(down)`, each
+         * returning a JSON string. It reads and acts on the page only; it sends
+         * nothing anywhere.
+         */ fun `browserScript`(): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_func_browser_script(
     
         _status)
 }

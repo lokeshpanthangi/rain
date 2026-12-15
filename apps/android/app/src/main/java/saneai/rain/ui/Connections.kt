@@ -256,6 +256,27 @@ fun ConnectionsPage(app: RainApp, name: String, top: Dp, bottom: Dp, onTexts: ()
         item { AppCatalog(app) }
         item { ConnectionsCard(app) }
         item { InternetCard(app) }
+        item { GroupLabel("Browser") }
+        item { BrowserCard(name) }
+    }
+}
+
+/** The assistant's own browser: what it is, and a way to forget every sign-in in it. */
+@Composable
+private fun BrowserCard(name: String) {
+    var cleared by remember { mutableStateOf(false) }
+    Group {
+        GroupRow(
+            "$name's browser",
+            if (cleared) "Cleared. Sites have forgotten you here."
+            else "A real browser on this phone, apart from your own. $name asks before anything that books, pays, sends, posts or signs up, and never types passwords or cards.",
+            RainIcons.Globe,
+        ) {
+            Pill("Clear", kind = PillKind.Outline, height = 38.dp, padH = 14.dp, onClick = {
+                saneai.rain.Browser.clear()
+                cleared = true
+            })
+        }
     }
 }
 

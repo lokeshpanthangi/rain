@@ -2288,6 +2288,18 @@ public protocol ToolHost: AnyObject, Sendable {
      */
     func textMessages(since: Int64, limit: UInt32)  -> [TextMessage]
     
+    /**
+     * Whether the phone's own browser is there for RAIN to use. False in
+     * the background, where nobody can watch or take over.
+     */
+    func hasBrowser()  -> Bool
+    
+    /**
+     * Do one thing in the phone's browser and return the page after it.
+     * Blocks until the page settles.
+     */
+    func browser(command: BrowserCommand)  -> BrowserPage
+    
 }
 /**
  * What the core needs from the app to use tools: the phone's secure store
@@ -2434,6 +2446,33 @@ open func textMessages(since: Int64, limit: UInt32) -> [TextMessage]  {
             self.uniffiCloneHandle(),
         FfiConverterInt64.lower(since),
         FfiConverterUInt32.lower(limit),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Whether the phone's own browser is there for RAIN to use. False in
+     * the background, where nobody can watch or take over.
+     */
+open func hasBrowser() -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_toolhost_has_browser(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Do one thing in the phone's browser and return the page after it.
+     * Blocks until the page settles.
+     */
+open func browser(command: BrowserCommand) -> BrowserPage  {
+    return try!  FfiConverterTypeBrowserPage_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_toolhost_browser(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeBrowserCommand_lower(command),uniffiCallStatus
     )
 })
 }
@@ -2640,6 +2679,55 @@ fileprivate struct UniffiCallbackInterfaceToolHost {
 
             
             let writeReturn = { uniffiOutReturn.pointee = FfiConverterSequenceTypeTextMessage.lower($0) }
+            uniffiTraitInterfaceCall(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn
+            )
+        },
+        hasBrowser: { (
+            uniffiHandle: UInt64,
+            uniffiOutReturn: UnsafeMutablePointer<Int8>,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+
+            let makeCall: @Sendable () throws -> Bool = {
+                () throws -> Bool in
+                guard let uniffiObj = try? FfiConverterTypeToolHost.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return uniffiObj.hasBrowser(
+                )
+            }
+
+            
+            let writeReturn = { uniffiOutReturn.pointee = FfiConverterBool.lower($0) }
+            uniffiTraitInterfaceCall(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn
+            )
+        },
+        browser: { (
+            uniffiHandle: UInt64,
+            command: RustBuffer,
+            uniffiOutReturn: UnsafeMutablePointer<RustBuffer>,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+            nonisolated(unsafe) let command = command
+
+            let makeCall: @Sendable () throws -> BrowserPage = {
+                () throws -> BrowserPage in
+                guard let uniffiObj = try? FfiConverterTypeToolHost.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return uniffiObj.browser(
+                     command: try FfiConverterTypeBrowserCommand_lift(command)
+                )
+            }
+
+            
+            let writeReturn = { uniffiOutReturn.pointee = FfiConverterTypeBrowserPage_lower($0) }
             uniffiTraitInterfaceCall(
                 callStatus: uniffiCallStatus,
                 makeCall: makeCall,
@@ -2942,6 +3030,93 @@ public func FfiConverterTypeBriefItem_lift(_ buf: RustBuffer) throws -> BriefIte
 #endif
 @Sendable public func FfiConverterTypeBriefItem_lower(_ value: BriefItem) -> RustBuffer {
     return FfiConverterTypeBriefItem.lower(value)
+}
+
+
+/**
+ * What the browser shows after a command.
+ */
+public struct BrowserPage: Equatable, Hashable {
+    public var url: String
+    public var title: String
+    /**
+     * The page as text, from [`browser_script`]'s `snap()`.
+     */
+    public var snapshot: String
+    /**
+     * What went wrong, if anything.
+     */
+    public var error: String?
+    /**
+     * The person has taken control; the assistant waits.
+     */
+    public var held: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(url: String, title: String, 
+        /**
+         * The page as text, from [`browser_script`]'s `snap()`.
+         */snapshot: String, 
+        /**
+         * What went wrong, if anything.
+         */error: String?, 
+        /**
+         * The person has taken control; the assistant waits.
+         */held: Bool) {
+        self.url = url
+        self.title = title
+        self.snapshot = snapshot
+        self.error = error
+        self.held = held
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension BrowserPage: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeBrowserPage: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> BrowserPage {
+        return
+            try BrowserPage(
+                url: FfiConverterString.read(from: &buf), 
+                title: FfiConverterString.read(from: &buf), 
+                snapshot: FfiConverterString.read(from: &buf), 
+                error: FfiConverterOptionString.read(from: &buf), 
+                held: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: BrowserPage, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.url, into: &buf)
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterString.write(value.snapshot, into: &buf)
+        FfiConverterOptionString.write(value.error, into: &buf)
+        FfiConverterBool.write(value.held, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBrowserPage_lift(_ buf: RustBuffer) throws -> BrowserPage {
+    return try FfiConverterTypeBrowserPage.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeBrowserPage_lower(_ value: BrowserPage) -> RustBuffer {
+    return FfiConverterTypeBrowserPage.lower(value)
 }
 
 
@@ -4893,6 +5068,145 @@ public func FfiConverterTypeBriefKind_lift(_ buf: RustBuffer) throws -> BriefKin
 
 
 /**
+ * What the app is asked to do in its browser.
+ */
+
+public enum BrowserCommand: Equatable, Hashable {
+    
+    /**
+     * Load this address.
+     */
+    case `open`(url: String
+    )
+    /**
+     * Read the page as it is now.
+     */
+    case read
+    /**
+     * Tap the control with this ref, like "e4".
+     */
+    case tap(target: String
+    )
+    /**
+     * Put text into a box, and press Enter after it when `submit`.
+     */
+    case type(target: String, text: String, submit: Bool
+    )
+    /**
+     * Scroll a screen down, or up.
+     */
+    case scroll(down: Bool
+    )
+    /**
+     * Go back a page.
+     */
+    case back
+    /**
+     * Open the browser sheet so the person can watch or take over.
+     */
+    case show
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension BrowserCommand: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeBrowserCommand: FfiConverterRustBuffer {
+    typealias SwiftType = BrowserCommand
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> BrowserCommand {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .`open`(url: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 2: return .read
+        
+        case 3: return .tap(target: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 4: return .type(target: try FfiConverterString.read(from: &buf), text: try FfiConverterString.read(from: &buf), submit: try FfiConverterBool.read(from: &buf)
+        )
+        
+        case 5: return .scroll(down: try FfiConverterBool.read(from: &buf)
+        )
+        
+        case 6: return .back
+        
+        case 7: return .show
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: BrowserCommand, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .`open`(url):
+            writeInt(&buf, Int32(1))
+            FfiConverterString.write(url, into: &buf)
+            
+        
+        case .read:
+            writeInt(&buf, Int32(2))
+        
+        
+        case let .tap(target):
+            writeInt(&buf, Int32(3))
+            FfiConverterString.write(target, into: &buf)
+            
+        
+        case let .type(target,text,submit):
+            writeInt(&buf, Int32(4))
+            FfiConverterString.write(target, into: &buf)
+            FfiConverterString.write(text, into: &buf)
+            FfiConverterBool.write(submit, into: &buf)
+            
+        
+        case let .scroll(down):
+            writeInt(&buf, Int32(5))
+            FfiConverterBool.write(down, into: &buf)
+            
+        
+        case .back:
+            writeInt(&buf, Int32(6))
+        
+        
+        case .show:
+            writeInt(&buf, Int32(7))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBrowserCommand_lift(_ buf: RustBuffer) throws -> BrowserCommand {
+    return try FfiConverterTypeBrowserCommand.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeBrowserCommand_lower(_ value: BrowserCommand) -> RustBuffer {
+    return FfiConverterTypeBrowserCommand.lower(value)
+}
+
+
+
+/**
  * How a ready-made connection is added.
  */
 
@@ -6314,6 +6628,19 @@ public func googleRedirectScheme() -> String  {
     )
 })
 }
+/**
+ * The script the app runs in every page. It adds `window.__rain` with
+ * `snap()`, `tap(ref)`, `type(ref, text, submit)` and `scroll(down)`, each
+ * returning a JSON string. It reads and acts on the page only; it sends
+ * nothing anywhere.
+ */
+public func browserScript() -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_func_browser_script(uniffiCallStatus
+    )
+})
+}
 
 private enum InitializationResult {
     case ok
@@ -6343,6 +6670,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_func_google_redirect_scheme() != 12687) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_func_browser_script() != 57830) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_localmodel_is_available() != 27276) {
@@ -6544,6 +6874,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_toolhost_text_messages() != 61416) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_toolhost_has_browser() != 16063) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_toolhost_browser() != 49175) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_constructor_raincore_open() != 36938) {

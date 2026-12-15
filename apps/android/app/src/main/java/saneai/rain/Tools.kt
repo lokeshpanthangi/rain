@@ -5,6 +5,8 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import uniffi.rain_core.BrowserCommand
+import uniffi.rain_core.BrowserPage
 import uniffi.rain_core.TextMessage
 import uniffi.rain_core.ToolApproval
 import uniffi.rain_core.ToolHost
@@ -54,6 +56,11 @@ class AppTools(private val app: RainApp, private val background: Boolean = false
 
     override fun textMessages(since: Long, limit: UInt): List<TextMessage> =
         if (Phone.canReadTexts(app)) Phone.texts(app, since, limit.toInt()) else emptyList()
+
+    // Only with the person there to watch and take over, never in the background.
+    override fun hasBrowser(): Boolean = !background
+
+    override fun browser(command: BrowserCommand): BrowserPage = Browser.run(app, command)
 
     companion object {
         private val pending = MutableStateFlow<AskFirst?>(null)

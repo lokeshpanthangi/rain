@@ -301,8 +301,36 @@ fn strip_tags(text: &str) -> String {
     html_to_text(text).replace('\n', " ")
 }
 
+/// Check, without looking the site up, that `url` is http or https and
+/// doesn't name this phone or the home network. The phone's browser uses it;
+/// page reading also looks the name up with [`public_url`].
+pub(crate) fn public_name(url: &str) -> Result<ureq::http::Uri, String> {
+    let uri: ureq::http::Uri = url
+        .parse()
+        .map_err(|_| "That isn't a web address.".to_owned())?;
+    match uri.scheme_str() {
+        Some("https" | "http") => {}
+        _ => return Err("Only http and https addresses can be opened.".into()),
+    }
+    let host = uri
+        .host()
+        .ok_or("That address has no site in it.")?
+        .to_ascii_lowercase();
+    let host = host.trim_start_matches('[').trim_end_matches(']');
+    let private_name = host == "localhost"
+        || ["localhost", "local", "internal", "home", "lan", "arpa"]
+            .iter()
+            .any(|tld| host.ends_with(&format!(".{tld}")))
+        || !host.contains(['.', ':']);
+    let private_ip = host.parse::<IpAddr>().is_ok_and(|ip| !is_public(ip));
+    if private_name || private_ip {
+        return Err("Addresses on this phone or the home network can't be opened.".into());
+    }
+    Ok(uri)
+}
+
 /// Check that `url` is http or https and points at the public internet.
-fn public_url(url: &str) -> Result<ureq::http::Uri, String> {
+pub(crate) fn public_url(url: &str) -> Result<ureq::http::Uri, String> {
     let uri: ureq::http::Uri = url
         .parse()
         .map_err(|_| "That isn't a web address.".to_owned())?;

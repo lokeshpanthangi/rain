@@ -323,6 +323,25 @@ class UiTour {
             waitFor("Mail and calendar")
             reveal("Internet")
         }
+        step("connections-browser") {
+            reveal("Browser")
+        }
+        step("browser-sheet") {
+            compose.runOnUiThread {
+                Browser.active.value = true
+                Browser.showing.value = true
+            }
+            waitFor("Take control")
+        }
+        step("browser-taken") {
+            text("Take control").performClick()
+            waitFor("Hand back")
+            text("Hand back").performClick()
+            waitFor("Take control")
+            compose.onNodeWithContentDescription("Hide the browser").performClick()
+            compose.runOnUiThread { Browser.active.value = false }
+            waitFor("Mail and calendar")
+        }
         step("chat-again") {
             text("Chat").performClick()
             waitFor("Your day")

@@ -5,6 +5,7 @@ struct ContentView: View {
     @AppStorage(Prefs.setUp) private var setUp = false
     @State private var name = "RAIN"
     @State private var asking = Asking.shared
+    @State private var browser = Browser.shared
     @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
@@ -25,6 +26,9 @@ struct ContentView: View {
             }
         }
         .animation(still ? nil : Theme.ease(0.28), value: asking.request != nil)
+        .fullScreenCover(isPresented: $browser.showing) {
+            BrowserSheet(name: name)
+        }
         .task {
             if case .success(let n) = await work({ try Store.core.assistantName() }) { name = n }
         }
