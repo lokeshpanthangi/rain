@@ -150,9 +150,7 @@ jobs:
             fi
             mkdir -p site/download
             cp "$RUNNER_TEMP/apk/rain-android.apk" site/download/rain-android.apk
-            # The app reads this to offer the newer download.
-            printf '{"build": %s, "apk": "https://saneai.in/download/rain-android.apk"}\n' "$BUILD" > site/rain/latest.json
-            git add site/download/rain-android.apk site/rain/latest.json
+            git add site/download/rain-android.apk
             if git diff --cached --quiet; then
               echo "The APK is unchanged."
               exit 0

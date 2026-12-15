@@ -50,14 +50,10 @@ android {
         create("site") {
             dimension = "channel"
             buildConfigField("boolean", "READS_TEXTS", "false")
-            // The site build looks here for a newer download.
-            buildConfigField("String", "UPDATE_URL", "\"https://saneai.in/rain/latest.json\"")
         }
         create("full") {
             dimension = "channel"
             buildConfigField("boolean", "READS_TEXTS", "true")
-            // Not offered the site's download, which would drop reading texts.
-            buildConfigField("String", "UPDATE_URL", "\"\"")
         }
     }
 

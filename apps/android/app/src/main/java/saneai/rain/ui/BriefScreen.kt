@@ -37,7 +37,6 @@ import saneai.rain.Models
 import saneai.rain.OnDeviceModel
 import saneai.rain.Phone
 import saneai.rain.RainApp
-import saneai.rain.Updates
 import uniffi.rain_core.BriefItem
 import uniffi.rain_core.BriefKind
 import uniffi.rain_core.DayBrief
@@ -122,24 +121,7 @@ fun BriefScreen(
         }
     }
 
-    val update by Updates.ready.collectAsState()
-    val updateHidden by Updates.hidden.collectAsState()
-
     PageList(top, bottom) {
-        update?.takeIf { !updateHidden }?.let { link ->
-            item(key = "update") {
-                Card(edge = true) {
-                    Text("A new Beta of RAIN is ready", color = Rain.ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    Note("It installs over this one. Your chats, tasks and settings stay.")
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Pill("Download", onClick = {
-                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))) }
-                        }, height = 44.dp, padH = 18.dp)
-                        Pill("Later", onClick = { Updates.dismiss(context) }, kind = PillKind.Outline, height = 44.dp, padH = 18.dp)
-                    }
-                }
-            }
-        }
         item(key = "head") {
             Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(brief?.dateLine.orEmpty(), color = Rain.muted, fontSize = 15.sp, fontWeight = FontWeight.Bold)

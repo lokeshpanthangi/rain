@@ -49,7 +49,6 @@ import saneai.rain.Models
 import saneai.rain.OnDeviceModel
 import saneai.rain.Phone
 import saneai.rain.RainApp
-import saneai.rain.Updates
 import uniffi.rain_core.UsageTotals
 import java.time.LocalDate
 import java.time.ZoneId
@@ -449,7 +448,6 @@ fun SettingsContent(
                             .padding(horizontal = 10.dp, vertical = 3.dp),
                     ) { Text("Beta", color = Rain.ink2, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
                 }
-                if (Updates.offered) UpdateLine()
             }
         }
     }
@@ -566,41 +564,4 @@ private fun timeLabel(context: android.content.Context, hm: String): String {
     val t = java.time.LocalTime.of(parts.getOrNull(0)?.toIntOrNull() ?: 0, parts.getOrNull(1)?.toIntOrNull() ?: 0)
     val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a"
     return t.format(java.time.format.DateTimeFormatter.ofPattern(pattern, Locale.getDefault()))
-}
-
-/** Under "Beta": a newer download from saneai.in, or a way to look for one. */
-@Composable
-private fun UpdateLine() {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val ready by Updates.ready.collectAsState()
-    var looking by remember { mutableStateOf(false) }
-    var newest by remember { mutableStateOf(false) }
-    val link = ready
-    if (link != null) {
-        Pill("Download the new Beta", onClick = {
-            runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(link))) }
-        }, height = 44.dp, padH = 18.dp)
-        Text("It installs over this one. Your chats, tasks and settings stay.", color = Rain.muted, fontSize = 13.sp)
-    } else {
-        Text(
-            when {
-                looking -> "Looking for a new Beta…"
-                newest -> "You have the newest Beta"
-                else -> "Check for a new Beta"
-            },
-            color = Rain.ink2,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier
-                .press(enabled = !looking) {
-                    looking = true
-                    scope.launch {
-                        newest = !Updates.check(context, force = true)
-                        looking = false
-                    }
-                }
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-        )
-    }
 }
