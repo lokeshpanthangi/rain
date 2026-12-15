@@ -448,6 +448,13 @@ textarea {
   padding: 40px 0;
 }
 
+.step-time {
+  color: var(--muted);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: -8px;
+}
+
 .step-title {
   font-size: clamp(2.125rem, 1rem + 3.4vw, 3.75rem);
   font-weight: 780;

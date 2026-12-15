@@ -56,16 +56,16 @@
         <p class="tag"><span class="word">R<span class="ai">AI</span>N</span> is in Beta</p>
         <h1 class="display">A private assistant that <em class="mark">asks</em> before it <em class="mark mark-2">acts</em>.</h1>
         <p class="lede">
-          RAIN plans each task, does the small steps itself, and stops for
-          your yes before anything is sent, paid or deleted. It lives on your
-          phone.
+          RAIN reads what came in overnight, sorts out what it can, and brings
+          you only the parts that need a yes. It runs on your phone with your
+          own key, and it never sends, pays or deletes on its own.
         </p>
         <div class="actions">
           <a class="btn btn-ink" href="#download">
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             Download for Android
           </a>
-          <a class="text-link" href="#run">See a task run</a>
+          <a class="text-link" href="#run">Follow one day</a>
         </div>
       </div>
 
@@ -86,16 +86,16 @@
               <div class="ph-log" role="log" aria-live="polite" aria-label="Conversation with RAIN" data-log>
                 <p class="ph-day">Today</p>
                 <div class="msg msg-rain">
-                  <p>Hi. Ask me to sort something out, like moving a booking or replying to someone. I'll show you each step and stop for your yes.</p>
+                  <p>Morning. Ask me what needs you, or hand me a bill, a reply or a file to make. I'll show each step and stop for your yes.</p>
                 </div>
               </div>
 
               <div class="ph-dock">
                 <div class="chips" data-chips>
-                  <button type="button" class="chip" data-prompt="Move my gym to the evening and let the trainer know">Move my gym to the evening</button>
                   <button type="button" class="chip" data-prompt="What needs me today?">What needs me today?</button>
                   <button type="button" class="chip" data-prompt="Remind me to pay the power bill">Remind me to pay the power bill</button>
                   <button type="button" class="chip" data-prompt="Reply to Priya about Friday">Reply to Priya about Friday</button>
+                  <button type="button" class="chip" data-prompt="Make the Goa plan a PDF I can send to everyone">Make the Goa plan a PDF</button>
                 </div>
                 <form class="composer" data-form action="#try">
                   <span class="ph-ico" aria-hidden="true">
@@ -126,10 +126,10 @@
                 </button>
                 <p class="side-head">Chats</p>
                 <ul class="side-list">
-                  <li><button type="button" data-open="gym">Gym with Arjun</button></li>
                   <li><button type="button" data-open="today">What needs me today</button></li>
                   <li><button type="button" data-open="remind">Power bill</button></li>
                   <li><button type="button" data-open="reply">Friday with Priya</button></li>
+                  <li><button type="button" data-open="file">Goa trip plan</button></li>
                 </ul>
                 <div class="side-look">
                   <span>Look</span>
@@ -145,83 +145,103 @@
       </div>
 
       <article class="step" id="run" data-step="ask">
-        <h2 class="step-title">Ask the way you'd text a friend.</h2>
+        <p class="step-time">7:40 AM</p>
+        <h2 class="step-title">You wake up to one short list.</h2>
         <p class="step-text">
-          Type it or say it. RAIN makes a plan, then reads only what the task
-          needs: your calendar, one mail, a note it kept from last time.
+          Overnight your mail and calendar kept filling up. RAIN read
+          them on your phone and kept only what needs you: what's due, who's
+          waiting, what changed. The rest stays out of your way.
         </p>
         <div class="snip" aria-hidden="true">
-          <div class="msg msg-you"><p>Move my gym to the evening and let the trainer know</p></div>
-          <div class="msg msg-think"><span class="think-label">Reading your calendar</span></div>
-          <div class="msg msg-rain"><p>6:30 PM is free on Saturday, and Arjun said the evening class still has space.</p></div>
+          <div class="msg msg-you"><p>What needs me today?</p></div>
+          <div class="msg msg-think"><span class="think-label">Reading your mail and calendar</span></div>
+          <div class="msg msg-rain"><p>Three things. The power bill is ₹2,340, due Thursday. Priya asked if Friday dinner at 7 still works. Check-in for your Goa flight opens at 11:00.</p></div>
         </div>
       </article>
 
       <article class="step" data-step="yes">
-        <h2 class="step-title">Nothing happens without your yes.</h2>
+        <p class="step-time">9:15 AM</p>
+        <h2 class="step-title">The bill came by mail. You decide what happens.</h2>
         <p class="step-text">
-          Anything that sends, pays, books or deletes stops and waits for you,
-          with the one fact you need to decide. Say not now, and it waits.
+          Bills and renewals that arrive by mail land on one list,
+          with their due dates. Anything that pays, books, sends or deletes
+          stops at a card like this, with the one fact you need.
         </p>
         <div class="snip" aria-hidden="true">
           <div class="msg msg-card">
             <span class="wait">Waits for your yes</span>
-            <p class="q">Move Saturday's gym from 6:00 AM to 6:30 PM?</p>
-            <div class="card-acts"><span class="p-btn p-btn-go">Move it</span><span class="p-btn">Not now</span></div>
+            <p class="q">Remind you on Wednesday at 7 PM to pay the ₹2,340 power bill?</p>
+            <div class="card-acts"><span class="p-btn p-btn-go">Set it</span><span class="p-btn">Not now</span></div>
           </div>
         </div>
       </article>
 
       <article class="step" data-step="draft">
-        <h2 class="step-title">Messages wait for your Send.</h2>
+        <p class="step-time">1:00 PM</p>
+        <h2 class="step-title">Priya gets an answer that sounds like you.</h2>
         <p class="step-text">
-          RAIN writes the note the way you write. Read it, change a word, and
-          send it yourself with one tap.
+          RAIN writes the reply the way you write, then stops. Change a word or
+          leave it. Nothing leaves your phone until you tap Send.
         </p>
         <div class="snip" aria-hidden="true">
           <div class="msg msg-card">
             <span class="wait">Draft, waits for your yes</span>
-            <p class="to">To <b>Arjun</b> on WhatsApp</p>
-            <p class="draft-text">Hi Arjun, can we move Saturday to the 6:30 PM class? Thanks!</p>
-            <div class="card-acts"><span class="p-btn p-btn-go">Send to Arjun</span><span class="p-btn">Edit</span></div>
+            <p class="to">To <b>Priya</b> on WhatsApp</p>
+            <p class="draft-text">Hi Priya, Friday at 7 works for me. Want me to book somewhere near you?</p>
+            <div class="card-acts"><span class="p-btn p-btn-go">Send to Priya</span><span class="p-btn">Edit</span></div>
           </div>
         </div>
       </article>
 
-      <article class="step" data-step="note">
-        <h2 class="step-title">Each run makes the next one shorter.</h2>
+      <article class="step" data-step="file">
+        <p class="step-time">4:30 PM</p>
+        <h2 class="step-title">Ask for the file, not a summary of it.</h2>
         <p class="step-text">
-          After every task RAIN keeps a short note on what it learned, so the
-          same task takes fewer steps and fewer questions next time. You can
-          read and edit every note.
+          The Goa plan as a PDF for the group, Monday's slides, this month's
+          spends as a sheet. RAIN makes them on your phone, and it can cut,
+          join, stamp and fill the PDFs you hand it.
         </p>
         <div class="snip" aria-hidden="true">
-          <div class="msg msg-you"><p>Move my gym to the evening again</p></div>
-          <div class="msg msg-note"><div class="done"><span class="row"><b>From my notes: gym means Saturday, your trainer is Arjun, you pick 6:30 PM.</b></span></div></div>
-          <div class="msg msg-rain"><p>Same as last time, so no questions about the slot.</p></div>
+          <div class="msg msg-you"><p>Make the Goa plan a PDF I can send to everyone</p></div>
+          <div class="msg msg-rain"><p>Here it is: flights, the hotel and the three days, on two pages.</p></div>
+          <div class="msg msg-note"><div class="done"><span class="row"><b>Goa trip plan.pdf, 2 pages. Tap to open or share.</b></span></div></div>
+        </div>
+      </article>
+
+      <article class="step" data-step="note">
+        <p class="step-time">9:00 PM</p>
+        <h2 class="step-title">Tomorrow starts where today ended.</h2>
+        <p class="step-text">
+          An evening routine wakes RAIN to check what came in, so you don't
+          have to. Every task leaves a short note behind, like who prefers
+          WhatsApp, and you can read and change each one.
+        </p>
+        <div class="snip" aria-hidden="true">
+          <div class="msg msg-note"><div class="done"><span class="row"><b>From my notes: Priya likes WhatsApp. Bills get a reminder the evening before.</b></span></div></div>
+          <div class="msg msg-rain"><p>Priya said yes to Friday. Nothing else needs you tonight.</p></div>
         </div>
       </article>
     </section>
 
     <!-- Promises: a plain list in large type, one hairline between rows. -->
     <section class="sec" id="promises" aria-labelledby="promises-title">
-      <h2 class="sec-title" id="promises-title">Four promises the code is built around.</h2>
+      <h2 class="sec-title" id="promises-title">Why it can read all that and still be yours.</h2>
       <dl class="rows">
         <div class="row">
           <dt>Private by default.</dt>
-          <dd>Your chats, notes and keys live in one database on your own phone. Nothing is shared unless a task needs it and you said yes.</dd>
+          <dd>Your chats, notes and keys stay in one database on your phone. There is no RAIN account and no server of ours that sees them.</dd>
         </div>
         <div class="row">
-          <dt>Runs on your phone.</dt>
-          <dd>RAIN is one small Rust program with no server of ours in between. A model on the phone handles quick tasks, even offline.</dd>
+          <dt>It works offline.</dt>
+          <dd>Download a model to the phone and quick tasks run there, with no signal and nothing sent anywhere.</dd>
         </div>
         <div class="row">
           <dt>Cheap to run.</dt>
-          <dd>Each step goes to the smallest model that can do it, and routines check for changes before they wake a model at all.</dd>
+          <dd>You pay your model provider directly, at their price. Routines look for something new before they wake a model at all.</dd>
         </div>
         <div class="row">
-          <dt>You approve every action.</dt>
-          <dd>Anything that sends, pays, books or deletes waits for your yes, and you can see every step it took to get there.</dd>
+          <dt>It never acts behind your back.</dt>
+          <dd>Sending, paying, booking and deleting always wait for your yes, and every step it took is there to read.</dd>
         </div>
       </dl>
     </section>
@@ -244,15 +264,15 @@
       <dl class="trio">
         <div>
           <dt>Talk to it</dt>
-          <dd>Tap the mic to speak instead of typing, and have replies read aloud.</dd>
+          <dd>Say it instead of typing, and have replies read aloud while you cook or drive.</dd>
         </div>
         <div>
-          <dt>Name it</dt>
-          <dd>RAIN is the default. Call your assistant whatever you like.</dd>
+          <dt>On your home screen</dt>
+          <dd>A widget shows today's list, and each chat space gets its own colour.</dd>
         </div>
         <div>
-          <dt>Memory and routines</dt>
-          <dd>Read every note it keeps, and set routines that still ask before they act.</dd>
+          <dt>Trips and sign-ins</dt>
+          <dd>Flight and hotel mails gather into one trip, and the logins you save stay on your phone.</dd>
         </div>
       </dl>
     </section>

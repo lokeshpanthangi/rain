@@ -31,76 +31,55 @@
     update();
   }
 
-  // ---------- The demo phone ----------
+  // ---------- The phone ----------
 
   var NAMES = {
-    gym: /gym|trainer|workout|class|evening|resched|booking|move/i,
+    file: /pdf|file|slides?|deck|sheet|excel|ppt|word doc|document|goa|trip plan/i,
     today: /today|brief|need[s]? me|morning|my day|agenda|schedule/i,
     remind: /remind|bill|pay|due|reminder|power|electric/i,
     reply: /reply|respond|priya|mail|email|message|write|answer|friday/i
   };
 
+  var BRIEF = "Three things need you today.\n\n1. Power bill: ₹2,340, due Thursday.\n2. Priya asked if Friday dinner at 7 still works.\n3. Check-in for your Goa flight opens at 11:00.";
+  var PRIYA = "Hi Priya, Friday at 7 works for me. Want me to book somewhere near you?";
+  var BILL = "Remind you on Wednesday at 7 PM to pay the ₹2,340 power bill?";
+
   // Each script is a list of steps. A step can think (a short label),
-  // say (a streamed reply), ask (a pick that waits for the visitor) or
-  // draft (a message that waits for Send).
+  // say (a streamed reply), ask (a pick that waits for the visitor),
+  // draft (a message that waits for Send) or note (a finished row).
   var SCRIPTS = {
-    gym: [
-      { think: "Reading your calendar" },
-      { think: "Checking your mail" },
-      { say: "6:30 PM is free on Saturday, and Arjun said the evening class still has space." },
-      {
-        ask: "Move Saturday's gym from 6:00 AM to 6:30 PM?",
-        yes: "Move it",
-        no: "Not now",
-        then: [
-          { say: "Moved. Here's a note for Arjun." },
-          {
-            draft: "Hi Arjun, can we move Saturday to the 6:30 PM class? Thanks!",
-            to: "Arjun",
-            via: "WhatsApp"
-          }
-        ],
-        done: "Gym moved to 6:30 PM on Saturday"
-      }
+    file: [
+      { think: "Reading the booking mails" },
+      { think: "Making the PDF" },
+      { say: "Here it is: flights, the hotel and the three days, on two pages." },
+      { note: "Goa trip plan.pdf, 2 pages. Tap to open or share." }
     ],
     today: [
-      { think: "Checking your calendar and mail" },
-      { say: "Two things need you today, the first by 11:00.\n\n1. Power bill: due by 11:00.\n2. Priya asked if Friday at 4:00 PM works for the review." },
+      { think: "Reading your mail and calendar" },
+      { say: BRIEF },
       {
-        ask: "Should I write a yes to Priya for Friday at 4:00 PM?",
+        ask: "Should I write back to Priya that Friday at 7 works?",
         yes: "Write it",
         no: "Not now",
-        then: [
-          {
-            draft: "Hi Priya, Friday at 4:00 PM works for me. See you then.",
-            to: "Priya",
-            via: "Mail"
-          }
-        ],
-        done: "Reply to Priya drafted"
+        then: [{ draft: PRIYA, to: "Priya", via: "WhatsApp" }],
+        done: "Reply to Priya written"
       }
     ],
     remind: [
-      { think: "Looking at your week" },
-      { say: "Friday morning is free, so 9:00 is a good time." },
+      { think: "Reading the mail from the power company" },
+      { say: "It's ₹2,340, due Thursday. Your Wednesday evening is free." },
       {
-        ask: "Set a reminder to pay the power bill on Friday at 9:00?",
+        ask: BILL,
         yes: "Set it",
         no: "Not now",
-        then: [
-          { say: "Done. I'll remind you on Friday at 9:00, and once more at noon if it's still open." }
-        ],
-        done: "Reminder set for Friday at 9:00"
+        then: [{ say: "Done. It's on your bills list too, so you'll see it in tomorrow's brief." }],
+        done: "Reminder set for Wednesday at 7 PM"
       }
     ],
     reply: [
-      { think: "Reading Priya's mail" },
-      { say: "Priya asked whether Friday at 4:00 PM works for the review. Your Friday afternoon is free." },
-      {
-        draft: "Hi Priya, Friday at 4:00 PM works for me. See you then.",
-        to: "Priya",
-        via: "Mail"
-      }
+      { think: "Reading Priya's message" },
+      { say: "Priya asked if Friday dinner at 7 still works. Your Friday evening is free." },
+      { draft: PRIYA, to: "Priya", via: "WhatsApp" }
     ]
   };
 
@@ -115,62 +94,47 @@
   }
 
   function pick(text) {
-    var order = ["gym", "remind", "today", "reply"];
+    var order = ["file", "remind", "today", "reply"];
     for (var i = 0; i < order.length; i += 1) {
       if (NAMES[order[i]].test(text)) return SCRIPTS[order[i]];
     }
     return fallback(text);
   }
 
-  // The four scenes the phone acts out beside the story, one per step.
-  var YOU_GYM = "Move my gym to the evening and let the trainer know";
-  var FREE = "6:30 PM is free on Saturday, and Arjun said the evening class still has space.";
+  // The day the phone acts out beside the story, one scene per step.
   var SCENES = {
     ask: [
-      { you: YOU_GYM },
-      { think: "Reading your calendar" },
-      { think: "Checking your mail" },
-      { say: FREE }
+      { you: "What needs me today?" },
+      { think: "Reading your mail and calendar" },
+      { say: BRIEF }
     ],
     yes: [
-      { you: YOU_GYM },
-      { say: FREE },
+      { think: "Reading the mail from the power company" },
+      { say: "It's ₹2,340, due Thursday. Your Wednesday evening is free." },
       {
-        ask: "Move Saturday's gym from 6:00 AM to 6:30 PM?",
-        yes: "Move it",
+        ask: BILL,
+        yes: "Set it",
         no: "Not now",
-        then: [{ say: "Moved. Next, a note for Arjun." }],
-        done: "Gym moved to 6:30 PM on Saturday"
+        then: [{ say: "Done. It's on your bills list too." }],
+        done: "Reminder set for Wednesday at 7 PM"
       }
     ],
     draft: [
-      { you: YOU_GYM },
-      { note: "Gym moved to 6:30 PM on Saturday" },
-      { say: "Here's a note for Arjun. It goes when you tap Send." },
-      {
-        draft: "Hi Arjun, can we move Saturday to the 6:30 PM class? Thanks!",
-        to: "Arjun",
-        via: "WhatsApp"
-      }
+      { you: "Reply to Priya about Friday" },
+      { say: "She asked if dinner at 7 still works. Your Friday evening is free." },
+      { draft: PRIYA, to: "Priya", via: "WhatsApp" }
+    ],
+    file: [
+      { you: "Make the Goa plan a PDF I can send to everyone" },
+      { think: "Reading the booking mails" },
+      { think: "Making the PDF" },
+      { say: "Here it is: flights, the hotel and the three days, on two pages." },
+      { note: "Goa trip plan.pdf, 2 pages. Tap to open or share." }
     ],
     note: [
-      { you: "Move my gym to the evening again" },
-      { think: "Reading my notes" },
-      { note: "From my notes: gym means Saturday, your trainer is Arjun, you pick 6:30 PM." },
-      { say: "Same as last time, so no questions about the slot." },
-      {
-        ask: "Move Saturday's gym to 6:30 PM and write the usual note to Arjun?",
-        yes: "Do both",
-        no: "Not now",
-        then: [
-          {
-            draft: "Hi Arjun, can we move Saturday to the 6:30 PM class? Thanks!",
-            to: "Arjun",
-            via: "WhatsApp"
-          }
-        ],
-        done: "Gym moved to 6:30 PM on Saturday"
-      }
+      { think: "Evening check: reading what came in" },
+      { note: "From my notes: Priya likes WhatsApp. Bills get a reminder the evening before." },
+      { say: "Priya said yes to Friday. Nothing else needs you tonight." }
     ]
   };
 
