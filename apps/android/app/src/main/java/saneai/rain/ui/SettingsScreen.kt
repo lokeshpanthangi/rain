@@ -166,6 +166,8 @@ fun BrainSettings(app: RainApp, name: String, actionLabel: String = "Save", onSa
     var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    // A pick made before the saved choice loads wins over it.
+    var touched by remember { mutableStateOf(false) }
 
     fun pick(next: Models.Kind) {
         kind = next
@@ -188,7 +190,7 @@ fun BrainSettings(app: RainApp, name: String, actionLabel: String = "Save", onSa
                 savedKind = k
                 savedModel = n
                 address = a
-                pick(k)
+                if (!touched) pick(k)
             }
             .onFailure { error = it.friendly() }
         io { OnDeviceModel.describe() }.onSuccess { onDevice = it }
@@ -198,7 +200,7 @@ fun BrainSettings(app: RainApp, name: String, actionLabel: String = "Save", onSa
         Group {
             Models.Kind.entries.forEachIndexed { i, option ->
                 if (i > 0) RowLine()
-                GroupRow(title = option.label, sub = option.sub, onClick = { pick(option) }) {
+                GroupRow(title = option.label, sub = option.sub, onClick = { touched = true; pick(option) }) {
                     if (kind == option) Icon(RainIcons.Check, "Chosen", tint = Rain.ink, modifier = Modifier.size(22.dp))
                 }
             }

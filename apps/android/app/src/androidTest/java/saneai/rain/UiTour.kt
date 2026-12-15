@@ -10,6 +10,9 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -236,6 +239,13 @@ class UiTour {
 
     /** Taps one of the Connections page's filters, scrolling the row to it first. */
     private fun shelf(label: String) {
+        // Far down the page the filter row leaves the list; go back up first.
+        if (compose.onAllNodesWithContentDescription("Show $label").fetchSemanticsNodes().isEmpty()) {
+            compose.onNode(
+                hasScrollToIndexAction() and hasAnyDescendant(hasContentDescription("Manage", substring = true))
+            ).performScrollToIndex(0)
+            compose.waitForIdle()
+        }
         compose.onNodeWithContentDescription("Show $label").performScrollTo().performClick()
         compose.waitForIdle()
     }
@@ -489,6 +499,7 @@ class UiTour {
         step("settings-phone-models") {
             reveal("On this phone")
             text("On this phone").performClick()
+            waitFor("Built into this phone")
             reveal("Download a model")
             reveal("Gemma 4 E2B")
             check(count("Best for this phone.", substring = true) == 1) { "One model should be suggested" }
