@@ -8,7 +8,7 @@
 //! - Nothing is stored: the code goes back to the browser and nowhere else,
 //!   never to a model, a task, the brief or memory.
 
-use crate::{RainCore, ToolHost, TextMessage, now};
+use crate::{RainCore, TextMessage, ToolHost, now};
 
 /// A code found for a sign-in, and who sent it, for the browser to fill and show.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
@@ -25,20 +25,95 @@ const WINDOW: i64 = 5 * 60;
 
 /// Words that mark a message about money moving. Such a code is never used.
 const MONEY_WORDS: &[&str] = &[
-    "bank", "upi", "txn", "transaction", "payment", "paying", "pay ", "debit", "credit card",
-    "card ending", "card no", "a/c", "acct", "account no", " rs.", " rs ", " inr", "₹", "netbanking",
-    "net banking", "mpin", "beneficiary", "transfer", "amount", "purchase", "authorise",
-    "authorize", "3d secure", "3ds", " emi ", "wallet", "refund",
+    "bank",
+    "upi",
+    "txn",
+    "transaction",
+    "payment",
+    "paying",
+    "pay ",
+    "debit",
+    "credit card",
+    "card ending",
+    "card no",
+    "a/c",
+    "acct",
+    "account no",
+    " rs.",
+    " rs ",
+    " inr",
+    "₹",
+    "netbanking",
+    "net banking",
+    "mpin",
+    "beneficiary",
+    "transfer",
+    "amount",
+    "purchase",
+    "authorise",
+    "authorize",
+    "3d secure",
+    "3ds",
+    " emi ",
+    "wallet",
+    "refund",
 ];
 
 /// Sites where no code is ever filled: banks, cards, payments, wallets, trading.
 const MONEY_SITES: &[&str] = &[
-    "bank", "pay", "upi", "sbi", "hdfc", "icici", "axis", "kotak", "idfc", "indusind", "pnb",
-    "canara", "unionbank", "bankofbaroda", "rbl", "federal", "yesbank", "aubank", "amex",
-    "americanexpress", "citi", "hsbc", "sc.com", "barclays", "razorpay", "paypal", "stripe",
-    "phonepe", "paytm", "mobikwik", "cred", "bhim", "npci", "zerodha", "groww", "upstox",
-    "angelone", "coinbase", "binance", "wazirx", "coindcx", "bajajfinserv", "card", "wise.com",
-    "revolut", "visa", "mastercard", "rupay", "loan", "finance", "insurance", "licindia", "policybazaar",
+    "bank",
+    "pay",
+    "upi",
+    "sbi",
+    "hdfc",
+    "icici",
+    "axis",
+    "kotak",
+    "idfc",
+    "indusind",
+    "pnb",
+    "canara",
+    "unionbank",
+    "bankofbaroda",
+    "rbl",
+    "federal",
+    "yesbank",
+    "aubank",
+    "amex",
+    "americanexpress",
+    "citi",
+    "hsbc",
+    "sc.com",
+    "barclays",
+    "razorpay",
+    "paypal",
+    "stripe",
+    "phonepe",
+    "paytm",
+    "mobikwik",
+    "cred",
+    "bhim",
+    "npci",
+    "zerodha",
+    "groww",
+    "upstox",
+    "angelone",
+    "coinbase",
+    "binance",
+    "wazirx",
+    "coindcx",
+    "bajajfinserv",
+    "card",
+    "wise.com",
+    "revolut",
+    "visa",
+    "mastercard",
+    "rupay",
+    "loan",
+    "finance",
+    "insurance",
+    "licindia",
+    "policybazaar",
 ];
 
 /// The public suffixes common enough to strip when finding a site's name.
@@ -92,7 +167,10 @@ pub(crate) fn code_in(text: &str) -> Option<String> {
     let mut runs: Vec<(usize, String)> = Vec::new();
     let mut start = 0usize;
     let mut run = String::new();
-    for (i, c) in lower.char_indices().chain(std::iter::once((lower.len(), ' '))) {
+    for (i, c) in lower
+        .char_indices()
+        .chain(std::iter::once((lower.len(), ' ')))
+    {
         if c.is_ascii_digit() {
             if run.is_empty() {
                 start = i;
@@ -104,7 +182,11 @@ pub(crate) fn code_in(text: &str) -> Option<String> {
                 let before = lower[..start].chars().next_back();
                 let glued = matches!(before, Some(b) if b.is_ascii_alphanumeric() || b == '.' || b == ',')
                     || c.is_ascii_alphabetic()
-                    || c == '.' && lower[i + 1..].chars().next().is_some_and(|n| n.is_ascii_digit());
+                    || c == '.'
+                        && lower[i + 1..]
+                            .chars()
+                            .next()
+                            .is_some_and(|n| n.is_ascii_digit());
                 if !glued {
                     runs.push((start, std::mem::take(&mut run)));
                 }
@@ -130,7 +212,11 @@ fn sender_is(from: &str, brand: &str) -> bool {
     if brand.len() < 3 {
         return false;
     }
-    let id: String = from.to_lowercase().chars().filter(|c| c.is_ascii_alphanumeric()).collect();
+    let id: String = from
+        .to_lowercase()
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric())
+        .collect();
     // A phone number is a person, not a service.
     if id.chars().all(|c| c.is_ascii_digit()) {
         return false;
@@ -164,7 +250,11 @@ pub fn sign_in_code_in_text(site: String, from: String, body: String) -> Option<
         return None;
     }
     let code = code_in(&body)?;
-    Some(SignInCode { code, from: if from.trim().is_empty() { brand } else { from }, via: "text".into() })
+    Some(SignInCode {
+        code,
+        from: if from.trim().is_empty() { brand } else { from },
+        via: "text".into(),
+    })
 }
 
 /// The site's own mail domain: "amazon.in" mail for amazon.in, or the same
@@ -200,21 +290,29 @@ impl RainCore {
         if host.can_read_texts() {
             let texts: Vec<TextMessage> = host.text_messages(from, 20);
             for t in texts.into_iter().filter(|t| t.at >= from && t.at <= until) {
-                if let Some(found) = sign_in_code_in_text(site.clone(), t.from.clone(), t.body.clone()) {
+                if let Some(found) =
+                    sign_in_code_in_text(site.clone(), t.from.clone(), t.body.clone())
+                {
                     return Some(found);
                 }
             }
         }
         let brand = brand(&site);
         for kind in self.linked_apps().unwrap_or_default() {
-            let Ok(mail) = self.app_mail(kind, host, Some(&brand), from, 8) else { continue };
+            let Ok(mail) = self.app_mail(kind, host, Some(&brand), from, 8) else {
+                continue;
+            };
             for m in mail.into_iter().filter(|m| m.at >= from && m.at <= until) {
                 let words = format!("{} {}", m.subject, m.preview);
                 if !mail_is(&m.address, &site) || about_money(&words) {
                     continue;
                 }
                 if let Some(code) = code_in(&words) {
-                    return Some(SignInCode { code, from: m.from, via: "mail".into() });
+                    return Some(SignInCode {
+                        code,
+                        from: m.from,
+                        via: "mail".into(),
+                    });
                 }
             }
         }
@@ -236,23 +334,37 @@ mod tests {
 
     #[test]
     fn reads_a_code() {
-        assert_eq!(code_in("123456 is your Amazon OTP. Do not share it."), Some("123456".into()));
-        assert_eq!(code_in("Your Swiggy verification code is 4821."), Some("4821".into()));
+        assert_eq!(
+            code_in("123456 is your Amazon OTP. Do not share it."),
+            Some("123456".into())
+        );
+        assert_eq!(
+            code_in("Your Swiggy verification code is 4821."),
+            Some("4821".into())
+        );
         assert_eq!(code_in("Hello, see you at 1030"), None);
     }
 
     #[test]
     fn only_the_sites_own_sender() {
         let body = "123456 is your Amazon OTP. Do not share it.".to_string();
-        assert!(sign_in_code_in_text("amazon.in".into(), "AX-AMAZON".into(), body.clone()).is_some());
-        assert!(sign_in_code_in_text("swiggy.com".into(), "AX-AMAZON".into(), body.clone()).is_none());
-        assert!(sign_in_code_in_text("amazon.in".into(), "+919876543210".into(), body.clone()).is_none());
+        assert!(
+            sign_in_code_in_text("amazon.in".into(), "AX-AMAZON".into(), body.clone()).is_some()
+        );
+        assert!(
+            sign_in_code_in_text("swiggy.com".into(), "AX-AMAZON".into(), body.clone()).is_none()
+        );
+        assert!(
+            sign_in_code_in_text("amazon.in".into(), "+919876543210".into(), body.clone())
+                .is_none()
+        );
         assert!(sign_in_code_in_text("amazon.in".into(), String::new(), body).is_some());
     }
 
     #[test]
     fn never_money() {
-        let pay = "OTP 482913 for txn of Rs 2,000 at AMAZON on card ending 1234. Do not share.".to_string();
+        let pay = "OTP 482913 for txn of Rs 2,000 at AMAZON on card ending 1234. Do not share."
+            .to_string();
         assert!(sign_in_code_in_text("amazon.in".into(), "AX-AMAZON".into(), pay).is_none());
         let bank = "Your HDFC Bank login OTP is 556677.".to_string();
         assert!(sign_in_code_in_text("hdfcbank.com".into(), "AX-HDFCBK".into(), bank).is_none());

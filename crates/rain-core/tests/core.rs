@@ -1258,7 +1258,14 @@ fn a_routine_runs_on_its_hours_and_days() {
             "Check my mail".into(),
             120,
             vec![],
-            vec!["mon".into(), "tue".into(), "wed".into(), "thu".into(), "fri".into(), "sat".into()],
+            vec![
+                "mon".into(),
+                "tue".into(),
+                "wed".into(),
+                "thu".into(),
+                "fri".into(),
+                "sat".into(),
+            ],
             Some("10:00".into()),
             Some("20:00".into()),
         )
@@ -1270,12 +1277,29 @@ fn a_routine_runs_on_its_hours_and_days() {
     let weekday = ((r.next_run_at + 330 * 60).div_euclid(86_400) + 3).rem_euclid(7);
     assert_ne!(weekday, 6);
     let daily = core
-        .add_routine_on("News".into(), "News brief".into(), 0, vec!["08:00".into()], vec![], None, None)
+        .add_routine_on(
+            "News".into(),
+            "News brief".into(),
+            0,
+            vec!["08:00".into()],
+            vec![],
+            None,
+            None,
+        )
         .expect("add");
     assert_eq!(daily.rule, "At 08:00, every day");
-    assert!(core
-        .add_routine_on("Bad".into(), "x".into(), 60, vec!["25:00".into()], vec![], None, None)
-        .is_err());
+    assert!(
+        core.add_routine_on(
+            "Bad".into(),
+            "x".into(),
+            60,
+            vec!["25:00".into()],
+            vec![],
+            None,
+            None
+        )
+        .is_err()
+    );
     assert_eq!(core.routines().expect("list").len(), 2);
 }
 

@@ -749,7 +749,14 @@ impl RainCore {
         tx.execute(
             "INSERT INTO message (id, conversation_id, role, text, model, created_at, tools)
              VALUES (?1, ?2, 'assistant', ?3, ?4, ?5, ?6)",
-            params![message.id, conversation_id, message.text, message.model, at, used_tools],
+            params![
+                message.id,
+                conversation_id,
+                message.text,
+                message.model,
+                at,
+                used_tools
+            ],
         )?;
         tx.execute(
             "UPDATE conversation SET updated_at = ?2 WHERE id = ?1",
@@ -1034,7 +1041,15 @@ impl RainCore {
         prompt: String,
         every_minutes: u32,
     ) -> Result<Routine, RainError> {
-        self.add_routine_on(title, prompt, every_minutes, Vec::new(), Vec::new(), None, None)
+        self.add_routine_on(
+            title,
+            prompt,
+            every_minutes,
+            Vec::new(),
+            Vec::new(),
+            None,
+            None,
+        )
     }
 
     /// A routine on a schedule: at set `times` of day ("17:30"), or every
@@ -1053,16 +1068,30 @@ impl RainCore {
     ) -> Result<Routine, RainError> {
         let title = not_blank(&title, "A routine name")?;
         let prompt = not_blank(&prompt, "What the routine asks")?;
-        let every_minutes = if times.is_empty() { every_minutes } else { every_minutes.max(1440) };
+        let every_minutes = if times.is_empty() {
+            every_minutes
+        } else {
+            every_minutes.max(1440)
+        };
         check_interval(every_minutes)?;
-        let bad = |what: &str| RainError::InvalidInput { reason: format!("{what} must be a time like 17:30.") };
+        let bad = |what: &str| RainError::InvalidInput {
+            reason: format!("{what} must be a time like 17:30."),
+        };
         for t in &times {
             schedule::minute_of(t).ok_or_else(|| bad("Each time"))?;
         }
-        let from = from.filter(|t| !t.trim().is_empty()).map(|t| schedule::minute_of(&t).ok_or_else(|| bad("The start"))).transpose()?;
-        let until = until.filter(|t| !t.trim().is_empty()).map(|t| schedule::minute_of(&t).ok_or_else(|| bad("The end"))).transpose()?;
+        let from = from
+            .filter(|t| !t.trim().is_empty())
+            .map(|t| schedule::minute_of(&t).ok_or_else(|| bad("The start")))
+            .transpose()?;
+        let until = until
+            .filter(|t| !t.trim().is_empty())
+            .map(|t| schedule::minute_of(&t).ok_or_else(|| bad("The end")))
+            .transpose()?;
         for d in &days {
-            schedule::day_of(d).ok_or_else(|| RainError::InvalidInput { reason: format!("\"{d}\" isn't a day of the week.") })?;
+            schedule::day_of(d).ok_or_else(|| RainError::InvalidInput {
+                reason: format!("\"{d}\" isn't a day of the week."),
+            })?;
         }
         let rule = schedule::Rule::stored(
             every_minutes,
@@ -1123,10 +1152,17 @@ impl RainCore {
         )?;
         found(changed)?;
         // A routine on the clock goes to its next set time from now.
-        let rule = db.query_row(&format!("{ROUTINE_SELECT} WHERE id = ?1"), params![id], routine_rule)?;
+        let rule = db.query_row(
+            &format!("{ROUTINE_SELECT} WHERE id = ?1"),
+            params![id],
+            routine_rule,
+        )?;
         if rule.timed() {
             let next = rule.next_after(now(), self.clock().offset_minutes);
-            db.execute("UPDATE routine SET next_run_at = ?2 WHERE id = ?1", params![id, next])?;
+            db.execute(
+                "UPDATE routine SET next_run_at = ?2 WHERE id = ?1",
+                params![id, next],
+            )?;
         }
         Ok(())
     }
@@ -1978,21 +2014,34 @@ impl RainCore {
                 let list = |key: &str| -> Vec<String> {
                     input[key]
                         .as_array()
-                        .map(|a| a.iter().filter_map(|v| v.as_str()).map(|v| v.trim().to_string()).filter(|v| !v.is_empty()).collect())
+                        .map(|a| {
+                            a.iter()
+                                .filter_map(|v| v.as_str())
+                                .map(|v| v.trim().to_string())
+                                .filter(|v| !v.is_empty())
+                                .collect()
+                        })
                         .unwrap_or_default()
                 };
                 let times = list("times");
                 let days = list("days");
                 let from = input["between"]["from"].as_str().map(str::to_string);
                 let until = input["between"]["to"].as_str().map(str::to_string);
-                let every = match input["every_minutes"].as_u64().and_then(|n| u32::try_from(n).ok()) {
+                let every = match input["every_minutes"]
+                    .as_u64()
+                    .and_then(|n| u32::try_from(n).ok())
+                {
                     Some(n) => n,
                     None if !times.is_empty() => 1440,
                     None => return Err("Give `every_minutes`, or `times` of day.".into()),
                 };
                 // Check the schedule before asking the person.
                 let rule = schedule::Rule::stored(
-                    if times.is_empty() { every } else { every.max(1440) },
+                    if times.is_empty() {
+                        every
+                    } else {
+                        every.max(1440)
+                    },
                     Some(&times.join(",")),
                     Some(&days.join(",")),
                     from.as_deref().and_then(schedule::minute_of),
@@ -2488,8 +2537,17 @@ fn routine_rule(r: &rusqlite::Row<'_>) -> rusqlite::Result<schedule::Rule> {
 }
 
 /// A routine's next run after `after`, read from its row.
-fn routine_next(db: &Connection, id: &str, after: i64, offset_minutes: i32) -> rusqlite::Result<i64> {
-    let rule = db.query_row(&format!("{ROUTINE_SELECT} WHERE id = ?1"), params![id], routine_rule)?;
+fn routine_next(
+    db: &Connection,
+    id: &str,
+    after: i64,
+    offset_minutes: i32,
+) -> rusqlite::Result<i64> {
+    let rule = db.query_row(
+        &format!("{ROUTINE_SELECT} WHERE id = ?1"),
+        params![id],
+        routine_rule,
+    )?;
     Ok(rule.next_after(after, offset_minutes))
 }
 
@@ -2538,7 +2596,11 @@ fn recent_turns(
             if let Some(used) = r.get::<_, Option<String>>(3)?.filter(|t| !t.is_empty()) {
                 text.push_str(&format!("\n\n[Tools used for this reply: {used}]"));
             }
-            Ok((Role::parse(&r.get::<_, String>(0)?), text, r.get::<_, String>(2)?))
+            Ok((
+                Role::parse(&r.get::<_, String>(0)?),
+                text,
+                r.get::<_, String>(2)?,
+            ))
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     raw.reverse();

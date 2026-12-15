@@ -40,7 +40,13 @@ pub(crate) fn day_of(text: &str) -> Option<u8> {
 
 impl Rule {
     /// From what is stored: times "09:00,17:30", days "mon,tue".
-    pub fn stored(every: u32, times: Option<&str>, days: Option<&str>, from: Option<u32>, until: Option<u32>) -> Self {
+    pub fn stored(
+        every: u32,
+        times: Option<&str>,
+        days: Option<&str>,
+        from: Option<u32>,
+        until: Option<u32>,
+    ) -> Self {
         let mut times: Vec<u32> = times
             .unwrap_or("")
             .split(',')
@@ -54,16 +60,32 @@ impl Rule {
         if days.len() == 7 {
             days.clear();
         }
-        Self { every, times, days, from, until }
+        Self {
+            every,
+            times,
+            days,
+            from,
+            until,
+        }
     }
 
     pub fn times_text(&self) -> Option<String> {
-        (!self.times.is_empty()).then(|| self.times.iter().map(|m| hhmm(*m)).collect::<Vec<_>>().join(","))
+        (!self.times.is_empty()).then(|| {
+            self.times
+                .iter()
+                .map(|m| hhmm(*m))
+                .collect::<Vec<_>>()
+                .join(",")
+        })
     }
 
     pub fn days_text(&self) -> Option<String> {
         (!self.days.is_empty()).then(|| {
-            self.days.iter().map(|d| DAY_NAMES[*d as usize]).collect::<Vec<_>>().join(",")
+            self.days
+                .iter()
+                .map(|d| DAY_NAMES[*d as usize])
+                .collect::<Vec<_>>()
+                .join(",")
         })
     }
 
@@ -103,7 +125,10 @@ impl Rule {
                 self.times.clone()
             } else if let Some((a, b)) = self.window() {
                 let step = self.every.max(15);
-                (0..).map(|i| a + i * step).take_while(|m| *m <= b).collect()
+                (0..)
+                    .map(|i| a + i * step)
+                    .take_while(|m| *m <= b)
+                    .collect()
             } else {
                 // Only days are set: every so often, through the allowed day.
                 let mut t = after + every;
@@ -115,7 +140,11 @@ impl Rule {
                 }
                 continue;
             };
-            if let Some(m) = minutes.into_iter().map(|m| start + i64::from(m) * 60).find(|t| *t > after) {
+            if let Some(m) = minutes
+                .into_iter()
+                .map(|m| start + i64::from(m) * 60)
+                .find(|t| *t > after)
+            {
                 return m;
             }
         }
@@ -154,7 +183,11 @@ fn days_line(days: &[u8]) -> String {
             DAY_WORDS[days[0] as usize],
             DAY_WORDS[days[days.len() - 1] as usize]
         ),
-        _ => days.iter().map(|d| DAY_WORDS[*d as usize]).collect::<Vec<_>>().join(", "),
+        _ => days
+            .iter()
+            .map(|d| DAY_WORDS[*d as usize])
+            .collect::<Vec<_>>()
+            .join(", "),
     }
 }
 
@@ -168,7 +201,10 @@ mod tests {
 
     fn local(at: i64) -> (i64, u32) {
         let l = at + i64::from(IST) * 60;
-        ((l.div_euclid(86_400) + 3).rem_euclid(7), (l.rem_euclid(86_400) / 60) as u32)
+        (
+            (l.div_euclid(86_400) + 3).rem_euclid(7),
+            (l.rem_euclid(86_400) / 60) as u32,
+        )
     }
 
     #[test]
@@ -178,7 +214,13 @@ mod tests {
 
     #[test]
     fn every_two_hours_in_office_hours_not_sunday() {
-        let rule = Rule::stored(120, None, Some("mon,tue,wed,thu,fri,sat"), Some(600), Some(1200));
+        let rule = Rule::stored(
+            120,
+            None,
+            Some("mon,tue,wed,thu,fri,sat"),
+            Some(600),
+            Some(1200),
+        );
         let next = rule.next_after(TUE_NOON_UTC, IST);
         assert_eq!(local(next), (1, 18 * 60));
         let after_last = rule.next_after(next + 2 * 3600, IST); // 20:00, the last

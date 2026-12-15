@@ -327,7 +327,11 @@ pub(crate) fn sender_address(from: &str) -> String {
         _ => from,
     };
     let inner = inner.trim();
-    if inner.contains('@') && !inner.contains(' ') { inner.to_lowercase() } else { String::new() }
+    if inner.contains('@') && !inner.contains(' ') {
+        inner.to_lowercase()
+    } else {
+        String::new()
+    }
 }
 
 #[uniffi::export]
