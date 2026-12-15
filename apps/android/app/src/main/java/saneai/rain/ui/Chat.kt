@@ -29,6 +29,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -147,6 +150,9 @@ class ChatController(private val app: RainApp, private val scope: CoroutineScope
     var draft by mutableStateOf("")
         private set
     var error by mutableStateOf<String?>(null)
+    /** Short replies the person can tap after the last answer. */
+    val suggestions = mutableStateListOf<String>()
+    private var suggesting: Job? = null
 
     private val tools = AppTools(app)
     private var loading: Job? = null
@@ -170,6 +176,8 @@ class ChatController(private val app: RainApp, private val scope: CoroutineScope
     }
 
     private fun reset() {
+        suggesting?.cancel()
+        suggestions.clear()
         if (busy) app.core.cancel()
         loading?.cancel()
         title = ""
@@ -261,6 +269,8 @@ class ChatController(private val app: RainApp, private val scope: CoroutineScope
         if (text == draft) draft = ""
         error = null
         busy = true
+        suggesting?.cancel()
+        suggestions.clear()
         sent++
         val mine = Line("sent-u-$sent", Role.USER, words)
         val reply = Line("sent-a-$sent", Role.ASSISTANT, "", live = true)
@@ -288,6 +298,17 @@ class ChatController(private val app: RainApp, private val scope: CoroutineScope
             val answer = lines.lastOrNull { it.key == reply.key }
             if (result.isSuccess && app.prefs.readAloud.value && answer?.id != null) {
                 app.voice.speak(answer.id, answer.text)
+            }
+            if (result.isSuccess && app.prefs.suggest.value) suggest(id)
+        }
+    }
+
+    private fun suggest(id: String) {
+        suggesting = scope.launch {
+            val got = io { app.core.replySuggestions(id, Models.choice(app), OnDeviceModel) }.getOrNull().orEmpty()
+            if (!busy && conversationId == id && draft.isBlank()) {
+                suggestions.clear()
+                suggestions += got
             }
         }
     }
@@ -654,6 +675,24 @@ fun MessageBar(chat: ChatController, app: RainApp, name: String) {
     val hasInput = chat.draft.isNotBlank()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         BrowserPill(name)
+        // Replies to tap, under the last answer; they go as soon as they're tapped.
+        AnimatedVisibility(
+            visible = chat.suggestions.isNotEmpty() && !chat.busy && chat.draft.isEmpty() && !listening,
+            enter = fadeIn(tween(220)) + expandVertically(tween(240, easing = RainEase)),
+            exit = fadeOut(tween(140)) + shrinkVertically(tween(180, easing = RainEase)),
+        ) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .semantics { contentDescription = "Suggested replies" },
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                chat.suggestions.toList().forEach { words ->
+                    Pill(words, { chat.send(words) }, kind = PillKind.Outline, height = 40.dp, padH = 16.dp)
+                }
+            }
+        }
         // Problems show right above the box, where the eyes already are.
         AnimatedVisibility(
             visible = chat.error != null,

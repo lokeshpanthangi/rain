@@ -366,6 +366,14 @@ fun SettingsContent(
                     sub = "With your phone's own voice, on the phone. You can also hold any reply and tap Read aloud.",
                     icon = RainIcons.Speaker,
                 )
+                val suggest by app.prefs.suggest.collectAsState()
+                ToggleRow(
+                    "Reply suggestions",
+                    suggest,
+                    { app.prefs.setSuggest(it) },
+                    sub = "A few short replies to tap under each answer, written by your model.",
+                    icon = RainIcons.Chat,
+                )
                 val online by app.prefs.speechOnline.collectAsState()
                 ToggleRow(
                     "Online speech to text",

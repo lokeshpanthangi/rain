@@ -257,6 +257,7 @@ struct SettingsSheet: View {
     @AppStorage(Prefs.look) private var lookRaw = Look.phone.rawValue
     @AppStorage(Prefs.readAloud) private var readAloud = false
     @AppStorage(Prefs.speechOnline) private var speechOnline = false
+    @AppStorage(Prefs.suggestOff) private var suggestOff = false
     @State private var usage: UsageTotals?
     @State private var told = ""
     @State private var showTold = false
@@ -286,6 +287,11 @@ struct SettingsSheet: View {
                         InkToggle(title: "Read replies aloud",
                                   sub: "With your iPhone's own voice. You can also hold any reply and tap Read aloud.",
                                   on: $readAloud)
+                    }
+                    RowGroup {
+                        InkToggle(title: "Reply suggestions",
+                                  sub: "A few short replies to tap under each answer, written by your model.",
+                                  on: Binding(get: { !suggestOff }, set: { suggestOff = !$0 }))
                     }
                     RowGroup {
                         InkToggle(title: "Online speech to text",

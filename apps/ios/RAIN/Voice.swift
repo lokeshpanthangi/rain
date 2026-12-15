@@ -207,6 +207,8 @@ enum Prefs {
     /// Let Apple's online speech hear the mic when the iPhone has no offline speech. Off unless turned on.
     static let speechOnline = "ui.speechOnline"
     static let mainChat = "ui.mainChat"
+    /// Tappable replies under each answer; on unless turned off (stored as "off").
+    static let suggestOff = "ui.suggestOff"
 }
 
 /// Hands mic audio to whichever recognition request is current. The mic's

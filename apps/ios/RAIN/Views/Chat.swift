@@ -27,6 +27,8 @@ final class ChatModel {
     private(set) var loaded = false
     private(set) var draft = ""
     var error: String?
+    /// Short replies the person can tap after the last answer.
+    private(set) var suggestions: [String] = []
 
     @ObservationIgnored private var typing: Task<Void, Never>?
     @ObservationIgnored private var sent = 0
@@ -53,6 +55,7 @@ final class ChatModel {
     }
 
     private func reset(loaded: Bool) {
+        suggestions = []
         title = ""
         lines = []
         error = nil
@@ -137,6 +140,7 @@ final class ChatModel {
         if typed == nil || typed == draft { draft = "" }
         busy = true
         error = nil
+        suggestions = []
         sent += 1
         let mineKey = "sent-u-\(sent)"
         let replyKey = "sent-a-\(sent)"
@@ -185,6 +189,13 @@ final class ChatModel {
         case .success(let reply):
             update(replyKey) { $0.text = reply.text; $0.messageId = reply.id; $0.live = false }
             if UserDefaults.standard.bool(forKey: Prefs.readAloud) { Voice.shared.speak(key: reply.id, text: reply.text) }
+            if !UserDefaults.standard.bool(forKey: Prefs.suggestOff) {
+                let opening = opened
+                Task {
+                    let got = await work { Store.core.replySuggestions(conversationId: id, choice: Models.choice(), localModel: OnDeviceModel.shared) }
+                    if case .success(let list) = got, opening == opened, !busy, draft.isEmpty { suggestions = list }
+                }
+            }
         case .failure(let e):
             error = friendly(e)
             if lines.first(where: { $0.id == replyKey })?.text.isEmpty ?? true {
@@ -400,6 +411,23 @@ struct MessageBar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             BrowserPill(name: name)
+            if !model.suggestions.isEmpty && !model.busy && model.draft.isEmpty && !voice.listening {
+                // Replies to tap; they go as soon as they're tapped.
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(model.suggestions, id: \.self) { words in
+                            Button(words) { Task { await model.send(words) } }
+                                .font(.rain(15).weight(.semibold))
+                                .foregroundStyle(Theme.ink)
+                                .padding(.horizontal, 16).frame(height: 40)
+                                .overlay(Capsule().stroke(Theme.line, lineWidth: 1))
+                                .buttonStyle(Pressable())
+                        }
+                    }
+                }
+                .accessibilityLabel("Suggested replies")
+                .transition(.opacity)
+            }
             if let error = model.error {
                 HStack(alignment: .top, spacing: 8) {
                     Text(error).font(.rain(15)).foregroundStyle(Theme.danger).frame(maxWidth: .infinity, alignment: .leading)

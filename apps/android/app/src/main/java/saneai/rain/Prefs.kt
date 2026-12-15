@@ -52,6 +52,15 @@ class Prefs(context: Context) {
         store.edit().putBoolean(READ_ALOUD, on).apply()
     }
 
+    private val suggestFlow = MutableStateFlow(store.getBoolean(SUGGEST, true))
+    /** Show a few tappable replies under the assistant's answer. On unless turned off. */
+    val suggest: StateFlow<Boolean> = suggestFlow.asStateFlow()
+
+    fun setSuggest(on: Boolean) {
+        suggestFlow.value = on
+        store.edit().putBoolean(SUGGEST, on).apply()
+    }
+
     private val speechOnlineFlow = MutableStateFlow(store.getBoolean(SPEECH_ONLINE, false))
     /** Let the phone's online speech service hear the mic when there's no offline speech. Off unless turned on. */
     val speechOnline: StateFlow<Boolean> = speechOnlineFlow.asStateFlow()
@@ -97,6 +106,7 @@ class Prefs(context: Context) {
         const val SET_UP = "set_up"
         const val READ_ALOUD = "read_aloud"
         const val SPEECH_ONLINE = "speech_online"
+        const val SUGGEST = "reply_suggestions"
         const val MAIN_CHAT = "main_chat"
     }
 }

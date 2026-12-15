@@ -1015,6 +1015,13 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
     
     func renameConversation(id: String, title: String) throws 
     
+    /**
+     * Up to three short things the person might say next, for chips under
+     * the last reply. Written by the person's model from the last exchange;
+     * empty when there's no model, or nothing natural to suggest.
+     */
+    func replySuggestions(conversationId: String, choice: ModelChoice, localModel: LocalModel?)  -> [String]
+    
     func routines() throws  -> [Routine]
     
     /**
@@ -1590,6 +1597,23 @@ open func renameConversation(id: String, title: String)throws   {try rustCallWit
         FfiConverterString.lower(title),uniffiCallStatus
     )
 }
+}
+    
+    /**
+     * Up to three short things the person might say next, for chips under
+     * the last reply. Written by the person's model from the last exchange;
+     * empty when there's no model, or nothing natural to suggest.
+     */
+open func replySuggestions(conversationId: String, choice: ModelChoice, localModel: LocalModel?) -> [String]  {
+    return try!  FfiConverterSequenceString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_reply_suggestions(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(conversationId),
+        FfiConverterTypeModelChoice_lower(choice),
+        FfiConverterOptionTypeLocalModel.lower(localModel),uniffiCallStatus
+    )
+})
 }
     
 open func routines()throws  -> [Routine]  {
@@ -7038,6 +7062,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_rename_conversation() != 52850) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_reply_suggestions() != 52169) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_routines() != 14072) {

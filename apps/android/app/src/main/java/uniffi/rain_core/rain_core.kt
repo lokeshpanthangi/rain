@@ -921,6 +921,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_rename_conversation(
     ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_reply_suggestions(
+    ): Int
     external fun uniffi_rain_core_checksum_method_raincore_routines(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_run_routine(
@@ -1107,6 +1109,8 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_rain_core_fn_method_raincore_rename_conversation(`ptr`: Long,`id`: RustBuffer.ByValue,`title`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
+    external fun uniffi_rain_core_fn_method_raincore_reply_suggestions(`ptr`: Long,`conversationId`: RustBuffer.ByValue,`choice`: RustBuffer.ByValue,`localModel`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_routines(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_run_routine(`ptr`: Long,`id`: RustBuffer.ByValue,`choice`: RustBuffer.ByValue,`listener`: Long,`localModel`: RustBuffer.ByValue,`tools`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1442,6 +1446,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_rename_conversation() and 0xFFFF) != 52850) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_reply_suggestions() and 0xFFFF) != 52169) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_routines() and 0xFFFF) != 14072) {
@@ -2540,6 +2547,13 @@ public interface RainCoreInterface {
     
     fun `renameConversation`(`id`: kotlin.String, `title`: kotlin.String)
     
+    /**
+     * Up to three short things the person might say next, for chips under
+     * the last reply. Written by the person's model from the last exchange;
+     * empty when there's no model, or nothing natural to suggest.
+     */
+    fun `replySuggestions`(`conversationId`: kotlin.String, `choice`: ModelChoice, `localModel`: LocalModel?): List<kotlin.String>
+    
     fun `routines`(): List<Routine>
     
     /**
@@ -3285,6 +3299,27 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
 }
     }
     
+    
+
+    
+    /**
+     * Up to three short things the person might say next, for chips under
+     * the last reply. Written by the person's model from the last exchange;
+     * empty when there's no model, or nothing natural to suggest.
+     */override fun `replySuggestions`(`conversationId`: kotlin.String, `choice`: ModelChoice, `localModel`: LocalModel?): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_reply_suggestions(
+        it,
+        
+        FfiConverterString.lower(`conversationId`),
+        FfiConverterTypeModelChoice.lower(`choice`),
+        FfiConverterOptionalTypeLocalModel.lower(`localModel`),_status)
+}
+    }
+    )
+    }
     
 
     

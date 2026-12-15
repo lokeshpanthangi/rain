@@ -721,6 +721,59 @@ impl RainCore {
         Ok(message)
     }
 
+    /// Up to three short things the person might say next, for chips under
+    /// the last reply. Written by the person's model from the last exchange;
+    /// empty when there's no model, or nothing natural to suggest.
+    pub fn reply_suggestions(
+        &self,
+        conversation_id: String,
+        choice: ModelChoice,
+        local_model: Option<Arc<dyn LocalModel>>,
+    ) -> Vec<String> {
+        let (asked, answered) = {
+            let db = self.db();
+            let Ok(mut stmt) = db.prepare_cached(
+                "SELECT role, text FROM message WHERE conversation_id = ?1 ORDER BY rowid DESC LIMIT 2",
+            ) else {
+                return Vec::new();
+            };
+            let Ok(rows) = stmt
+                .query_map(params![conversation_id], |r| {
+                    Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+                })
+                .and_then(|rows| rows.collect::<rusqlite::Result<Vec<_>>>())
+            else {
+                return Vec::new();
+            };
+            let answered = rows.iter().find(|(role, _)| role == "assistant").map(|r| r.1.clone());
+            let asked = rows.iter().find(|(role, _)| role == "user").map(|r| r.1.clone());
+            match (asked, answered) {
+                (Some(a), Some(b)) => (a, b),
+                _ => return Vec::new(),
+            }
+        };
+        let clip = |t: &str, n: usize| t.chars().take(n).collect::<String>();
+        let system = "You suggest what the person might tap to reply next in a chat with their assistant. \
+            Give up to three replies, one per line, each 2 to 6 words, in the person's own voice and language. \
+            Make them useful next steps or follow-up questions about this exchange. \
+            Never suggest paying, sending, buying, signing in or deleting anything. \
+            No numbering, no quotation marks, no emoji. If nothing natural fits, reply with NONE."
+            .to_string();
+        let prompt = format!(
+            "The person said:\n{}\n\nThe assistant replied:\n{}",
+            clip(&asked, 1500),
+            clip(&answered, 3000)
+        );
+        let Some(text) = self
+            .ask_model(&choice, local_model.as_ref(), system, prompt)
+            .ok()
+            .flatten()
+        else {
+            return Vec::new();
+        };
+        suggestions_from(&text)
+    }
+
     /// Stop the reply being written now, if any. What arrived is kept.
     pub fn cancel(&self) {
         self.cancel.store(true, Ordering::Relaxed);
@@ -2475,5 +2528,46 @@ mod reminder_line_tests {
         assert_eq!(reminder_line_ok("Pay at https://x.example"), None);
         assert_eq!(reminder_line_ok("   "), None);
         assert_eq!(reminder_line_ok(&"long ".repeat(40)), None);
+    }
+}
+
+/// The model's suggestion lines, cleaned: at most three short distinct ones.
+fn suggestions_from(text: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for line in text.lines() {
+        let line = line
+            .trim()
+            .trim_start_matches(|c: char| c.is_ascii_digit() || matches!(c, '.' | ')' | '-' | '*' | '\u{2022}'))
+            .trim()
+            .trim_matches(|c: char| c == '"' || c == '\u{201c}' || c == '\u{201d}')
+            .trim();
+        let lower = line.to_lowercase();
+        let words = line.split_whitespace().count();
+        if line.is_empty()
+            || lower == "none"
+            || words > 8
+            || line.chars().count() > 48
+            || lower.contains("http")
+            || out.iter().any(|o| o.eq_ignore_ascii_case(line))
+        {
+            continue;
+        }
+        out.push(line.to_string());
+        if out.len() == 3 {
+            break;
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod suggestion_tests {
+    use super::suggestions_from;
+
+    #[test]
+    fn keeps_three_short_lines() {
+        let got = suggestions_from("1. Show me the cheapest\n- \"Add it to my tasks\"\nNONE\nadd it to my tasks\nWhat about Friday?\nOne more");
+        assert_eq!(got, vec!["Show me the cheapest", "Add it to my tasks", "What about Friday?"]);
+        assert!(suggestions_from("NONE").is_empty());
     }
 }

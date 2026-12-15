@@ -533,6 +533,11 @@ void uniffi_rain_core_fn_method_raincore_remove_mcp_server(uint64_t ptr, RustBuf
 void uniffi_rain_core_fn_method_raincore_rename_conversation(uint64_t ptr, RustBuffer id, RustBuffer title, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_REPLY_SUGGESTIONS
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_REPLY_SUGGESTIONS
+RustBuffer uniffi_rain_core_fn_method_raincore_reply_suggestions(uint64_t ptr, RustBuffer conversation_id, RustBuffer choice, RustBuffer local_model, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_ROUTINES
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_ROUTINES
 RustBuffer uniffi_rain_core_fn_method_raincore_routines(uint64_t ptr, RustCallStatus *_Nonnull out_status
@@ -1290,6 +1295,12 @@ uint16_t uniffi_rain_core_checksum_method_raincore_remove_mcp_server(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_RENAME_CONVERSATION
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_RENAME_CONVERSATION
 uint16_t uniffi_rain_core_checksum_method_raincore_rename_conversation(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_REPLY_SUGGESTIONS
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_REPLY_SUGGESTIONS
+uint16_t uniffi_rain_core_checksum_method_raincore_reply_suggestions(void
     
 );
 #endif
