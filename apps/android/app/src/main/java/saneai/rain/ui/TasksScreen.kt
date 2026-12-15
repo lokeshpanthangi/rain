@@ -295,6 +295,7 @@ fun TasksScreen(app: RainApp, name: String, top: Dp, bottom: Dp) {
             io(block).onFailure { error = it.friendly() }
             reload()
             Briefs.stale.value = true
+            saneai.rain.RainWidget.refresh(app)
         }
     }
 

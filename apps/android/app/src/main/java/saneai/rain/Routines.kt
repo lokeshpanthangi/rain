@@ -46,6 +46,7 @@ object RoutineRunner {
             }
             morningBrief(app, name)
             checkIn(app, name)
+            RainWidget.refresh(app)
         }
     }
 

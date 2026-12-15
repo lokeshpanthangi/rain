@@ -333,6 +333,11 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
             open == "tasks" -> screen = Screen.Tasks
             open == "bills" -> screen = Screen.Bills
             open == "trips" -> screen = Screen.Trips
+            open == "ask" -> {
+                if (chat.busy) chat.stop()
+                chat.startNew()
+                screen = Screen.Chat
+            }
             open.startsWith("chat:") -> {
                 chat.open(open.removePrefix("chat:"))
                 screen = Screen.Chat

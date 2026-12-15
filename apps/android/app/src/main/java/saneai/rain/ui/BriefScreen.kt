@@ -118,6 +118,7 @@ fun BriefScreen(
         scope.launch {
             io { app.core.setBriefItemDone(b.day, item.key, !item.done) }.onFailure { error = it.friendly() }
             reload()
+            saneai.rain.RainWidget.refresh(app)
         }
     }
 
