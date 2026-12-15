@@ -17,6 +17,15 @@ adb install -r "$APK"
 adb install -r "$TEST_APK"
 status=0
 
+# Book buttons that open a new window open it in the page; pop-ups don't.
+echo "== Browser windows"
+adb shell pm clear "$APP" >/dev/null
+timeout 300 adb shell am instrument -w -e class saneai.rain.BrowserWindows \
+  "$APP.test/androidx.test.runner.AndroidJUnitRunner" | tee "$OUT/windows-instrument.txt"
+grep -q "OK (1 test)" "$OUT/windows-instrument.txt" || status=1
+adb logcat -d -s RAIN-WINDOWS:I | tee "$OUT/windows.txt"
+adb shell am force-stop "$APP"
+
 walk() {
   name=$1 density=$2 font=$3 night=$4
   echo "== Run $name: density $density, font $font, night $night"
@@ -65,14 +74,6 @@ sleep 2
 kill "$ACTS_LOG" 2>/dev/null || true
 grep -E "PASS|FAIL|KEYS|DONE|STEP|REDBUS [a-z]+ (open|From|To|typed|picked)" "$OUT/acts.txt" | cut -c1-300
 adb exec-out run-as "$APP" tar cf - files/shots/acts | tar xf - -C "$OUT" || true
-adb shell am force-stop "$APP"
-# Book buttons that open a new window open it in the page; pop-ups don't.
-echo "== Browser windows"
-adb shell pm clear "$APP" >/dev/null
-timeout 300 adb shell am instrument -w -e class saneai.rain.BrowserWindows \
-  "$APP.test/androidx.test.runner.AndroidJUnitRunner" | tee "$OUT/windows-instrument.txt"
-grep -q "OK (1 test)" "$OUT/windows-instrument.txt" || status=1
-adb logcat -d -s RAIN-WINDOWS:I | tee "$OUT/windows.txt"
 adb shell am force-stop "$APP"
 # The assistant role, on the build that reads texts: a real text arrives,
 # RAIN gets the role and reads it, then loses the role and stops.
