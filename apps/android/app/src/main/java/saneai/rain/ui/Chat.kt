@@ -488,6 +488,26 @@ fun ChatPane(chat: ChatController, app: RainApp, name: String, top: Dp, bottom: 
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = top + 20.dp, bottom = bottom + 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.Bottom),
         ) {
+            // Replies to tap, right under the last answer; they go as soon as
+            // they're tapped. First here, so at the bottom of the reversed list.
+            val chips = chat.suggestions.toList()
+            if (chips.isNotEmpty() && !chat.busy && chat.draft.isEmpty() && shown.firstOrNull()?.role == Role.ASSISTANT) {
+                item(key = "suggested-replies", contentType = "suggestions") {
+                    Row(
+                        Modifier
+                            .animateItem(fadeInSpec = if (reduced) null else tween(260, easing = RainEase), fadeOutSpec = null)
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(start = 4.dp)
+                            .semantics { contentDescription = "Suggested replies" },
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        chips.forEach { words ->
+                            Pill(words, { chat.send(words) }, kind = PillKind.Outline, height = 40.dp, padH = 16.dp)
+                        }
+                    }
+                }
+            }
             itemsIndexed(shown, key = { _, line -> line.key }, contentType = { _, line -> line.role }) { r, line ->
                 val older = shown.getOrNull(r + 1)
                 val first = line.role == Role.ASSISTANT && older?.role != Role.ASSISTANT
@@ -871,24 +891,6 @@ fun MessageBar(chat: ChatController, app: RainApp, name: String, onAdd: () -> Un
     val hasInput = chat.draft.isNotBlank() || chat.pending.isNotEmpty()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         BrowserPill(name)
-        // Replies to tap, under the last answer; they go as soon as they're tapped.
-        AnimatedVisibility(
-            visible = chat.suggestions.isNotEmpty() && !chat.busy && chat.draft.isEmpty() && !listening,
-            enter = fadeIn(tween(220)) + expandVertically(tween(240, easing = RainEase)),
-            exit = fadeOut(tween(140)) + shrinkVertically(tween(180, easing = RainEase)),
-        ) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .semantics { contentDescription = "Suggested replies" },
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                chat.suggestions.toList().forEach { words ->
-                    Pill(words, { chat.send(words) }, kind = PillKind.Outline, height = 40.dp, padH = 16.dp)
-                }
-            }
-        }
         // Problems show right above the box, where the eyes already are.
         AnimatedVisibility(
             visible = chat.error != null,

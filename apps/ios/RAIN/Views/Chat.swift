@@ -347,6 +347,24 @@ struct ChatPane: View {
                             removal: .opacity
                         ))
                     }
+                    if let last = shown.last, !last.mine,
+                       !model.suggestions.isEmpty, !model.busy, model.draft.isEmpty, !voice.listening {
+                        // Replies to tap, right under the last answer; they go as soon as they're tapped.
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(model.suggestions, id: \.self) { words in
+                                    Button(words) { Task { await model.send(words) } }
+                                        .font(.rain(15).weight(.semibold))
+                                        .foregroundStyle(Theme.ink)
+                                        .padding(.horizontal, 16).frame(height: 40)
+                                        .overlay(Capsule().stroke(Theme.line, lineWidth: 1))
+                                        .buttonStyle(Pressable())
+                                }
+                            }
+                        }
+                        .accessibilityLabel("Suggested replies")
+                        .transition(.opacity)
+                    }
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, top + 20)
@@ -493,23 +511,6 @@ struct MessageBar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             BrowserPill(name: name)
-            if !model.suggestions.isEmpty && !model.busy && model.draft.isEmpty && !voice.listening {
-                // Replies to tap; they go as soon as they're tapped.
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(model.suggestions, id: \.self) { words in
-                            Button(words) { Task { await model.send(words) } }
-                                .font(.rain(15).weight(.semibold))
-                                .foregroundStyle(Theme.ink)
-                                .padding(.horizontal, 16).frame(height: 40)
-                                .overlay(Capsule().stroke(Theme.line, lineWidth: 1))
-                                .buttonStyle(Pressable())
-                        }
-                    }
-                }
-                .accessibilityLabel("Suggested replies")
-                .transition(.opacity)
-            }
             if let error = model.error {
                 HStack(alignment: .top, spacing: 8) {
                     Text(error).font(.rain(15)).foregroundStyle(Theme.danger).frame(maxWidth: .infinity, alignment: .leading)
