@@ -391,6 +391,8 @@ impl RainCore {
         let day = clock.day(at);
         let start = clock.day_start(&day).unwrap_or(at);
         let end = start + 86_400;
+        let dues = self.dues_list()?;
+        let trips = self.trips_list()?;
         let db = self.db();
 
         let ticked: Vec<String> = {
@@ -449,6 +451,10 @@ impl RainCore {
         })?;
         for r in reminders {
             let (id, text, due_at) = r?;
+            // Heads-ups for bills and trips show as their own lines below.
+            if id.starts_with("due:") || id.starts_with("trip:") {
+                continue;
+            }
             let key = format!("rem:{id}");
             items.push(BriefItem {
                 done: ticked.contains(&key) || due_at < at - 3_600,
@@ -523,6 +529,67 @@ impl RainCore {
             });
         }
 
+        // Bills and renewals due today or tomorrow, and any not paid in time.
+        for d in dues {
+            if d.days_left > 1 || d.days_left < -3 || d.guessed {
+                continue;
+            }
+            let verb = match d.kind {
+                crate::dues::DueKind::Subscription => "Renews",
+                crate::dues::DueKind::Recharge => "Runs out",
+                _ => "Pay",
+            };
+            let title = match (verb, d.amount) {
+                ("Pay", Some(a)) => format!("Pay {}, {}", d.name, crate::texts::rupees(a)),
+                ("Pay", None) => format!("Pay {}", d.name),
+                (v, _) => format!("{} {}", d.name, v.to_lowercase()),
+            };
+            items.push(BriefItem {
+                done: d.paid,
+                key: d.key.clone(),
+                title,
+                detail: d.line.clone(),
+                at: None,
+                kind: BriefKind::Reminder,
+                task_id: None,
+                links: d.link.iter().cloned().collect(),
+                link: d.link.clone(),
+                overdue: d.days_left < 0,
+                sources: d.sources.clone(),
+            });
+        }
+
+        // Trains and flights leaving today, or early tomorrow.
+        for t in trips {
+            let Some(departs) = t.departs_at else {
+                continue;
+            };
+            if departs < start || departs >= end + 6 * 3_600 {
+                continue;
+            }
+            let mut detail = vec![format!("Departs {}", clock.hm(departs))];
+            if let Some(leave) = t.leave_by {
+                detail.push(format!("leave by {}", clock.hm(leave)));
+            }
+            detail.push(format!("PNR {}", t.pnr));
+            if !t.seats.is_empty() {
+                detail.push(t.seats.clone());
+            }
+            items.push(BriefItem {
+                done: ticked.contains(&t.key) || departs < at - 3_600,
+                key: t.key.clone(),
+                title: t.title.clone(),
+                detail: detail.join(" · "),
+                at: Some(departs),
+                kind: BriefKind::Event,
+                task_id: None,
+                links: t.link.iter().cloned().collect(),
+                link: t.link.clone(),
+                overdue: false,
+                sources: vec![t.source.clone()],
+            });
+        }
+
         // The same thing from several places becomes one line.
         let mut items = merge_lines(items);
 
@@ -577,6 +644,22 @@ impl RainCore {
     ) -> Result<(), RainError> {
         if let Some(id) = key.strip_prefix("task:") {
             self.set_task_done(id.to_owned(), done)?;
+            return Ok(());
+        }
+        if key.starts_with("due:") {
+            {
+                let db = self.db();
+                if done {
+                    db.execute(
+                        "INSERT OR IGNORE INTO due_paid (key, at) VALUES (?1, ?2)",
+                        params![key, now()],
+                    )?;
+                } else {
+                    db.execute("DELETE FROM due_paid WHERE key = ?1", params![key])?;
+                }
+            }
+            let items = self.dues_list()?;
+            self.sync_due_reminders(&items)?;
             return Ok(());
         }
         let db = self.db();
@@ -727,6 +810,7 @@ impl RainCore {
         new_texts.truncate(TEXTS_PER_BRIEF);
         // Payments a bank told the person about by mail join those from texts.
         self.payments_from_mail(&mail)?;
+        self.dues_from_mail(&mail)?;
         let every_key: Vec<String> = mail
             .iter()
             .chain(&new_texts)

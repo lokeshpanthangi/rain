@@ -1131,6 +1131,23 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
     func unlinkApp(kind: AppKind, host: ToolHost) throws 
     
     /**
+     * Bills, renewals and dues coming up, soonest first, from texts, mail
+     * read so far and payments that repeat. Reads new texts (cheap); call
+     * [`RainCore::refresh_brief`] to bring in new mail.
+     */
+    func dues(tools: ToolHost) throws  -> DuesRadar
+    
+    /**
+     * Turn the heads-ups before a payment on or off.
+     */
+    func setDueAlerts(tools: ToolHost, on: Bool) throws 
+    
+    /**
+     * Mark a payment paid, or not.
+     */
+    func setDuePaid(tools: ToolHost, key: String, paid: Bool) throws 
+    
+    /**
      * The chat RAIN's own messages go to, if there's one yet.
      */
     func checkInsConversation() throws  -> String?
@@ -1206,6 +1223,23 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
      * newest first, at most 40 a group. Codes are left out.
      */
     func textsOverview(tools: ToolHost, days: UInt32) throws  -> TextsOverview
+    
+    /**
+     * Forget a trip and its heads-ups.
+     */
+    func removeTrip(tools: ToolHost, key: String) throws 
+    
+    /**
+     * How many minutes the person needs to reach the station or airport.
+     */
+    func setTravelMinutes(tools: ToolHost, minutes: UInt32) throws 
+    
+    /**
+     * Trains and flights from yesterday on, from texts and mail, with live
+     * flight status where the person added a key. Reads the network for
+     * mail and flights; call it off the main thread.
+     */
+    func trips(tools: ToolHost) throws  -> TripsOverview
     
 }
 /**
@@ -1896,6 +1930,48 @@ open func unlinkApp(kind: AppKind, host: ToolHost)throws   {try rustCallWithErro
 }
     
     /**
+     * Bills, renewals and dues coming up, soonest first, from texts, mail
+     * read so far and payments that repeat. Reads new texts (cheap); call
+     * [`RainCore::refresh_brief`] to bring in new mail.
+     */
+open func dues(tools: ToolHost)throws  -> DuesRadar  {
+    return try  FfiConverterTypeDuesRadar_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_dues(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeToolHost_lower(tools),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Turn the heads-ups before a payment on or off.
+     */
+open func setDueAlerts(tools: ToolHost, on: Bool)throws   {try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_set_due_alerts(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeToolHost_lower(tools),
+        FfiConverterBool.lower(on),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Mark a payment paid, or not.
+     */
+open func setDuePaid(tools: ToolHost, key: String, paid: Bool)throws   {try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_set_due_paid(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeToolHost_lower(tools),
+        FfiConverterString.lower(key),
+        FfiConverterBool.lower(paid),uniffiCallStatus
+    )
+}
+}
+    
+    /**
      * The chat RAIN's own messages go to, if there's one yet.
      */
 open func checkInsConversation()throws  -> String?  {
@@ -2107,6 +2183,47 @@ open func textsOverview(tools: ToolHost, days: UInt32)throws  -> TextsOverview  
             self.uniffiCloneHandle(),
         FfiConverterTypeToolHost_lower(tools),
         FfiConverterUInt32.lower(days),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Forget a trip and its heads-ups.
+     */
+open func removeTrip(tools: ToolHost, key: String)throws   {try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_remove_trip(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeToolHost_lower(tools),
+        FfiConverterString.lower(key),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * How many minutes the person needs to reach the station or airport.
+     */
+open func setTravelMinutes(tools: ToolHost, minutes: UInt32)throws   {try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_set_travel_minutes(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeToolHost_lower(tools),
+        FfiConverterUInt32.lower(minutes),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Trains and flights from yesterday on, from texts and mail, with live
+     * flight status where the person added a key. Reads the network for
+     * mail and flights; call it off the main thread.
+     */
+open func trips(tools: ToolHost)throws  -> TripsOverview  {
+    return try  FfiConverterTypeTripsOverview_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_trips(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeToolHost_lower(tools),uniffiCallStatus
     )
 })
 }
@@ -3555,6 +3672,226 @@ public func FfiConverterTypeDayBrief_lift(_ buf: RustBuffer) throws -> DayBrief 
 #endif
 @Sendable public func FfiConverterTypeDayBrief_lower(_ value: DayBrief) -> RustBuffer {
     return FfiConverterTypeDayBrief.lower(value)
+}
+
+
+/**
+ * One payment coming up.
+ */
+public struct Due: Equatable, Hashable {
+    /**
+     * Steady for the same payment: its name and day.
+     */
+    public var key: String
+    /**
+     * "Netflix", "Airtel", "HDFC Bank credit card".
+     */
+    public var name: String
+    public var kind: DueKind
+    /**
+     * Paise, when a text or mail said how much.
+     */
+    public var amount: Int64?
+    /**
+     * The person's local day, `YYYY-MM-DD`.
+     */
+    public var dueDay: String
+    /**
+     * Days from today: 0 today, 1 tomorrow, below 0 already past.
+     */
+    public var daysLeft: Int64
+    /**
+     * "Renews in 3 days · ₹649".
+     */
+    public var line: String
+    /**
+     * Where it was seen: "Texts", "Gmail", "Outlook", "Past payments".
+     */
+    public var sources: [String]
+    /**
+     * Guessed from payments that repeat, not told by anyone.
+     */
+    public var guessed: Bool
+    /**
+     * Paid, ticked by the person or seen as a payment.
+     */
+    public var paid: Bool
+    public var link: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * Steady for the same payment: its name and day.
+         */key: String, 
+        /**
+         * "Netflix", "Airtel", "HDFC Bank credit card".
+         */name: String, kind: DueKind, 
+        /**
+         * Paise, when a text or mail said how much.
+         */amount: Int64?, 
+        /**
+         * The person's local day, `YYYY-MM-DD`.
+         */dueDay: String, 
+        /**
+         * Days from today: 0 today, 1 tomorrow, below 0 already past.
+         */daysLeft: Int64, 
+        /**
+         * "Renews in 3 days · ₹649".
+         */line: String, 
+        /**
+         * Where it was seen: "Texts", "Gmail", "Outlook", "Past payments".
+         */sources: [String], 
+        /**
+         * Guessed from payments that repeat, not told by anyone.
+         */guessed: Bool, 
+        /**
+         * Paid, ticked by the person or seen as a payment.
+         */paid: Bool, link: String?) {
+        self.key = key
+        self.name = name
+        self.kind = kind
+        self.amount = amount
+        self.dueDay = dueDay
+        self.daysLeft = daysLeft
+        self.line = line
+        self.sources = sources
+        self.guessed = guessed
+        self.paid = paid
+        self.link = link
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension Due: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeDue: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Due {
+        return
+            try Due(
+                key: FfiConverterString.read(from: &buf), 
+                name: FfiConverterString.read(from: &buf), 
+                kind: FfiConverterTypeDueKind.read(from: &buf), 
+                amount: FfiConverterOptionInt64.read(from: &buf), 
+                dueDay: FfiConverterString.read(from: &buf), 
+                daysLeft: FfiConverterInt64.read(from: &buf), 
+                line: FfiConverterString.read(from: &buf), 
+                sources: FfiConverterSequenceString.read(from: &buf), 
+                guessed: FfiConverterBool.read(from: &buf), 
+                paid: FfiConverterBool.read(from: &buf), 
+                link: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: Due, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.key, into: &buf)
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterTypeDueKind.write(value.kind, into: &buf)
+        FfiConverterOptionInt64.write(value.amount, into: &buf)
+        FfiConverterString.write(value.dueDay, into: &buf)
+        FfiConverterInt64.write(value.daysLeft, into: &buf)
+        FfiConverterString.write(value.line, into: &buf)
+        FfiConverterSequenceString.write(value.sources, into: &buf)
+        FfiConverterBool.write(value.guessed, into: &buf)
+        FfiConverterBool.write(value.paid, into: &buf)
+        FfiConverterOptionString.write(value.link, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDue_lift(_ buf: RustBuffer) throws -> Due {
+    return try FfiConverterTypeDue.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeDue_lower(_ value: Due) -> RustBuffer {
+    return FfiConverterTypeDue.lower(value)
+}
+
+
+/**
+ * Everything coming up, soonest first.
+ */
+public struct DuesRadar: Equatable, Hashable {
+    public var items: [Due]
+    /**
+     * What the radar can't see, or what to connect.
+     */
+    public var note: String
+    /**
+     * Whether RAIN gives a heads-up three days before and on the day.
+     */
+    public var alerts: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(items: [Due], 
+        /**
+         * What the radar can't see, or what to connect.
+         */note: String, 
+        /**
+         * Whether RAIN gives a heads-up three days before and on the day.
+         */alerts: Bool) {
+        self.items = items
+        self.note = note
+        self.alerts = alerts
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension DuesRadar: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeDuesRadar: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> DuesRadar {
+        return
+            try DuesRadar(
+                items: FfiConverterSequenceTypeDue.read(from: &buf), 
+                note: FfiConverterString.read(from: &buf), 
+                alerts: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: DuesRadar, into buf: inout [UInt8]) {
+        FfiConverterSequenceTypeDue.write(value.items, into: &buf)
+        FfiConverterString.write(value.note, into: &buf)
+        FfiConverterBool.write(value.alerts, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDuesRadar_lift(_ buf: RustBuffer) throws -> DuesRadar {
+    return try FfiConverterTypeDuesRadar.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeDuesRadar_lower(_ value: DuesRadar) -> RustBuffer {
+    return FfiConverterTypeDuesRadar.lower(value)
 }
 
 
@@ -5118,6 +5455,283 @@ public func FfiConverterTypeToolApproval_lift(_ buf: RustBuffer) throws -> ToolA
 }
 
 
+/**
+ * One journey.
+ */
+public struct Trip: Equatable, Hashable {
+    /**
+     * Steady: the PNR and the train or flight.
+     */
+    public var key: String
+    public var mode: TripMode
+    /**
+     * "Train 12728, Secunderabad to Visakhapatnam".
+     */
+    public var title: String
+    public var pnr: String
+    /**
+     * "12728" or "6E 5321".
+     */
+    public var number: String
+    public var from: String
+    public var to: String
+    /**
+     * Unix seconds, as booked or, for flights with a key, as now expected.
+     */
+    public var departsAt: Int64?
+    public var arrivesAt: Int64?
+    /**
+     * "S3 45, S3 46" or "12A".
+     */
+    public var seats: String
+    /**
+     * "SL", "3A", "Economy".
+     */
+    public var `class`: String
+    /**
+     * When to leave for the station or airport.
+     */
+    public var leaveBy: Int64?
+    /**
+     * "On time", "Delayed 25 min, now 08:40", "As booked; live status needs a key".
+     */
+    public var status: String
+    /**
+     * True when `status` came from a live source just now.
+     */
+    public var live: Bool
+    /**
+     * Terminal and gate when known.
+     */
+    public var gate: String
+    /**
+     * Where to check by hand: NTES for trains, a search for flights.
+     */
+    public var checkLink: String
+    /**
+     * The booking text itself, without anything that looks like a code.
+     */
+    public var ticket: String
+    /**
+     * "Texts", "Gmail" or "Outlook".
+     */
+    public var source: String
+    public var link: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * Steady: the PNR and the train or flight.
+         */key: String, mode: TripMode, 
+        /**
+         * "Train 12728, Secunderabad to Visakhapatnam".
+         */title: String, pnr: String, 
+        /**
+         * "12728" or "6E 5321".
+         */number: String, from: String, to: String, 
+        /**
+         * Unix seconds, as booked or, for flights with a key, as now expected.
+         */departsAt: Int64?, arrivesAt: Int64?, 
+        /**
+         * "S3 45, S3 46" or "12A".
+         */seats: String, 
+        /**
+         * "SL", "3A", "Economy".
+         */`class`: String, 
+        /**
+         * When to leave for the station or airport.
+         */leaveBy: Int64?, 
+        /**
+         * "On time", "Delayed 25 min, now 08:40", "As booked; live status needs a key".
+         */status: String, 
+        /**
+         * True when `status` came from a live source just now.
+         */live: Bool, 
+        /**
+         * Terminal and gate when known.
+         */gate: String, 
+        /**
+         * Where to check by hand: NTES for trains, a search for flights.
+         */checkLink: String, 
+        /**
+         * The booking text itself, without anything that looks like a code.
+         */ticket: String, 
+        /**
+         * "Texts", "Gmail" or "Outlook".
+         */source: String, link: String?) {
+        self.key = key
+        self.mode = mode
+        self.title = title
+        self.pnr = pnr
+        self.number = number
+        self.from = from
+        self.to = to
+        self.departsAt = departsAt
+        self.arrivesAt = arrivesAt
+        self.seats = seats
+        self.`class` = `class`
+        self.leaveBy = leaveBy
+        self.status = status
+        self.live = live
+        self.gate = gate
+        self.checkLink = checkLink
+        self.ticket = ticket
+        self.source = source
+        self.link = link
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension Trip: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTrip: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Trip {
+        return
+            try Trip(
+                key: FfiConverterString.read(from: &buf), 
+                mode: FfiConverterTypeTripMode.read(from: &buf), 
+                title: FfiConverterString.read(from: &buf), 
+                pnr: FfiConverterString.read(from: &buf), 
+                number: FfiConverterString.read(from: &buf), 
+                from: FfiConverterString.read(from: &buf), 
+                to: FfiConverterString.read(from: &buf), 
+                departsAt: FfiConverterOptionInt64.read(from: &buf), 
+                arrivesAt: FfiConverterOptionInt64.read(from: &buf), 
+                seats: FfiConverterString.read(from: &buf), 
+                class: FfiConverterString.read(from: &buf), 
+                leaveBy: FfiConverterOptionInt64.read(from: &buf), 
+                status: FfiConverterString.read(from: &buf), 
+                live: FfiConverterBool.read(from: &buf), 
+                gate: FfiConverterString.read(from: &buf), 
+                checkLink: FfiConverterString.read(from: &buf), 
+                ticket: FfiConverterString.read(from: &buf), 
+                source: FfiConverterString.read(from: &buf), 
+                link: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: Trip, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.key, into: &buf)
+        FfiConverterTypeTripMode.write(value.mode, into: &buf)
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterString.write(value.pnr, into: &buf)
+        FfiConverterString.write(value.number, into: &buf)
+        FfiConverterString.write(value.from, into: &buf)
+        FfiConverterString.write(value.to, into: &buf)
+        FfiConverterOptionInt64.write(value.departsAt, into: &buf)
+        FfiConverterOptionInt64.write(value.arrivesAt, into: &buf)
+        FfiConverterString.write(value.seats, into: &buf)
+        FfiConverterString.write(value.`class`, into: &buf)
+        FfiConverterOptionInt64.write(value.leaveBy, into: &buf)
+        FfiConverterString.write(value.status, into: &buf)
+        FfiConverterBool.write(value.live, into: &buf)
+        FfiConverterString.write(value.gate, into: &buf)
+        FfiConverterString.write(value.checkLink, into: &buf)
+        FfiConverterString.write(value.ticket, into: &buf)
+        FfiConverterString.write(value.source, into: &buf)
+        FfiConverterOptionString.write(value.link, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTrip_lift(_ buf: RustBuffer) throws -> Trip {
+    return try FfiConverterTypeTrip.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeTrip_lower(_ value: Trip) -> RustBuffer {
+    return FfiConverterTypeTrip.lower(value)
+}
+
+
+public struct TripsOverview: Equatable, Hashable {
+    public var trips: [Trip]
+    public var note: String
+    /**
+     * Minutes the person needs to reach the station or airport.
+     */
+    public var travelMinutes: UInt32
+    /**
+     * Whether a flight data key is saved.
+     */
+    public var hasFlightKey: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(trips: [Trip], note: String, 
+        /**
+         * Minutes the person needs to reach the station or airport.
+         */travelMinutes: UInt32, 
+        /**
+         * Whether a flight data key is saved.
+         */hasFlightKey: Bool) {
+        self.trips = trips
+        self.note = note
+        self.travelMinutes = travelMinutes
+        self.hasFlightKey = hasFlightKey
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension TripsOverview: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTripsOverview: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TripsOverview {
+        return
+            try TripsOverview(
+                trips: FfiConverterSequenceTypeTrip.read(from: &buf), 
+                note: FfiConverterString.read(from: &buf), 
+                travelMinutes: FfiConverterUInt32.read(from: &buf), 
+                hasFlightKey: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: TripsOverview, into buf: inout [UInt8]) {
+        FfiConverterSequenceTypeTrip.write(value.trips, into: &buf)
+        FfiConverterString.write(value.note, into: &buf)
+        FfiConverterUInt32.write(value.travelMinutes, into: &buf)
+        FfiConverterBool.write(value.hasFlightKey, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTripsOverview_lift(_ buf: RustBuffer) throws -> TripsOverview {
+    return try FfiConverterTypeTripsOverview.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeTripsOverview_lower(_ value: TripsOverview) -> RustBuffer {
+    return FfiConverterTypeTripsOverview.lower(value)
+}
+
+
 public struct UsageTotals: Equatable, Hashable {
     public var calls: UInt64
     public var inputTokens: UInt64
@@ -5670,6 +6284,103 @@ public func FfiConverterTypeConnectionStatus_lift(_ buf: RustBuffer) throws -> C
 #endif
 @Sendable public func FfiConverterTypeConnectionStatus_lower(_ value: ConnectionStatus) -> RustBuffer {
     return FfiConverterTypeConnectionStatus.lower(value)
+}
+
+
+
+/**
+ * What kind of payment is coming.
+ */
+
+public enum DueKind: Equatable, Hashable {
+    
+    case subscription
+    case bill
+    case card
+    case loan
+    case insurance
+    case recharge
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension DueKind: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeDueKind: FfiConverterRustBuffer {
+    typealias SwiftType = DueKind
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> DueKind {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .subscription
+        
+        case 2: return .bill
+        
+        case 3: return .card
+        
+        case 4: return .loan
+        
+        case 5: return .insurance
+        
+        case 6: return .recharge
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: DueKind, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .subscription:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .bill:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .card:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .loan:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .insurance:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .recharge:
+            writeInt(&buf, Int32(6))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDueKind_lift(_ buf: RustBuffer) throws -> DueKind {
+    return try FfiConverterTypeDueKind.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeDueKind_lower(_ value: DueKind) -> RustBuffer {
+    return FfiConverterTypeDueKind.lower(value)
 }
 
 
@@ -6287,6 +6998,72 @@ public func FfiConverterTypeTextGroup_lift(_ buf: RustBuffer) throws -> TextGrou
 }
 
 
+
+
+public enum TripMode: Equatable, Hashable {
+    
+    case train
+    case flight
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension TripMode: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTripMode: FfiConverterRustBuffer {
+    typealias SwiftType = TripMode
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TripMode {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .train
+        
+        case 2: return .flight
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: TripMode, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .train:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .flight:
+            writeInt(&buf, Int32(2))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTripMode_lift(_ buf: RustBuffer) throws -> TripMode {
+    return try FfiConverterTypeTripMode.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeTripMode_lower(_ value: TripMode) -> RustBuffer {
+    return FfiConverterTypeTripMode.lower(value)
+}
+
+
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
@@ -6576,6 +7353,31 @@ fileprivate struct FfiConverterSequenceTypeConversation: FfiConverterRustBuffer 
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeConversation.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeDue: FfiConverterRustBuffer {
+    typealias SwiftType = [Due]
+
+    public static func write(_ value: [Due], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeDue.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [Due] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [Due]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeDue.read(from: &buf))
         }
         return seq
     }
@@ -6880,6 +7682,31 @@ fileprivate struct FfiConverterSequenceTypeTodoTask: FfiConverterRustBuffer {
         return seq
     }
 }
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeTrip: FfiConverterRustBuffer {
+    typealias SwiftType = [Trip]
+
+    public static func write(_ value: [Trip], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeTrip.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [Trip] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [Trip]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeTrip.read(from: &buf))
+        }
+        return seq
+    }
+}
 /**
  * The version of the core, for the About screen.
  */
@@ -6946,6 +7773,16 @@ public func browserScript() -> String  {
     )
 })
 }
+/**
+ * The name the flight data key is saved under in the phone's secure store.
+ */
+public func flightKeySecretName() -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_func_flight_key_secret_name(uniffiCallStatus
+    )
+})
+}
 
 private enum InitializationResult {
     case ok
@@ -6978,6 +7815,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_func_browser_script() != 57830) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_func_flight_key_secret_name() != 52944) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_localmodel_is_available() != 27276) {
@@ -7127,6 +7967,15 @@ private let initializationResult: InitializationResult = {
     if (uniffi_rain_core_checksum_method_raincore_unlink_app() != 3959) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_rain_core_checksum_method_raincore_dues() != 5538) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_set_due_alerts() != 12272) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_set_due_paid() != 61181) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_rain_core_checksum_method_raincore_check_ins_conversation() != 55782) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -7173,6 +8022,15 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_texts_overview() != 657) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_remove_trip() != 36439) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_set_travel_minutes() != 41649) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_trips() != 42767) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_replylistener_on_text() != 4234) {

@@ -638,6 +638,21 @@ RustBuffer uniffi_rain_core_fn_method_raincore_start_app_sign_in(uint64_t ptr, R
 void uniffi_rain_core_fn_method_raincore_unlink_app(uint64_t ptr, RustBuffer kind, uint64_t host, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_DUES
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_DUES
+RustBuffer uniffi_rain_core_fn_method_raincore_dues(uint64_t ptr, uint64_t tools, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SET_DUE_ALERTS
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SET_DUE_ALERTS
+void uniffi_rain_core_fn_method_raincore_set_due_alerts(uint64_t ptr, uint64_t tools, int8_t on, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SET_DUE_PAID
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SET_DUE_PAID
+void uniffi_rain_core_fn_method_raincore_set_due_paid(uint64_t ptr, uint64_t tools, RustBuffer key, int8_t paid, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_CHECK_INS_CONVERSATION
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_CHECK_INS_CONVERSATION
 RustBuffer uniffi_rain_core_fn_method_raincore_check_ins_conversation(uint64_t ptr, RustCallStatus *_Nonnull out_status
@@ -716,6 +731,21 @@ RustBuffer uniffi_rain_core_fn_method_raincore_spend_summary(uint64_t ptr, uint6
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_TEXTS_OVERVIEW
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_TEXTS_OVERVIEW
 RustBuffer uniffi_rain_core_fn_method_raincore_texts_overview(uint64_t ptr, uint64_t tools, uint32_t days, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_REMOVE_TRIP
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_REMOVE_TRIP
+void uniffi_rain_core_fn_method_raincore_remove_trip(uint64_t ptr, uint64_t tools, RustBuffer key, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SET_TRAVEL_MINUTES
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SET_TRAVEL_MINUTES
+void uniffi_rain_core_fn_method_raincore_set_travel_minutes(uint64_t ptr, uint64_t tools, uint32_t minutes, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_TRIPS
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_TRIPS
+RustBuffer uniffi_rain_core_fn_method_raincore_trips(uint64_t ptr, uint64_t tools, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_CLONE_REPLYLISTENER
@@ -831,6 +861,12 @@ RustBuffer uniffi_rain_core_fn_func_google_redirect_scheme(RustCallStatus *_Nonn
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_BROWSER_SCRIPT
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_BROWSER_SCRIPT
 RustBuffer uniffi_rain_core_fn_func_browser_script(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_FLIGHT_KEY_SECRET_NAME
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_FLIGHT_KEY_SECRET_NAME
+RustBuffer uniffi_rain_core_fn_func_flight_key_secret_name(RustCallStatus *_Nonnull out_status
     
 );
 #endif
@@ -1130,6 +1166,12 @@ uint16_t uniffi_rain_core_checksum_func_browser_script(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_FUNC_FLIGHT_KEY_SECRET_NAME
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_FUNC_FLIGHT_KEY_SECRET_NAME
+uint16_t uniffi_rain_core_checksum_func_flight_key_secret_name(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_LOCALMODEL_IS_AVAILABLE
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_LOCALMODEL_IS_AVAILABLE
 uint16_t uniffi_rain_core_checksum_method_localmodel_is_available(void
@@ -1424,6 +1466,24 @@ uint16_t uniffi_rain_core_checksum_method_raincore_unlink_app(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_DUES
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_DUES
+uint16_t uniffi_rain_core_checksum_method_raincore_dues(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SET_DUE_ALERTS
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SET_DUE_ALERTS
+uint16_t uniffi_rain_core_checksum_method_raincore_set_due_alerts(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SET_DUE_PAID
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SET_DUE_PAID
+uint16_t uniffi_rain_core_checksum_method_raincore_set_due_paid(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_CHECK_INS_CONVERSATION
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_CHECK_INS_CONVERSATION
 uint16_t uniffi_rain_core_checksum_method_raincore_check_ins_conversation(void
@@ -1517,6 +1577,24 @@ uint16_t uniffi_rain_core_checksum_method_raincore_spend_summary(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_TEXTS_OVERVIEW
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_TEXTS_OVERVIEW
 uint16_t uniffi_rain_core_checksum_method_raincore_texts_overview(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_REMOVE_TRIP
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_REMOVE_TRIP
+uint16_t uniffi_rain_core_checksum_method_raincore_remove_trip(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SET_TRAVEL_MINUTES
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SET_TRAVEL_MINUTES
+uint16_t uniffi_rain_core_checksum_method_raincore_set_travel_minutes(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_TRIPS
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_TRIPS
+uint16_t uniffi_rain_core_checksum_method_raincore_trips(void
     
 );
 #endif

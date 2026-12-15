@@ -22,6 +22,8 @@ pub(crate) const SEARCH_MAIL: &str = "search_mail";
 pub(crate) const SEARCH_TEXTS: &str = "search_texts";
 pub(crate) const SPEND_SUMMARY: &str = "spend_summary";
 pub(crate) const LIST_EVENTS: &str = "list_events";
+pub(crate) const UPCOMING_BILLS: &str = "upcoming_bills";
+pub(crate) const UPCOMING_TRIPS: &str = "upcoming_trips";
 
 /// Where the person is: a zone name for the model to read, and the offset
 /// from UTC that the phone uses now.
@@ -446,6 +448,8 @@ pub(crate) fn is_builtin(name: &str) -> bool {
         SEARCH_TEXTS,
         SPEND_SUMMARY,
         LIST_EVENTS,
+        UPCOMING_BILLS,
+        UPCOMING_TRIPS,
     ]
     .contains(&name)
 }

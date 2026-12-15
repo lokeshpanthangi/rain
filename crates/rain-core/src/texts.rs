@@ -348,7 +348,7 @@ const NOT_YET: &[&str] = &[
 
 /// First amount in rupees after "rs", "inr" or "₹", in paise. Amounts right
 /// after "bal" or "limit" (balances) are skipped.
-fn amount_in(lower: &str) -> Option<i64> {
+pub(crate) fn amount_in(lower: &str) -> Option<i64> {
     let markers = ["rs.", "rs ", "rs:", "inr", "₹", "rs"];
     let mut best: Option<(usize, i64)> = None;
     for m in markers {
@@ -758,7 +758,7 @@ pub(crate) fn group_of(from: &str, body: &str) -> TextGroup {
     TextGroup::Other
 }
 
-fn rupees(paise: i64) -> String {
+pub(crate) fn rupees(paise: i64) -> String {
     let whole = paise / 100;
     let frac = paise % 100;
     // Indian grouping: 1,23,456.

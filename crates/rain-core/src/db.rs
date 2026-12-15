@@ -218,6 +218,49 @@ const MIGRATIONS: &[&str] = &[
     ALTER TABLE task ADD COLUMN more_links TEXT NOT NULL DEFAULT '';
     ALTER TABLE txn ADD COLUMN also TEXT NOT NULL DEFAULT '';
     ",
+    // 7: bills, renewals and dues read from texts and mail.
+    "
+    CREATE TABLE due_found (
+        source_ref TEXT PRIMARY KEY,
+        name       TEXT NOT NULL,
+        kind       TEXT NOT NULL,
+        amount     INTEGER,
+        due_day    TEXT NOT NULL,
+        source     TEXT NOT NULL,
+        link       TEXT,
+        found_at   INTEGER NOT NULL
+    );
+    CREATE INDEX due_found_by_day ON due_found (due_day);
+    CREATE TABLE due_paid (
+        key TEXT PRIMARY KEY,
+        at  INTEGER NOT NULL
+    );
+    ",
+    // 8: trains and flights read from booking texts and mail.
+    "
+    CREATE TABLE trip (
+        key        TEXT PRIMARY KEY,
+        mode       TEXT NOT NULL,
+        pnr        TEXT NOT NULL,
+        number     TEXT NOT NULL,
+        origin     TEXT NOT NULL,
+        dest       TEXT NOT NULL,
+        day        TEXT NOT NULL,
+        departs_at INTEGER,
+        arrives_at INTEGER,
+        seats      TEXT NOT NULL DEFAULT '',
+        class      TEXT NOT NULL DEFAULT '',
+        ticket     TEXT NOT NULL DEFAULT '',
+        source     TEXT NOT NULL,
+        source_ref TEXT NOT NULL,
+        link       TEXT,
+        status     TEXT,
+        gate       TEXT,
+        live_at    INTEGER,
+        found_at   INTEGER NOT NULL
+    );
+    CREATE INDEX trip_by_day ON trip (day);
+    ",
 ];
 
 /// Open (or create) the database at `path` and bring its schema up to date.

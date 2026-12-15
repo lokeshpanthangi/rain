@@ -24,7 +24,9 @@ use serde_json::Value;
 mod apps;
 mod assist;
 mod browser;
+mod dates;
 mod db;
+mod dues;
 mod mcp;
 mod model;
 mod nudge;
@@ -33,9 +35,11 @@ mod plan;
 mod same;
 mod texts;
 mod tools;
+mod trips;
 
 pub use apps::{AppKind, AppLink, CatalogAuth, CatalogEntry};
 pub use browser::{BrowserCommand, BrowserPage, browser_script};
+pub use dues::{Due, DueKind, DuesRadar};
 pub use nudge::{Nudge, NudgeSettings};
 pub use phone_models::PhoneModel;
 pub use plan::{BriefItem, BriefKind, DayBrief, PhoneItem, TaskSource, TodoTask};
@@ -43,6 +47,7 @@ pub use texts::{
     SpendLine, SpendPeriod, SpendSummary, TextGroup, TextGroupList, TextItem, TextMessage,
     TextsOverview,
 };
+pub use trips::{Trip, TripMode, TripsOverview};
 
 uniffi::setup_scaffolding!();
 
@@ -1612,6 +1617,10 @@ impl RainCore {
             if host.is_some_and(|h| h.can_read_texts()) {
                 kit.tools.extend(texts::text_tools());
             }
+            if host.is_some_and(|h| h.can_read_texts()) || !self.linked_apps()?.is_empty() {
+                kit.tools.push(dues::bills_tool());
+                kit.tools.push(trips::trips_tool());
+            }
             if host.is_some_and(|h| h.has_browser()) {
                 kit.tools.extend(browser::browser_tools());
             }
@@ -1961,6 +1970,16 @@ impl RainCore {
                 let host = host.ok_or("Texts can only be read while the person is here.")?;
                 activity("Adding up your spending");
                 self.spend_for_model(host, input["period"].as_str().unwrap_or("month"))
+            }
+            assist::UPCOMING_BILLS => {
+                let host = host.ok_or("Bills can only be read while the person is here.")?;
+                activity("Looking at bills and renewals");
+                self.dues_for_model(host)
+            }
+            assist::UPCOMING_TRIPS => {
+                let host = host.ok_or("Trips can only be read while the person is here.")?;
+                activity("Looking at your trips");
+                self.trips_for_model(host)
             }
             assist::LIST_EVENTS => {
                 let host = host.ok_or("Calendars can only be read while the person is here.")?;

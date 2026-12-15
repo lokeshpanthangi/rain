@@ -865,6 +865,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_func_browser_script(
     ): Int
+    external fun uniffi_rain_core_checksum_func_flight_key_secret_name(
+    ): Int
     external fun uniffi_rain_core_checksum_method_localmodel_is_available(
     ): Int
     external fun uniffi_rain_core_checksum_method_localmodel_generate(
@@ -963,6 +965,12 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_unlink_app(
     ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_dues(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_set_due_alerts(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_set_due_paid(
+    ): Int
     external fun uniffi_rain_core_checksum_method_raincore_check_ins_conversation(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_nudge_check(
@@ -994,6 +1002,12 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_rain_core_checksum_method_raincore_spend_summary(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_texts_overview(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_remove_trip(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_set_travel_minutes(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_trips(
     ): Int
     external fun uniffi_rain_core_checksum_method_replylistener_on_text(
     ): Int
@@ -1151,6 +1165,12 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_unlink_app(`ptr`: Long,`kind`: RustBuffer.ByValue,`host`: Long,uniffi_out_err: Pointer, 
     ): Unit
+    external fun uniffi_rain_core_fn_method_raincore_dues(`ptr`: Long,`tools`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_set_due_alerts(`ptr`: Long,`tools`: Long,`on`: Byte,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_rain_core_fn_method_raincore_set_due_paid(`ptr`: Long,`tools`: Long,`key`: RustBuffer.ByValue,`paid`: Byte,uniffi_out_err: Pointer, 
+    ): Unit
     external fun uniffi_rain_core_fn_method_raincore_check_ins_conversation(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_nudge_check(`ptr`: Long,`choice`: RustBuffer.ByValue,`localModel`: RustBuffer.ByValue,`tools`: RustBuffer.ByValue,`phone`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1182,6 +1202,12 @@ internal object UniffiLib {
     external fun uniffi_rain_core_fn_method_raincore_spend_summary(`ptr`: Long,`tools`: Long,`period`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_texts_overview(`ptr`: Long,`tools`: Long,`days`: Int,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_remove_trip(`ptr`: Long,`tools`: Long,`key`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_rain_core_fn_method_raincore_set_travel_minutes(`ptr`: Long,`tools`: Long,`minutes`: Int,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_rain_core_fn_method_raincore_trips(`ptr`: Long,`tools`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_clone_replylistener(`handle`: Long,uniffi_out_err: Pointer, 
     ): Long
@@ -1226,6 +1252,8 @@ internal object UniffiLib {
     external fun uniffi_rain_core_fn_func_google_redirect_scheme(uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_func_browser_script(uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_func_flight_key_secret_name(uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun ffi_rain_core_rustbuffer_alloc(`size`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1362,6 +1390,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_func_browser_script() and 0xFFFF) != 57830) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_func_flight_key_secret_name() and 0xFFFF) != 52944) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_localmodel_is_available() and 0xFFFF) != 27276) {
@@ -1511,6 +1542,15 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_rain_core_checksum_method_raincore_unlink_app() and 0xFFFF) != 3959) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_dues() and 0xFFFF) != 5538) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_set_due_alerts() and 0xFFFF) != 12272) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_set_due_paid() and 0xFFFF) != 61181) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_rain_core_checksum_method_raincore_check_ins_conversation() and 0xFFFF) != 55782) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1557,6 +1597,15 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_texts_overview() and 0xFFFF) != 657) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_remove_trip() and 0xFFFF) != 36439) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_set_travel_minutes() and 0xFFFF) != 41649) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_trips() and 0xFFFF) != 42767) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_replylistener_on_text() and 0xFFFF) != 4234) {
@@ -2663,6 +2712,23 @@ public interface RainCoreInterface {
     fun `unlinkApp`(`kind`: AppKind, `host`: ToolHost)
     
     /**
+     * Bills, renewals and dues coming up, soonest first, from texts, mail
+     * read so far and payments that repeat. Reads new texts (cheap); call
+     * [`RainCore::refresh_brief`] to bring in new mail.
+     */
+    fun `dues`(`tools`: ToolHost): DuesRadar
+    
+    /**
+     * Turn the heads-ups before a payment on or off.
+     */
+    fun `setDueAlerts`(`tools`: ToolHost, `on`: kotlin.Boolean)
+    
+    /**
+     * Mark a payment paid, or not.
+     */
+    fun `setDuePaid`(`tools`: ToolHost, `key`: kotlin.String, `paid`: kotlin.Boolean)
+    
+    /**
      * The chat RAIN's own messages go to, if there's one yet.
      */
     fun `checkInsConversation`(): kotlin.String?
@@ -2738,6 +2804,23 @@ public interface RainCoreInterface {
      * newest first, at most 40 a group. Codes are left out.
      */
     fun `textsOverview`(`tools`: ToolHost, `days`: kotlin.UInt): TextsOverview
+    
+    /**
+     * Forget a trip and its heads-ups.
+     */
+    fun `removeTrip`(`tools`: ToolHost, `key`: kotlin.String)
+    
+    /**
+     * How many minutes the person needs to reach the station or airport.
+     */
+    fun `setTravelMinutes`(`tools`: ToolHost, `minutes`: kotlin.UInt)
+    
+    /**
+     * Trains and flights from yesterday on, from texts and mail, with live
+     * flight status where the person added a key. Reads the network for
+     * mail and flights; call it off the main thread.
+     */
+    fun `trips`(`tools`: ToolHost): TripsOverview
     
     companion object
 }
@@ -3700,6 +3783,63 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
 
     
     /**
+     * Bills, renewals and dues coming up, soonest first, from texts, mail
+     * read so far and payments that repeat. Reads new texts (cheap); call
+     * [`RainCore::refresh_brief`] to bring in new mail.
+     */
+    @Throws(RainException::class)override fun `dues`(`tools`: ToolHost): DuesRadar {
+            return FfiConverterTypeDuesRadar.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_dues(
+        it,
+        
+        FfiConverterTypeToolHost.lower(`tools`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Turn the heads-ups before a payment on or off.
+     */
+    @Throws(RainException::class)override fun `setDueAlerts`(`tools`: ToolHost, `on`: kotlin.Boolean)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_set_due_alerts(
+        it,
+        
+        FfiConverterTypeToolHost.lower(`tools`),
+        FfiConverterBoolean.lower(`on`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Mark a payment paid, or not.
+     */
+    @Throws(RainException::class)override fun `setDuePaid`(`tools`: ToolHost, `key`: kotlin.String, `paid`: kotlin.Boolean)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_set_due_paid(
+        it,
+        
+        FfiConverterTypeToolHost.lower(`tools`),
+        FfiConverterString.lower(`key`),
+        FfiConverterBoolean.lower(`paid`),_status)
+}
+    }
+    
+    
+
+    
+    /**
      * The chat RAIN's own messages go to, if there's one yet.
      */
     @Throws(RainException::class)override fun `checkInsConversation`(): kotlin.String? {
@@ -3988,6 +4128,62 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
         
         FfiConverterTypeToolHost.lower(`tools`),
         FfiConverterUInt.lower(`days`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Forget a trip and its heads-ups.
+     */
+    @Throws(RainException::class)override fun `removeTrip`(`tools`: ToolHost, `key`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_remove_trip(
+        it,
+        
+        FfiConverterTypeToolHost.lower(`tools`),
+        FfiConverterString.lower(`key`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * How many minutes the person needs to reach the station or airport.
+     */
+    @Throws(RainException::class)override fun `setTravelMinutes`(`tools`: ToolHost, `minutes`: kotlin.UInt)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_set_travel_minutes(
+        it,
+        
+        FfiConverterTypeToolHost.lower(`tools`),
+        FfiConverterUInt.lower(`minutes`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Trains and flights from yesterday on, from texts and mail, with live
+     * flight status where the person added a key. Reads the network for
+     * mail and flights; call it off the main thread.
+     */
+    @Throws(RainException::class)override fun `trips`(`tools`: ToolHost): TripsOverview {
+            return FfiConverterTypeTripsOverview.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_trips(
+        it,
+        
+        FfiConverterTypeToolHost.lower(`tools`),_status)
 }
     }
     )
@@ -5471,6 +5667,171 @@ public object FfiConverterTypeDayBrief: FfiConverterRustBuffer<DayBrief> {
 
 
 /**
+ * One payment coming up.
+ */
+data class Due (
+    /**
+     * Steady for the same payment: its name and day.
+     */
+    var `key`: kotlin.String
+    , 
+    /**
+     * "Netflix", "Airtel", "HDFC Bank credit card".
+     */
+    var `name`: kotlin.String
+    , 
+    var `kind`: DueKind
+    , 
+    /**
+     * Paise, when a text or mail said how much.
+     */
+    var `amount`: kotlin.Long?
+    , 
+    /**
+     * The person's local day, `YYYY-MM-DD`.
+     */
+    var `dueDay`: kotlin.String
+    , 
+    /**
+     * Days from today: 0 today, 1 tomorrow, below 0 already past.
+     */
+    var `daysLeft`: kotlin.Long
+    , 
+    /**
+     * "Renews in 3 days · ₹649".
+     */
+    var `line`: kotlin.String
+    , 
+    /**
+     * Where it was seen: "Texts", "Gmail", "Outlook", "Past payments".
+     */
+    var `sources`: List<kotlin.String>
+    , 
+    /**
+     * Guessed from payments that repeat, not told by anyone.
+     */
+    var `guessed`: kotlin.Boolean
+    , 
+    /**
+     * Paid, ticked by the person or seen as a payment.
+     */
+    var `paid`: kotlin.Boolean
+    , 
+    var `link`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeDue: FfiConverterRustBuffer<Due> {
+    override fun read(buf: ByteBuffer): Due {
+        return Due(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterTypeDueKind.read(buf),
+            FfiConverterOptionalLong.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Due) = (
+            FfiConverterString.allocationSize(value.`key`) +
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterTypeDueKind.allocationSize(value.`kind`) +
+            FfiConverterOptionalLong.allocationSize(value.`amount`) +
+            FfiConverterString.allocationSize(value.`dueDay`) +
+            FfiConverterLong.allocationSize(value.`daysLeft`) +
+            FfiConverterString.allocationSize(value.`line`) +
+            FfiConverterSequenceString.allocationSize(value.`sources`) +
+            FfiConverterBoolean.allocationSize(value.`guessed`) +
+            FfiConverterBoolean.allocationSize(value.`paid`) +
+            FfiConverterOptionalString.allocationSize(value.`link`)
+    )
+
+    override fun write(value: Due, buf: ByteBuffer) {
+            FfiConverterString.write(value.`key`, buf)
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterTypeDueKind.write(value.`kind`, buf)
+            FfiConverterOptionalLong.write(value.`amount`, buf)
+            FfiConverterString.write(value.`dueDay`, buf)
+            FfiConverterLong.write(value.`daysLeft`, buf)
+            FfiConverterString.write(value.`line`, buf)
+            FfiConverterSequenceString.write(value.`sources`, buf)
+            FfiConverterBoolean.write(value.`guessed`, buf)
+            FfiConverterBoolean.write(value.`paid`, buf)
+            FfiConverterOptionalString.write(value.`link`, buf)
+    }
+}
+
+
+
+/**
+ * Everything coming up, soonest first.
+ */
+data class DuesRadar (
+    var `items`: List<Due>
+    , 
+    /**
+     * What the radar can't see, or what to connect.
+     */
+    var `note`: kotlin.String
+    , 
+    /**
+     * Whether RAIN gives a heads-up three days before and on the day.
+     */
+    var `alerts`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeDuesRadar: FfiConverterRustBuffer<DuesRadar> {
+    override fun read(buf: ByteBuffer): DuesRadar {
+        return DuesRadar(
+            FfiConverterSequenceTypeDue.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: DuesRadar) = (
+            FfiConverterSequenceTypeDue.allocationSize(value.`items`) +
+            FfiConverterString.allocationSize(value.`note`) +
+            FfiConverterBoolean.allocationSize(value.`alerts`)
+    )
+
+    override fun write(value: DuesRadar, buf: ByteBuffer) {
+            FfiConverterSequenceTypeDue.write(value.`items`, buf)
+            FfiConverterString.write(value.`note`, buf)
+            FfiConverterBoolean.write(value.`alerts`, buf)
+    }
+}
+
+
+
+/**
  * A remote MCP server the person connected.
  */
 data class McpServer (
@@ -6682,6 +7043,225 @@ public object FfiConverterTypeToolApproval: FfiConverterRustBuffer<ToolApproval>
 
 
 
+/**
+ * One journey.
+ */
+data class Trip (
+    /**
+     * Steady: the PNR and the train or flight.
+     */
+    var `key`: kotlin.String
+    , 
+    var `mode`: TripMode
+    , 
+    /**
+     * "Train 12728, Secunderabad to Visakhapatnam".
+     */
+    var `title`: kotlin.String
+    , 
+    var `pnr`: kotlin.String
+    , 
+    /**
+     * "12728" or "6E 5321".
+     */
+    var `number`: kotlin.String
+    , 
+    var `from`: kotlin.String
+    , 
+    var `to`: kotlin.String
+    , 
+    /**
+     * Unix seconds, as booked or, for flights with a key, as now expected.
+     */
+    var `departsAt`: kotlin.Long?
+    , 
+    var `arrivesAt`: kotlin.Long?
+    , 
+    /**
+     * "S3 45, S3 46" or "12A".
+     */
+    var `seats`: kotlin.String
+    , 
+    /**
+     * "SL", "3A", "Economy".
+     */
+    var `class`: kotlin.String
+    , 
+    /**
+     * When to leave for the station or airport.
+     */
+    var `leaveBy`: kotlin.Long?
+    , 
+    /**
+     * "On time", "Delayed 25 min, now 08:40", "As booked; live status needs a key".
+     */
+    var `status`: kotlin.String
+    , 
+    /**
+     * True when `status` came from a live source just now.
+     */
+    var `live`: kotlin.Boolean
+    , 
+    /**
+     * Terminal and gate when known.
+     */
+    var `gate`: kotlin.String
+    , 
+    /**
+     * Where to check by hand: NTES for trains, a search for flights.
+     */
+    var `checkLink`: kotlin.String
+    , 
+    /**
+     * The booking text itself, without anything that looks like a code.
+     */
+    var `ticket`: kotlin.String
+    , 
+    /**
+     * "Texts", "Gmail" or "Outlook".
+     */
+    var `source`: kotlin.String
+    , 
+    var `link`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTrip: FfiConverterRustBuffer<Trip> {
+    override fun read(buf: ByteBuffer): Trip {
+        return Trip(
+            FfiConverterString.read(buf),
+            FfiConverterTypeTripMode.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalLong.read(buf),
+            FfiConverterOptionalLong.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalLong.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Trip) = (
+            FfiConverterString.allocationSize(value.`key`) +
+            FfiConverterTypeTripMode.allocationSize(value.`mode`) +
+            FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterString.allocationSize(value.`pnr`) +
+            FfiConverterString.allocationSize(value.`number`) +
+            FfiConverterString.allocationSize(value.`from`) +
+            FfiConverterString.allocationSize(value.`to`) +
+            FfiConverterOptionalLong.allocationSize(value.`departsAt`) +
+            FfiConverterOptionalLong.allocationSize(value.`arrivesAt`) +
+            FfiConverterString.allocationSize(value.`seats`) +
+            FfiConverterString.allocationSize(value.`class`) +
+            FfiConverterOptionalLong.allocationSize(value.`leaveBy`) +
+            FfiConverterString.allocationSize(value.`status`) +
+            FfiConverterBoolean.allocationSize(value.`live`) +
+            FfiConverterString.allocationSize(value.`gate`) +
+            FfiConverterString.allocationSize(value.`checkLink`) +
+            FfiConverterString.allocationSize(value.`ticket`) +
+            FfiConverterString.allocationSize(value.`source`) +
+            FfiConverterOptionalString.allocationSize(value.`link`)
+    )
+
+    override fun write(value: Trip, buf: ByteBuffer) {
+            FfiConverterString.write(value.`key`, buf)
+            FfiConverterTypeTripMode.write(value.`mode`, buf)
+            FfiConverterString.write(value.`title`, buf)
+            FfiConverterString.write(value.`pnr`, buf)
+            FfiConverterString.write(value.`number`, buf)
+            FfiConverterString.write(value.`from`, buf)
+            FfiConverterString.write(value.`to`, buf)
+            FfiConverterOptionalLong.write(value.`departsAt`, buf)
+            FfiConverterOptionalLong.write(value.`arrivesAt`, buf)
+            FfiConverterString.write(value.`seats`, buf)
+            FfiConverterString.write(value.`class`, buf)
+            FfiConverterOptionalLong.write(value.`leaveBy`, buf)
+            FfiConverterString.write(value.`status`, buf)
+            FfiConverterBoolean.write(value.`live`, buf)
+            FfiConverterString.write(value.`gate`, buf)
+            FfiConverterString.write(value.`checkLink`, buf)
+            FfiConverterString.write(value.`ticket`, buf)
+            FfiConverterString.write(value.`source`, buf)
+            FfiConverterOptionalString.write(value.`link`, buf)
+    }
+}
+
+
+
+data class TripsOverview (
+    var `trips`: List<Trip>
+    , 
+    var `note`: kotlin.String
+    , 
+    /**
+     * Minutes the person needs to reach the station or airport.
+     */
+    var `travelMinutes`: kotlin.UInt
+    , 
+    /**
+     * Whether a flight data key is saved.
+     */
+    var `hasFlightKey`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTripsOverview: FfiConverterRustBuffer<TripsOverview> {
+    override fun read(buf: ByteBuffer): TripsOverview {
+        return TripsOverview(
+            FfiConverterSequenceTypeTrip.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: TripsOverview) = (
+            FfiConverterSequenceTypeTrip.allocationSize(value.`trips`) +
+            FfiConverterString.allocationSize(value.`note`) +
+            FfiConverterUInt.allocationSize(value.`travelMinutes`) +
+            FfiConverterBoolean.allocationSize(value.`hasFlightKey`)
+    )
+
+    override fun write(value: TripsOverview, buf: ByteBuffer) {
+            FfiConverterSequenceTypeTrip.write(value.`trips`, buf)
+            FfiConverterString.write(value.`note`, buf)
+            FfiConverterUInt.write(value.`travelMinutes`, buf)
+            FfiConverterBoolean.write(value.`hasFlightKey`, buf)
+    }
+}
+
+
+
 data class UsageTotals (
     var `calls`: kotlin.ULong
     , 
@@ -7258,6 +7838,47 @@ public object FfiConverterTypeConnectionStatus : FfiConverterRustBuffer<Connecti
 
 
 /**
+ * What kind of payment is coming.
+ */
+
+enum class DueKind {
+    
+    SUBSCRIPTION,
+    BILL,
+    CARD,
+    LOAN,
+    INSURANCE,
+    RECHARGE;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeDueKind: FfiConverterRustBuffer<DueKind> {
+    override fun read(buf: ByteBuffer) = try {
+        DueKind.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: DueKind) = 4UL
+
+    override fun write(value: DueKind, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
  * Where a reply comes from.
  */
 
@@ -7703,6 +8324,40 @@ public object FfiConverterTypeTextGroup: FfiConverterRustBuffer<TextGroup> {
 
 
 
+enum class TripMode {
+    
+    TRAIN,
+    FLIGHT;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTripMode: FfiConverterRustBuffer<TripMode> {
+    override fun read(buf: ByteBuffer) = try {
+        TripMode.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: TripMode) = 4UL
+
+    override fun write(value: TripMode, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
 /**
  * @suppress
  */
@@ -8066,6 +8721,34 @@ public object FfiConverterSequenceTypeConversation: FfiConverterRustBuffer<List<
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeDue: FfiConverterRustBuffer<List<Due>> {
+    override fun read(buf: ByteBuffer): List<Due> {
+        val len = buf.getInt()
+        return List<Due>(len) {
+            FfiConverterTypeDue.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<Due>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeDue.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<Due>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeDue.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeMcpServer: FfiConverterRustBuffer<List<McpServer>> {
     override fun read(buf: ByteBuffer): List<McpServer> {
         val len = buf.getInt()
@@ -8395,6 +9078,34 @@ public object FfiConverterSequenceTypeTodoTask: FfiConverterRustBuffer<List<Todo
         }
     }
 }
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeTrip: FfiConverterRustBuffer<List<Trip>> {
+    override fun read(buf: ByteBuffer): List<Trip> {
+        val len = buf.getInt()
+        return List<Trip>(len) {
+            FfiConverterTypeTrip.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<Trip>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeTrip.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<Trip>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeTrip.write(it, buf)
+        }
+    }
+}
         /**
          * The version of the core, for the About screen.
          */ fun `coreVersion`(): kotlin.String {
@@ -8472,6 +9183,19 @@ public object FfiConverterSequenceTypeTodoTask: FfiConverterRustBuffer<List<Todo
             return FfiConverterString.lift(
     uniffiRustCall() { _status ->
     UniffiLib.uniffi_rain_core_fn_func_browser_script(
+    
+        _status)
+}
+    )
+    }
+    
+
+        /**
+         * The name the flight data key is saved under in the phone's secure store.
+         */ fun `flightKeySecretName`(): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_func_flight_key_secret_name(
     
         _status)
 }
