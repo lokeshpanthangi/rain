@@ -31,3 +31,7 @@ rustc-ice-*.txt
 *.db-wal
 rain.toml
 /site/dist/
+
+# The release key is never committed by accident.
+apps/android/signing/*.p12
+apps/android/signing/signing.properties

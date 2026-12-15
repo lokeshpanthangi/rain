@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// When a new or edited task is due.
-private enum Due: Hashable {
+private enum TaskDue: Hashable {
     case none, today, tomorrow
     case day(String)
 
@@ -14,7 +14,7 @@ private enum Due: Hashable {
         }
     }
 
-    static func of(_ task: TodoTask) -> Due {
+    static func of(_ task: TodoTask) -> TaskDue {
         guard let d = task.dueDay else { return .none }
         if d == Days.offset(0) { return .today }
         if d == Days.offset(1) { return .tomorrow }
@@ -79,7 +79,7 @@ struct TickRow: View {
 }
 
 private struct DueChips: View {
-    @Binding var due: Due
+    @Binding var due: TaskDue
     @State private var picking = false
     @State private var picked = Date()
 
@@ -125,7 +125,7 @@ struct TasksView: View {
     var bottom: CGFloat
     @State private var tasks: [TodoTask]?
     @State private var title = ""
-    @State private var due: Due = .none
+    @State private var due: TaskDue = .none
     @State private var showDone = false
     @State private var editing: TodoTask?
     @State private var error: String?
@@ -258,12 +258,12 @@ private struct EditBox: Identifiable {
 
 private struct EditTaskSheet: View {
     var task: TodoTask
-    var onSave: (String, String, Due) -> Void
+    var onSave: (String, String, TaskDue) -> Void
     var onDelete: () -> Void
     @Environment(\.openURL) private var openURL
     @State private var title = ""
     @State private var notes = ""
-    @State private var due: Due = .none
+    @State private var due: TaskDue = .none
 
     var body: some View {
         ScrollView {
@@ -284,6 +284,6 @@ private struct EditTaskSheet: View {
             }
             .padding(22)
         }
-        .onAppear { title = task.title; notes = task.notes; due = Due.of(task) }
+        .onAppear { title = task.title; notes = task.notes; due = TaskDue.of(task) }
     }
 }
