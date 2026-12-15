@@ -256,6 +256,7 @@ struct SettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage(Prefs.look) private var lookRaw = Look.phone.rawValue
     @AppStorage(Prefs.readAloud) private var readAloud = false
+    @AppStorage(Prefs.speechOnline) private var speechOnline = false
     @State private var usage: UsageTotals?
     @State private var told = ""
     @State private var showTold = false
@@ -285,6 +286,11 @@ struct SettingsSheet: View {
                         InkToggle(title: "Read replies aloud",
                                   sub: "With your iPhone's own voice. You can also hold any reply and tap Read aloud.",
                                   on: $readAloud)
+                    }
+                    RowGroup {
+                        InkToggle(title: "Online speech to text",
+                                  sub: "Off: the mic turns your words into text on the iPhone, and your voice stays here. On: when the iPhone has no offline speech for your language, Apple's online speech hears the mic.",
+                                  on: $speechOnline)
                     }
                     GroupLabel("In the background")
                     Note("\(name) doesn't stay running. Your iPhone wakes it for routines, your morning brief and check-ins, and decides the exact times, so they can come late. Reminders always ring on time.")

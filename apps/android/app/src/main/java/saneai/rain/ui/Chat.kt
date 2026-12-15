@@ -623,15 +623,18 @@ fun MessageBar(chat: ChatController, app: RainApp, name: String) {
     val listening by app.voice.listening.collectAsState()
     val level by app.voice.level.collectAsState()
     var explainMic by remember { mutableStateOf(false) }
+    // A one-tap fix shown beside a mic problem, when there is one.
+    var micFix by remember { mutableStateOf(false) }
 
     // Listening goes on through pauses until Stop or Send; Send sends at once.
     fun startListening() {
         val before = chat.draft.trimEnd()
         fun join(words: String) = listOf(before, words).filter { it.isNotBlank() }.joinToString(" ")
         chat.error = null
+        micFix = false
         app.voice.listen(
             onWords = { words -> chat.typeTo(join(words), reduced) },
-            onError = { chat.error = it },
+            onError = { message, offerOnline -> chat.error = message; micFix = offerOnline },
         )
     }
 
@@ -669,7 +672,22 @@ fun MessageBar(chat: ChatController, app: RainApp, name: String) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(shown, color = Rain.danger, fontSize = 14.sp, lineHeight = 19.sp, modifier = Modifier.weight(1f))
-                CircleButton(RainIcons.Close, "Dismiss", { chat.error = null }, size = 36.dp, edge = null, iconSize = 18.dp)
+                if (micFix) {
+                    Pill(
+                        "Allow online",
+                        {
+                            app.prefs.setSpeechOnline(true)
+                            chat.error = null
+                            micFix = false
+                            startListening()
+                        },
+                        kind = PillKind.Outline,
+                        height = 36.dp,
+                        padH = 14.dp,
+                        modifier = Modifier.padding(start = 6.dp),
+                    )
+                }
+                CircleButton(RainIcons.Close, "Dismiss", { chat.error = null; micFix = false }, size = 36.dp, edge = null, iconSize = 18.dp)
             }
         }
         Row(

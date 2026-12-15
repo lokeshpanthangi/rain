@@ -52,6 +52,15 @@ class Prefs(context: Context) {
         store.edit().putBoolean(READ_ALOUD, on).apply()
     }
 
+    private val speechOnlineFlow = MutableStateFlow(store.getBoolean(SPEECH_ONLINE, false))
+    /** Let the phone's online speech service hear the mic when there's no offline speech. Off unless turned on. */
+    val speechOnline: StateFlow<Boolean> = speechOnlineFlow.asStateFlow()
+
+    fun setSpeechOnline(on: Boolean) {
+        speechOnlineFlow.value = on
+        store.edit().putBoolean(SPEECH_ONLINE, on).apply()
+    }
+
     private val mainChatFlow = MutableStateFlow(store.getString(MAIN_CHAT, null))
     /** The conversation behind "Everything", made on the first message. */
     val mainChat: StateFlow<String?> = mainChatFlow.asStateFlow()
@@ -87,6 +96,7 @@ class Prefs(context: Context) {
         const val SIZE = "ui_size"
         const val SET_UP = "set_up"
         const val READ_ALOUD = "read_aloud"
+        const val SPEECH_ONLINE = "speech_online"
         const val MAIN_CHAT = "main_chat"
     }
 }

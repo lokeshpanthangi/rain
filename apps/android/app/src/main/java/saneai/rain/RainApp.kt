@@ -20,7 +20,7 @@ class RainApp : Application() {
     val prefs: Prefs by lazy { Prefs(this) }
 
     /** The phone's own speech: listening for the mic, and reading replies aloud. */
-    val voice: Voice by lazy { Voice(this) }
+    val voice: Voice by lazy { Voice(this).also { it.allowOnline = { prefs.speechOnline.value } } }
 
     override fun onCreate() {
         super.onCreate()

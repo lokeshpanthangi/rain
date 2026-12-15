@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -35,9 +37,22 @@ class Voice(private val context: Context) {
     val speaking: StateFlow<String?> = speakingFlow.asStateFlow()
 
     private var recognizer: SpeechRecognizer? = null
-    private var triedOnDevice = false
 
-    fun canListen(): Boolean = SpeechRecognizer.isRecognitionAvailable(context)
+    /** Whether the person lets the phone's online speech service hear the mic. */
+    var allowOnline: () -> Boolean = { false }
+
+    /** The offline speech pack for this language is missing (found out this run). */
+    private var packMissing = false
+    /** A download of the offline pack was asked for this run. */
+    private var packAsked = false
+    /** Quick retries after the phone's speech service hiccups. */
+    private var retries = 0
+    private val main = Handler(Looper.getMainLooper())
+
+    fun canListen(): Boolean = SpeechRecognizer.isRecognitionAvailable(context) || onDeviceAvailable()
+
+    private fun onDeviceAvailable() =
+        Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
 
     /** Words heard in earlier stretches of this session, before the last pause. */
     private var heard = ""
@@ -47,12 +62,17 @@ class Voice(private val context: Context) {
      * Listen until [stopListening]: a pause doesn't end it. The phone's
      * recogniser stops after a short silence, so each time it does, what it
      * heard is kept and a new one starts. [onWords] gets everything heard so
-     * far, as it comes; [onError] gets a sentence to show.
+     * far, as it comes; [onError] gets a sentence to show, and whether
+     * allowing online speech would fix it.
+     *
+     * Offline first: speech is turned into text on the phone. The phone's
+     * online service hears the mic only when the person has allowed it.
      */
-    fun listen(onWords: (String) -> Unit, onError: (String) -> Unit) {
+    fun listen(onWords: (String) -> Unit, onError: (String, Boolean) -> Unit) {
         stopSpeaking()
         stopListening()
         heard = ""
+        retries = 0
         val mine = ++session
         listeningFlow.value = true
         stretch(mine, onWords, onError)
@@ -60,10 +80,21 @@ class Voice(private val context: Context) {
 
     private fun join(a: String, b: String) = listOf(a, b).filter { it.isNotBlank() }.joinToString(" ")
 
-    private fun stretch(mine: Int, onWords: (String) -> Unit, onError: (String) -> Unit) {
+    private val language get() = Locale.getDefault().displayLanguage.ifBlank { "your language" }
+
+    private fun stretch(mine: Int, onWords: (String) -> Unit, onError: (String, Boolean) -> Unit) {
         if (mine != session) return
-        val onDevice = Build.VERSION.SDK_INT >= 31 && !triedOnDevice &&
-            SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
+        val online = allowOnline()
+        val onDevice = onDeviceAvailable() && !(packMissing && online)
+        if (!onDevice && !online) {
+            finish()
+            onError(
+                if (packMissing) packMessage()
+                else "This phone can turn speech into text only with its online speech service. Allow online speech to use the mic.",
+                true,
+            )
+            return
+        }
         val rec = if (onDevice && Build.VERSION.SDK_INT >= 31) {
             SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
         } else {
@@ -82,17 +113,24 @@ class Voice(private val context: Context) {
         // A recogniser that was stopped can still call back once. Only the
         // current one may change anything.
         fun current() = recognizer === rec && mine == session
-        fun again() {
+        fun again(wait: Long = 0) {
             rec.destroy()
-            if (current()) {
-                recognizer = null
-                stretch(mine, onWords, onError)
-            }
+            if (!current()) return
+            recognizer = null
+            if (wait == 0L) stretch(mine, onWords, onError)
+            else main.postDelayed({ if (mine == session) stretch(mine, onWords, onError) }, wait)
+        }
+        fun stop(message: String, offerOnline: Boolean = false) {
+            finish()
+            // Words already heard stay in the box; no need to alarm anyone.
+            if (heard.isBlank()) onError(message, offerOnline)
         }
         rec.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) = Unit
 
-            override fun onBeginningOfSpeech() = Unit
+            override fun onBeginningOfSpeech() {
+                if (current()) retries = 0
+            }
 
             override fun onRmsChanged(rmsdB: Float) {
                 if (!current()) return
@@ -108,28 +146,37 @@ class Voice(private val context: Context) {
 
             override fun onError(error: Int) {
                 if (!current()) return
-                val unavailable = error == 12 || error == 13 // language not supported / unavailable
+                val unavailable = error == 12 || error == 13 // language not supported / pack not downloaded
                 if (onDevice && unavailable) {
-                    // The phone has no offline model for this language yet: use its usual recogniser.
-                    triedOnDevice = true
-                    again()
+                    packMissing = true
+                    if (Build.VERSION.SDK_INT >= 33 && !packAsked) {
+                        packAsked = true
+                        runCatching { rec.triggerModelDownload(intent) }
+                    }
+                    if (online) again() else stop(packMessage(), offerOnline = true)
                     return
                 }
                 when (error) {
                     // Silence, or a pause: keep listening.
                     SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> again()
-                    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> {
-                        finish(); onError("The microphone isn't allowed. You can allow it in the phone's settings.")
-                    }
-                    SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> {
-                        finish(); onError("This phone needs the internet to turn speech into text for this language.")
-                    }
-                    else -> { finish(); onError("The phone couldn't turn that into text. Try again.") }
+                    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
+                        stop("The microphone isn't allowed. You can allow it in the phone's settings.")
+                    SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT ->
+                        if (retries++ < 2) again(400)
+                        else stop("Online speech needs the internet. Check the connection and try the mic again.")
+                    SpeechRecognizer.ERROR_AUDIO ->
+                        if (retries++ < 2) again(400)
+                        else stop("The microphone is busy. Another app may be using it, so close that app and try again.")
+                    else ->
+                        // The speech service hiccuped (busy, restarted, dropped): try again quietly first.
+                        if (retries++ < 3) again(350)
+                        else stop("The phone's speech service stopped before it caught your words. Try the mic again.")
                 }
             }
 
             override fun onResults(results: Bundle?) {
                 if (!current()) return
+                retries = 0
                 val words = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
                 if (!words.isNullOrBlank()) {
                     heard = join(heard, words)
@@ -150,9 +197,16 @@ class Voice(private val context: Context) {
         rec.startListening(intent)
     }
 
+    private fun packMessage() = if (packAsked) {
+        "The phone is downloading its offline speech for $language. Try the mic again in a minute or two, or allow online speech."
+    } else {
+        "The phone needs its offline speech for $language. Download it in the phone's settings, under Languages, or allow online speech."
+    }
+
     /** Stop listening. What was heard is already in the message box. */
     fun stopListening() {
         session++
+        main.removeCallbacksAndMessages(null)
         recognizer?.let {
             it.stopListening()
             it.destroy()
@@ -164,6 +218,7 @@ class Voice(private val context: Context) {
 
     private fun finish() {
         session++
+        main.removeCallbacksAndMessages(null)
         recognizer?.destroy()
         recognizer = null
         listeningFlow.value = false

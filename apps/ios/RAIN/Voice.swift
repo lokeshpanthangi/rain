@@ -39,6 +39,10 @@ final class Voice: NSObject {
     /// Words heard in earlier stretches, before the recogniser closed one.
     @ObservationIgnored private var heard = ""
     @ObservationIgnored private var onWords: ((String) -> Void)?
+    @ObservationIgnored private var onError: ((String) -> Void)?
+    /// Stretches in a row that ended in an error with nothing heard.
+    @ObservationIgnored private var failures = 0
+    @ObservationIgnored private var online = false
     @ObservationIgnored private var recognizer: SFSpeechRecognizer?
     @ObservationIgnored private let feed = Feed()
 
@@ -52,6 +56,15 @@ final class Voice: NSObject {
             onError("Speech recognition isn't available on this iPhone right now.")
             return
         }
+        // Offline first: words are turned into text on the iPhone. Apple's
+        // online speech hears the mic only when the person has allowed it.
+        online = UserDefaults.standard.bool(forKey: Prefs.speechOnline)
+        if !recognizer.supportsOnDeviceRecognition && !online {
+            onError("This iPhone has no offline speech for this language. Turn on Online speech to text in Settings to use the mic.")
+            return
+        }
+        self.onError = onError
+        failures = 0
         do {
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.record, mode: .measurement, options: .duckOthers)
@@ -89,7 +102,7 @@ final class Voice: NSObject {
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.shouldReportPartialResults = true
         request.addsPunctuation = true
-        if recognizer.supportsOnDeviceRecognition { request.requiresOnDeviceRecognition = true }
+        request.requiresOnDeviceRecognition = recognizer.supportsOnDeviceRecognition || !online
         self.request = request
         feed.set(request)
         lastWords = ""
@@ -100,7 +113,20 @@ final class Voice: NSObject {
                 guard let self, self.request === request else { return }
                 if let words {
                     self.lastWords = words
+                    self.failures = 0
                     self.onWords?(self.join(self.heard, words))
+                }
+                if error != nil && words == nil && self.lastWords.isEmpty {
+                    self.failures += 1
+                    if self.failures >= 4 {
+                        let tell = self.onError
+                        let nothing = self.heard.isEmpty
+                        self.task = nil
+                        self.request = nil
+                        self.end()
+                        if nothing { tell?("The iPhone's speech stopped before it caught your words. Try the mic again.") }
+                        return
+                    }
                 }
                 if final || error != nil {
                     self.heard = self.join(self.heard, self.lastWords)
@@ -129,6 +155,7 @@ final class Voice: NSObject {
         task = nil
         request = nil
         onWords = nil
+        onError = nil
         level = 0
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
@@ -177,6 +204,8 @@ enum Prefs {
     static let size = "ui.size"
     static let setUp = "ui.setUp"
     static let readAloud = "ui.readAloud"
+    /// Let Apple's online speech hear the mic when the iPhone has no offline speech. Off unless turned on.
+    static let speechOnline = "ui.speechOnline"
     static let mainChat = "ui.mainChat"
 }
 

@@ -366,6 +366,14 @@ fun SettingsContent(
                     sub = "With your phone's own voice, on the phone. You can also hold any reply and tap Read aloud.",
                     icon = RainIcons.Speaker,
                 )
+                val online by app.prefs.speechOnline.collectAsState()
+                ToggleRow(
+                    "Online speech to text",
+                    online,
+                    { app.prefs.setSpeechOnline(it) },
+                    sub = "Off: the mic turns your words into text on the phone, and your voice stays here. On: when the phone has no offline speech for your language, its online speech service hears the mic.",
+                    icon = RainIcons.Mic,
+                )
             }
         }
         item { GroupLabel("In the background") }
