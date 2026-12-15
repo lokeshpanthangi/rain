@@ -38,6 +38,7 @@ mod nudge;
 mod phone_models;
 mod plan;
 mod same;
+mod schedule;
 mod texts;
 mod tools;
 mod trips;
@@ -89,7 +90,10 @@ plan of what you'll do and what they'll tap, and offer to start. Stop and ask fi
 anything that sends, pays, books, posts, signs up or signs in. Passwords, cards and codes are \
 theirs to type: ask them to take control of the browser for that step. \
 Never state what a page, inbox or list holds before you have read it; if a page is empty or \
-doesn't load, say so in a few words and try another way.";
+doesn't load, say so in a few words and try another way. \
+An earlier reply that ends with a note in brackets naming the tools used for it did use those \
+tools: trust that note, never say you didn't use a tool or didn't check when it shows you did, \
+and don't write such a note yourself.";
 
 /// Model calls in one reply when it uses tools, before RAIN stops it.
 const MAX_ROUNDS: usize = 10;
@@ -222,6 +226,8 @@ pub struct Routine {
     pub conversation_id: Option<String>,
     pub last_run_at: Option<i64>,
     pub next_run_at: i64,
+    /// When it runs, in words: "Every 2 hours, 10:00 to 20:00, Mon to Sat".
+    pub rule: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, uniffi::Record)]
@@ -329,8 +335,9 @@ pub trait ToolHost: Send + Sync {
     fn approve(&self, request: ToolApproval) -> bool;
     /// What RAIN is doing now, like "Reading saneai.in", for the chat.
     fn on_activity(&self, text: String);
-    /// The reminders changed: schedule the phone's notifications again from
-    /// [`RainCore::reminders`].
+    /// The reminders or routines changed: schedule the phone's notifications
+    /// again from [`RainCore::reminders`], and its next wake from
+    /// [`RainCore::routines`].
     fn reminders_changed(&self);
     /// Whether the person turned on reading text messages and the phone
     /// allows it. Always false where the phone can't share texts (iPhone).
@@ -717,6 +724,13 @@ impl RainCore {
         }
 
         let at = now();
+        let mut names: Vec<&str> = Vec::new();
+        for call in &reply.tool_calls {
+            if !names.contains(&call.name.as_str()) {
+                names.push(call.name.as_str());
+            }
+        }
+        let used_tools = (!names.is_empty()).then(|| names.join(", "));
         let message = Message {
             id: new_id(),
             conversation_id: conversation_id.clone(),
@@ -733,9 +747,9 @@ impl RainCore {
         let mut db = self.db();
         let tx = db.transaction()?;
         tx.execute(
-            "INSERT INTO message (id, conversation_id, role, text, model, created_at)
-             VALUES (?1, ?2, 'assistant', ?3, ?4, ?5)",
-            params![message.id, conversation_id, message.text, message.model, at],
+            "INSERT INTO message (id, conversation_id, role, text, model, created_at, tools)
+             VALUES (?1, ?2, 'assistant', ?3, ?4, ?5, ?6)",
+            params![message.id, conversation_id, message.text, message.model, at, used_tools],
         )?;
         tx.execute(
             "UPDATE conversation SET updated_at = ?2 WHERE id = ?1",
@@ -1020,9 +1034,43 @@ impl RainCore {
         prompt: String,
         every_minutes: u32,
     ) -> Result<Routine, RainError> {
+        self.add_routine_on(title, prompt, every_minutes, Vec::new(), Vec::new(), None, None)
+    }
+
+    /// A routine on a schedule: at set `times` of day ("17:30"), or every
+    /// `every_minutes` between `from` and `until` ("10:00", "20:00"), and only
+    /// on `days` ("mon" … "sun") when any are given. Times are the person's own.
+    #[allow(clippy::too_many_arguments)]
+    pub fn add_routine_on(
+        &self,
+        title: String,
+        prompt: String,
+        every_minutes: u32,
+        times: Vec<String>,
+        days: Vec<String>,
+        from: Option<String>,
+        until: Option<String>,
+    ) -> Result<Routine, RainError> {
         let title = not_blank(&title, "A routine name")?;
         let prompt = not_blank(&prompt, "What the routine asks")?;
+        let every_minutes = if times.is_empty() { every_minutes } else { every_minutes.max(1440) };
         check_interval(every_minutes)?;
+        let bad = |what: &str| RainError::InvalidInput { reason: format!("{what} must be a time like 17:30.") };
+        for t in &times {
+            schedule::minute_of(t).ok_or_else(|| bad("Each time"))?;
+        }
+        let from = from.filter(|t| !t.trim().is_empty()).map(|t| schedule::minute_of(&t).ok_or_else(|| bad("The start"))).transpose()?;
+        let until = until.filter(|t| !t.trim().is_empty()).map(|t| schedule::minute_of(&t).ok_or_else(|| bad("The end"))).transpose()?;
+        for d in &days {
+            schedule::day_of(d).ok_or_else(|| RainError::InvalidInput { reason: format!("\"{d}\" isn't a day of the week.") })?;
+        }
+        let rule = schedule::Rule::stored(
+            every_minutes,
+            Some(&times.join(",")),
+            Some(&days.join(",")),
+            from,
+            until,
+        );
         let at = now();
         let routine = Routine {
             id: new_id(),
@@ -1032,18 +1080,24 @@ impl RainCore {
             enabled: true,
             conversation_id: None,
             last_run_at: None,
-            next_run_at: at + i64::from(every_minutes) * 60,
+            next_run_at: rule.next_after(at, self.clock().offset_minutes),
+            rule: rule.describe(),
         };
         self.db().execute(
-            "INSERT INTO routine (id, title, prompt, every_minutes, next_run_at, created_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            "INSERT INTO routine (id, title, prompt, every_minutes, next_run_at, created_at,
+                                  times, days, window_from, window_to)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
             params![
                 routine.id,
                 routine.title,
                 routine.prompt,
                 every_minutes,
                 routine.next_run_at,
-                at
+                at,
+                rule.times_text(),
+                rule.days_text(),
+                rule.from,
+                rule.until,
             ],
         )?;
         Ok(routine)
@@ -1060,13 +1114,21 @@ impl RainCore {
         let title = not_blank(&title, "A routine name")?;
         let prompt = not_blank(&prompt, "What the routine asks")?;
         check_interval(every_minutes)?;
-        let changed = self.db().execute(
+        let db = self.db();
+        let changed = db.execute(
             "UPDATE routine SET title = ?2, prompt = ?3, every_minutes = ?4, enabled = ?5,
                     next_run_at = coalesce(last_run_at, created_at) + ?4 * 60
               WHERE id = ?1",
             params![id, title, prompt, every_minutes, enabled],
         )?;
-        found(changed)
+        found(changed)?;
+        // A routine on the clock goes to its next set time from now.
+        let rule = db.query_row(&format!("{ROUTINE_SELECT} WHERE id = ?1"), params![id], routine_rule)?;
+        if rule.timed() {
+            let next = rule.next_after(now(), self.clock().offset_minutes);
+            db.execute("UPDATE routine SET next_run_at = ?2 WHERE id = ?1", params![id, next])?;
+        }
+        Ok(())
     }
 
     pub fn delete_routine(&self, id: String) -> Result<(), RainError> {
@@ -1122,10 +1184,15 @@ impl RainCore {
             }
         };
         // Move the schedule first, so a failed run doesn't retry in a loop.
-        self.db().execute(
-            "UPDATE routine SET last_run_at = ?2, next_run_at = ?2 + every_minutes * 60 WHERE id = ?1",
-            params![routine.id, now()],
-        )?;
+        {
+            let at = now();
+            let db = self.db();
+            let next = routine_next(&db, &routine.id, at, self.clock().offset_minutes)?;
+            db.execute(
+                "UPDATE routine SET last_run_at = ?2, next_run_at = ?3 WHERE id = ?1",
+                params![routine.id, at, next],
+            )?;
+        }
         self.send_message(
             conversation_id,
             routine.prompt,
@@ -1594,6 +1661,7 @@ impl RainCore {
             if let Some(raw) = &reply.raw {
                 kit.seen.add(&raw.to_string());
             }
+            total.tool_calls.extend(reply.tool_calls.iter().cloned());
             let mut assistant = Turn::assistant(reply.text.clone());
             assistant.tool_calls = reply.tool_calls.clone();
             assistant.raw = reply.raw.clone();
@@ -1907,14 +1975,33 @@ impl RainCore {
             assist::ADD_ROUTINE => {
                 let title = text_of("title")?;
                 let prompt = text_of("prompt")?;
-                let every = input["every_minutes"]
-                    .as_u64()
-                    .and_then(|n| u32::try_from(n).ok())
-                    .ok_or("Give `every_minutes` as a whole number.")?;
+                let list = |key: &str| -> Vec<String> {
+                    input[key]
+                        .as_array()
+                        .map(|a| a.iter().filter_map(|v| v.as_str()).map(|v| v.trim().to_string()).filter(|v| !v.is_empty()).collect())
+                        .unwrap_or_default()
+                };
+                let times = list("times");
+                let days = list("days");
+                let from = input["between"]["from"].as_str().map(str::to_string);
+                let until = input["between"]["to"].as_str().map(str::to_string);
+                let every = match input["every_minutes"].as_u64().and_then(|n| u32::try_from(n).ok()) {
+                    Some(n) => n,
+                    None if !times.is_empty() => 1440,
+                    None => return Err("Give `every_minutes`, or `times` of day.".into()),
+                };
+                // Check the schedule before asking the person.
+                let rule = schedule::Rule::stored(
+                    if times.is_empty() { every } else { every.max(1440) },
+                    Some(&times.join(",")),
+                    Some(&days.join(",")),
+                    from.as_deref().and_then(schedule::minute_of),
+                    until.as_deref().and_then(schedule::minute_of),
+                );
                 let Some(host) = host else {
                     return Err("Routines can only be added while the person is here.".into());
                 };
-                let details = format!("{title}\nAsks: {prompt}\nEvery {}", assist::every(every));
+                let details = format!("{title}\nEach run: {prompt}\n{}", rule.describe());
                 let allowed = host.approve(ToolApproval {
                     connection: assistant_name(&self.db()).unwrap_or_default(),
                     action: "Add a routine".into(),
@@ -1924,12 +2011,13 @@ impl RainCore {
                     return Err("The person said no, so the routine wasn't added.".into());
                 }
                 let routine = self
-                    .add_routine(title.into(), prompt.into(), every)
+                    .add_routine_on(title.into(), prompt.into(), every, times, days, from, until)
                     .map_err(failed)?;
+                host.reminders_changed();
                 Ok(format!(
-                    "Routine \"{}\" added; it runs every {}, first at {}.",
+                    "Routine \"{}\" added: {}. First run {}. Each run you do the work yourself with your tools, and the answer reaches the person as a notification.",
                     routine.title,
-                    assist::every(every),
+                    routine.rule,
                     clock.local(routine.next_run_at)
                 ))
             }
@@ -1942,12 +2030,13 @@ impl RainCore {
                     .iter()
                     .map(|r| {
                         format!(
-                            "- {} ({}): every {}, next {}. Asks: {}",
+                            "- {} ({}): {}, next {}. Each run: {} (id {})",
                             r.title,
                             if r.enabled { "on" } else { "off" },
-                            assist::every(r.every_minutes),
+                            r.rule,
                             clock.local(r.next_run_at),
-                            r.prompt
+                            r.prompt,
+                            r.id
                         )
                     })
                     .collect::<Vec<_>>()
@@ -2227,7 +2316,7 @@ pub fn core_version() -> String {
 const NEW_CHAT: &str = "New chat";
 
 const ROUTINE_SELECT: &str = "SELECT id, title, prompt, every_minutes, enabled, conversation_id,
-        last_run_at, next_run_at FROM routine";
+        last_run_at, next_run_at, times, days, window_from, window_to FROM routine";
 
 /// How long a started sign-in stays open.
 const SIGN_IN_MINUTES: i64 = 15;
@@ -2384,7 +2473,24 @@ fn read_routine(r: &rusqlite::Row<'_>) -> rusqlite::Result<Routine> {
         conversation_id: r.get(5)?,
         last_run_at: r.get(6)?,
         next_run_at: r.get(7)?,
+        rule: routine_rule(r)?.describe(),
     })
+}
+
+fn routine_rule(r: &rusqlite::Row<'_>) -> rusqlite::Result<schedule::Rule> {
+    Ok(schedule::Rule::stored(
+        r.get(3)?,
+        r.get::<_, Option<String>>(8)?.as_deref(),
+        r.get::<_, Option<String>>(9)?.as_deref(),
+        r.get(10)?,
+        r.get(11)?,
+    ))
+}
+
+/// A routine's next run after `after`, read from its row.
+fn routine_next(db: &Connection, id: &str, after: i64, offset_minutes: i32) -> rusqlite::Result<i64> {
+    let rule = db.query_row(&format!("{ROUTINE_SELECT} WHERE id = ?1"), params![id], routine_rule)?;
+    Ok(rule.next_after(after, offset_minutes))
 }
 
 /// The instructions plus the newest memory notes. They change only when
@@ -2423,15 +2529,16 @@ fn recent_turns(
     with_images: bool,
 ) -> rusqlite::Result<Vec<Turn>> {
     let mut stmt = db.prepare_cached(
-        "SELECT role, text, id FROM message WHERE conversation_id = ?1 ORDER BY rowid DESC LIMIT ?2",
+        "SELECT role, text, id, tools FROM message WHERE conversation_id = ?1 ORDER BY rowid DESC LIMIT ?2",
     )?;
     let mut raw = stmt
         .query_map(params![conversation_id, CONTEXT_MESSAGES as i64], |r| {
-            Ok((
-                Role::parse(&r.get::<_, String>(0)?),
-                r.get::<_, String>(1)?,
-                r.get::<_, String>(2)?,
-            ))
+            let mut text = r.get::<_, String>(1)?;
+            // What a reply did stays with it, so the next turn doesn't deny it.
+            if let Some(used) = r.get::<_, Option<String>>(3)?.filter(|t| !t.is_empty()) {
+                text.push_str(&format!("\n\n[Tools used for this reply: {used}]"));
+            }
+            Ok((Role::parse(&r.get::<_, String>(0)?), text, r.get::<_, String>(2)?))
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     raw.reverse();

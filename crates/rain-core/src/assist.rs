@@ -290,8 +290,9 @@ pub(crate) fn reminder_tools() -> Vec<Tool> {
     vec![
         tool(
             SET_REMINDER,
-            "Set a reminder. The phone shows a notification with `text` at `at`, in the \
-             person's local time. For a loose time pick one and say it back: morning 09:00, \
+            "Set a one-off reminder: the phone shows a notification with `text` at `at`, in the \
+             person's local time. It does no work; for anything that repeats or needs you to \
+             do something, use add_routine. For a loose time pick one and say it back: morning 09:00, \
              noon 12:00, afternoon 15:00, evening 18:00, tonight 20:00.",
             json!({
                 "type": "object",
@@ -323,18 +324,29 @@ pub(crate) fn routine_tools() -> Vec<Tool> {
     vec![
         tool(
             ADD_ROUTINE,
-            "Add a routine: RAIN sends `prompt` to itself every `every_minutes` minutes (15 at \
-             least; 1440 is daily) and the person gets the answer as a notification. The \
-             person is asked to allow it first. Use it for repeating checks, not one-off \
-             reminders.",
+            "Add a routine: at each run YOU wake up, do `prompt` with all your tools (search, \
+             mail, calendar, browser, tasks) and the person gets your answer as a notification. \
+             Use it for anything that repeats and needs work done, such as \"check my mail \
+             every 2 hours in office hours\" or \"news brief at 8:00 on weekdays\". Set the \
+             schedule with `times` (set times of day), or `every_minutes` (15 at least) \
+             optionally inside `between`, and `days` to keep it to some weekdays. Times are the \
+             person's local time. The person is asked to allow it first. Never say routines \
+             can't do this, and don't offer reminders in place of a routine.",
             json!({
                 "type": "object",
                 "properties": {
-                    "title": { "type": "string", "description": "A short name, like \"Morning news\"" },
-                    "prompt": { "type": "string", "description": "What to ask each time" },
-                    "every_minutes": { "type": "integer", "minimum": 15 }
+                    "title": { "type": "string", "description": "A short name, like \"Mail check\"" },
+                    "prompt": { "type": "string", "description": "What you do at each run, written as an instruction to yourself" },
+                    "every_minutes": { "type": "integer", "minimum": 15, "description": "Repeat interval; 120 is every 2 hours, 1440 daily" },
+                    "times": { "type": "array", "items": { "type": "string" }, "description": "Set local times as HH:MM, like [\"08:00\", \"18:30\"]" },
+                    "days": { "type": "array", "items": { "type": "string", "enum": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] }, "description": "Only these days; leave out for every day" },
+                    "between": {
+                        "type": "object",
+                        "description": "Only run between these local times, like office hours",
+                        "properties": { "from": { "type": "string" }, "to": { "type": "string" } }
+                    }
                 },
-                "required": ["title", "prompt", "every_minutes"]
+                "required": ["title", "prompt"]
             }),
         ),
         tool(LIST_ROUTINES, "List the person's routines.", no_input()),

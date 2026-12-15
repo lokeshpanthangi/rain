@@ -881,6 +881,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_add_routine(
     ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_add_routine_on(
+    ): Int
     external fun uniffi_rain_core_checksum_method_raincore_assistant_name(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_cancel(
@@ -1082,6 +1084,8 @@ internal object UniffiLib {
     external fun uniffi_rain_core_fn_method_raincore_add_reminder(`ptr`: Long,`text`: RustBuffer.ByValue,`dueAt`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_add_routine(`ptr`: Long,`title`: RustBuffer.ByValue,`prompt`: RustBuffer.ByValue,`everyMinutes`: Int,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_add_routine_on(`ptr`: Long,`title`: RustBuffer.ByValue,`prompt`: RustBuffer.ByValue,`everyMinutes`: Int,`times`: RustBuffer.ByValue,`days`: RustBuffer.ByValue,`from`: RustBuffer.ByValue,`until`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_assistant_name(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1424,6 +1428,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_rain_core_checksum_method_raincore_add_routine() and 0xFFFF) != 14404) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_add_routine_on() and 0xFFFF) != 35300) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_rain_core_checksum_method_raincore_assistant_name() and 0xFFFF) != 14584) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1637,7 +1644,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_rain_core_checksum_method_toolhost_on_activity() and 0xFFFF) != 61355) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_rain_core_checksum_method_toolhost_reminders_changed() and 0xFFFF) != 37429) {
+    if ((lib.uniffi_rain_core_checksum_method_toolhost_reminders_changed() and 0xFFFF) != 38982) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_toolhost_can_read_texts() and 0xFFFF) != 60529) {
@@ -2515,6 +2522,13 @@ public interface RainCoreInterface {
     fun `addRoutine`(`title`: kotlin.String, `prompt`: kotlin.String, `everyMinutes`: kotlin.UInt): Routine
     
     /**
+     * A routine on a schedule: at set `times` of day ("17:30"), or every
+     * `every_minutes` between `from` and `until` ("10:00", "20:00"), and only
+     * on `days` ("mon" … "sun") when any are given. Times are the person's own.
+     */
+    fun `addRoutineOn`(`title`: kotlin.String, `prompt`: kotlin.String, `everyMinutes`: kotlin.UInt, `times`: List<kotlin.String>, `days`: List<kotlin.String>, `from`: kotlin.String?, `until`: kotlin.String?): Routine
+    
+    /**
      * What the person calls their assistant: "RAIN" until they pick a name.
      */
     fun `assistantName`(): kotlin.String
@@ -3031,6 +3045,32 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
         FfiConverterString.lower(`title`),
         FfiConverterString.lower(`prompt`),
         FfiConverterUInt.lower(`everyMinutes`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * A routine on a schedule: at set `times` of day ("17:30"), or every
+     * `every_minutes` between `from` and `until` ("10:00", "20:00"), and only
+     * on `days` ("mon" … "sun") when any are given. Times are the person's own.
+     */
+    @Throws(RainException::class)override fun `addRoutineOn`(`title`: kotlin.String, `prompt`: kotlin.String, `everyMinutes`: kotlin.UInt, `times`: List<kotlin.String>, `days`: List<kotlin.String>, `from`: kotlin.String?, `until`: kotlin.String?): Routine {
+            return FfiConverterTypeRoutine.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_add_routine_on(
+        it,
+        
+        FfiConverterString.lower(`title`),
+        FfiConverterString.lower(`prompt`),
+        FfiConverterUInt.lower(`everyMinutes`),
+        FfiConverterSequenceString.lower(`times`),
+        FfiConverterSequenceString.lower(`days`),
+        FfiConverterOptionalString.lower(`from`),
+        FfiConverterOptionalString.lower(`until`),_status)
 }
     }
     )
@@ -4742,8 +4782,9 @@ public interface ToolHost {
     fun `onActivity`(`text`: kotlin.String)
     
     /**
-     * The reminders changed: schedule the phone's notifications again from
-     * [`RainCore::reminders`].
+     * The reminders or routines changed: schedule the phone's notifications
+     * again from [`RainCore::reminders`], and its next wake from
+     * [`RainCore::routines`].
      */
     fun `remindersChanged`()
     
@@ -4954,8 +4995,9 @@ open class ToolHostImpl: Disposable, AutoCloseable, ToolHost
 
     
     /**
-     * The reminders changed: schedule the phone's notifications again from
-     * [`RainCore::reminders`].
+     * The reminders or routines changed: schedule the phone's notifications
+     * again from [`RainCore::reminders`], and its next wake from
+     * [`RainCore::routines`].
      */override fun `remindersChanged`()
         = 
     callWithHandle {
@@ -6582,6 +6624,11 @@ data class Routine (
     var `lastRunAt`: kotlin.Long?
     , 
     var `nextRunAt`: kotlin.Long
+    , 
+    /**
+     * When it runs, in words: "Every 2 hours, 10:00 to 20:00, Mon to Sat".
+     */
+    var `rule`: kotlin.String
     
 ){
     
@@ -6606,6 +6653,7 @@ public object FfiConverterTypeRoutine: FfiConverterRustBuffer<Routine> {
             FfiConverterOptionalString.read(buf),
             FfiConverterOptionalLong.read(buf),
             FfiConverterLong.read(buf),
+            FfiConverterString.read(buf),
         )
     }
 
@@ -6617,7 +6665,8 @@ public object FfiConverterTypeRoutine: FfiConverterRustBuffer<Routine> {
             FfiConverterBoolean.allocationSize(value.`enabled`) +
             FfiConverterOptionalString.allocationSize(value.`conversationId`) +
             FfiConverterOptionalLong.allocationSize(value.`lastRunAt`) +
-            FfiConverterLong.allocationSize(value.`nextRunAt`)
+            FfiConverterLong.allocationSize(value.`nextRunAt`) +
+            FfiConverterString.allocationSize(value.`rule`)
     )
 
     override fun write(value: Routine, buf: ByteBuffer) {
@@ -6629,6 +6678,7 @@ public object FfiConverterTypeRoutine: FfiConverterRustBuffer<Routine> {
             FfiConverterOptionalString.write(value.`conversationId`, buf)
             FfiConverterOptionalLong.write(value.`lastRunAt`, buf)
             FfiConverterLong.write(value.`nextRunAt`, buf)
+            FfiConverterString.write(value.`rule`, buf)
     }
 }
 
@@ -7645,6 +7695,12 @@ sealed class BrowserCommand {
     object Show : BrowserCommand()
     
     
+    /**
+     * Close the page and hide the browser. Sign-ins stay.
+     */
+    object Close : BrowserCommand()
+    
+    
 
     
 
@@ -7678,6 +7734,7 @@ public object FfiConverterTypeBrowserCommand : FfiConverterRustBuffer<BrowserCom
                 )
             6 -> BrowserCommand.Back
             7 -> BrowserCommand.Show
+            8 -> BrowserCommand.Close
             else -> throw RuntimeException("invalid enum value, something is very wrong!!")
         }
     }
@@ -7731,6 +7788,12 @@ public object FfiConverterTypeBrowserCommand : FfiConverterRustBuffer<BrowserCom
                 4UL
             )
         }
+        is BrowserCommand.Close -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
     }
 
     override fun write(value: BrowserCommand, buf: ByteBuffer) {
@@ -7767,6 +7830,10 @@ public object FfiConverterTypeBrowserCommand : FfiConverterRustBuffer<BrowserCom
             }
             is BrowserCommand.Show -> {
                 buf.putInt(7)
+                Unit
+            }
+            is BrowserCommand.Close -> {
+                buf.putInt(8)
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }

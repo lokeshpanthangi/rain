@@ -374,6 +374,11 @@ object Browser {
 
     /** Do one command from a background thread and return the page after it. */
     fun run(context: Context, command: BrowserCommand): BrowserPage {
+        // Closing works even while the person holds the browser: they asked for it.
+        if (command is BrowserCommand.Close) {
+            close()
+            return BrowserPage("", "", "", null, false)
+        }
         if (held.value) {
             paused.value = true
             return page(held = true)
@@ -418,6 +423,7 @@ object Browser {
                     if (view == null) return failed("No page is open. Open one first.")
                     showing.value = true
                 }
+                BrowserCommand.Close -> Unit
             }
             return snapshot()
         } finally {

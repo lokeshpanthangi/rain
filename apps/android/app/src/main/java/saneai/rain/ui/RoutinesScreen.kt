@@ -168,7 +168,7 @@ fun RoutinesScreen(app: RainApp, name: String, top: Dp, bottom: Dp, onOpen: (Str
                         Column(Modifier.weight(1f)) {
                             Text(routine.title, style = MaterialTheme.typography.titleMedium)
                             Text(
-                                intervalText(routine.everyMinutes) +
+                                routine.rule +
                                     if (routine.enabled) ". Next: " + dateTimeText(routine.nextRunAt) else ". Paused",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = Rain.muted,

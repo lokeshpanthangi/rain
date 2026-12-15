@@ -423,6 +423,11 @@ RustBuffer uniffi_rain_core_fn_method_raincore_add_reminder(uint64_t ptr, RustBu
 RustBuffer uniffi_rain_core_fn_method_raincore_add_routine(uint64_t ptr, RustBuffer title, RustBuffer prompt, uint32_t every_minutes, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_ADD_ROUTINE_ON
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_ADD_ROUTINE_ON
+RustBuffer uniffi_rain_core_fn_method_raincore_add_routine_on(uint64_t ptr, RustBuffer title, RustBuffer prompt, uint32_t every_minutes, RustBuffer times, RustBuffer days, RustBuffer from, RustBuffer until, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_ASSISTANT_NAME
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_ASSISTANT_NAME
 RustBuffer uniffi_rain_core_fn_method_raincore_assistant_name(uint64_t ptr, RustCallStatus *_Nonnull out_status
@@ -1221,6 +1226,12 @@ uint16_t uniffi_rain_core_checksum_method_raincore_add_reminder(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_ADD_ROUTINE
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_ADD_ROUTINE
 uint16_t uniffi_rain_core_checksum_method_raincore_add_routine(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_ADD_ROUTINE_ON
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_ADD_ROUTINE_ON
+uint16_t uniffi_rain_core_checksum_method_raincore_add_routine_on(void
     
 );
 #endif

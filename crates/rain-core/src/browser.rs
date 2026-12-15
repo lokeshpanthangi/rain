@@ -19,6 +19,7 @@ pub(crate) const TYPE: &str = "browser_type";
 pub(crate) const SCROLL: &str = "browser_scroll";
 pub(crate) const BACK: &str = "browser_back";
 pub(crate) const SHOW: &str = "browser_show";
+pub(crate) const CLOSE: &str = "browser_close";
 
 /// Longest page text the model gets at once.
 const MAX_SNAPSHOT: usize = 9_000;
@@ -44,6 +45,8 @@ pub enum BrowserCommand {
     Back,
     /// Open the browser sheet so the person can watch or take over.
     Show,
+    /// Close the page and hide the browser. Sign-ins stay.
+    Close,
 }
 
 /// What the browser shows after a command.
@@ -413,11 +416,17 @@ pub(crate) fn browser_tools() -> Vec<rain_llm::Tool> {
              in, type a password, card or code, or do a step that is theirs.",
             json!({ "type": "object", "properties": {} }),
         ),
+        assist::tool(
+            CLOSE,
+            "Close the browser's page and hide the browser, for example when the person says \
+             they're done with it or don't want to sign in. Sign-ins it keeps stay.",
+            json!({ "type": "object", "properties": {} }),
+        ),
     ]
 }
 
 pub(crate) fn is_browser_tool(name: &str) -> bool {
-    [OPEN, READ, TAP, TYPE, SCROLL, BACK, SHOW].contains(&name)
+    [OPEN, READ, TAP, TYPE, SCROLL, BACK, SHOW, CLOSE].contains(&name)
 }
 
 /// The browser's part of a chat: what the model last read there.
@@ -532,6 +541,12 @@ impl Session {
             },
             BACK => BrowserCommand::Back,
             SHOW => BrowserCommand::Show,
+            CLOSE => {
+                host.browser(BrowserCommand::Close);
+                self.last.clear();
+                self.url.clear();
+                return Ok("Closed the browser.".into());
+            }
             other => return Err(format!("There is no tool called {other}.")),
         };
         let page = host.browser(command);

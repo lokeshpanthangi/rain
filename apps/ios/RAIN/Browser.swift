@@ -247,6 +247,11 @@ final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate {
     /// Do one command and return the page after it. Never on the main thread.
     nonisolated func run(_ command: BrowserCommand) -> BrowserPage {
         if Thread.isMainThread { return Self.failed("The browser can't be used from here.", "", "") }
+        // Closing works even while the person holds the browser: they asked for it.
+        if case .close = command {
+            _ = onMain { done in self.close(); done(true) }
+            return BrowserPage(url: "", title: "", snapshot: "", error: nil, held: false)
+        }
         guard let state = onMain({ done in
             if self.held { self.paused = true }
             done((self.held, self.url, self.title))
@@ -289,6 +294,8 @@ final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate {
         case .show:
             if !hasPage() { return failed("No page is open. Open one first.") }
             _ = onMain { done in self.showing = true; done(true) }
+        case .close:
+            break
         }
         return snapshot()
     }

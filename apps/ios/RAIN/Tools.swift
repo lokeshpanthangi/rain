@@ -69,7 +69,10 @@ final class AppTools: ToolHost, @unchecked Sendable {
         return box.get()
     }
 
-    func remindersChanged() { Reminders.sync() }
+    func remindersChanged() {
+        Reminders.sync()
+        Routines.schedule()
+    }
 
     // iPhone apps can't read SMS, so texts are never offered here.
     func canReadTexts() -> Bool { false }

@@ -920,6 +920,13 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
     func addRoutine(title: String, prompt: String, everyMinutes: UInt32) throws  -> Routine
     
     /**
+     * A routine on a schedule: at set `times` of day ("17:30"), or every
+     * `every_minutes` between `from` and `until` ("10:00", "20:00"), and only
+     * on `days` ("mon" … "sun") when any are given. Times are the person's own.
+     */
+    func addRoutineOn(title: String, prompt: String, everyMinutes: UInt32, times: [String], days: [String], from: String?, until: String?) throws  -> Routine
+    
+    /**
      * What the person calls their assistant: "RAIN" until they pick a name.
      */
     func assistantName() throws  -> String
@@ -1375,6 +1382,27 @@ open func addRoutine(title: String, prompt: String, everyMinutes: UInt32)throws 
         FfiConverterString.lower(title),
         FfiConverterString.lower(prompt),
         FfiConverterUInt32.lower(everyMinutes),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * A routine on a schedule: at set `times` of day ("17:30"), or every
+     * `every_minutes` between `from` and `until` ("10:00", "20:00"), and only
+     * on `days` ("mon" … "sun") when any are given. Times are the person's own.
+     */
+open func addRoutineOn(title: String, prompt: String, everyMinutes: UInt32, times: [String], days: [String], from: String?, until: String?)throws  -> Routine  {
+    return try  FfiConverterTypeRoutine_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_add_routine_on(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(title),
+        FfiConverterString.lower(prompt),
+        FfiConverterUInt32.lower(everyMinutes),
+        FfiConverterSequenceString.lower(times),
+        FfiConverterSequenceString.lower(days),
+        FfiConverterOptionString.lower(from),
+        FfiConverterOptionString.lower(until),uniffiCallStatus
     )
 })
 }
@@ -2548,8 +2576,9 @@ public protocol ToolHost: AnyObject, Sendable {
     func onActivity(text: String) 
     
     /**
-     * The reminders changed: schedule the phone's notifications again from
-     * [`RainCore::reminders`].
+     * The reminders or routines changed: schedule the phone's notifications
+     * again from [`RainCore::reminders`], and its next wake from
+     * [`RainCore::routines`].
      */
     func remindersChanged() 
     
@@ -2688,8 +2717,9 @@ open func onActivity(text: String)  {try! rustCall() {
 }
     
     /**
-     * The reminders changed: schedule the phone's notifications again from
-     * [`RainCore::reminders`].
+     * The reminders or routines changed: schedule the phone's notifications
+     * again from [`RainCore::reminders`], and its next wake from
+     * [`RainCore::routines`].
      */
 open func remindersChanged()  {try! rustCall() {
         uniffiCallStatus in
@@ -4819,13 +4849,20 @@ public struct Routine: Equatable, Hashable {
     public var conversationId: String?
     public var lastRunAt: Int64?
     public var nextRunAt: Int64
+    /**
+     * When it runs, in words: "Every 2 hours, 10:00 to 20:00, Mon to Sat".
+     */
+    public var rule: String
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
     public init(id: String, title: String, prompt: String, everyMinutes: UInt32, enabled: Bool, 
         /**
          * The chat its replies go to, made on the first run.
-         */conversationId: String?, lastRunAt: Int64?, nextRunAt: Int64) {
+         */conversationId: String?, lastRunAt: Int64?, nextRunAt: Int64, 
+        /**
+         * When it runs, in words: "Every 2 hours, 10:00 to 20:00, Mon to Sat".
+         */rule: String) {
         self.id = id
         self.title = title
         self.prompt = prompt
@@ -4834,6 +4871,7 @@ public struct Routine: Equatable, Hashable {
         self.conversationId = conversationId
         self.lastRunAt = lastRunAt
         self.nextRunAt = nextRunAt
+        self.rule = rule
     }
 
     
@@ -4859,7 +4897,8 @@ public struct FfiConverterTypeRoutine: FfiConverterRustBuffer {
                 enabled: FfiConverterBool.read(from: &buf), 
                 conversationId: FfiConverterOptionString.read(from: &buf), 
                 lastRunAt: FfiConverterOptionInt64.read(from: &buf), 
-                nextRunAt: FfiConverterInt64.read(from: &buf)
+                nextRunAt: FfiConverterInt64.read(from: &buf), 
+                rule: FfiConverterString.read(from: &buf)
         )
     }
 
@@ -4872,6 +4911,7 @@ public struct FfiConverterTypeRoutine: FfiConverterRustBuffer {
         FfiConverterOptionString.write(value.conversationId, into: &buf)
         FfiConverterOptionInt64.write(value.lastRunAt, into: &buf)
         FfiConverterInt64.write(value.nextRunAt, into: &buf)
+        FfiConverterString.write(value.rule, into: &buf)
     }
 }
 
@@ -6200,6 +6240,10 @@ public enum BrowserCommand: Equatable, Hashable {
      * Open the browser sheet so the person can watch or take over.
      */
     case show
+    /**
+     * Close the page and hide the browser. Sign-ins stay.
+     */
+    case close
 
 
 
@@ -6238,6 +6282,8 @@ public struct FfiConverterTypeBrowserCommand: FfiConverterRustBuffer {
         case 6: return .back
         
         case 7: return .show
+        
+        case 8: return .close
         
         default: throw UniffiInternalError.unexpectedEnumCase
         }
@@ -6279,6 +6325,10 @@ public struct FfiConverterTypeBrowserCommand: FfiConverterRustBuffer {
         
         case .show:
             writeInt(&buf, Int32(7))
+        
+        
+        case .close:
+            writeInt(&buf, Int32(8))
         
         }
     }
@@ -8106,6 +8156,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_rain_core_checksum_method_raincore_add_routine() != 14404) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_rain_core_checksum_method_raincore_add_routine_on() != 35300) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_rain_core_checksum_method_raincore_assistant_name() != 14584) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -8319,7 +8372,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_rain_core_checksum_method_toolhost_on_activity() != 61355) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_rain_core_checksum_method_toolhost_reminders_changed() != 37429) {
+    if (uniffi_rain_core_checksum_method_toolhost_reminders_changed() != 38982) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_toolhost_can_read_texts() != 60529) {

@@ -89,7 +89,7 @@ struct RoutinesView: View {
             )) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(routine.title).font(.rain(17, .medium))
-                    Text(intervalText(routine.everyMinutes) + (routine.enabled ? ". Next: " + dateTimeText(routine.nextRunAt) : ". Paused"))
+                    Text(routine.rule + (routine.enabled ? ". Next: " + dateTimeText(routine.nextRunAt) : ". Paused"))
                         .font(.rain(12)).foregroundStyle(Theme.inkSoft)
                 }
             }

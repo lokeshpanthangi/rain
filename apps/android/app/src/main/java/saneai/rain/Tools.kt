@@ -50,7 +50,10 @@ class AppTools(private val app: RainApp, private val background: Boolean = false
         if (!background) activity.value = text
     }
 
-    override fun remindersChanged() = Reminders.sync(app)
+    override fun remindersChanged() {
+        Reminders.sync(app)
+        Wake.arm(app)
+    }
 
     override fun canReadTexts(): Boolean = Phone.canReadTexts(app)
 

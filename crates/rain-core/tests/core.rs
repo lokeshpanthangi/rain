@@ -1249,6 +1249,37 @@ fn reminders_must_be_ahead_and_can_be_cancelled() {
 }
 
 #[test]
+fn a_routine_runs_on_its_hours_and_days() {
+    let (core, _dir) = core();
+    core.set_clock("Asia/Kolkata".into(), 330);
+    let r = core
+        .add_routine_on(
+            "Mail check".into(),
+            "Check my mail".into(),
+            120,
+            vec![],
+            vec!["mon".into(), "tue".into(), "wed".into(), "thu".into(), "fri".into(), "sat".into()],
+            Some("10:00".into()),
+            Some("20:00".into()),
+        )
+        .expect("add");
+    assert_eq!(r.rule, "Every 2 hours, 10:00 to 20:00, Mon to Sat");
+    // The first run lands inside office hours and never on a Sunday.
+    let local = (r.next_run_at + 330 * 60).rem_euclid(86_400) / 60;
+    assert!((600..=1200).contains(&local), "{local}");
+    let weekday = ((r.next_run_at + 330 * 60).div_euclid(86_400) + 3).rem_euclid(7);
+    assert_ne!(weekday, 6);
+    let daily = core
+        .add_routine_on("News".into(), "News brief".into(), 0, vec!["08:00".into()], vec![], None, None)
+        .expect("add");
+    assert_eq!(daily.rule, "At 08:00, every day");
+    assert!(core
+        .add_routine_on("Bad".into(), "x".into(), 60, vec!["25:00".into()], vec![], None, None)
+        .is_err());
+    assert_eq!(core.routines().expect("list").len(), 2);
+}
+
+#[test]
 fn a_routine_from_chat_needs_the_persons_yes() {
     let (core, _dir) = core();
     let chat = core.create_conversation().expect("create");

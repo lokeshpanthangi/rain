@@ -273,6 +273,17 @@ const MIGRATIONS: &[&str] = &[
         PRIMARY KEY (message_id, n)
     );
     ",
+    // 10: the tools a reply used, so later turns remember what was done.
+    "
+    ALTER TABLE message ADD COLUMN tools TEXT;
+    ",
+    // 11: routines at set times, on some days, or between two times.
+    "
+    ALTER TABLE routine ADD COLUMN times TEXT;
+    ALTER TABLE routine ADD COLUMN days TEXT;
+    ALTER TABLE routine ADD COLUMN window_from INTEGER;
+    ALTER TABLE routine ADD COLUMN window_to INTEGER;
+    ",
 ];
 
 /// Open (or create) the database at `path` and bring its schema up to date.
