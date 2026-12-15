@@ -69,6 +69,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -827,17 +834,49 @@ private fun Drawer(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CircleButton(RainIcons.Person, "Settings", onSettings)
                 HGap(12.dp)
-                Text("Hold a space to colour or delete it", color = Rain.faint, fontSize = 13.sp)
+                Text("Hold a space to rename, colour or delete it", color = Rain.faint, fontSize = 13.sp)
             }
         }
     }
 
     styling?.let { space ->
         var picked by remember(space.id) { mutableStateOf(space.color) }
+        var name by remember(space.id) { mutableStateOf(space.title) }
+        val renamable = space.id != mainChat
+        val close = {
+            val fresh = name.trim()
+            styling = null
+            if (renamable && fresh.isNotEmpty() && fresh != space.title) {
+                scope.launch { io { app.core.renameConversation(space.id, fresh) }.onSuccess { reload() } }
+            }
+            Unit
+        }
         AlertDialog(
-            onDismissRequest = { styling = null },
+            onDismissRequest = close,
             containerColor = Rain.s1,
-            title = { Text(space.title, color = Rain.ink, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+            title = {
+                if (renamable) {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it.take(80) },
+                        label = { Text("Name") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { close() }),
+                        textStyle = LocalTextStyle.current.copy(color = Rain.ink, fontWeight = FontWeight.Bold, fontSize = 20.sp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Rain.ink2,
+                            unfocusedBorderColor = Rain.line,
+                            focusedLabelColor = Rain.ink2,
+                            unfocusedLabelColor = Rain.faint,
+                            cursorColor = Rain.ink,
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                } else {
+                    Text(space.title, color = Rain.ink, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Your messages in this space take its colour.", color = Rain.ink2)
@@ -852,9 +891,9 @@ private fun Drawer(
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { styling = null }) { Text("Done", color = Rain.ink, fontWeight = FontWeight.Bold) } },
+            confirmButton = { TextButton(onClick = close) { Text("Done", color = Rain.ink, fontWeight = FontWeight.Bold) } },
             dismissButton = {
-                if (space.id != mainChat) {
+                if (renamable) {
                     TextButton(onClick = { styling = null; deleting = space }) { Text("Delete space", color = Rain.danger) }
                 }
             },

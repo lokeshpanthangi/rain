@@ -165,7 +165,14 @@ impl From<LlmError> for RainError {
                 reason,
                 retry_after_secs: retry_after.map(|d| d.as_secs()),
             },
-            LlmError::Network(_) | LlmError::Timeout => Self::Network { reason },
+            LlmError::Network(_) => Self::Network {
+                reason: "The internet connection dropped, so I couldn't finish. Send it again \
+                         once you're back online."
+                    .into(),
+            },
+            LlmError::Timeout => Self::Network {
+                reason: "The model took too long to answer. Send it again in a moment.".into(),
+            },
             _ => Self::Model { reason },
         }
     }

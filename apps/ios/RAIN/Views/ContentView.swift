@@ -402,6 +402,8 @@ struct SpacesDrawer: View {
     var pick: (DrawerPick) -> Void
     @State private var spaces: [Conversation] = []
     @State private var doomed: Conversation?
+    @State private var renaming: Conversation?
+    @State private var newName = ""
     @State private var main: Conversation?
 
     /// Plain, then each colour; the space's own has a tick.
@@ -437,6 +439,7 @@ struct SpacesDrawer: View {
                     ForEach(spaces, id: \.id) { space in
                         row(space.title.isEmpty ? "Untitled" : space.title, symbol: "number", here: chat.space == space.id) { pick(.space(space.id)) }
                             .contextMenu {
+                                Button("Rename", systemImage: "pencil") { newName = space.title; renaming = space }
                                 colours(space.id, space.color)
                                 Button("Delete space", systemImage: "trash", role: .destructive) { doomed = space }
                             }
@@ -453,6 +456,19 @@ struct SpacesDrawer: View {
         .frame(maxHeight: .infinity, alignment: .top)
         .background(Theme.drawer.ignoresSafeArea())
         .task { await load() }
+        .alert("Rename space", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+            TextField("Name", text: $newName)
+            Button("Cancel", role: .cancel) { renaming = nil }
+            Button("Save") {
+                let fresh = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard let id = renaming?.id, !fresh.isEmpty else { renaming = nil; return }
+                renaming = nil
+                Task {
+                    _ = await work { try Store.core.renameConversation(id: id, title: fresh) }
+                    await load()
+                }
+            }
+        }
         .alert("Delete this space?", isPresented: Binding(get: { doomed != nil }, set: { if !$0 { doomed = nil } })) {
             Button("Cancel", role: .cancel) { doomed = nil }
             Button("Delete", role: .destructive) {

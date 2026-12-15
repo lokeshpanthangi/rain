@@ -67,8 +67,38 @@ pub(crate) fn agent() -> ureq::Agent {
         .into()
 }
 
-/// Stream one request to an HTTP model.
+/// Stream one request to an HTTP model. When the phone's connection drops
+/// before any of the reply arrived (a switch from Wi-Fi to mobile data, a
+/// moment with no network), try again twice, after a short wait.
 pub(crate) fn call(
+    agent: &ureq::Agent,
+    wire: &Wire,
+    request: &Request,
+    on_text: &mut dyn FnMut(&str) -> bool,
+) -> Result<Reply, LlmError> {
+    let mut attempt = 0;
+    loop {
+        let mut heard = false;
+        let mut relay = |piece: &str| {
+            heard = true;
+            on_text(piece)
+        };
+        match call_once(agent, wire, request, &mut relay) {
+            Err(err) if !heard && attempt < 2 && dropped(&err) => {
+                attempt += 1;
+                std::thread::sleep(Duration::from_millis(1500 * attempt));
+            }
+            other => return other,
+        }
+    }
+}
+
+/// A connection that broke or never formed, as opposed to an answer.
+fn dropped(err: &LlmError) -> bool {
+    matches!(err, LlmError::Network(_) | LlmError::StreamCut)
+}
+
+fn call_once(
     agent: &ureq::Agent,
     wire: &Wire,
     request: &Request,

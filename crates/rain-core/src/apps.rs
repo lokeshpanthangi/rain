@@ -897,7 +897,9 @@ impl RainCore {
             Some(("gmail", raw)) => (AppKind::Google, raw),
             Some(("outlook", raw)) => (AppKind::Microsoft, raw),
             _ => {
-                return Err("Use an id from search_mail, like gmail:18c2… or outlook:AAMk….".into());
+                return Err(
+                    "Use an id from search_mail, like gmail:18c2… or outlook:AAMk….".into(),
+                );
             }
         };
         if raw.is_empty()

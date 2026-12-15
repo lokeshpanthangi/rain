@@ -67,6 +67,8 @@ object Browser {
     /** The person is done: the browser is the assistant's again, and a paused task goes on. */
     fun handBack() {
         held.value = false
+        // Minimise: the page stays open for the assistant, the chat comes back.
+        showing.value = false
         if (paused.value) {
             paused.value = false
             handedBack.tryEmit(Unit)

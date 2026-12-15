@@ -30,6 +30,8 @@ final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate {
     /// The person is done: the browser is the assistant's again, and a paused task goes on.
     func handBack() {
         held = false
+        // Minimise: the page stays open for the assistant, the chat comes back.
+        showing = false
         if paused {
             paused = false
             handBacks += 1

@@ -491,6 +491,9 @@ class UiTour {
             text("Take control").performClick()
             waitFor("Hand back")
             text("Hand back").performClick()
+            // Handing back minimises the browser so the chat shows.
+            compose.waitUntil(10_000) { count("Hand back") == 0 && count("Take control") == 0 }
+            compose.runOnUiThread { Browser.showing.value = true }
             waitFor("Take control")
         }
         step("browser-about") {
