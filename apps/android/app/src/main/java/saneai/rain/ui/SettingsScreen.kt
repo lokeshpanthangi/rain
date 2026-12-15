@@ -5,16 +5,11 @@ import android.text.format.DateFormat
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import uniffi.rain_core.NudgeSettings
-import android.Manifest
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import saneai.rain.AlwaysOn
+import saneai.rain.RoutineWorker
 import saneai.rain.Reminders
-import saneai.rain.RoutineRunner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -371,7 +366,7 @@ fun SettingsContent(
             }
         }
         item { GroupLabel("In the background") }
-        item { AlwaysOnRow(app, name) }
+        item { InTheBackground(app, name) }
         item { GroupLabel("$name starts the talk") }
         item { OnItsOwn(app, name) }
         item { GroupLabel("Apps and the internet") }
@@ -440,64 +435,30 @@ fun SettingsContent(
 }
 
 /**
- * Always on. Turning it on asks for the two things it needs, one after the
- * other: the notification (Android 13 and later), then to be left out of
- * battery saving. Coming back to the app re-checks the battery answer.
+ * RAIN doesn't stay running: alarms and Android's scheduled work wake it.
+ * The one thing to allow is alarms on the minute, on phones that ask.
+ * Coming back to the app re-checks it.
  */
 @Composable
-private fun AlwaysOnRow(app: RainApp, name: String) {
+private fun InTheBackground(app: RainApp, name: String) {
     val context = LocalContext.current
-    val on by app.prefs.alwaysOn.collectAsState()
-    var batteryFree by remember { mutableStateOf(AlwaysOn.batteryFree(context)) }
     var onTheMinute by remember { mutableStateOf(Reminders.exactAllowed(context)) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
         lifecycle.currentStateFlow.collect {
             if (it == Lifecycle.State.RESUMED) {
-                batteryFree = AlwaysOn.batteryFree(context)
                 val exact = Reminders.exactAllowed(context)
-                // Just allowed: set the reminders' alarms again, now exact.
-                if (exact && !onTheMinute) Reminders.sync(app)
+                // Just allowed: set the alarms again, now exact.
+                if (exact && !onTheMinute) {
+                    Reminders.sync(app)
+                    RoutineWorker.now(context)
+                }
                 onTheMinute = exact
             }
         }
     }
-
-    fun turnOn() {
-        app.prefs.setAlwaysOn(true)
-        AlwaysOn.start(context)
-        if (!AlwaysOn.batteryFree(context)) AlwaysOn.askBattery(context)
-    }
-    val askNotes = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { turnOn() }
-
-    Group {
-        ToggleRow(
-            "Always on",
-            on,
-            { want ->
-                if (!want) {
-                    app.prefs.setAlwaysOn(false)
-                    AlwaysOn.stop(context)
-                } else if (!RoutineRunner.notesAllowed(context) && Build.VERSION.SDK_INT >= 33) {
-                    askNotes.launch(Manifest.permission.POST_NOTIFICATIONS)
-                } else {
-                    turnOn()
-                }
-            },
-            sub = "$name keeps running in the background with a small notification, so routines run when they're due.",
-            icon = RainIcons.Routines,
-        )
-        if (on && !batteryFree) {
-            RowLine()
-            GroupRow(
-                "Let $name skip battery saving",
-                "Without this the phone may still pause $name for a while.",
-                RainIcons.Gauge,
-                onClick = { AlwaysOn.askBattery(context) },
-            ) { Icon(RainIcons.Forward, null, tint = Rain.muted, modifier = Modifier.size(20.dp)) }
-        }
-        if (!onTheMinute) {
-            RowLine()
+    if (!onTheMinute) {
+        Group {
             GroupRow(
                 "Ring reminders on time",
                 "Allow alarms, or the phone may show reminders a few minutes late.",
@@ -506,6 +467,11 @@ private fun AlwaysOnRow(app: RainApp, name: String) {
             ) { Icon(RainIcons.Forward, null, tint = Rain.muted, modifier = Modifier.size(20.dp)) }
         }
     }
+    Note(
+        "$name doesn't stay running and shows no notification while it waits. The phone wakes it for " +
+            "reminders, routines and your morning brief. Check-ins may come a few minutes late when the phone is resting.",
+        Modifier.padding(start = 18.dp, top = 6.dp),
+    )
 }
 
 /**
@@ -522,7 +488,13 @@ private fun OnItsOwn(app: RainApp, name: String) {
 
     fun save(next: NudgeSettings) {
         s = next
-        scope.launch { io { app.core.setNudgeSettings(next) }.onSuccess { s = it } }
+        scope.launch {
+            io { app.core.setNudgeSettings(next) }.onSuccess {
+                s = it
+                // A new brief time: set the alarm for it.
+                RoutineWorker.now(context)
+            }
+        }
     }
     fun pick(current: String, onPicked: (String) -> Unit) {
         val (h, m) = current.split(":").let { (it.getOrNull(0)?.toIntOrNull() ?: 8) to (it.getOrNull(1)?.toIntOrNull() ?: 0) }

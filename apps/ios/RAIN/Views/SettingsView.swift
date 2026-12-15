@@ -266,7 +266,6 @@ struct SettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage(Prefs.look) private var lookRaw = Look.phone.rawValue
     @AppStorage(Prefs.readAloud) private var readAloud = false
-    @AppStorage(Prefs.alwaysOn) private var alwaysOn = true
     @State private var usage: UsageTotals?
     @State private var told = ""
     @State private var showTold = false
@@ -297,20 +296,9 @@ struct SettingsSheet: View {
                                   sub: "With your iPhone's own voice. You can also hold any reply and tap Read aloud.",
                                   on: $readAloud)
                     }
-                    GroupLabel("Always on")
-                    RowGroup {
-                        InkToggle(title: "Keep \(name) working in the background",
-                                  sub: "Routines run while the app is closed and you get a notification when a reply is ready. iPhone decides the exact times, so they can run late. Off, they run when you open the app. Reminders always ring on time.",
-                                  on: Binding(get: { alwaysOn }, set: { on in
-                                      alwaysOn = on
-                                      if on {
-                                          Routines.askToNotify()
-                                          Routines.schedule()
-                                      } else {
-                                          Routines.cancel()
-                                      }
-                                  }))
-                    }
+                    GroupLabel("In the background")
+                    Note("\(name) doesn't stay running. Your iPhone wakes it for routines, your morning brief and check-ins, and decides the exact times, so they can come late. Reminders always ring on time.")
+                        .padding(.leading, 18).padding(.top, 4)
                     GroupLabel("\(name) starts the talk")
                     OnItsOwn(name: name)
                     GroupLabel("Apps and the internet")

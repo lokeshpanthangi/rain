@@ -334,8 +334,8 @@ class UiTour {
         step("settings-dark") {
             text("Dark").performClick()
         }
-        step("settings-always-on") {
-            reveal("Always on")
+        step("settings-background") {
+            reveal("In the background")
         }
         step("settings-on-its-own") {
             reveal("Message me on my own")

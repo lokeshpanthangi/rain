@@ -132,8 +132,6 @@ class MainActivity : ComponentActivity() {
         val app = application as RainApp
         handleSignIn(intent)
         handleOpen(intent)
-        // Back in the app: make sure Always on is running if it should be.
-        if (app.prefs.alwaysOn.value) AlwaysOn.start(this)
         setContent {
             val look by app.prefs.look.collectAsState()
             val size by app.prefs.size.collectAsState()

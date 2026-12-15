@@ -33,7 +33,7 @@ import kotlinx.coroutines.launch
 import saneai.rain.AppTools
 import saneai.rain.Models
 import saneai.rain.OnDeviceModel
-import saneai.rain.AlwaysOn
+import saneai.rain.RoutineWorker
 import saneai.rain.RainApp
 import saneai.rain.Reminders
 import uniffi.rain_core.Reminder
@@ -86,8 +86,8 @@ fun RoutinesScreen(app: RainApp, name: String, top: Dp, bottom: Dp, onOpen: (Str
             io(block).onSuccess {
                 error = null
                 reload()
-                // A routine was added or changed: Always on sets its next wake from the new times.
-                if (app.prefs.alwaysOn.value) AlwaysOn.start(context)
+                // A routine was added or changed: set the next alarm from the new times.
+                RoutineWorker.now(context)
             }.onFailure { error = it.friendly() }
         }
     }

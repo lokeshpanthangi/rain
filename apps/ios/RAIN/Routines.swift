@@ -18,14 +18,30 @@ enum Routines {
         }
     }
 
-    /// Background runs while Always on is on in Settings (it starts on).
-    static var allowed: Bool { UserDefaults.standard.object(forKey: Prefs.alwaysOn) as? Bool ?? true }
-
+    /// Asks iOS for the next background run: at the next routine or morning
+    /// brief, or in 15 minutes for check-ins, whichever is sooner. iOS picks
+    /// the exact time, so it can be later. Nothing stays running meanwhile.
     static func schedule() {
-        guard allowed else { return }
         let request = BGAppRefreshTaskRequest(identifier: task)
-        request.earliestBeginDate = Date(timeIntervalSinceNow: 15 * 60)
+        let soonest = [nextRoutine(), nextBrief()].compactMap { $0 }.min()
+        let check = Date(timeIntervalSinceNow: 15 * 60)
+        request.earliestBeginDate = max(min(soonest ?? check, check), Date(timeIntervalSinceNow: 60))
         try? BGTaskScheduler.shared.submit(request)
+    }
+
+    private static func nextRoutine() -> Date? {
+        let next = (try? Store.core.routines())?.filter(\.enabled).map(\.nextRunAt).min()
+        return next.map { Date(timeIntervalSince1970: TimeInterval($0)) }
+    }
+
+    private static func nextBrief() -> Date? {
+        guard let s = try? Store.core.nudgeSettings(), s.briefEnabled else { return nil }
+        let parts = s.briefAt.split(separator: ":").compactMap { Int($0) }
+        guard let h = parts.first else { return nil }
+        var at = DateComponents()
+        at.hour = h
+        at.minute = parts.count > 1 ? parts[1] : 0
+        return Calendar.current.nextDate(after: Date(), matching: at, matchingPolicy: .nextTime)
     }
 
     static func cancel() {

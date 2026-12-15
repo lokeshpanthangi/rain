@@ -18,7 +18,7 @@ import uniffi.rain_core.ReplyListener
 
 /**
  * Runs the routines whose time has come and leaves a note for each answer.
- * Both the 15-minute worker and Always on call this; the lock makes sure a
+ * The worker calls this, after an alarm or every 15 minutes; the lock makes sure a
  * routine never runs twice at once.
  */
 object RoutineRunner {

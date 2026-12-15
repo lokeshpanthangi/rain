@@ -35,9 +35,10 @@ class RainApp : Application() {
                 .apply { description = "Messages the assistant starts on its own, outside your quiet hours." },
         )
         RoutineWorker.schedule(this)
-        AlwaysOn.channel(this)
+        Wake.clearOld(this)
         Reminders.channel(this)
         syncClock()
         Reminders.sync(this)
+        RoutineWorker.now(this)
     }
 }
