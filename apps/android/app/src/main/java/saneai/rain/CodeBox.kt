@@ -36,7 +36,9 @@ import uniffi.rain_core.codeBoxRules
  */
 @SuppressLint("StaticFieldLeak", "SetJavaScriptEnabled")
 object CodeBox {
-    private const val HOST = "rain.box"
+    // A name nobody can own (RFC 2606), so a request that slips past the
+    // app, like a socket from a worker, reaches nothing.
+    private const val HOST = "codebox.rain.invalid"
     private const val ROOT = "https://$HOST/"
     private val main = Handler(Looper.getMainLooper())
     private var view: WebView? = null

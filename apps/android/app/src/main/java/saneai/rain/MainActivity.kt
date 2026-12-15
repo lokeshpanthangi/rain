@@ -201,7 +201,9 @@ class MainActivity : ComponentActivity() {
     private fun handleAssist(intent: Intent?) {
         if (intent?.action != Intent.ACTION_ASSIST) return
         Opens.target.value = "assist"
-        Opens.listen.value = true
+        // Listen at once only when the phone itself chose RAIN as its
+        // assistant; another app sending the same intent just opens a chat.
+        Opens.listen.value = Phone.isDefaultAssistant(this)
         setIntent(Intent(intent).setAction(Intent.ACTION_MAIN))
     }
 
@@ -250,7 +252,8 @@ class MainActivity : ComponentActivity() {
     /** A note was tapped: open the page it's about. */
     private fun handleOpen(intent: Intent?) {
         val open = intent?.getStringExtra(RoutineRunner.OPEN) ?: return
-        Opens.target.value = open
+        // "assist" belongs to the home-button gesture alone.
+        if (open != "assist") Opens.target.value = open
         intent.removeExtra(RoutineRunner.OPEN)
     }
 

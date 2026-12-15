@@ -50,8 +50,8 @@ internal object LoginScripts {
         var pw = rainPassword();
         var u = rainUser(pw);
         if (u && u.value) lastUser = u.value;
-        if (pw && pw.value && window.RainLogins) RainLogins.offer(lastUser, pw.value);
-        if ((pw || u) && window.RainLogins) RainLogins.started();
+        if (pw && pw.value && window.RainLogins) RainLogins.postMessage(JSON.stringify(['offer', lastUser, pw.value]));
+        if ((pw || u) && window.RainLogins) RainLogins.postMessage(JSON.stringify(['started']));
       }
       document.addEventListener('submit', send, true);
       document.addEventListener('click', function (e) {
@@ -65,7 +65,7 @@ internal object LoginScripts {
       new MutationObserver(function () {
         clearTimeout(timer);
         timer = setTimeout(function () {
-          if (window.RainLogins) RainLogins.form(rainPassword() ? 'pw' : (rainUser(null) ? 'user' : ''));
+          if (window.RainLogins) RainLogins.postMessage(JSON.stringify(['form', rainPassword() ? 'pw' : (rainUser(null) ? 'user' : '')]));
         }, 400);
       }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['type', 'style', 'class', 'hidden'] });
     })()"""

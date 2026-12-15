@@ -34,6 +34,8 @@ class RainWidget : AppWidgetProvider() {
         if (intent.action != TICK) return super.onReceive(context, intent)
         val day = intent.getStringExtra(DAY) ?: return
         val key = intent.getStringExtra(KEY) ?: return
+        // Only the widget's own taps: other apps can't tick the brief.
+        if (intent.getStringExtra(PASS) != pass(context)) return
         val done = intent.getBooleanExtra(DONE, true)
         val pending = goAsync()
         thread(name = "rain-widget-tick") {
@@ -52,6 +54,16 @@ class RainWidget : AppWidgetProvider() {
         private const val DAY = "day"
         private const val KEY = "key"
         private const val DONE = "done"
+        private const val PASS = "pass"
+
+        /** A random word kept on this phone and put on the widget's own taps. */
+        private fun pass(context: Context): String {
+            val prefs = context.getSharedPreferences("rain.widget", Context.MODE_PRIVATE)
+            prefs.getString(PASS, null)?.let { return it }
+            val made = java.util.UUID.randomUUID().toString()
+            prefs.edit().putString(PASS, made).apply()
+            return made
+        }
 
         /** Draw every placed widget again, after the brief or a task changed in the app. */
         fun refresh(context: Context) {
@@ -116,6 +128,7 @@ class RainWidget : AppWidgetProvider() {
                 .putExtra(DAY, day)
                 .putExtra(KEY, item.key)
                 .putExtra(DONE, !item.done)
+                .putExtra(PASS, pass(context))
             val request = (day + item.key).hashCode()
             r.setOnClickPendingIntent(
                 R.id.row_tick,

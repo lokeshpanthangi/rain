@@ -31,6 +31,7 @@ object Attachments {
     /** Photos are made smaller to this long side before they're kept. */
     private const val PHOTO_SIDE = 1600
     private const val MAX_TEXT = 200_000
+    private const val MAX_FILE_BYTES = 100L * 1024 * 1024
     private const val MAX_PDF_PAGES = 12
 
     fun dir(context: Context): File = File(context.filesDir, "attachments").apply { mkdirs() }
@@ -79,8 +80,27 @@ object Attachments {
     }
 
     private fun file(context: Context, uri: Uri, name: String, mime: String): Attachment? {
-        val out = File(dir(context), UUID.randomUUID().toString() + "." + name.substringAfterLast('.', "bin").take(8))
-        context.contentResolver.openInputStream(uri)?.use { input -> out.outputStream().use { input.copyTo(it) } } ?: return null
+        val ext = name.substringAfterLast('.', "bin").filter { it.isLetterOrDigit() }.take(8).ifEmpty { "bin" }
+        val out = File(dir(context), UUID.randomUUID().toString() + "." + ext)
+        // A copy can't fill the phone: past the limit it is dropped.
+        val copied = context.contentResolver.openInputStream(uri)?.use { input ->
+            out.outputStream().use { output ->
+                val buf = ByteArray(64 * 1024)
+                var total = 0L
+                while (true) {
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    total += n
+                    if (total > MAX_FILE_BYTES) return@use false
+                    output.write(buf, 0, n)
+                }
+                true
+            }
+        } ?: return null
+        if (!copied) {
+            out.delete()
+            return null
+        }
         val text = when {
             mime == "application/pdf" || name.endsWith(".pdf", true) -> pdfText(out)
             mime.contains("wordprocessingml") || name.endsWith(".docx", true) -> docxText(out)

@@ -17,7 +17,6 @@ import android.view.ViewGroup
 import android.app.Activity
 import android.content.MutableContextWrapper
 import android.webkit.CookieManager
-import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -302,7 +301,6 @@ object Browser {
 
     /** Called by the page when a login form is sent; it counts only while the person has the browser. */
     private class Bridge {
-        @JavascriptInterface
         fun offer(user: String?, pass: String?) {
             val p = pass.orEmpty()
             if (p.isEmpty() || p.length > 200) return
@@ -316,7 +314,6 @@ object Browser {
             }
         }
 
-        @JavascriptInterface
         fun form(kind: String?) {
             main.post {
                 Browser.loginForm.value = kind.orEmpty().take(8)
@@ -329,7 +326,6 @@ object Browser {
         }
 
         /** A login form was sent on this page. */
-        @JavascriptInterface
         fun started() {
             main.post { startedHere() }
         }
@@ -346,7 +342,22 @@ object Browser {
         Logins.init(context)
         val web = WebView(MutableContextWrapper(host?.get() ?: context.applicationContext))
         web.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_YES
-        web.addJavascriptInterface(Bridge(), "RainLogins")
+        // The login helper talks back only from the top page itself, never
+        // from a frame inside it (ads, widgets), and only for the page shown.
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            val bridge = Bridge()
+            WebViewCompat.addWebMessageListener(web, "RainLogins", setOf("*")) { _, message, origin, isMainFrame, _ ->
+                if (!isMainFrame) return@addWebMessageListener
+                val here = runCatching { android.net.Uri.parse(web.url.orEmpty()) }.getOrNull()
+                if (here == null || origin.scheme != "https" || here.scheme != origin.scheme || here.host != origin.host) return@addWebMessageListener
+                val parts = runCatching { org.json.JSONArray(message.data.orEmpty().take(1000)) }.getOrNull() ?: return@addWebMessageListener
+                when (parts.optString(0)) {
+                    "offer" -> bridge.offer(parts.optString(1), parts.optString(2))
+                    "form" -> bridge.form(parts.optString(1))
+                    "started" -> bridge.started()
+                }
+            }
+        }
         // Before each page's own scripts: note what it listens to taps on.
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             runCatching { WebViewCompat.addDocumentStartJavaScript(web, browserStartScript(), setOf("*")) }

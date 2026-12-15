@@ -8,4 +8,11 @@
     <exclude domain="sharedpref" path="browser.sites.xml" />
     <!-- Saved logins never leave this phone. -->
     <exclude domain="sharedpref" path="rain_logins.xml" />
+    <!-- Chats, memory and what was read from texts stay on this phone: no
+         copy goes to the cloud. A phone-to-phone move still brings them. -->
+    <exclude domain="file" path="rain.db" />
+    <exclude domain="file" path="rain.db-wal" />
+    <exclude domain="file" path="rain.db-shm" />
+    <exclude domain="file" path="attachments/" />
+    <exclude domain="file" path="made/" />
 </full-backup-content>
