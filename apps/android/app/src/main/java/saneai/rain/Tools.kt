@@ -57,6 +57,19 @@ class AppTools(private val app: RainApp, private val background: Boolean = false
         Wake.arm(app)
     }
 
+    /** A real alarm in the phone's Clock app. Not from a routine: the phone won't open
+     *  another app from the background, so those use a reminder instead. */
+    override fun setAlarm(hour: UByte, minute: UByte, label: String): Boolean {
+        if (background) return false
+        val intent = android.content.Intent(android.provider.AlarmClock.ACTION_SET_ALARM)
+            .putExtra(android.provider.AlarmClock.EXTRA_HOUR, hour.toInt())
+            .putExtra(android.provider.AlarmClock.EXTRA_MINUTES, minute.toInt())
+            .putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, label)
+            .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true)
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        return runCatching { app.startActivity(intent) }.isSuccess
+    }
+
     override fun canReadTexts(): Boolean = Phone.canReadTexts(app)
 
     override fun textMessages(since: Long, limit: UInt): List<TextMessage> =

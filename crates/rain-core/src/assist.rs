@@ -9,6 +9,7 @@ use rain_llm::Tool;
 use serde_json::json;
 
 pub(crate) const SET_REMINDER: &str = "set_reminder";
+pub(crate) const SET_ALARM: &str = "set_alarm";
 pub(crate) const LIST_REMINDERS: &str = "list_reminders";
 pub(crate) const CANCEL_REMINDER: &str = "cancel_reminder";
 pub(crate) const ADD_ROUTINE: &str = "add_routine";
@@ -63,13 +64,26 @@ impl Clock {
     pub fn now_line(&self, now: i64) -> String {
         let sign = if self.offset_minutes < 0 { '-' } else { '+' };
         let off = self.offset_minutes.unsigned_abs();
-        format!(
+        let mut line = format!(
             "It is now {} where the person is ({}, UTC{sign}{:02}:{:02}).",
             self.local(now),
             self.zone,
             off / 60,
             off % 60
-        )
+        );
+        // Past midnight people haven't slept yet: their "tomorrow" is the morning ahead.
+        let hour = (now + i64::from(self.offset_minutes) * 60).rem_euclid(86_400) / 3600;
+        if hour < 4 {
+            let morning = self.local(now);
+            let day = morning
+                .rsplit_once(", ")
+                .map_or(morning.as_str(), |(d, _)| d);
+            line.push_str(&format!(
+                " It is after midnight, so when they say \"tomorrow\" or \"in the morning\" they mean \
+                 this coming morning, {day}, not the day after. Say the day back so they can correct it."
+            ));
+        }
+        line
     }
 
     /// The person's local day for `at`, as `YYYY-MM-DD`.
@@ -305,6 +319,20 @@ pub(crate) fn reminder_tools() -> Vec<Tool> {
             }),
         ),
         tool(
+            SET_ALARM,
+            "Set a real alarm in the phone's Clock app: it rings at `at` like any alarm the person \
+             sets. Use it to wake them up or whenever they say alarm. Only up to 24 hours ahead; for \
+             later, set a reminder and tell them it's a notification, not an alarm. Say back the day and time.",
+            json!({
+                "type": "object",
+                "properties": {
+                    "at": { "type": "string", "description": "Local time as YYYY-MM-DD HH:MM" },
+                    "label": { "type": "string", "description": "A short name for the alarm, like \"Wake up\"" }
+                },
+                "required": ["at"]
+            }),
+        ),
+        tool(
             LIST_REMINDERS,
             "List the reminders still to come, with their ids.",
             no_input(),
@@ -459,6 +487,7 @@ pub(crate) fn app_tools() -> Vec<Tool> {
 pub(crate) fn is_builtin(name: &str) -> bool {
     [
         SET_REMINDER,
+        SET_ALARM,
         LIST_REMINDERS,
         CANCEL_REMINDER,
         ADD_ROUTINE,
@@ -540,5 +569,18 @@ mod tests {
                 .contains("Wednesday 31 December 1969, 19:00")
         );
         assert!(west.now_line(0).contains("UTC-05:00"));
+    }
+
+    #[test]
+    fn after_midnight_tomorrow_means_the_coming_morning() {
+        // 01:27 on Wednesday 16 December in India.
+        let late = india().now_line(1_797_305_400 + 16 * 3600 + 27 * 60);
+        assert!(late.contains("01:27"), "{late}");
+        assert!(
+            late.contains("this coming morning, Wednesday 16 December 2026,"),
+            "{late}"
+        );
+        // In the day, no such note.
+        assert!(!india().now_line(1_797_305_400).contains("after midnight"));
     }
 }

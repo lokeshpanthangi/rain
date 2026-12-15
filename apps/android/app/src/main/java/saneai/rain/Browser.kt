@@ -97,14 +97,15 @@ object Browser {
     @Volatile var own = false
 
     /**
-     * Open the browser for the person to use. While Mira works in it they
-     * watch; otherwise it's theirs to tap and type in, from the page that's
-     * open or a search page.
+     * Open the browser for the person to see, in watch mode: the page takes
+     * no touches until they tap Take control. With nothing open it starts on
+     * a search page.
      */
     fun openForPerson(context: Context) {
+        // The browser always opens to watch. Only Take control lets the
+        // person's touches reach the page (Nani, Dec 15).
         if (!working.value) {
             own = true
-            held.value = true
             if (!active.value || url.value.isBlank() || url.value == "about:blank") {
                 webView(context).loadUrl(START)
                 active.value = true
@@ -590,6 +591,7 @@ object Browser {
     }
 
     /** The sheet takes the page: it is the person's to see, touch and autofill again. */
+    @SuppressLint("ClickableViewAccessibility")
     fun forSheet(web: WebView) {
         main.removeCallbacks(unpark)
         (web.parent as? ViewGroup)?.removeView(web)
@@ -598,7 +600,13 @@ object Browser {
         web.isFocusableInTouchMode = true
         web.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_YES
         web.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        // Watching: the person's taps and scrolls never reach the page until
+        // they take control. Mira's own taps are marked and always go through.
+        web.setOnTouchListener { _, _ -> !held.value && !ours }
     }
+
+    /** True while one of Mira's own taps is being delivered to the page. */
+    @Volatile private var ours = false
 
     /** Real taps and keys reach the page only while it is in a window people can see. */
     private fun canTouch(): Boolean = onMain {
@@ -615,7 +623,8 @@ object Browser {
             val t = SystemClock.uptimeMillis()
             val e = MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, x, y, 0)
             e.source = InputDevice.SOURCE_TOUCHSCREEN
-            web.dispatchTouchEvent(e)
+            ours = true
+            try { web.dispatchTouchEvent(e) } finally { ours = false }
             e.recycle()
             Triple(t, x, y)
         } ?: return false
@@ -624,7 +633,8 @@ object Browser {
             val web = view ?: return@onMain
             val e = MotionEvent.obtain(down.first, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, down.second, down.third, 0)
             e.source = InputDevice.SOURCE_TOUCHSCREEN
-            web.dispatchTouchEvent(e)
+            ours = true
+            try { web.dispatchTouchEvent(e) } finally { ours = false }
             e.recycle()
         }
         return true

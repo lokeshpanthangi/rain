@@ -163,13 +163,8 @@ fun BrowserSheet(name: String) {
                         DropdownMenuItem(text = { Text("Clear sign-ins", color = Rain.ink) }, onClick = { menu = false; Browser.clear() })
                     }
                 }
-                Pill(
-                    if (held) "Hand back" else "Take control",
-                    { if (held) Browser.handBack() else Browser.held.value = true },
-                    kind = if (held) PillKind.Ink else PillKind.Outline,
-                    height = 40.dp,
-                    padH = 16.dp,
-                )
+                // Hand back sits up here only once the person has control.
+                if (held) Pill("Hand back", { Browser.handBack() }, kind = PillKind.Ink, height = 40.dp, padH = 16.dp)
             }
 
             // At most one small line under the bar, and only when it's useful.
@@ -292,6 +287,10 @@ fun BrowserSheet(name: String) {
                             .semantics { contentDescription = "Page, watching only" }
                             .clickable(interactionSource = MutableInteractionSource(), indication = null) {},
                     )
+                    // The one way in: Take control, at the bottom in the middle.
+                    Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 20.dp)) {
+                        Pill("Take control", { Browser.held.value = true }, kind = PillKind.Ink, height = 40.dp, padH = 16.dp)
+                    }
                 }
             }
         }

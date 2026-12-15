@@ -440,7 +440,8 @@ class ChatController(private val app: RainApp, private val scope: CoroutineScope
 
         override fun onText(text: String): Boolean {
             sofar.append(text)
-            latest = sofar.toString()
+            // The note on which tools earlier replies used is for the model alone.
+            latest = sofar.toString().replace(NOTE, "").trimEnd()
             if (queued.compareAndSet(false, true)) {
                 scope.launch(Dispatchers.Main) {
                     queued.set(false)
@@ -451,6 +452,11 @@ class ChatController(private val app: RainApp, private val scope: CoroutineScope
             }
             return true
         }
+    }
+
+    private companion object {
+        /** A "[Tools used…]" or "[Note for you…]" note, finished or still arriving. */
+        val NOTE = Regex("""\[(tools used|note for you)[^\]]*(\]|$)""", RegexOption.IGNORE_CASE)
     }
 
     private fun update(key: String, change: (Line) -> Line) {

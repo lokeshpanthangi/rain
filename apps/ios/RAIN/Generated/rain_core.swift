@@ -493,6 +493,22 @@ private let UNIFFI_CALLBACK_UNEXPECTED_ERROR: Int32 = 2
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterUInt8: FfiConverterPrimitive {
+    typealias FfiType = UInt8
+    typealias SwiftType = UInt8
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> UInt8 {
+        return try lift(readInt(&buf))
+    }
+
+    public static func write(_ value: UInt8, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterUInt32: FfiConverterPrimitive {
     typealias FfiType = UInt32
     typealias SwiftType = UInt32
@@ -2826,6 +2842,12 @@ public protocol ToolHost: AnyObject, Sendable {
     func remindersChanged() 
     
     /**
+     * Set an alarm in the phone's own Clock app, ringing next at `hour`:`minute`
+     * local time, with `label`. Returns false when the phone can't.
+     */
+    func setAlarm(hour: UInt8, minute: UInt8, label: String)  -> Bool
+    
+    /**
      * Whether the person turned on reading text messages and the phone
      * allows it. Always false where the phone can't share texts (iPhone).
      */
@@ -2977,6 +2999,22 @@ open func remindersChanged()  {try! rustCall() {
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 }
+}
+    
+    /**
+     * Set an alarm in the phone's own Clock app, ringing next at `hour`:`minute`
+     * local time, with `label`. Returns false when the phone can't.
+     */
+open func setAlarm(hour: UInt8, minute: UInt8, label: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_toolhost_set_alarm(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt8.lower(hour),
+        FfiConverterUInt8.lower(minute),
+        FfiConverterString.lower(label),uniffiCallStatus
+    )
+})
 }
     
     /**
@@ -3201,6 +3239,36 @@ fileprivate struct UniffiCallbackInterfaceToolHost {
 
             
             let writeReturn = { () }
+            uniffiTraitInterfaceCall(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn
+            )
+        },
+        setAlarm: { (
+            uniffiHandle: UInt64,
+            hour: UInt8,
+            minute: UInt8,
+            label: RustBuffer,
+            uniffiOutReturn: UnsafeMutablePointer<Int8>,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+            nonisolated(unsafe) let label = label
+
+            let makeCall: @Sendable () throws -> Bool = {
+                () throws -> Bool in
+                guard let uniffiObj = try? FfiConverterTypeToolHost.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return uniffiObj.setAlarm(
+                     hour: try FfiConverterUInt8.lift(hour),
+                     minute: try FfiConverterUInt8.lift(minute),
+                     label: try FfiConverterString.lift(label)
+                )
+            }
+
+            
+            let writeReturn = { uniffiOutReturn.pointee = FfiConverterBool.lower($0) }
             uniffiTraitInterfaceCall(
                 callStatus: uniffiCallStatus,
                 makeCall: makeCall,
@@ -9175,19 +9243,22 @@ private let initializationResult: InitializationResult = {
     if (uniffi_rain_core_checksum_method_toolhost_reminders_changed() != 38982) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_rain_core_checksum_method_toolhost_can_read_texts() != 60529) {
+    if (uniffi_rain_core_checksum_method_toolhost_set_alarm() != 11487) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_rain_core_checksum_method_toolhost_text_messages() != 61416) {
+    if (uniffi_rain_core_checksum_method_toolhost_can_read_texts() != 21670) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_rain_core_checksum_method_toolhost_has_browser() != 16063) {
+    if (uniffi_rain_core_checksum_method_toolhost_text_messages() != 56340) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_rain_core_checksum_method_toolhost_browser() != 49175) {
+    if (uniffi_rain_core_checksum_method_toolhost_has_browser() != 41097) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_rain_core_checksum_method_toolhost_run_code() != 56079) {
+    if (uniffi_rain_core_checksum_method_toolhost_browser() != 57409) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_toolhost_run_code() != 32729) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_constructor_raincore_open() != 36938) {

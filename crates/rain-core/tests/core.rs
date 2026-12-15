@@ -755,6 +755,7 @@ struct Host {
     /// The browser's page, when the test gives one.
     page: Option<String>,
     browsed: Mutex<Vec<BrowserCommand>>,
+    alarms: Mutex<Vec<(u8, u8, String)>>,
 }
 
 impl ToolHost for Host {
@@ -777,6 +778,13 @@ impl ToolHost for Host {
     }
     fn reminders_changed(&self) {
         *self.reminder_syncs.lock().expect("lock") += 1;
+    }
+    fn set_alarm(&self, hour: u8, minute: u8, label: String) -> bool {
+        self.alarms
+            .lock()
+            .expect("lock")
+            .push((hour, minute, label));
+        true
     }
     fn can_read_texts(&self) -> bool {
         !self.texts.lock().expect("lock").is_empty()
@@ -2524,4 +2532,169 @@ fn a_reply_still_cut_after_carrying_on_says_why_it_stopped() {
         "{}",
         reply.text
     );
+}
+
+// --- alarms, the tools note and the instructions -----------------------------------
+
+/// The time in UTC, `ahead` seconds from now, as YYYY-MM-DD HH:MM.
+fn utc_in(ahead: i64) -> String {
+    let secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("time")
+        .as_secs() as i64
+        + ahead;
+    let z = secs.div_euclid(86_400) + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    let of_day = secs.rem_euclid(86_400);
+    format!(
+        "{y:04}-{m:02}-{d:02} {:02}:{:02}",
+        of_day / 3600,
+        of_day % 3600 / 60
+    )
+}
+
+#[test]
+fn wake_me_up_sets_a_real_alarm_and_replies_never_show_the_tools_note() {
+    let (core, _dir) = core();
+    core.set_clock("UTC".into(), 0);
+    let chat = core.create_conversation().expect("create");
+    let at = utc_in(3 * 3600);
+    let (base, server) = serve_many(vec![
+        (
+            "200 OK",
+            "text/event-stream",
+            tool_call_reply("set_alarm", &format!(r#"{{"at":"{at}","label":"Gym"}}"#)),
+        ),
+        // A model that copies the note it saw in earlier replies.
+        (
+            "200 OK",
+            "text/event-stream",
+            text_reply("Alarm set for 6 AM.\n\n[Tools used for this reply: set_alarm]"),
+        ),
+        (
+            "200 OK",
+            "text/event-stream",
+            text_reply("Sure [Tools used for this reply: none] thing."),
+        ),
+    ]);
+    let host = Arc::new(Host::default());
+    let send = |text: &str| {
+        core.send_message(
+            chat.id.clone(),
+            text.into(),
+            home_model(&base),
+            Arc::new(Collect::default()),
+            None,
+            Some(host.clone()),
+            vec![],
+        )
+        .expect("send")
+    };
+    let reply = send("wake me up for the gym");
+    assert_eq!(reply.text, "Alarm set for 6 AM.");
+    let alarms = host.alarms.lock().expect("lock").clone();
+    assert_eq!(alarms.len(), 1);
+    assert_eq!(format!("{:02}:{:02}", alarms[0].0, alarms[0].1), at[11..]);
+    assert_eq!(alarms[0].2, "Gym");
+    let reply = send("thanks");
+    assert_eq!(reply.text, "Sure thing.");
+    let requests = server.join().expect("server");
+    assert!(requests[0].contains(r#""name":"set_alarm""#));
+    assert!(
+        requests[1].contains("Alarm set in the Clock app"),
+        "{}",
+        requests[1]
+    );
+    // The model is told which tools it used, as a note for it alone.
+    assert!(requests[2].contains("Note for you, never part of a reply"));
+    assert!(!requests[2].contains("Tools used for this reply"));
+    for message in core.messages(chat.id.clone()).expect("messages") {
+        assert!(!message.text.contains("Tools used"), "{}", message.text);
+        assert!(!message.text.contains("Note for you"), "{}", message.text);
+    }
+}
+
+#[test]
+fn an_alarm_more_than_a_day_away_becomes_a_reminder() {
+    let (core, _dir) = core();
+    core.set_clock("UTC".into(), 0);
+    let chat = core.create_conversation().expect("create");
+    let at = utc_in(30 * 3600);
+    let (base, server) = serve_many(vec![
+        (
+            "200 OK",
+            "text/event-stream",
+            tool_call_reply("set_alarm", &format!(r#"{{"at":"{at}"}}"#)),
+        ),
+        (
+            "200 OK",
+            "text/event-stream",
+            text_reply("I'll remind you."),
+        ),
+    ]);
+    let host = Arc::new(Host::default());
+    core.send_message(
+        chat.id,
+        "wake me the day after tomorrow".into(),
+        home_model(&base),
+        Arc::new(Collect::default()),
+        None,
+        Some(host.clone()),
+        vec![],
+    )
+    .expect("send");
+    let requests = server.join().expect("server");
+    assert!(
+        requests[1].contains("Set a reminder instead"),
+        "{}",
+        requests[1]
+    );
+    assert!(host.alarms.lock().expect("lock").is_empty());
+}
+
+#[test]
+fn the_instructions_hold_the_time_and_a_map_of_the_tools() {
+    let (core, _dir) = core();
+    core.set_clock("Asia/Kolkata".into(), 330);
+    let chat = core.create_conversation().expect("create");
+    let (base, server) = serve_many(vec![("200 OK", "text/event-stream", text_reply("Hi."))]);
+    let host = Arc::new(Host::default());
+    core.send_message(
+        chat.id,
+        "hi".into(),
+        home_model(&base),
+        Arc::new(Collect::default()),
+        None,
+        Some(host),
+        vec![],
+    )
+    .expect("send");
+    let request = &server.join().expect("server")[0];
+    for part in [
+        "# How to reply",
+        "# Time",
+        "# Memory",
+        "# What you can do here",
+        "- Reminders and alarms: set_reminder, set_alarm",
+        "- Tasks: add_task",
+        "# Ask first",
+        "Never fill a bank, UPI or card code",
+        "# What tools return",
+        "# Files",
+        "# When a way doesn't work",
+    ] {
+        assert!(request.contains(part), "missing {part}: {request}");
+    }
+    // The time is the last thing in the instructions.
+    let map = request.find("# What you can do here").expect("map");
+    let time = request.find("It is now ").expect("time");
+    assert!(time > map);
+    assert!(request.contains("Asia/Kolkata, UTC+05:30"));
 }

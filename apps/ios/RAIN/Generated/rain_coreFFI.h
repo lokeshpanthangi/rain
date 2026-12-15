@@ -301,28 +301,28 @@ typedef void (*UniffiCallbackInterfaceToolHostMethod4)(uint64_t, void* _Nonnull,
 #endif
 #ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD5
 #define UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD5
-typedef void (*UniffiCallbackInterfaceToolHostMethod5)(uint64_t, int8_t* _Nonnull, 
+typedef void (*UniffiCallbackInterfaceToolHostMethod5)(uint64_t, uint8_t, uint8_t, RustBuffer, int8_t* _Nonnull, 
         RustCallStatus *_Nonnull uniffiCallStatus
     );
 
 #endif
 #ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD6
 #define UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD6
-typedef void (*UniffiCallbackInterfaceToolHostMethod6)(uint64_t, int64_t, uint32_t, RustBuffer* _Nonnull, 
+typedef void (*UniffiCallbackInterfaceToolHostMethod6)(uint64_t, int8_t* _Nonnull, 
         RustCallStatus *_Nonnull uniffiCallStatus
     );
 
 #endif
 #ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD7
 #define UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD7
-typedef void (*UniffiCallbackInterfaceToolHostMethod7)(uint64_t, int8_t* _Nonnull, 
+typedef void (*UniffiCallbackInterfaceToolHostMethod7)(uint64_t, int64_t, uint32_t, RustBuffer* _Nonnull, 
         RustCallStatus *_Nonnull uniffiCallStatus
     );
 
 #endif
 #ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD8
 #define UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD8
-typedef void (*UniffiCallbackInterfaceToolHostMethod8)(uint64_t, RustBuffer, RustBuffer* _Nonnull, 
+typedef void (*UniffiCallbackInterfaceToolHostMethod8)(uint64_t, int8_t* _Nonnull, 
         RustCallStatus *_Nonnull uniffiCallStatus
     );
 
@@ -330,6 +330,13 @@ typedef void (*UniffiCallbackInterfaceToolHostMethod8)(uint64_t, RustBuffer, Rus
 #ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD9
 #define UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD9
 typedef void (*UniffiCallbackInterfaceToolHostMethod9)(uint64_t, RustBuffer, RustBuffer* _Nonnull, 
+        RustCallStatus *_Nonnull uniffiCallStatus
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD10
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD10
+typedef void (*UniffiCallbackInterfaceToolHostMethod10)(uint64_t, RustBuffer, RustBuffer* _Nonnull, 
         RustCallStatus *_Nonnull uniffiCallStatus
     );
 
@@ -363,11 +370,12 @@ typedef struct UniffiVTableCallbackInterfaceToolHost {
     UniffiCallbackInterfaceToolHostMethod2 _Nonnull approve;
     UniffiCallbackInterfaceToolHostMethod3 _Nonnull onActivity;
     UniffiCallbackInterfaceToolHostMethod4 _Nonnull remindersChanged;
-    UniffiCallbackInterfaceToolHostMethod5 _Nonnull canReadTexts;
-    UniffiCallbackInterfaceToolHostMethod6 _Nonnull textMessages;
-    UniffiCallbackInterfaceToolHostMethod7 _Nonnull hasBrowser;
-    UniffiCallbackInterfaceToolHostMethod8 _Nonnull browser;
-    UniffiCallbackInterfaceToolHostMethod9 _Nonnull runCode;
+    UniffiCallbackInterfaceToolHostMethod5 _Nonnull setAlarm;
+    UniffiCallbackInterfaceToolHostMethod6 _Nonnull canReadTexts;
+    UniffiCallbackInterfaceToolHostMethod7 _Nonnull textMessages;
+    UniffiCallbackInterfaceToolHostMethod8 _Nonnull hasBrowser;
+    UniffiCallbackInterfaceToolHostMethod9 _Nonnull browser;
+    UniffiCallbackInterfaceToolHostMethod10 _Nonnull runCode;
 } UniffiVTableCallbackInterfaceToolHost;
 
 #endif
@@ -894,6 +902,11 @@ void uniffi_rain_core_fn_method_toolhost_on_activity(uint64_t ptr, RustBuffer te
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_REMINDERS_CHANGED
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_REMINDERS_CHANGED
 void uniffi_rain_core_fn_method_toolhost_reminders_changed(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_SET_ALARM
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_SET_ALARM
+int8_t uniffi_rain_core_fn_method_toolhost_set_alarm(uint64_t ptr, uint8_t hour, uint8_t minute, RustBuffer label, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_CAN_READ_TEXTS
@@ -1902,6 +1915,12 @@ uint16_t uniffi_rain_core_checksum_method_toolhost_on_activity(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_REMINDERS_CHANGED
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_REMINDERS_CHANGED
 uint16_t uniffi_rain_core_checksum_method_toolhost_reminders_changed(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_SET_ALARM
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_SET_ALARM
+uint16_t uniffi_rain_core_checksum_method_toolhost_set_alarm(void
     
 );
 #endif

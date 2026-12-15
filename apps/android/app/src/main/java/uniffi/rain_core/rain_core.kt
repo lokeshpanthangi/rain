@@ -733,18 +733,21 @@ internal interface UniffiCallbackInterfaceToolHostMethod4 : com.sun.jna.Callback
     fun callback(`uniffiHandle`: Long,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
 }
 internal interface UniffiCallbackInterfaceToolHostMethod5 : com.sun.jna.Callback {
-    fun callback(`uniffiHandle`: Long,`uniffiOutReturn`: ByteByReference,uniffiCallStatus: UniffiRustCallStatus,)
+    fun callback(`uniffiHandle`: Long,`hour`: Byte,`minute`: Byte,`label`: RustBuffer.ByValue,`uniffiOutReturn`: ByteByReference,uniffiCallStatus: UniffiRustCallStatus,)
 }
 internal interface UniffiCallbackInterfaceToolHostMethod6 : com.sun.jna.Callback {
-    fun callback(`uniffiHandle`: Long,`since`: Long,`limit`: Int,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,)
-}
-internal interface UniffiCallbackInterfaceToolHostMethod7 : com.sun.jna.Callback {
     fun callback(`uniffiHandle`: Long,`uniffiOutReturn`: ByteByReference,uniffiCallStatus: UniffiRustCallStatus,)
 }
+internal interface UniffiCallbackInterfaceToolHostMethod7 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`since`: Long,`limit`: Int,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,)
+}
 internal interface UniffiCallbackInterfaceToolHostMethod8 : com.sun.jna.Callback {
-    fun callback(`uniffiHandle`: Long,`command`: RustBuffer.ByValue,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,)
+    fun callback(`uniffiHandle`: Long,`uniffiOutReturn`: ByteByReference,uniffiCallStatus: UniffiRustCallStatus,)
 }
 internal interface UniffiCallbackInterfaceToolHostMethod9 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`command`: RustBuffer.ByValue,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,)
+}
+internal interface UniffiCallbackInterfaceToolHostMethod10 : com.sun.jna.Callback {
     fun callback(`uniffiHandle`: Long,`run`: RustBuffer.ByValue,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,)
 }
 @Structure.FieldOrder("uniffiFree", "uniffiClone", "isAvailable", "generate")
@@ -788,7 +791,7 @@ internal open class UniffiVTableCallbackInterfaceReplyListener(
     }
 
 }
-@Structure.FieldOrder("uniffiFree", "uniffiClone", "secret", "saveSecret", "approve", "onActivity", "remindersChanged", "canReadTexts", "textMessages", "hasBrowser", "browser", "runCode")
+@Structure.FieldOrder("uniffiFree", "uniffiClone", "secret", "saveSecret", "approve", "onActivity", "remindersChanged", "setAlarm", "canReadTexts", "textMessages", "hasBrowser", "browser", "runCode")
 internal open class UniffiVTableCallbackInterfaceToolHost(
     @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
     @JvmField internal var `uniffiClone`: UniffiCallbackInterfaceClone? = null,
@@ -797,11 +800,12 @@ internal open class UniffiVTableCallbackInterfaceToolHost(
     @JvmField internal var `approve`: UniffiCallbackInterfaceToolHostMethod2? = null,
     @JvmField internal var `onActivity`: UniffiCallbackInterfaceToolHostMethod3? = null,
     @JvmField internal var `remindersChanged`: UniffiCallbackInterfaceToolHostMethod4? = null,
-    @JvmField internal var `canReadTexts`: UniffiCallbackInterfaceToolHostMethod5? = null,
-    @JvmField internal var `textMessages`: UniffiCallbackInterfaceToolHostMethod6? = null,
-    @JvmField internal var `hasBrowser`: UniffiCallbackInterfaceToolHostMethod7? = null,
-    @JvmField internal var `browser`: UniffiCallbackInterfaceToolHostMethod8? = null,
-    @JvmField internal var `runCode`: UniffiCallbackInterfaceToolHostMethod9? = null,
+    @JvmField internal var `setAlarm`: UniffiCallbackInterfaceToolHostMethod5? = null,
+    @JvmField internal var `canReadTexts`: UniffiCallbackInterfaceToolHostMethod6? = null,
+    @JvmField internal var `textMessages`: UniffiCallbackInterfaceToolHostMethod7? = null,
+    @JvmField internal var `hasBrowser`: UniffiCallbackInterfaceToolHostMethod8? = null,
+    @JvmField internal var `browser`: UniffiCallbackInterfaceToolHostMethod9? = null,
+    @JvmField internal var `runCode`: UniffiCallbackInterfaceToolHostMethod10? = null,
 ) : Structure() {
     class UniffiByValue(
         `uniffiFree`: UniffiCallbackInterfaceFree? = null,
@@ -811,12 +815,13 @@ internal open class UniffiVTableCallbackInterfaceToolHost(
         `approve`: UniffiCallbackInterfaceToolHostMethod2? = null,
         `onActivity`: UniffiCallbackInterfaceToolHostMethod3? = null,
         `remindersChanged`: UniffiCallbackInterfaceToolHostMethod4? = null,
-        `canReadTexts`: UniffiCallbackInterfaceToolHostMethod5? = null,
-        `textMessages`: UniffiCallbackInterfaceToolHostMethod6? = null,
-        `hasBrowser`: UniffiCallbackInterfaceToolHostMethod7? = null,
-        `browser`: UniffiCallbackInterfaceToolHostMethod8? = null,
-        `runCode`: UniffiCallbackInterfaceToolHostMethod9? = null,
-    ): UniffiVTableCallbackInterfaceToolHost(`uniffiFree`,`uniffiClone`,`secret`,`saveSecret`,`approve`,`onActivity`,`remindersChanged`,`canReadTexts`,`textMessages`,`hasBrowser`,`browser`,`runCode`,), Structure.ByValue
+        `setAlarm`: UniffiCallbackInterfaceToolHostMethod5? = null,
+        `canReadTexts`: UniffiCallbackInterfaceToolHostMethod6? = null,
+        `textMessages`: UniffiCallbackInterfaceToolHostMethod7? = null,
+        `hasBrowser`: UniffiCallbackInterfaceToolHostMethod8? = null,
+        `browser`: UniffiCallbackInterfaceToolHostMethod9? = null,
+        `runCode`: UniffiCallbackInterfaceToolHostMethod10? = null,
+    ): UniffiVTableCallbackInterfaceToolHost(`uniffiFree`,`uniffiClone`,`secret`,`saveSecret`,`approve`,`onActivity`,`remindersChanged`,`setAlarm`,`canReadTexts`,`textMessages`,`hasBrowser`,`browser`,`runCode`,), Structure.ByValue
 
    internal fun uniffiSetValue(other: UniffiVTableCallbackInterfaceToolHost) {
         `uniffiFree` = other.`uniffiFree`
@@ -826,6 +831,7 @@ internal open class UniffiVTableCallbackInterfaceToolHost(
         `approve` = other.`approve`
         `onActivity` = other.`onActivity`
         `remindersChanged` = other.`remindersChanged`
+        `setAlarm` = other.`setAlarm`
         `canReadTexts` = other.`canReadTexts`
         `textMessages` = other.`textMessages`
         `hasBrowser` = other.`hasBrowser`
@@ -1073,6 +1079,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_method_toolhost_reminders_changed(
     ): Int
+    external fun uniffi_rain_core_checksum_method_toolhost_set_alarm(
+    ): Int
     external fun uniffi_rain_core_checksum_method_toolhost_can_read_texts(
     ): Int
     external fun uniffi_rain_core_checksum_method_toolhost_text_messages(
@@ -1319,6 +1327,8 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_rain_core_fn_method_toolhost_reminders_changed(`ptr`: Long,uniffi_out_err: Pointer, 
     ): Unit
+    external fun uniffi_rain_core_fn_method_toolhost_set_alarm(`ptr`: Long,`hour`: Byte,`minute`: Byte,`label`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Byte
     external fun uniffi_rain_core_fn_method_toolhost_can_read_texts(`ptr`: Long,uniffi_out_err: Pointer, 
     ): Byte
     external fun uniffi_rain_core_fn_method_toolhost_text_messages(`ptr`: Long,`since`: Long,`limit`: Int,uniffi_out_err: Pointer, 
@@ -1797,19 +1807,22 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_rain_core_checksum_method_toolhost_reminders_changed() and 0xFFFF) != 38982) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_rain_core_checksum_method_toolhost_can_read_texts() and 0xFFFF) != 60529) {
+    if ((lib.uniffi_rain_core_checksum_method_toolhost_set_alarm() and 0xFFFF) != 11487) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_rain_core_checksum_method_toolhost_text_messages() and 0xFFFF) != 61416) {
+    if ((lib.uniffi_rain_core_checksum_method_toolhost_can_read_texts() and 0xFFFF) != 21670) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_rain_core_checksum_method_toolhost_has_browser() and 0xFFFF) != 16063) {
+    if ((lib.uniffi_rain_core_checksum_method_toolhost_text_messages() and 0xFFFF) != 56340) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_rain_core_checksum_method_toolhost_browser() and 0xFFFF) != 49175) {
+    if ((lib.uniffi_rain_core_checksum_method_toolhost_has_browser() and 0xFFFF) != 41097) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_rain_core_checksum_method_toolhost_run_code() and 0xFFFF) != 56079) {
+    if ((lib.uniffi_rain_core_checksum_method_toolhost_browser() and 0xFFFF) != 57409) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_toolhost_run_code() and 0xFFFF) != 32729) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_constructor_raincore_open() and 0xFFFF) != 36938) {
@@ -2001,6 +2014,33 @@ private class JavaLangRefCleanable(
     val cleanable: java.lang.ref.Cleaner.Cleanable
 ) : UniffiCleaner.Cleanable {
     override fun clean() = cleanable.clean()
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterUByte: FfiConverter<UByte, Byte> {
+    override fun lift(value: Byte): UByte {
+        return value.toUByte()
+    }
+
+    fun lift(value: Int): UByte {
+        return value.toUByte()
+    }
+
+    override fun read(buf: ByteBuffer): UByte {
+        return lift(buf.get())
+    }
+
+    override fun lower(value: UByte): Byte {
+        return value.toByte()
+    }
+
+    override fun allocationSize(value: UByte) = 1UL
+
+    override fun write(value: UByte, buf: ByteBuffer) {
+        buf.put(value.toByte())
+    }
 }
 
 /**
@@ -5251,6 +5291,12 @@ public interface ToolHost {
     fun `remindersChanged`()
     
     /**
+     * Set an alarm in the phone's own Clock app, ringing next at `hour`:`minute`
+     * local time, with `label`. Returns false when the phone can't.
+     */
+    fun `setAlarm`(`hour`: kotlin.UByte, `minute`: kotlin.UByte, `label`: kotlin.String): kotlin.Boolean
+    
+    /**
      * Whether the person turned on reading text messages and the phone
      * allows it. Always false where the phone can't share texts (iPhone).
      */
@@ -5481,6 +5527,26 @@ open class ToolHostImpl: Disposable, AutoCloseable, ToolHost
 
     
     /**
+     * Set an alarm in the phone's own Clock app, ringing next at `hour`:`minute`
+     * local time, with `label`. Returns false when the phone can't.
+     */override fun `setAlarm`(`hour`: kotlin.UByte, `minute`: kotlin.UByte, `label`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_toolhost_set_alarm(
+        it,
+        
+        FfiConverterUByte.lower(`hour`),
+        FfiConverterUByte.lower(`minute`),
+        FfiConverterString.lower(`label`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * Whether the person turned on reading text messages and the phone
      * allows it. Always false where the phone can't share texts (iPhone).
      */override fun `canReadTexts`(): kotlin.Boolean {
@@ -5647,7 +5713,21 @@ internal object uniffiCallbackInterfaceToolHost {
             uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
         }
     }
-    internal object `canReadTexts`: UniffiCallbackInterfaceToolHostMethod5 {
+    internal object `setAlarm`: UniffiCallbackInterfaceToolHostMethod5 {
+        override fun callback(`uniffiHandle`: Long,`hour`: Byte,`minute`: Byte,`label`: RustBuffer.ByValue,`uniffiOutReturn`: ByteByReference,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeToolHost.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`setAlarm`(
+                    FfiConverterUByte.lift(`hour`),
+                    FfiConverterUByte.lift(`minute`),
+                    FfiConverterString.lift(`label`),
+                )
+            }
+            val writeReturn = { value: kotlin.Boolean -> uniffiOutReturn.setValue(FfiConverterBoolean.lower(value)) }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
+    internal object `canReadTexts`: UniffiCallbackInterfaceToolHostMethod6 {
         override fun callback(`uniffiHandle`: Long,`uniffiOutReturn`: ByteByReference,uniffiCallStatus: UniffiRustCallStatus,) {
             val uniffiObj = FfiConverterTypeToolHost.handleMap.get(uniffiHandle)
             val makeCall = { ->
@@ -5658,7 +5738,7 @@ internal object uniffiCallbackInterfaceToolHost {
             uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
         }
     }
-    internal object `textMessages`: UniffiCallbackInterfaceToolHostMethod6 {
+    internal object `textMessages`: UniffiCallbackInterfaceToolHostMethod7 {
         override fun callback(`uniffiHandle`: Long,`since`: Long,`limit`: Int,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,) {
             val uniffiObj = FfiConverterTypeToolHost.handleMap.get(uniffiHandle)
             val makeCall = { ->
@@ -5671,7 +5751,7 @@ internal object uniffiCallbackInterfaceToolHost {
             uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
         }
     }
-    internal object `hasBrowser`: UniffiCallbackInterfaceToolHostMethod7 {
+    internal object `hasBrowser`: UniffiCallbackInterfaceToolHostMethod8 {
         override fun callback(`uniffiHandle`: Long,`uniffiOutReturn`: ByteByReference,uniffiCallStatus: UniffiRustCallStatus,) {
             val uniffiObj = FfiConverterTypeToolHost.handleMap.get(uniffiHandle)
             val makeCall = { ->
@@ -5682,7 +5762,7 @@ internal object uniffiCallbackInterfaceToolHost {
             uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
         }
     }
-    internal object `browser`: UniffiCallbackInterfaceToolHostMethod8 {
+    internal object `browser`: UniffiCallbackInterfaceToolHostMethod9 {
         override fun callback(`uniffiHandle`: Long,`command`: RustBuffer.ByValue,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,) {
             val uniffiObj = FfiConverterTypeToolHost.handleMap.get(uniffiHandle)
             val makeCall = { ->
@@ -5694,7 +5774,7 @@ internal object uniffiCallbackInterfaceToolHost {
             uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
         }
     }
-    internal object `runCode`: UniffiCallbackInterfaceToolHostMethod9 {
+    internal object `runCode`: UniffiCallbackInterfaceToolHostMethod10 {
         override fun callback(`uniffiHandle`: Long,`run`: RustBuffer.ByValue,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,) {
             val uniffiObj = FfiConverterTypeToolHost.handleMap.get(uniffiHandle)
             val makeCall = { ->
@@ -5727,6 +5807,7 @@ internal object uniffiCallbackInterfaceToolHost {
         `approve`,
         `onActivity`,
         `remindersChanged`,
+        `setAlarm`,
         `canReadTexts`,
         `textMessages`,
         `hasBrowser`,

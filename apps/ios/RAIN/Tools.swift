@@ -74,6 +74,9 @@ final class AppTools: ToolHost, @unchecked Sendable {
         Routines.schedule()
     }
 
+    /// iPhone apps can't set a Clock alarm, so the assistant sets a reminder instead.
+    func setAlarm(hour: UInt8, minute: UInt8, label: String) -> Bool { false }
+
     // iPhone apps can't read SMS, so texts are never offered here.
     func canReadTexts() -> Bool { false }
 

@@ -16,6 +16,7 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <!-- Text messages are read only in the "full" build (src/full/AndroidManifest.xml).
          The download on saneai.in doesn't ask for them, so Play Protect lets it install. -->
     <!-- The phone's calendar for the day brief, only after the person turns it on. -->
