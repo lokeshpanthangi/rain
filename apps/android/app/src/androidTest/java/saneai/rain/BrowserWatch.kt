@@ -38,16 +38,21 @@ class BrowserWatch {
     private val page = "data:text/html;base64," + Base64.encodeToString(
         ("<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"></head>" +
             "<body style=\"margin:0\"><button style=\"position:fixed;inset:0;width:100%;height:100%;font-size:24px\" " +
-            "onclick=\"location.hash='tapped'\">Tap me</button></body></html>").toByteArray(),
+            "onclick=\"document.title='tapped'\">Tap me</button></body></html>").toByteArray(),
         Base64.NO_WRAP,
     )
 
     private fun say(line: String) = Log.i("RAIN-WATCH", line)
 
+    /** Whether a tap reached the page: its button names the page "tapped". */
     private fun pageUrl(): String {
-        var url = ""
-        instrumentation.runOnMainSync { url = Browser.webView(context).url.orEmpty() }
-        return url
+        val done = java.util.concurrent.CountDownLatch(1)
+        var title = ""
+        instrumentation.runOnMainSync {
+            Browser.webView(context).evaluateJavascript("document.title") { title = it.orEmpty(); done.countDown() }
+        }
+        done.await(5, java.util.concurrent.TimeUnit.SECONDS)
+        return title
     }
 
     private fun count(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().size
@@ -103,7 +108,7 @@ class BrowserWatch {
 
             // Their taps go nowhere.
             personTaps()
-            assertFalse("a watching tap reached the page: ${pageUrl()}", pageUrl().contains("#tapped"))
+            assertFalse("a watching tap reached the page: ${pageUrl()}", pageUrl().contains("tapped"))
             assertFalse("a watching tap took control", Browser.held.value)
             assertEquals("no Hand back after a watching tap", 0, count("Hand back"))
             say("PASS person's taps don't reach the page")
@@ -111,7 +116,7 @@ class BrowserWatch {
             // Mira keeps working while they watch.
             shown = Browser.run(context, BrowserCommand.Tap("text:Tap me"))
             Thread.sleep(500)
-            assertTrue("Mira's tap reached the page: ${pageUrl()} ${shown.error}", pageUrl().contains("#tapped"))
+            assertTrue("Mira's tap reached the page: ${pageUrl()} ${shown.error}", pageUrl().contains("tapped"))
             say("PASS Mira's taps still work while watching")
 
             // Take control: Hand back shows at the top, Take control goes.
@@ -121,7 +126,7 @@ class BrowserWatch {
             assertEquals("Take control gone once in control", 0, count("Take control"))
             assertTrue("control is the person's", Browser.held.value)
             personTaps()
-            assertTrue("the person's tap reached the page: ${pageUrl()}", pageUrl().contains("#tapped"))
+            assertTrue("the person's tap reached the page: ${pageUrl()}", pageUrl().contains("tapped"))
             say("PASS Take control gives the page, Hand back shows")
 
             compose.onNodeWithText("Hand back").performClick()

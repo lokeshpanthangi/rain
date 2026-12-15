@@ -299,8 +299,12 @@ class UiTour {
         compose.onAllNodesWithText(text, substring = substring, useUnmergedTree = true).fetchSemanticsNodes().size
 
     /** A tab in the bottom bar, which shows an icon and reads out its name. */
-    private fun tab(label: String): SemanticsNodeInteraction =
-        compose.onNode(hasContentDescription(label) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+    /** A bottom tab, once it is on screen: the tabs step aside while the keyboard is up. */
+    private fun tab(label: String): SemanticsNodeInteraction {
+        val matcher = hasContentDescription(label) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
+        compose.waitUntil(10_000) { compose.onAllNodes(matcher).fetchSemanticsNodes().size == 1 }
+        return compose.onNode(matcher)
+    }
 
     private fun countDesc(desc: String) =
         compose.onAllNodesWithContentDescription(desc).fetchSemanticsNodes().size
@@ -456,8 +460,9 @@ class UiTour {
         }
         step("routines") {
             compose.waitUntil(10_000) { countDesc("Routines") > 0 }
+            val routines = tab("Routines")
             compose.mainClock.autoAdvance = false
-            tab("Routines").performClick()
+            routines.performClick()
             compose.mainClock.advanceTimeBy(140)
             shot("routines-mid-slide")
             compose.mainClock.autoAdvance = true

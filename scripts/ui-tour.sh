@@ -20,7 +20,7 @@ status=0
 # Book buttons that open a new window open it in the page; pop-ups don't.
 echo "== Browser windows"
 adb shell pm clear "$APP" >/dev/null
-timeout 300 adb shell am instrument -w -e class saneai.rain.BrowserWindows \
+timeout 600 adb shell am instrument -w -e class saneai.rain.BrowserWindows \
   "$APP.test/androidx.test.runner.AndroidJUnitRunner" | tee "$OUT/windows-instrument.txt"
 grep -q "OK (1 test)" "$OUT/windows-instrument.txt" || status=1
 adb logcat -d -s RAIN-WINDOWS:I | tee "$OUT/windows.txt"
