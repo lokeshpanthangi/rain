@@ -19,6 +19,7 @@ pub(crate) const ADD_TASK: &str = "add_task";
 pub(crate) const LIST_TASKS: &str = "list_tasks";
 pub(crate) const COMPLETE_TASK: &str = "complete_task";
 pub(crate) const SEARCH_MAIL: &str = "search_mail";
+pub(crate) const READ_MAIL: &str = "read_mail";
 pub(crate) const SEARCH_TEXTS: &str = "search_texts";
 pub(crate) const SPEND_SUMMARY: &str = "spend_summary";
 pub(crate) const LIST_EVENTS: &str = "list_events";
@@ -417,14 +418,25 @@ pub(crate) fn app_tools() -> Vec<Tool> {
         tool(
             SEARCH_MAIL,
             "Search the person's connected mail (Gmail or Outlook) and get the newest matching \
-             messages: sender, subject, date and a short preview. Leave `query` empty for the \
-             newest mail. Reading only; RAIN can't send mail.",
+             messages: id, sender, subject, date and a short preview. Leave `query` empty for the \
+             newest mail. To read or sum up a mail, pass its id to read_mail. Reading only; \
+             RAIN can't send mail.",
             json!({
                 "type": "object",
                 "properties": {
                     "query": { "type": "string", "description": "Words to look for, like a name or a subject" },
                     "days": { "type": "integer", "minimum": 1, "maximum": 30, "description": "How far back, 7 if left out" }
                 }
+            }),
+        ),
+        tool(
+            READ_MAIL,
+            "Read one connected mail's whole text, by the id search_mail gave (like gmail:… \
+             or outlook:…). Use it to open, read or sum up mails; no browser needed. Reading only.",
+            json!({
+                "type": "object",
+                "properties": { "id": { "type": "string" } },
+                "required": ["id"]
             }),
         ),
         tool(
@@ -457,6 +469,7 @@ pub(crate) fn is_builtin(name: &str) -> bool {
         LIST_TASKS,
         COMPLETE_TASK,
         SEARCH_MAIL,
+        READ_MAIL,
         SEARCH_TEXTS,
         SPEND_SUMMARY,
         LIST_EVENTS,

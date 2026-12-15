@@ -76,12 +76,17 @@ const SCRIPT: &str = r#"(function () {
   var PRIVATE = /pass|card|cc-|cvv|cvc|csc|otp|one.?time|\bpin\b|security.?code|verification|aadhaar|ssn|iban|account.?number/i;
   var els = {};
   var count = 0;
-  function shown(el) {
-    var r = el.getBoundingClientRect();
-    if (r.width < 1 || r.height < 1) return false;
-    if (el.checkVisibility) return el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  // Hidden for good: nothing under it shows. An element with no box of its
+  // own (display: contents, or zero size with children drawn outside it)
+  // still has visible children, so it is walked, never treated as a control.
+  function gone(el) {
     var s = getComputedStyle(el);
-    return s.visibility !== 'hidden' && s.display !== 'none' && s.opacity !== '0';
+    if (s.display === 'contents') return false;
+    return s.display === 'none' || s.visibility === 'hidden' || s.visibility === 'collapse' || s.opacity === '0';
+  }
+  function boxed(el) {
+    var r = el.getBoundingClientRect();
+    return r.width >= 1 && r.height >= 1;
   }
   function clean(t) { return (t || '').replace(/\s+/g, ' ').trim(); }
   function labelOf(el) {
@@ -102,7 +107,57 @@ const SCRIPT: &str = r#"(function () {
     if (tag === 'select' || r === 'combobox' || r === 'listbox') return 'select';
     if (tag === 'textarea' || tag === 'input' || el.isContentEditable || r === 'textbox' || r === 'searchbox') return 'textbox';
     if (r === 'link' || r === 'tab' || r === 'menuitem' || r === 'option') return r;
+    if (clickable(el)) return 'item';
     return '';
+  }
+  // A row, card or tile that a page made tappable with a script, like a mail
+  // in an inbox: it shows a hand cursor (and its parent doesn't), or has a
+  // click handler or a click action, and holds some words.
+  function clickable(el) {
+    var tag = el.tagName;
+    if (tag === 'BODY' || tag === 'HTML' || tag === 'LABEL') return false;
+    var hand = getComputedStyle(el).cursor === 'pointer';
+    var parent = el.parentElement;
+    if (hand && parent && getComputedStyle(parent).cursor === 'pointer') return false;
+    var act = el.getAttribute('jsaction') || '';
+    if (!hand && !el.onclick && !/click|tap/.test(act)) return false;
+    var words = clean(el.innerText);
+    return words.length >= 2 && words.length <= 600;
+  }
+  // The words drawn inside an element, a space between each piece, so a
+  // row's sender, subject and preview don't run together.
+  function wordsOf(el) {
+    var out = [], n = 0;
+    (function walk(node) {
+      if (n > 400) return;
+      if (node.nodeType === 3) { var t = clean(node.nodeValue); if (t) { out.push(t); n += t.length; } return; }
+      if (node.nodeType !== 1 && node.nodeType !== 11) return;
+      if (node.nodeType === 1) {
+        if (/^(SCRIPT|STYLE|NOSCRIPT|SVG|TEMPLATE)$/.test(node.tagName) || gone(node)) return;
+        if (node !== el && node.matches && node.matches(INNER)) return;
+      }
+      var list = node.nodeType === 1 ? kids(node) : node.childNodes;
+      for (var i = 0; i < list.length; i++) walk(list[i]);
+    })(el);
+    return out.join(' ');
+  }
+  // Controls inside a control, like the tick box and star on a mail's row.
+  var INNER = 'a[href],button,input,select,textarea,[role=button],[role=checkbox],[role=link],[role=switch],[role=tab],[role=menuitem],[role=option],[contenteditable=true]';
+  // What is drawn under an element: its shadow tree, a slot's content, a
+  // same-site frame's page, or its children.
+  function kids(el) {
+    if (el.shadowRoot) return el.shadowRoot.childNodes;
+    if (el.tagName === 'SLOT' && el.assignedNodes) {
+      var a = el.assignedNodes({ flatten: true });
+      if (a.length) return a;
+    }
+    if (el.tagName === 'IFRAME' || el.tagName === 'FRAME') {
+      try {
+        var d = el.contentDocument;
+        return d && d.body ? [d.body] : [];
+      } catch (e) { return []; }
+    }
+    return el.childNodes;
   }
   function isPrivate(el) {
     if ((el.getAttribute('type') || '').toLowerCase() === 'password') return true;
@@ -117,22 +172,28 @@ const SCRIPT: &str = r#"(function () {
   var BLOCK = /^(P|DIV|LI|TR|H1|H2|H3|H4|H5|H6|SECTION|ARTICLE|HEADER|FOOTER|NAV|MAIN|UL|OL|TABLE|FORM|BR|DT|DD|FIGCAPTION|BLOCKQUOTE)$/;
   function snap() {
     els = {}; count = 0;
-    var lines = [], buf = [], size = 0, cut = false;
-    function push(line) {
+    var lines = [], buf = [], size = 0, cut = false, words = 0;
+    function push(line, text) {
       if (cut) return;
       if (size + line.length > 9000) { cut = true; return; }
       lines.push(line); size += line.length + 1;
+      if (text) words += line.length;
     }
-    function flush() { var t = clean(buf.join(' ')); buf = []; if (t) push(t); }
-    function visit(node) {
+    function flush() { var t = clean(buf.join(' ')); buf = []; if (t) push(t, true); }
+    // quiet: inside a control whose words are already on its line, so only
+    // the controls within it are listed.
+    function visit(node, quiet) {
       if (cut) return;
-      if (node.nodeType === 3) { var t = node.nodeValue; if (t && t.trim()) buf.push(t); return; }
-      if (node.nodeType !== 1) return;
+      if (node.nodeType === 3) { var t = node.nodeValue; if (!quiet && t && t.trim()) buf.push(t); return; }
+      if (node.nodeType !== 1 && node.nodeType !== 11) return;
+      if (node.nodeType === 11) { for (var i = 0; i < node.childNodes.length; i++) visit(node.childNodes[i], quiet); return; }
       var el = node, tag = el.tagName;
-      if (/^(SCRIPT|STYLE|NOSCRIPT|SVG|TEMPLATE|IFRAME|CANVAS|VIDEO|AUDIO|HEAD)$/.test(tag)) return;
-      if (el.getAttribute('aria-hidden') === 'true') return;
-      if (!shown(el) && tag !== 'BR') return;
-      var role = roleOf(el);
+      if (/^(SCRIPT|STYLE|NOSCRIPT|SVG|TEMPLATE|CANVAS|VIDEO|AUDIO|HEAD|LINK|META)$/.test(tag)) return;
+      if (tag === 'BR') { if (!quiet) flush(); return; }
+      if (gone(el)) return;
+      var hidden = el.getAttribute('aria-hidden') === 'true';
+      var drawn = boxed(el);
+      var role = hidden || !drawn ? '' : roleOf(el);
       if (role) {
         flush();
         var ref = 'e' + (++count);
@@ -144,7 +205,12 @@ const SCRIPT: &str = r#"(function () {
         }
         if ((role === 'checkbox' || role === 'radio') && (el.checked || el.getAttribute('aria-checked') === 'true')) flags.push('checked');
         if (el.disabled || el.getAttribute('aria-disabled') === 'true') flags.push('disabled');
-        var line = '[' + ref + ' ' + flags.join(' ') + '] ' + labelOf(el);
+        var label = labelOf(el);
+        if (role === 'item' || ((role === 'link' || role === 'option') && label.length < 160)) {
+          var said = wordsOf(el);
+          if (said.length > label.length) label = said.slice(0, 240);
+        }
+        var line = '[' + ref + ' ' + flags.join(' ') + '] ' + label;
         if (role === 'textbox' && !isPrivate(el)) {
           var v = clean(el.isContentEditable ? el.innerText : el.value);
           if (v) line += ' = "' + v.slice(0, 80) + '"';
@@ -159,17 +225,40 @@ const SCRIPT: &str = r#"(function () {
             if (u.protocol === 'http:' || u.protocol === 'https:') line += ' -> ' + u.href.slice(0, 300);
           } catch (e) {}
         }
-        push(line);
+        push(line, true);
+        if (el.querySelector && el.querySelector(INNER)) {
+          var inner = kids(el);
+          for (var k = 0; k < inner.length; k++) visit(inner[k], true);
+        }
+        return;
+      }
+      if (hidden) {
+        // Words drawn for the eye only: the screen-reader name says the same.
+        var name = clean(el.getAttribute('aria-label'));
+        if (!quiet && name.length > 12) { flush(); push(name, true); }
         return;
       }
       var block = BLOCK.test(tag);
-      if (block) flush();
-      if (/^H[1-6]$/.test(tag)) { push('# ' + clean(el.innerText).slice(0, 200)); return; }
-      for (var c = el.firstChild; c; c = c.nextSibling) visit(c);
-      if (block) flush();
+      if (block && !quiet) flush();
+      if (/^H[1-6]$/.test(tag) && !quiet && !el.querySelector(INNER)) { push('# ' + clean(el.innerText).slice(0, 200), true); return; }
+      // A row whose words are hidden from screen readers but named for them.
+      var named = clean(el.getAttribute('aria-label'));
+      if (!quiet && named.length > 12 && el.querySelector('[aria-hidden="true"]') && clean(el.innerText).length < named.length / 2) {
+        flush(); push(named, true);
+      }
+      var list = kids(el);
+      for (var c = 0; c < list.length; c++) visit(list[c], quiet);
+      if (block && !quiet) flush();
     }
-    if (document.body) visit(document.body);
+    if (document.body) visit(document.body, false);
     flush();
+    // When the walk found far less than the page shows, add the page's
+    // plain text, so nothing a person can read is missed.
+    var all = document.body ? clean(document.body.innerText) : '';
+    if (!cut && all.length > 300 && words < all.length * 0.4) {
+      var room = 9000 - size - 40;
+      if (room > 200) lines.push('(The page as plain text:)\n' + all.slice(0, room));
+    }
     if (cut) lines.push('(More below. Scroll to read on.)');
     return JSON.stringify({ url: location.href, title: document.title, text: lines.join('\n') });
   }
@@ -182,9 +271,23 @@ const SCRIPT: &str = r#"(function () {
     var el = find(ref);
     if (!el) return JSON.stringify({ error: 'That control is gone. Read the page again.' });
     el.scrollIntoView({ block: 'center' });
-    if (el.focus) el.focus();
-    el.click();
+    press(el);
     return JSON.stringify({ ok: true });
+  }
+  // A finger's tap as the page hears it: pointer and mouse down and up on
+  // what is drawn at the control's middle, then a click.
+  function press(el) {
+    var r = el.getBoundingClientRect();
+    var x = r.left + r.width / 2, y = r.top + Math.min(r.height / 2, 24);
+    var top = document.elementFromPoint(x, y);
+    var t = top && el.contains(top) ? top : el;
+    var o = { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, view: window, button: 0, isPrimary: true, pointerType: 'touch' };
+    try { t.dispatchEvent(new PointerEvent('pointerdown', o)); } catch (e) {}
+    t.dispatchEvent(new MouseEvent('mousedown', o));
+    if (el.focus) el.focus();
+    try { t.dispatchEvent(new PointerEvent('pointerup', o)); } catch (e) {}
+    t.dispatchEvent(new MouseEvent('mouseup', o));
+    t.click();
   }
   function setValue(el, text) {
     var proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
@@ -326,6 +429,13 @@ pub(crate) fn commits(label: &str) -> bool {
     })
 }
 
+/// True when tapping a control with these words should wait for the person.
+/// Long labels are content, like a mail's subject or a headline ("Your order
+/// is confirmed"), and opening them commits to nothing.
+fn asks_first(label: &str) -> bool {
+    label.split_whitespace().count() <= 8 && commits(label)
+}
+
 /// True when text looks like a card number: 13 to 19 digits, spaces allowed.
 fn looks_like_card(text: &str) -> bool {
     let digits: String = text
@@ -365,7 +475,9 @@ pub(crate) fn browser_tools() -> Vec<rain_llm::Tool> {
              keeps its own sign-ins, apart from the person's. Use it when a page has to be \
              used, not just read (forms, sites that need scripts, the person's own accounts). \
              To only read a page, the page-reading tool is faster. Returns the page as text with \
-             numbered controls like `[e4 button] Add to cart`.",
+             numbered controls like `[e4 button] Add to cart`. `item` is a row, card or tile the \
+             page made tappable, like a mail in an inbox or a result in a list: tap it to open \
+             it. When a page's controls are hard to read, its plain text follows them.",
             json!({
                 "type": "object",
                 "properties": { "url": { "type": "string", "description": "The full address, from the person or a search" } },
@@ -482,7 +594,7 @@ impl Session {
                 if c.flags.iter().any(|f| f == "disabled") {
                     return Err("That control is turned off on the page.".into());
                 }
-                if commits(&c.label) {
+                if asks_first(&c.label) {
                     let allowed = host.approve(ToolApproval {
                         connection: "Browser".into(),
                         action: format!("Tap “{}”", c.label),
@@ -733,6 +845,19 @@ mod tests {
         assert!(control(page, "e9").is_none());
         // e1 must not match e10.
         assert!(control("[e10 button] Ten", "e1").is_none());
+    }
+
+    #[test]
+    fn opening_a_row_never_asks() {
+        assert!(asks_first("Place order"));
+        assert!(asks_first("Reply all"));
+        assert!(!asks_first(
+            "HDFC Bank Your order is confirmed and will reach you on Friday"
+        ));
+        assert!(!asks_first("Priya Rao Friday plan Can we move to 6?"));
+        let snap = "[e2 item] Priya Rao Friday plan Can we move to 6?\n[e3 checkbox] Select";
+        let c = control(snap, "e2").expect("the row is a control");
+        assert_eq!(c.flags, vec!["item".to_owned()]);
     }
 
     #[test]
