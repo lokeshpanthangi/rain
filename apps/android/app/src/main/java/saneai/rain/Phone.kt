@@ -56,6 +56,26 @@ object Phone {
         }
     }
 
+    /**
+     * Google Play lets the assistant app read texts only while it is the
+     * assistant. Called each time RAIN comes to the front: when the role is
+     * gone, texts stop, the permission is handed back (Android 13 and later
+     * drop it once the app closes), and the Texts page says why.
+     */
+    fun checkAssistantRole(app: RainApp) {
+        val now = isDefaultAssistant(app)
+        val before = app.prefs.wasAssistant
+        if (now != before) app.prefs.wasAssistant = now
+        if (!readsTexts) return
+        if (before && !now && app.prefs.readTexts.value) {
+            app.prefs.setTextsStopped(true)
+            if (Build.VERSION.SDK_INT >= 33 && granted(app, Manifest.permission.READ_SMS)) {
+                runCatching { app.revokeSelfPermissionsOnKill(listOf(Manifest.permission.READ_SMS)) }
+            }
+        }
+        if (now && app.prefs.textsStopped.value) app.prefs.setTextsStopped(false)
+    }
+
     fun canReadTexts(app: RainApp): Boolean = app.prefs.readTexts.value && textsAllowed(app)
 
     /** The inbox's texts since [since] (unix seconds), newest first. */

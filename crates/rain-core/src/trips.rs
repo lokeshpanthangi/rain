@@ -376,7 +376,7 @@ fn ticket_text(body: &str) -> String {
 }
 
 impl RainCore {
-    fn keep_booking(
+    pub(crate) fn keep_booking(
         &self,
         source_ref: &str,
         b: &Booking,
@@ -621,7 +621,7 @@ impl RainCore {
     }
 
     /// Heads-ups: when to leave, and the ticket three hours before.
-    fn sync_trip_reminders(&self, trips: &[Trip]) -> Result<bool, RainError> {
+    pub(crate) fn sync_trip_reminders(&self, trips: &[Trip]) -> Result<bool, RainError> {
         let at = now();
         let clock = self.clock();
         let mut want: Vec<(String, String, i64)> = Vec::new();

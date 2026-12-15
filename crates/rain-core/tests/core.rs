@@ -2196,3 +2196,84 @@ fn skills_are_listed_loaded_and_their_code_runs_in_the_phones_box() {
     core.delete_skill(skill.id).expect("delete");
     assert!(core.list_skills().is_empty());
 }
+
+/// The model calls one tool, then answers; returns what it was told back.
+fn one_tool_turn(core: &RainCore, host: &Arc<Host>, tool: &str, input: &str) -> String {
+    let chat = core.create_conversation().expect("create");
+    let (base, server) = serve_many(vec![
+        ("200 OK", "text/event-stream", tool_call_reply(tool, input)),
+        ("200 OK", "text/event-stream", text_reply("Done.")),
+    ]);
+    core.send_message(
+        chat.id,
+        "note this".into(),
+        home_model(&base),
+        Arc::new(Collect::default()),
+        None,
+        Some(host.clone()),
+        vec![],
+    )
+    .expect("send");
+    let requests = server.join().expect("server");
+    requests[1].clone()
+}
+
+#[test]
+fn bills_and_trips_told_in_chat_join_the_same_lists() {
+    let (core, _dir) = core();
+    core.set_clock("Asia/Kolkata".into(), 330);
+    let host = Arc::new(Host::default());
+
+    let told = one_tool_turn(
+        &core,
+        &host,
+        "save_bill",
+        &format!(
+            r#"{{"name":"Airtel","day":"{}","amount":649,"kind":"recharge"}}"#,
+            india_day(5)
+        ),
+    );
+    assert!(told.contains("Added Airtel"), "{told}");
+    let told = one_tool_turn(
+        &core,
+        &host,
+        "save_bill",
+        &format!(r#"{{"name":"airtel","day":"{}"}}"#, india_day(6)),
+    );
+    assert!(told.contains("already on the Bills list"), "{told}");
+    let dues = core.dues(host.clone()).expect("dues").items;
+    let airtel: Vec<_> = dues
+        .iter()
+        .filter(|d| d.name.to_lowercase().contains("airtel"))
+        .collect();
+    assert_eq!(airtel.len(), 1, "{dues:?}");
+    assert_eq!(airtel[0].amount, Some(64_900));
+    assert!(airtel[0].sources.iter().any(|s| s == "Chat"));
+
+    let told = one_tool_turn(&core, &host, "mark_bill_paid", r#"{"name":"Airtel"}"#);
+    assert!(told.contains("paid"), "{told}");
+    assert!(
+        core.dues(host.clone())
+            .expect("dues")
+            .items
+            .iter()
+            .all(|d| !d.name.contains("Airtel") || d.paid)
+    );
+
+    let trip = |extra: &str| {
+        format!(
+            r#"{{"mode":"train","number":"12728","from":"Secunderabad","to":"Visakhapatnam","day":"{}"{extra}}}"#,
+            india_day(10)
+        )
+    };
+    let told = one_tool_turn(&core, &host, "save_trip", &trip(r#","departs":"17:35""#));
+    assert!(told.contains("Added 12728"), "{told}");
+    let told = one_tool_turn(&core, &host, "save_trip", &trip(r#","seats":"S3 45""#));
+    assert!(told.contains("already on the Trips list"), "{told}");
+    let trips = core.trips(host.clone()).expect("trips").trips;
+    assert_eq!(
+        trips.iter().filter(|t| t.number == "12728").count(),
+        1,
+        "{trips:?}"
+    );
+}

@@ -104,6 +104,9 @@ object Opens {
 
     /** Photos and files shared into RAIN, waiting for a new chat. */
     val files = MutableStateFlow<List<android.net.Uri>?>(null)
+
+    /** Opened from the assistant gesture: start listening once the chat is up. */
+    val listen = MutableStateFlow(false)
 }
 
 /** Something the brief reads changed (an app was connected): read again. */

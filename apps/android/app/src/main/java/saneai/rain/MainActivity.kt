@@ -160,6 +160,7 @@ class MainActivity : ComponentActivity() {
         handleSignIn(intent)
         handleOpen(intent)
         handleShare(intent)
+        handleAssist(intent)
         Browser.warm(this)
         Browser.attachActivity(this)
         setContent {
@@ -188,6 +189,20 @@ class MainActivity : ComponentActivity() {
         handleSignIn(intent)
         handleOpen(intent)
         handleShare(intent)
+        handleAssist(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        Phone.checkAssistantRole(application as RainApp)
+    }
+
+    /** Opened from the phone's assistant gesture: a fresh chat, listening if the mic is allowed. */
+    private fun handleAssist(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_ASSIST) return
+        Opens.target.value = "assist"
+        Opens.listen.value = true
+        setIntent(Intent(intent).setAction(Intent.ACTION_MAIN))
     }
 
     /** Words shared from another app (a text, a link): put them in the chat box. */
@@ -321,6 +336,9 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
     val chat = remember { ChatController(app, scope) }
     var screen by rememberSaveable { mutableStateOf(Screen.Chat) }
     var drawer by rememberSaveable { mutableStateOf(false) }
+    // True while the person reads back up the chat: the tabs step aside.
+    var readingBack by remember { mutableStateOf(false) }
+    LaunchedEffect(screen, chat.conversationId) { readingBack = false }
     var settings by rememberSaveable { mutableStateOf(false) }
     var adding by rememberSaveable { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -361,6 +379,11 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
             open == "ask" -> {
                 if (chat.busy) chat.stop()
                 chat.startNew()
+                screen = Screen.Chat
+            }
+            // The assistant gesture never stops work under way: it shows it instead.
+            open == "assist" -> {
+                if (!chat.busy) chat.startNew()
                 screen = Screen.Chat
             }
             open.startsWith("chat:") -> {
@@ -446,7 +469,7 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
             label = "screen",
         ) { (s, _) ->
             when (s) {
-                Screen.Chat -> ChatPane(chat, app, name, top, bottom)
+                Screen.Chat -> ChatPane(chat, app, name, top, bottom, onReadingBack = { readingBack = it })
                 Screen.Routines -> RoutinesScreen(app, name, top, bottom) { id ->
                     chat.open(id)
                     screen = Screen.Chat
@@ -501,7 +524,11 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
                 enter = if (reduced) EnterTransition.None else fadeIn(tween(220, 80)) + expandVertically(tween(300, easing = RainEase), expandFrom = Alignment.Bottom),
                 exit = if (reduced) ExitTransition.None else fadeOut(tween(120)) + shrinkVertically(tween(260, easing = RainEase), shrinkTowards = Alignment.Bottom),
             ) { MessageBar(chat, app, name, onAdd = { adding = true }) }
-            if (!keyboard) {
+            AnimatedVisibility(
+                visible = !keyboard && !(screen == Screen.Chat && readingBack),
+                enter = if (reduced) EnterTransition.None else fadeIn(tween(200)) + expandVertically(tween(260, easing = RainEase), expandFrom = Alignment.Top),
+                exit = if (reduced) ExitTransition.None else fadeOut(tween(120)) + shrinkVertically(tween(240, easing = RainEase), shrinkTowards = Alignment.Top),
+            ) {
                 NavRow(
                     screen = screen,
                     onPick = { screen = it },

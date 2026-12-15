@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -58,16 +60,22 @@ internal fun setupAsks(context: Context, name: String): List<Ask> {
             val exact = context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
             add(Ask("alarms", "Alarms on time", "So reminders ring on the minute you set.", RainIcons.Routines, null, exact))
         }
+        // Assistant mode: holding the home button opens a fresh chat. Android has no
+        // pop-up for this, so Allow opens the phone's page for picking the assistant app.
+        add(Ask("assistant", "Assistant app", "So holding the home button opens $name, ready to listen.", RainIcons.Phone, null, Phone.isDefaultAssistant(context)))
         if (Phone.readsTexts) {
             add(Ask("texts", "Texts", "To group your SMS and add up spending. $name never sends a text.", RainIcons.Texts, Manifest.permission.READ_SMS, Phone.textsAllowed(context)))
         }
     }
 }
 
+/** Rows that open a settings page rather than a pop-up, so Allow all skips them. */
+private val SETTINGS_PAGES = setOf("texts", "alarms", "assistant")
+
 /** What setup's permission step needs: the list, one Allow, and Allow all. */
 internal class SetupAsks(val asks: List<Ask>, val allow: (Ask) -> Unit, val allowAll: () -> Unit) {
     /** Everything that a button can still ask for is allowed. */
-    val done: Boolean get() = asks.all { it.allowed || it.id == "texts" || it.id == "alarms" }
+    val done: Boolean get() = asks.all { it.allowed || it.id in SETTINGS_PAGES }
 }
 
 @Composable
@@ -76,6 +84,8 @@ internal fun rememberSetupAsks(app: RainApp, name: String): SetupAsks {
     var seen by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { seen++ }
     val asks = remember(seen, name) { setupAsks(context, name) }
+    // Texts wait on the assistant role; once the person comes back holding it, ask for texts once.
+    var textsWaiting by remember { mutableStateOf(false) }
 
     val many = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
         if (granted[Manifest.permission.READ_CALENDAR] == true) {
@@ -92,16 +102,24 @@ internal fun rememberSetupAsks(app: RainApp, name: String): SetupAsks {
                 context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}")))
             }
             // Android lets only the phone's assistant app read texts, so that comes first.
+            ask.id == "assistant" -> Phone.openAssistantSettings(context)
             ask.id == "texts" && !Phone.isDefaultAssistant(context) -> {
-                app.prefs.setReadTexts(true)
+                textsWaiting = true
                 Phone.openAssistantSettings(context)
             }
             ask.permission != null -> many.launch(arrayOf(ask.permission))
         }
     }
 
+    LaunchedEffect(seen) {
+        if (textsWaiting && Phone.isDefaultAssistant(context)) {
+            textsWaiting = false
+            if (!Phone.textsAllowed(context)) many.launch(arrayOf(Manifest.permission.READ_SMS))
+        }
+    }
+
     return SetupAsks(asks, ::allow) {
-        val open = asks.filter { !it.allowed && it.permission != null && it.id != "texts" }.mapNotNull { it.permission }
+        val open = asks.filter { !it.allowed && it.permission != null && it.id !in SETTINGS_PAGES }.mapNotNull { it.permission }
         if (open.isNotEmpty()) many.launch(open.toTypedArray())
     }
 }

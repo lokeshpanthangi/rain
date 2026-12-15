@@ -28,6 +28,9 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.printToString
@@ -325,7 +328,8 @@ class UiTour {
             text("Continue").performClick()
             waitFor("What Juno can use on this phone")
             text("Microphone").assertIsDisplayed()
-            text("Allow all").assertIsDisplayed()
+            text("Assistant app").performScrollTo().assertIsDisplayed()
+            text("Allow all").performScrollTo().assertIsDisplayed()
         }
         step("connect-apps") {
             text("Skip").performClick()
@@ -374,6 +378,16 @@ class UiTour {
         step("routine-added") {
             text("Allow").performClick()
             waitFor("will run every day", substring = true, seconds = 30)
+        }
+        step("chat-read-back") {
+            // Reading back up the chat tucks the tabs away; heading back down brings them.
+            val list = compose.onNode(hasText("Your day"), useUnmergedTree = true)
+            list.performTouchInput { swipeDown(durationMillis = 400) }
+            compose.waitForIdle()
+            println("UiTour read-back hid the tabs: ${count("Browser") == 0}")
+            compose.onAllNodes(hasText("call the bank", substring = true), useUnmergedTree = true).onFirst()
+                .performTouchInput { swipeUp(durationMillis = 400) }
+            compose.waitUntil(10_000) { count("Browser") == 1 }
         }
         step("drawer") {
             compose.onNodeWithContentDescription("Spaces").performClick()

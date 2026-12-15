@@ -7,6 +7,7 @@ import kotlinx.coroutines.launch
 import uniffi.rain_core.NudgeSettings
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import saneai.rain.RoutineWorker
 import saneai.rain.Reminders
@@ -394,6 +395,8 @@ fun SettingsContent(
                 GroupRow("Connections", "Services and the internet $name can use", RainIcons.Apps, onClick = onConnections) {
                     Icon(RainIcons.Forward, null, tint = Rain.muted, modifier = Modifier.size(20.dp))
                 }
+                RowLine()
+                AssistantRow(name)
             }
         }
         item { GroupLabel("This month") }
@@ -564,4 +567,21 @@ private fun timeLabel(context: android.content.Context, hm: String): String {
     val t = java.time.LocalTime.of(parts.getOrNull(0)?.toIntOrNull() ?: 0, parts.getOrNull(1)?.toIntOrNull() ?: 0)
     val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a"
     return t.format(java.time.format.DateTimeFormatter.ofPattern(pattern, Locale.getDefault()))
+}
+
+
+/** Assistant mode: whether holding the home button opens RAIN, and the way to change it. */
+@Composable
+private fun AssistantRow(name: String) {
+    val context = LocalContext.current
+    var on by remember { mutableStateOf(Phone.isDefaultAssistant(context)) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { on = Phone.isDefaultAssistant(context) }
+    GroupRow(
+        "Assistant app",
+        if (on) "Holding the home button opens $name." else "Make $name open when you hold the home button.",
+        RainIcons.Phone,
+        onClick = { Phone.openAssistantSettings(context) },
+    ) {
+        Text(if (on) "On" else "Off", color = Rain.muted, fontSize = 15.sp)
+    }
 }

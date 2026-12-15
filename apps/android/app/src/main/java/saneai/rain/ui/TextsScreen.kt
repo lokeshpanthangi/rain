@@ -82,6 +82,10 @@ fun TextsScreen(app: RainApp, name: String, top: Dp, bottom: Dp) {
     // Checked again each time the person comes back from the phone's settings.
     var assistant by remember { mutableStateOf(Phone.isDefaultAssistant(context)) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { assistant = Phone.isDefaultAssistant(context) }
+    // Back from picking RAIN as the assistant after asking for texts: ask for texts now.
+    LaunchedEffect(assistant) {
+        if (assistant && on && !Phone.textsAllowed(context)) turnOn()
+    }
     var period by remember { mutableStateOf(SpendPeriod.MONTH) }
     var spend by remember { mutableStateOf<SpendSummary?>(null) }
     var overview by remember { mutableStateOf<TextsOverview?>(null) }
@@ -108,7 +112,11 @@ fun TextsScreen(app: RainApp, name: String, top: Dp, bottom: Dp) {
                             "and finds bills and deliveries for your day. Reading only: $name never sends a text. " +
                             "Texts with one-time codes are skipped and never shown or saved.",
                     )
-                    if (!assistant) {
+                    val stopped by app.prefs.textsStopped.collectAsState()
+                    if (!assistant && stopped) {
+                        Note("$name stopped reading your texts because it's no longer your digital assistant app. Android lets only that app read texts. Make $name your assistant again to turn texts back on.")
+                        Pill("Choose assistant app", onClick = { Phone.openAssistantSettings(context) }, height = 48.dp)
+                    } else if (!assistant) {
                         Note("First, make $name your digital assistant app. Android lets only that app read texts.")
                         Pill("Choose assistant app", onClick = { Phone.openAssistantSettings(context) }, height = 48.dp)
                     } else {

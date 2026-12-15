@@ -61,6 +61,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
             <!-- Share a text, a link or a message from another app into the chat box. -->
+            <!-- Assistant mode: holding the home button (or the phone's assistant
+                 gesture) opens RAIN once the person picks it as their digital
+                 assistant app. Both builds; only "full" then reads texts. -->
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />

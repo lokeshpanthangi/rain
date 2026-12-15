@@ -309,7 +309,7 @@ pub(crate) fn due_in(from: &str, body: &str, today: Ymd) -> Option<Found> {
 }
 
 /// The same payment's name, however it was written.
-fn norm(name: &str) -> String {
+pub(crate) fn norm(name: &str) -> String {
     name.to_lowercase()
         .chars()
         .filter(char::is_ascii_alphanumeric)
@@ -318,7 +318,7 @@ fn norm(name: &str) -> String {
 
 /// Two names for the same payee: one holds the other ("Airtel" and
 /// "Airtel Xstream"), or they share a first word of 4 letters or more.
-fn same_payee(a: &str, b: &str) -> bool {
+pub(crate) fn same_payee(a: &str, b: &str) -> bool {
     let (na, nb) = (norm(a), norm(b));
     if na.is_empty() || nb.is_empty() {
         return false;
@@ -617,7 +617,7 @@ fn cap(text: &str) -> String {
         .unwrap_or_default()
 }
 
-fn keep(
+pub(crate) fn keep(
     tx: &rusqlite::Transaction<'_>,
     source_ref: &str,
     f: &Found,

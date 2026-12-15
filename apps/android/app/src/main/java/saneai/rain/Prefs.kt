@@ -89,6 +89,20 @@ class Prefs(context: Context) {
         store.edit().putBoolean(READ_TEXTS, on).apply()
     }
 
+    /** RAIN held the assistant role the last time the app looked. */
+    var wasAssistant: Boolean
+        get() = store.getBoolean(WAS_ASSISTANT, false)
+        set(value) = store.edit().putBoolean(WAS_ASSISTANT, value).apply()
+
+    private val textsStoppedFlow = MutableStateFlow(store.getBoolean(TEXTS_STOPPED, false))
+    /** Texts stopped because RAIN stopped being the assistant app; the Texts page says so. */
+    val textsStopped: StateFlow<Boolean> = textsStoppedFlow.asStateFlow()
+
+    fun setTextsStopped(on: Boolean) {
+        textsStoppedFlow.value = on
+        store.edit().putBoolean(TEXTS_STOPPED, on).apply()
+    }
+
     private val phoneCalendarFlow = MutableStateFlow(store.getBoolean(PHONE_CALENDAR, false))
     /** The day brief reads the phone's own calendar. Off unless the person turns it on. */
     val phoneCalendar: StateFlow<Boolean> = phoneCalendarFlow.asStateFlow()
@@ -100,6 +114,8 @@ class Prefs(context: Context) {
 
     private companion object {
         const val READ_TEXTS = "read_texts"
+        const val WAS_ASSISTANT = "was_assistant"
+        const val TEXTS_STOPPED = "texts_stopped"
         const val PHONE_CALENDAR = "phone_calendar"
         const val LOOK = "look"
         const val SIZE = "ui_size"

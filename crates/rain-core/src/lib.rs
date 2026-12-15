@@ -33,6 +33,7 @@ mod dates;
 mod db;
 mod docs;
 mod dues;
+mod filing;
 mod mcp;
 mod model;
 mod nudge;
@@ -1898,10 +1899,10 @@ impl RainCore {
             if host.is_some_and(|h| h.can_read_texts()) {
                 kit.tools.extend(texts::text_tools());
             }
-            if host.is_some_and(|h| h.can_read_texts()) || !self.linked_apps()?.is_empty() {
-                kit.tools.push(dues::bills_tool());
-                kit.tools.push(trips::trips_tool());
-            }
+            // Bills and trips told in any chat go on the same lists the scans fill.
+            kit.tools.push(dues::bills_tool());
+            kit.tools.push(trips::trips_tool());
+            kit.tools.extend(filing::filing_tools());
             if host.is_some_and(|h| h.has_browser()) {
                 kit.tools.extend(browser::browser_tools());
             }
@@ -2364,6 +2365,21 @@ impl RainCore {
                 let host = host.ok_or("Trips can only be read while the person is here.")?;
                 activity("Looking at your trips");
                 self.trips_for_model(host)
+            }
+            filing::SAVE_BILL => {
+                let host = host.ok_or("Bills can only be filed while the person is here.")?;
+                activity("Adding to your bills");
+                self.save_bill_for_model(host, input)
+            }
+            filing::BILL_PAID => {
+                let host = host.ok_or("Bills can only be changed while the person is here.")?;
+                activity("Marking a bill paid");
+                self.bill_paid_for_model(host, input)
+            }
+            filing::SAVE_TRIP => {
+                let host = host.ok_or("Trips can only be filed while the person is here.")?;
+                activity("Adding to your trips");
+                self.save_trip_for_model(host, input)
             }
             assist::LIST_EVENTS => {
                 let host = host.ok_or("Calendars can only be read while the person is here.")?;

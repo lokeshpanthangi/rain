@@ -475,6 +475,9 @@ pub(crate) fn is_builtin(name: &str) -> bool {
         LIST_EVENTS,
         UPCOMING_BILLS,
         UPCOMING_TRIPS,
+        crate::filing::SAVE_BILL,
+        crate::filing::BILL_PAID,
+        crate::filing::SAVE_TRIP,
     ]
     .contains(&name)
 }

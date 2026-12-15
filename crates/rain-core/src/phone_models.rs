@@ -580,7 +580,11 @@ mod tests {
     #[test]
     fn the_list_picks_by_memory() {
         let small = list(None, 3_800_000_000);
-        assert!(small.iter().any(|m| m.id == "gemma-4-e2b" && m.recommended && !m.fits));
+        assert!(
+            small
+                .iter()
+                .any(|m| m.id == "gemma-4-e2b" && m.recommended && !m.fits)
+        );
         assert!(small.iter().any(|m| m.id == "qwen3.5-4b" && !m.fits));
         let roomy = list(None, 7_600_000_000);
         assert!(
@@ -593,7 +597,11 @@ mod tests {
         // Only models free for paid apps are offered.
         let ids: Vec<_> = roomy.iter().map(|m| m.id.as_str()).collect();
         assert_eq!(ids, ["gemma-4-e2b", "qwen3.5-4b"]);
-        assert!(roomy.iter().all(|m| m.licence == "Apache 2.0" && m.runs_here));
+        assert!(
+            roomy
+                .iter()
+                .all(|m| m.licence == "Apache 2.0" && m.runs_here)
+        );
     }
 
     #[test]

@@ -53,6 +53,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -104,6 +108,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import saneai.rain.Opens
 import saneai.rain.AppTools
 import saneai.rain.Models
 import saneai.rain.OnDeviceModel
@@ -463,8 +468,32 @@ private val suggestions = listOf(
  * last line in view on its own, with no scrolling on every word.
  */
 @Composable
-fun ChatPane(chat: ChatController, app: RainApp, name: String, top: Dp, bottom: Dp) {
+fun ChatPane(
+    chat: ChatController,
+    app: RainApp,
+    name: String,
+    top: Dp,
+    bottom: Dp,
+    onReadingBack: (Boolean) -> Unit = {},
+) {
     val listState = rememberLazyListState()
+    // Reading back through older messages tucks the tabs away so only the
+    // message bar stays; any move toward the newest, or reaching it, brings
+    // them back. Read from the finger, not the list, so the dock changing
+    // height can't flip it back and forth.
+    val atNewest by remember { derivedStateOf { !listState.canScrollBackward } }
+    LaunchedEffect(atNewest) { if (atNewest) onReadingBack(false) }
+    val readBack = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.UserInput) {
+                    // Reversed list: the finger moving down shows older messages.
+                    if (available.y > 6f && listState.canScrollForward) onReadingBack(true) else if (available.y < -6f) onReadingBack(false)
+                }
+                return Offset.Zero
+            }
+        }
+    }
     val doing by AppTools.doing.collectAsState()
     val asking by AppTools.asking.collectAsState()
     val reduced = LocalReducedMotion.current
@@ -480,7 +509,7 @@ fun ChatPane(chat: ChatController, app: RainApp, name: String, top: Dp, bottom: 
         if (count > 0 && listState.firstVisibleItemIndex > 0) listState.animateScrollToItem(0)
     }
 
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().nestedScroll(readBack)) {
         LazyColumn(
             state = listState,
             reverseLayout = true,
@@ -886,6 +915,14 @@ fun MessageBar(chat: ChatController, app: RainApp, name: String, onAdd: () -> Un
         }
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         if (micAllowed()) startListening() else explainMic = true
+    }
+
+    // Opened from the assistant gesture: listen straight away, but never ask for the mic unprompted.
+    val listenAsked by Opens.listen.collectAsState()
+    LaunchedEffect(listenAsked) {
+        if (!listenAsked) return@LaunchedEffect
+        Opens.listen.value = false
+        if (!chat.busy && !listening && micAllowed() && app.voice.canListen()) startListening()
     }
 
     val hasInput = chat.draft.isNotBlank() || chat.pending.isNotEmpty()
