@@ -334,39 +334,6 @@ private fun Strip(onClick: (() -> Unit)? = null, content: @Composable androidx.c
     )
 }
 
-/** Above the message bar while the browser has a page: tap to watch. */
-@Composable
-fun BrowserPill(name: String) {
-    val active by Browser.active.collectAsState()
-    val showing by Browser.showing.collectAsState()
-    val held by Browser.held.collectAsState()
-    val working by Browser.working.collectAsState()
-    val space by Browser.space.collectAsState()
-    if (!active || showing) return
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .agentGlow(working, glowColor(space), corner = 26.dp, spread = 5.dp)
-            .clip(RoundedCornerShape(50))
-            .background(Rain.s1)
-            .border(1.dp, Rain.line, RoundedCornerShape(50))
-            .clickable { Browser.showing.value = true }
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Icon(RainIcons.Globe, null, tint = Rain.ink2, modifier = Modifier.size(18.dp))
-        Text(
-            if (held) "You have the browser" else "$name has a page open",
-            color = Rain.ink,
-            fontSize = 14.sp,
-            modifier = Modifier.weight(1f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text("Watch", color = Rain.ink, fontWeight = Heavy, fontSize = 14.sp)
-    }
-}
 
 @Composable
 private fun RoundIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {

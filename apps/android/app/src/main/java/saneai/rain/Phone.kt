@@ -149,9 +149,12 @@ object Phone {
     }
 
     /** Today's phone calendar, from local midnight to the next. */
-    fun today(app: RainApp): List<PhoneItem> {
+    fun today(app: RainApp): List<PhoneItem> = on(app, java.time.LocalDate.now())
+
+    /** The phone calendar's items on one day. */
+    fun on(app: RainApp, day: java.time.LocalDate): List<PhoneItem> {
         val zone = java.time.ZoneId.systemDefault()
-        val start = java.time.LocalDate.now(zone).atStartOfDay(zone).toEpochSecond()
+        val start = day.atStartOfDay(zone).toEpochSecond()
         return calendar(app, start, start + 86_400)
     }
 }

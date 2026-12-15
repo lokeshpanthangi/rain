@@ -5,7 +5,14 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -62,7 +69,14 @@ fun BriefScreen(
     onTexts: () -> Unit = {},
     onBills: () -> Unit = {},
     onTrips: () -> Unit = {},
+    /** The day shown; null is today. */
+    day: java.time.LocalDate? = null,
+    onDay: (java.time.LocalDate?) -> Unit = {},
+    /** The calendar to pick a day is open. */
+    picking: Boolean = false,
+    onPicking: (Boolean) -> Unit = {},
 ) {
+    val shownDay = day?.takeIf { it != java.time.LocalDate.now() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var brief by remember { mutableStateOf<DayBrief?>(null) }
@@ -76,9 +90,12 @@ fun BriefScreen(
     val now = minuteTick()
 
     suspend fun reload() {
-        io { app.core.dayBrief(Phone.today(app)) }.onSuccess { brief = it; error = null }.onFailure { error = it.friendly() }
+        io {
+            if (shownDay == null) app.core.dayBrief(Phone.today(app))
+            else app.core.dayBriefOn(shownDay.toString(), Phone.on(app, shownDay))
+        }.onSuccess { brief = it; error = null }.onFailure { error = it.friendly() }
         io { app.core.appLinks().any { it.linked } }.onSuccess { linked = it }
-        if (Phone.canReadTexts(app)) {
+        if (shownDay == null && Phone.canReadTexts(app)) {
             io { app.core.spendSummary(AppTools(app), SpendPeriod.TODAY) }.onSuccess { spend = it }
         } else {
             spend = null
@@ -95,11 +112,12 @@ fun BriefScreen(
         }
     }
 
-    LaunchedEffect(now, phoneCalendar, readTexts) { reload() }
+    LaunchedEffect(now, phoneCalendar, readTexts, shownDay) { reload() }
     // Read mail, calendars and texts again when the last look is old, or
     // when something the brief reads was just connected.
     LaunchedEffect(brief?.madeAt, stale) {
         val b = brief ?: return@LaunchedEffect
+        if (shownDay != null) return@LaunchedEffect
         val old = b.madeAt?.let { System.currentTimeMillis() / 1000 - it > STALE_SECONDS } ?: true
         val hasSource = linked || Phone.canReadTexts(app)
         if (stale || (old && hasSource)) {
@@ -122,10 +140,34 @@ fun BriefScreen(
         }
     }
 
+    if (picking) {
+        DayPicker(
+            initial = shownDay ?: java.time.LocalDate.now(),
+            confirm = "Show",
+            onPick = { picked ->
+                onPicking(false)
+                onDay(picked.takeIf { it != java.time.LocalDate.now() })
+            },
+            onClose = { onPicking(false) },
+        )
+    }
+
     PageList(top, bottom) {
         item(key = "head") {
             Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(brief?.dateLine.orEmpty(), color = Rain.muted, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                // The date opens the calendar, to see any other day.
+                Row(
+                    Modifier
+                        .clip(RoundedCornerShape(50))
+                        .clickable(onClickLabel = "Pick a day") { onPicking(true) }
+                        .semantics(mergeDescendants = true) { contentDescription = "Pick a day, showing ${brief?.dateLine.orEmpty()}" }
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(RainIcons.Calendar, null, tint = Rain.muted, modifier = Modifier.size(18.dp))
+                    Text(brief?.dateLine.orEmpty(), color = Rain.muted, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                }
                 Text(
                     brief?.greeting ?: " ",
                     color = Rain.ink,
@@ -136,7 +178,20 @@ fun BriefScreen(
                 Text(brief?.summary.orEmpty(), color = Rain.ink2, fontSize = 17.sp)
             }
         }
-        item(key = "look") {
+        if (shownDay != null) item(key = "back") {
+            Text(
+                "Back to today",
+                color = Rain.ink,
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(Rain.s2)
+                    .clickable { onDay(null) }
+                    .padding(horizontal = 14.dp, vertical = 9.dp),
+            )
+        }
+        if (shownDay == null) item(key = "look") {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(
                     Modifier
@@ -168,11 +223,14 @@ fun BriefScreen(
             item(key = "todo") {
                 Card {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("To do today", color = Rain.ink, fontWeight = FontWeight.Bold, fontSize = 19.sp, modifier = Modifier.weight(1f))
+                        Text(if (shownDay == null) "To do today" else "To do", color = Rain.ink, fontWeight = FontWeight.Bold, fontSize = 19.sp, modifier = Modifier.weight(1f))
                         if (b.items.isNotEmpty()) Text("${done.size} of ${b.items.size} done", color = Rain.muted, fontSize = 14.sp)
                     }
                     if (b.items.isEmpty()) {
-                        Note("Nothing for today yet. Add a task, or ask $name to remind you of something.")
+                        Note(
+                            if (shownDay == null) "Nothing for today yet. Add a task, or ask $name to remind you of something."
+                            else "Nothing on this day yet. Add a task for it, or ask $name to remind you.",
+                        )
                     }
                     (open + done).forEach { item ->
                         TickRow(

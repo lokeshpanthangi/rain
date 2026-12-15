@@ -25,6 +25,7 @@ form_urlencoded.workspace = true
 lopdf = { version = "0.48", default-features = false }
 # Skills arrive as ZIPs (Claude's .skill files); Word, PowerPoint and Excel are ZIPs too.
 flate2 = "1"
+resvg = { version = "0.45", default-features = false, features = ["text", "system-fonts"] }
 
 # Models downloaded to the phone run in llama.cpp, inside the core. 64-bit
 # only: older 32-bit phones haven't the memory for them.

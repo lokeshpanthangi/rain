@@ -15,6 +15,10 @@ import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -294,6 +298,38 @@ class UiTour {
     private fun count(text: String, substring: Boolean = false) =
         compose.onAllNodesWithText(text, substring = substring, useUnmergedTree = true).fetchSemanticsNodes().size
 
+    /** A tab in the bottom bar, which shows an icon and reads out its name. */
+    private fun tab(label: String): SemanticsNodeInteraction =
+        compose.onNode(hasContentDescription(label) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+
+    private fun countDesc(desc: String) =
+        compose.onAllNodesWithContentDescription(desc).fetchSemanticsNodes().size
+
+    /** Opens the side menu, then Settings in it: the top bar has no Settings button. */
+    private fun openSettings() {
+        compose.onNodeWithContentDescription("Spaces").performClick()
+        compose.waitUntil(10_000) { countDesc("Settings") > 0 }
+        compose.onNodeWithContentDescription("Settings").performClick()
+    }
+
+    /** A file Juno made, as the app would hand it to another app to open. */
+    private fun opensMadeFile(name: String, mime: String) {
+        val app = compose.activity.application as RainApp
+        val file = app.core.listConversations().asSequence()
+            .flatMap { app.core.messages(it.id).asSequence() }
+            .flatMap { it.attachments.asSequence() }
+            .firstOrNull { it.name == name } ?: throw AssertionError("$name isn't saved on a reply")
+        check(file.mime == mime) { "$name is ${file.mime}" }
+        val uri = androidx.core.content.FileProvider.getUriForFile(app, app.packageName + ".files", File(file.path))
+        val bytes = app.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
+        check(bytes.size > 100) { "$name is empty" }
+        when (mime) {
+            "image/png" -> check(bytes[1] == 'P'.code.toByte() && bytes[2] == 'N'.code.toByte()) { "$name isn't a PNG" }
+            "application/pdf" -> check(String(bytes, 0, 5) == "%PDF-") { "$name isn't a PDF" }
+        }
+        println("UiTour $name opens: ${bytes.size} bytes")
+    }
+
     private fun send(words: String) {
         compose.onNode(hasSetTextAction()).performTextInput(words)
         compose.onNodeWithContentDescription("Send").performClick()
@@ -384,10 +420,14 @@ class UiTour {
             val list = compose.onNode(hasText("Your day"), useUnmergedTree = true)
             list.performTouchInput { swipeDown(durationMillis = 400) }
             compose.waitForIdle()
-            println("UiTour read-back hid the tabs: ${count("Browser") == 0}")
+            println("UiTour read-back hid the tabs: ${countDesc("Browser") == 0}")
             compose.onAllNodes(hasText("call the bank", substring = true), useUnmergedTree = true).onFirst()
                 .performTouchInput { swipeUp(durationMillis = 400) }
-            compose.waitUntil(10_000) { count("Browser") == 1 }
+            compose.waitUntil(10_000) { countDesc("Browser") == 1 }
+            // Icons only in the bottom bar: no tab names written out.
+            check(count("Today") == 0 && count("Routines") == 0) { "The tabs show names" }
+            // Nothing on the right of the top bar any more.
+            check(countDesc("Connections") == 0 && countDesc("Settings") == 0) { "The top bar still has icons" }
         }
         step("drawer") {
             compose.onNodeWithContentDescription("Spaces").performClick()
@@ -417,9 +457,9 @@ class UiTour {
             waitFor("Your day")
         }
         step("routines") {
-            waitFor("Routines")
+            compose.waitUntil(10_000) { countDesc("Routines") > 0 }
             compose.mainClock.autoAdvance = false
-            text("Routines").performClick()
+            tab("Routines").performClick()
             compose.mainClock.advanceTimeBy(140)
             shot("routines-mid-slide")
             compose.mainClock.autoAdvance = true
@@ -430,8 +470,36 @@ class UiTour {
             reveal("Morning news")
         }
         step("today") {
-            text("Today").performClick()
+            tab("Today").performClick()
             waitFor("To do today")
+        }
+        step("today-calendar") {
+            // Tapping Today again opens the calendar.
+            tab("Today, pick a day").performClick()
+            waitFor("Show")
+            val today = java.time.LocalDate.now()
+            val tomorrow = today.plusDays(1)
+            val other = if (tomorrow.month == today.month) tomorrow else today.minusDays(1)
+            compose.onAllNodes(hasText(other.dayOfMonth.toString()) and hasClickAction())[0].performClick()
+            text("Show").performClick()
+            waitFor("Back to today")
+            if (other == tomorrow) {
+                waitFor("Tomorrow")
+                // The reminder set in the chat for tomorrow at 9 is on tomorrow's list.
+                waitFor("Call the bank", seconds = 20)
+            } else {
+                waitFor("Yesterday")
+            }
+            check(count("To do today") == 0) { "Still showing today" }
+        }
+        step("today-back") {
+            text("Back to today").performClick()
+            waitFor("To do today")
+            // The date on the page opens the calendar too.
+            compose.onNodeWithContentDescription("Pick a day", substring = true).performClick()
+            waitFor("Show")
+            text("Cancel").performClick()
+            compose.waitUntil(10_000) { count("Show") == 0 }
         }
         step("bills") {
             reveal("Bills")
@@ -449,7 +517,7 @@ class UiTour {
             waitFor("To do today")
         }
         step("tasks") {
-            text("Tasks").performClick()
+            tab("Tasks").performClick()
             waitFor("Add a task")
         }
         step("task-added") {
@@ -472,7 +540,11 @@ class UiTour {
             waitFor("Write a skill")
         }
         step("connections") {
-            compose.onNodeWithContentDescription("Connections").performClick()
+            // Connections live in Settings now, not in the top bar.
+            openSettings()
+            waitFor("Done")
+            reveal("Connections")
+            text("Connections").performClick()
             waitFor("Start here")
             waitFor("connected", substring = true)
         }
@@ -542,8 +614,41 @@ class UiTour {
             compose.waitUntil(15_000) { compose.onAllNodesWithText("Hand back").fetchSemanticsNodes().isEmpty() && compose.onAllNodesWithText("Take control").fetchSemanticsNodes().isEmpty() }
         }
         step("chat-again") {
-            text("Chat").performClick()
+            tab("Chat").performClick()
             waitFor("Your day")
+        }
+        step("make-image") {
+            send("Make a test PNG")
+            waitFor("attached it", substring = true, seconds = 30)
+            compose.waitUntil(15_000) { countDesc("Test card.png") > 0 }
+            check(count("No file came", substring = true) == 0) { "The picture didn't come with the reply" }
+            opensMadeFile("Test card.png", "image/png")
+        }
+        step("make-pdf") {
+            send("Make a PDF of my tasks")
+            waitFor("attached.", substring = true, seconds = 30)
+            compose.waitUntil(15_000) { count("Tasks.pdf") > 0 }
+            check(count("No file came", substring = true) == 0) { "The PDF didn't come with the reply" }
+            opensMadeFile("Tasks.pdf", "application/pdf")
+        }
+        step("parallel-runs") {
+            send("Take your time and write it out slowly")
+            waitFor("Slow start", substring = true, seconds = 30)
+            // Open a new space while that reply is still being written.
+            compose.onNodeWithContentDescription("Spaces").performClick()
+            waitFor("New space")
+            text("New space").performClick()
+            waitFor("What should Juno do?")
+            check(count("Slow reply finished.", substring = true) == 0) { "The slow reply ended before the switch" }
+            // The new space works at the same time.
+            send("Reply with the word OK")
+            waitFor("OK", seconds = 30)
+            // Back in the first chat, the first reply went on and finished.
+            compose.onNodeWithContentDescription("Spaces").performClick()
+            waitFor("Everything")
+            text("Everything").performClick()
+            waitFor("Slow reply finished.", substring = true, seconds = 60)
+            check(count("stopped", substring = true) == 0) { "The first reply was stopped" }
         }
         step("chat-attach-menu") {
             compose.onNodeWithContentDescription("Add to chat").performClick()
@@ -556,7 +661,7 @@ class UiTour {
             compose.waitUntil(10_000) { count("Camera") == 0 }
         }
         step("settings") {
-            compose.onNodeWithContentDescription("Settings").performClick()
+            openSettings()
             waitFor("Done")
         }
         step("settings-dark") {
@@ -588,7 +693,7 @@ class UiTour {
         }
         step("back-to-phone-look") {
             text("Not now").performClick()
-            compose.onNodeWithContentDescription("Settings").performClick()
+            openSettings()
             waitFor("Done")
             text("Phone").performClick()
             text("Done").performClick()

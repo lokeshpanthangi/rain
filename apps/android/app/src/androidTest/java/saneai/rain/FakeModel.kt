@@ -68,12 +68,22 @@ class FakeModel : AutoCloseable {
             val result = last.optString("content")
             return when {
                 result.contains("said no", ignoreCase = true) -> "Okay, I won't add it." to null
+                said.contains("png") -> "I made **Test card.png** and attached it." to null
+                said.contains("pdf") -> "Here are your tasks in **Tasks.pdf**, attached." to null
                 said.contains("routine") -> "Done. **Morning news** will run every day, and I'll let you know when it's ready." to null
                 else -> "Done. I'll remind you **tomorrow at 9:00** to call the bank." to null
             }
         }
         return when {
             said.contains("reply with the word ok") -> "OK" to null
+            said.contains("png") -> "" to ("make_image" to JSONObject()
+                .put("title", "Test card")
+                .put("svg", "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 120'><rect width='240' height='120' fill='#9fd36a'/><text x='20' y='70' font-size='28'>RAIN test</text></svg>"))
+            said.contains("pdf") -> "" to ("make_document" to JSONObject()
+                .put("kind", "pdf")
+                .put("title", "Tasks")
+                .put("content", "# Tasks\n\n- Pay the electricity bill\n- Call the bank"))
+            said.contains("take your time") -> SLOW to null
             said.contains("remind") -> "" to ("set_reminder" to JSONObject()
                 .put("text", "Call the bank")
                 .put("at", "${LocalDate.now().plusDays(1)} 09:00"))
@@ -139,6 +149,9 @@ class FakeModel : AutoCloseable {
         .put("function", JSONObject().put("name", call.first).put("arguments", call.second.toString()))
 
     companion object {
+        /** A long reply, about 10 seconds, so the test can open another chat while it's written. */
+        val SLOW = "Slow start. " + List(380) { "still writing" }.joinToString(" ") + ". Slow reply finished."
+
         val PLAN = """
             ## Your day
 

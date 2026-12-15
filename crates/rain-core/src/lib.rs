@@ -469,6 +469,9 @@ pub struct RainCore {
     web: ureq::Agent,
     prices: PriceTable,
     cancel: Arc<AtomicBool>,
+    /// One stop flag per chat with a reply being written, so chats run side
+    /// by side and stopping one leaves the others going.
+    runs: Mutex<HashMap<String, Arc<AtomicBool>>>,
     clock: Mutex<assist::Clock>,
     /// Where downloaded models live; the app sets it, else next to the database.
     models_dir: Mutex<Option<std::path::PathBuf>>,
@@ -517,6 +520,64 @@ fn not_blank(text: &str, what: &str) -> Result<String, RainError> {
     }
 }
 
+/// Added when a reply talks of a file it made or attached but no file came
+/// with it, so the person isn't left looking for one.
+const NO_FILE_NOTE: &str = "\n\n(No file came with this reply, so nothing is attached. \
+Ask again and I'll make it.)";
+
+/// Whether a reply says it made or attached a file.
+fn claims_a_file(text: &str) -> bool {
+    let t = text.to_lowercase();
+    let says = [
+        "attached", "i made", "i've made", "i have made", "i created", "i've created",
+        "i have created", "here is your", "here's your", "i've saved", "i saved",
+    ]
+    .iter()
+    .any(|w| t.contains(w));
+    let file = [
+        ".pdf", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".docx", ".pptx", ".xlsx", ".csv",
+        " pdf", " png", " image", " picture", "spreadsheet", "slide deck",
+    ]
+    .iter()
+    .any(|w| t.contains(w));
+    says && file && !t.contains("attach a file") && !t.contains("you attached")
+}
+
+thread_local! {
+    /// The stop flag of the chat reply being written on this thread.
+    static RUN_STOP: std::cell::RefCell<Option<Arc<AtomicBool>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+fn run_stop() -> Option<Arc<AtomicBool>> {
+    RUN_STOP.with(|s| s.borrow().clone())
+}
+
+/// Keeps a chat's stop flag registered while its reply is written.
+struct RunGuard<'a> {
+    core: &'a RainCore,
+    id: String,
+    flag: Arc<AtomicBool>,
+}
+
+impl<'a> RunGuard<'a> {
+    fn start(core: &'a RainCore, id: &str, flag: Arc<AtomicBool>) -> Self {
+        core.runs().insert(id.to_owned(), flag.clone());
+        RUN_STOP.with(|s| *s.borrow_mut() = Some(flag.clone()));
+        Self { core, id: id.to_owned(), flag }
+    }
+}
+
+impl Drop for RunGuard<'_> {
+    fn drop(&mut self) {
+        RUN_STOP.with(|s| *s.borrow_mut() = None);
+        let mut runs = self.core.runs();
+        if runs.get(&self.id).is_some_and(|f| Arc::ptr_eq(f, &self.flag)) {
+            runs.remove(&self.id);
+        }
+    }
+}
+
 /// Passes reply text to the app and stops when the app or `cancel` says so.
 struct Relay {
     inner: Arc<dyn ReplyListener>,
@@ -547,6 +608,7 @@ impl RainCore {
             web: tools::web_agent(),
             prices: model::prices(),
             cancel: Arc::new(AtomicBool::new(false)),
+            runs: Mutex::new(HashMap::new()),
             clock: Mutex::new(assist::Clock::default()),
             models_dir: Mutex::new(
                 std::path::Path::new(&path)
@@ -658,7 +720,7 @@ impl RainCore {
         )?;
         let rows = stmt.query_map(params![conversation_id], read_message)?;
         let mut list: Vec<Message> = rows.collect::<Result<_, _>>()?;
-        for m in list.iter_mut().filter(|m| m.role == Role::User) {
+        for m in list.iter_mut() {
             m.attachments = attach::of(&db, &m.id)?;
         }
         Ok(list)
@@ -688,6 +750,9 @@ impl RainCore {
         let wire = wire_for(&choice)?;
         let model_name = model_name(&choice);
         self.cancel.store(false, Ordering::Relaxed);
+        // This chat's own stop flag, for as long as this reply is written.
+        let stop = Arc::new(AtomicBool::new(false));
+        let _run = RunGuard::start(self, &conversation_id, stop.clone());
 
         // Save the person's message and read what the model needs, then let
         // go of the database before the network call.
@@ -729,7 +794,7 @@ impl RainCore {
 
         let relay = Arc::new(Relay {
             inner: listener,
-            cancel: self.cancel.clone(),
+            cancel: stop.clone(),
         });
         let mut made = Vec::new();
         let reply = match wire {
@@ -770,7 +835,7 @@ impl RainCore {
                     text,
                     Usage::default(),
                     StopReason::EndTurn,
-                    self.cancel.load(Ordering::Relaxed),
+                    stop.load(Ordering::Relaxed),
                 )
             }
             None if choice.provider == Provider::OnDevice => {
@@ -793,7 +858,7 @@ impl RainCore {
                     text,
                     Usage::default(),
                     StopReason::EndTurn,
-                    self.cancel.load(Ordering::Relaxed),
+                    stop.load(Ordering::Relaxed),
                 )
             }
             None => model::echo(&text, &mut |piece| relay.on_text(piece.to_owned())),
@@ -807,6 +872,12 @@ impl RainCore {
                     "The model sent an empty reply.".into()
                 },
             });
+        }
+
+        // Never let a reply say a file is attached when none was made.
+        let mut reply = reply;
+        if made.is_empty() && claims_a_file(&reply.text) {
+            reply.text.push_str(NO_FILE_NOTE);
         }
 
         let at = now();
@@ -930,9 +1001,24 @@ impl RainCore {
         suggestions_from(&text)
     }
 
-    /// Stop the reply being written now, if any. What arrived is kept.
+    /// Stop every reply being written now, if any. What arrived is kept.
     pub fn cancel(&self) {
         self.cancel.store(true, Ordering::Relaxed);
+        for flag in self.runs().values() {
+            flag.store(true, Ordering::Relaxed);
+        }
+    }
+
+    /// Stop only the reply being written in this chat. Other chats go on.
+    pub fn cancel_conversation(&self, conversation_id: String) {
+        if let Some(flag) = self.runs().get(&conversation_id) {
+            flag.store(true, Ordering::Relaxed);
+        }
+    }
+
+    /// Chats with a reply being written now.
+    pub fn running_conversations(&self) -> Vec<String> {
+        self.runs().keys().cloned().collect()
     }
 
     // --- Memory -------------------------------------------------------------
@@ -1828,12 +1914,12 @@ impl RainCore {
             if wants_tools {
                 let mut results = Vec::with_capacity(reply.tool_calls.len());
                 for call in &reply.tool_calls {
-                    if self.cancel.load(Ordering::Relaxed) {
+                    if self.stopped() {
                         break;
                     }
                     results.push(self.run_tool(call, &mut kit, host, &mut clients));
                 }
-                if self.cancel.load(Ordering::Relaxed) {
+                if self.stopped() {
                     total.cancelled = true;
                     break;
                 }
@@ -1877,6 +1963,7 @@ impl RainCore {
         if self.made_dir.is_some() {
             kit.tools.push(docs::make_tool());
             kit.tools.push(docs::edit_tool());
+            kit.tools.push(docs::image::tool());
             kit.made_dir.clone_from(&self.made_dir);
         }
         if let Some(dir) = self.skills_dir() {
@@ -1927,6 +2014,7 @@ impl RainCore {
                         || name == video::WATCH
                         || name == docs::MAKE
                         || name == docs::EDIT_PDF
+                        || name == docs::image::MAKE_IMAGE
                         || assist::is_builtin(&name)
                         || browser::is_browser_tool(&name)
                         || skills::is_skill_tool(&name)
@@ -2043,7 +2131,7 @@ impl RainCore {
                     Err(reason) => result(reason, true),
                 }
             }
-            docs::MAKE | docs::EDIT_PDF if kit.made_dir.is_some() => {
+            docs::MAKE | docs::EDIT_PDF | docs::image::MAKE_IMAGE if kit.made_dir.is_some() => {
                 let Some(dir) = kit.made_dir.clone() else {
                     return result("Files can't be made here.".into(), true);
                 };
@@ -2054,7 +2142,10 @@ impl RainCore {
                         true,
                     );
                 }
-                let outcome = if call.name == docs::MAKE {
+                let outcome = if call.name == docs::image::MAKE_IMAGE {
+                    activity("Drawing the picture".into());
+                    docs::image::make(input, &dir)
+                } else if call.name == docs::MAKE {
                     let kind = input["kind"].as_str().unwrap_or("document").to_uppercase();
                     activity(format!("Making the {kind}"));
                     docs::make(input, &dir)
@@ -2556,10 +2647,23 @@ impl RainCore {
         on_text: &mut dyn FnMut(&str) -> bool,
     ) -> Result<String, RainError> {
         let dir = self.models_dir().ok_or(RainError::NoLocalModel)?;
-        let cancel = self.cancel.clone();
+        let cancel = run_stop().unwrap_or_else(|| self.cancel.clone());
         phone_models::generate(&dir, id, instructions, turns, &mut |piece| {
             !cancel.load(Ordering::Relaxed) && on_text(piece)
         })
+    }
+
+    fn runs(&self) -> MutexGuard<'_, HashMap<String, Arc<AtomicBool>>> {
+        self.runs.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// Whether the reply on this thread should stop: its own chat's flag
+    /// when a chat reply is being written, else the core-wide one.
+    fn stopped(&self) -> bool {
+        run_stop().map_or_else(
+            || self.cancel.load(Ordering::Relaxed),
+            |f| f.load(Ordering::Relaxed),
+        )
     }
 
     fn clock(&self) -> assist::Clock {

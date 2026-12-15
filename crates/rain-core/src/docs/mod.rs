@@ -11,6 +11,7 @@
 //! changed. Nothing here touches the network.
 
 mod edit;
+pub(crate) mod image;
 mod office;
 mod pdf;
 pub(crate) mod zip;

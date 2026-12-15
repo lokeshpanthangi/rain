@@ -2277,3 +2277,155 @@ fn bills_and_trips_told_in_chat_join_the_same_lists() {
         "{trips:?}"
     );
 }
+
+/// Holds a reply at its first piece until the test lets it go.
+struct Gate {
+    pieces: Mutex<Vec<String>>,
+    started: std::sync::mpsc::SyncSender<()>,
+    go: Mutex<std::sync::mpsc::Receiver<()>>,
+}
+
+impl ReplyListener for Gate {
+    fn on_text(&self, text: String) -> bool {
+        let first = {
+            let mut pieces = self.pieces.lock().expect("lock");
+            pieces.push(text);
+            pieces.len() == 1
+        };
+        if first {
+            let _ = self.started.send(());
+            let _ = self.go.lock().expect("lock").recv();
+        }
+        true
+    }
+}
+
+#[test]
+fn chats_reply_side_by_side_and_stopping_one_leaves_the_other() {
+    let (core, _dir) = core();
+    let first = core.create_conversation().expect("first").id;
+    let second = core.create_conversation().expect("second").id;
+
+    let (started_tx, started_rx) = std::sync::mpsc::sync_channel(1);
+    let (go_tx, go_rx) = std::sync::mpsc::channel();
+    let gate = Arc::new(Gate {
+        pieces: Mutex::new(Vec::new()),
+        started: started_tx,
+        go: Mutex::new(go_rx),
+    });
+    let running = {
+        let core = core.clone();
+        let gate = gate.clone();
+        let id = first.clone();
+        std::thread::spawn(move || {
+            core.send_message(id, "one two three four".into(), echo(), gate, None, None, Vec::new())
+        })
+    };
+    started_rx.recv().expect("first reply started");
+    assert_eq!(core.running_conversations(), vec![first.clone()]);
+
+    // A second chat replies in full while the first is still being written.
+    let other = Arc::new(Collect::default());
+    core.send_message(second.clone(), "five six".into(), echo(), other.clone(), None, None, Vec::new())
+        .expect("second reply");
+    assert!(other.joined().contains("five six"));
+
+    // Stopping the second chat does not touch the first.
+    core.cancel_conversation(second.clone());
+    go_tx.send(()).expect("let go");
+    let reply = running.join().expect("thread").expect("first reply");
+    assert!(reply.text.contains("one two three four"), "{}", reply.text);
+    assert!(core.running_conversations().is_empty());
+}
+
+#[test]
+fn a_reply_that_claims_a_file_it_never_made_says_so() {
+    let (core, _dir) = core();
+    let id = core.create_conversation().expect("chat").id;
+    // The echo model says back what it's sent: a claim with no file made.
+    let reply = core
+        .send_message(
+            id,
+            "I made Tasks.pdf and it's attached to this reply.".into(),
+            echo(),
+            Arc::new(Collect::default()),
+            None,
+            None,
+            Vec::new(),
+        )
+        .expect("reply");
+    assert!(reply.text.contains("No file came with this reply"), "{}", reply.text);
+}
+
+#[test]
+fn made_pictures_and_pdfs_come_back_on_the_saved_reply() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("chat").id;
+    let svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 60'><rect width='120' height='60' fill='#9fd36a'/></svg>";
+    let (base, server) = serve_many(vec![
+        (
+            "200 OK",
+            "text/event-stream",
+            tool_call_reply(
+                "make_image",
+                &serde_json::json!({ "title": "Test card", "svg": svg }).to_string(),
+            ),
+        ),
+        (
+            "200 OK",
+            "text/event-stream",
+            tool_call_reply(
+                "make_document",
+                &serde_json::json!({ "kind": "pdf", "title": "Tasks", "content": "# Tasks\n- One" }).to_string(),
+            ),
+        ),
+        ("200 OK", "text/event-stream", text_reply("Both are attached.")),
+    ]);
+    let host = Arc::new(Host::default());
+    let reply = core
+        .send_message(
+            chat.clone(),
+            "Make a test PNG and a PDF of my tasks".into(),
+            home_model(&base),
+            Arc::new(Collect::default()),
+            None,
+            Some(host),
+            Vec::new(),
+        )
+        .expect("reply");
+    server.join().expect("server");
+    let names: Vec<String> = reply.attachments.iter().map(|a| a.name.clone()).collect();
+    assert_eq!(names, ["Test card.png", "Tasks.pdf"]);
+    assert!(!reply.text.contains("No file came"), "{}", reply.text);
+    // Reading the chat again gives the reply its files, for the screen.
+    let saved = core.messages(chat).expect("messages");
+    let last = saved.last().expect("reply saved");
+    assert_eq!(last.attachments.len(), 2);
+    assert_eq!(last.attachments[0].mime, "image/png");
+    assert_eq!(last.attachments[1].mime, "application/pdf");
+}
+
+#[test]
+fn any_day_picked_on_the_calendar_shows_its_own_list() {
+    let (core, _dir) = core();
+    core.set_clock("Asia/Kolkata".into(), 330);
+    core.add_task("Call Amma".into(), "".into(), Some(india_day(0)), None)
+        .expect("today");
+    core.add_task("Book the train".into(), "".into(), Some(india_day(1)), None)
+        .expect("tomorrow");
+    let today = core.day_brief(Vec::new()).expect("today");
+    assert!(today.items.iter().any(|i| i.title == "Call Amma"));
+    assert!(!today.items.iter().any(|i| i.title == "Book the train"));
+
+    let tomorrow = core.day_brief_on(india_day(1), Vec::new()).expect("tomorrow");
+    assert_eq!(tomorrow.day, india_day(1));
+    assert_eq!(tomorrow.greeting, "Tomorrow");
+    let titles: Vec<&str> = tomorrow.items.iter().map(|i| i.title.as_str()).collect();
+    assert_eq!(titles, ["Book the train"]);
+    assert!(tomorrow.summary.contains("1 thing"), "{}", tomorrow.summary);
+
+    let later = core.day_brief_on(india_day(5), Vec::new()).expect("later");
+    assert!(later.items.is_empty());
+    assert!(later.summary.starts_with("Nothing on your list for"), "{}", later.summary);
+    assert!(core.day_brief_on("next week".into(), Vec::new()).is_err());
+}

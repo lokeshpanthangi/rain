@@ -80,6 +80,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -161,8 +162,28 @@ class ChatController(private val app: RainApp, private val scope: CoroutineScope
         private set
 
     val lines = mutableStateListOf<Line>()
-    var busy by mutableStateOf(false)
-        private set
+
+    /**
+     * A reply being written in one chat. It keeps going when the person
+     * opens another chat or space, and shows again when they come back.
+     */
+    private class Run(val words: String, val mineKey: String, val replyKey: String) {
+        var text by mutableStateOf("")
+    }
+
+    /** Replies being written now, by chat. Several chats can run at once. */
+    private val runs = mutableStateMapOf<String, Run>()
+
+    /** A first message is making its new space right now. */
+    private var making by mutableStateOf(false)
+
+    /** This chat has a reply being written. Other chats may too. */
+    val busy: Boolean
+        get() = conversationId?.let { it in runs } ?: making
+
+    /** How many chats have a reply being written now. */
+    val running: Int
+        get() = runs.size
     var loaded by mutableStateOf(false)
         private set
     var draft by mutableStateOf("")
@@ -235,7 +256,8 @@ class ChatController(private val app: RainApp, private val scope: CoroutineScope
     private fun reset() {
         suggesting?.cancel()
         suggestions.clear()
-        if (busy) app.core.cancel()
+        // A reply under way in this chat keeps going: only the screen moves on.
+        making = false
         loading?.cancel()
         title = ""
         color = null
@@ -275,6 +297,13 @@ class ChatController(private val app: RainApp, private val scope: CoroutineScope
             title = t.orEmpty()
             lines.clear()
             m.forEach { lines += Line(it.id, it.role, it.text, id = it.id, attachments = it.attachments) }
+            // Back to a chat whose reply is still being written: show it arriving.
+            runs[id]?.let { run ->
+                if (m.lastOrNull { it.role == Role.USER }?.text?.trim() != run.words) {
+                    lines += Line(run.mineKey, Role.USER, run.words)
+                }
+                lines += Line(run.replyKey, Role.ASSISTANT, run.text, live = true)
+            }
         }.onFailure { error = it.friendly() }
         loaded = true
     }
@@ -336,38 +365,53 @@ class ChatController(private val app: RainApp, private val scope: CoroutineScope
         typing?.cancel()
         if (text == draft) draft = ""
         error = null
-        busy = true
         suggesting?.cancel()
         suggestions.clear()
         sent++
         val mine = Line("sent-u-$sent", Role.USER, words, attachments = files)
         val reply = Line("sent-a-$sent", Role.ASSISTANT, "", live = true)
+        val run = Run(words, mine.key, reply.key)
         lines += mine
         lines += reply
         app.voice.stopSpeaking()
-        AppTools.clearActivity()
+        if (runs.isEmpty()) AppTools.clearActivity()
+        // Where this message was sent from, in case the person moves on
+        // before its new space is made.
+        val view = opened
+        val main = space == null
+        val paint = color
+        val known = conversationId
+        if (known != null) runs[known] = run else making = true
         scope.launch {
-            val id = conversationId ?: io { app.core.createConversation().id }.getOrElse {
-                error = it.friendly()
-                lines.remove(reply)
-                lines.remove(mine)
-                pending += files
-                busy = false
+            val id = known ?: io { app.core.createConversation().id }.getOrElse {
+                if (opened == view) {
+                    error = it.friendly()
+                    lines.remove(reply)
+                    lines.remove(mine)
+                    pending += files
+                    making = false
+                }
                 return@launch
             }.also { newId ->
-                conversationId = newId
-                color?.let { c -> io { app.core.setConversationColor(newId, c) } }
-                if (space == null) app.prefs.setMainChat(newId) else space = newId
+                runs[newId] = run
+                paint?.let { c -> io { app.core.setConversationColor(newId, c) } }
+                if (main) app.prefs.setMainChat(newId)
+                if (opened == view) {
+                    conversationId = newId
+                    if (!main) space = newId
+                    making = false
+                }
             }
             val result = io {
                 app.syncClock()
-                app.core.sendMessage(id, words, Models.choice(app), Streamer(reply.key), OnDeviceModel, tools, files)
+                app.core.sendMessage(id, words, Models.choice(app), Streamer(run), OnDeviceModel, tools, files)
             }
-            settle(id, mine.key, reply.key, result.exceptionOrNull())
-            busy = false
-            AppTools.clearActivity()
+            val shown = conversationId == id
+            settle(id, run, result.exceptionOrNull(), shown)
+            runs.remove(id)
+            if (runs.isEmpty()) AppTools.clearActivity()
             val answer = lines.lastOrNull { it.key == reply.key }
-            if (result.isSuccess && app.prefs.readAloud.value && answer?.id != null) {
+            if (shown && conversationId == id && result.isSuccess && app.prefs.readAloud.value && answer?.id != null) {
                 app.voice.speak(answer.id, answer.text)
             }
             if (result.isSuccess && app.prefs.suggest.value) suggest(id)
@@ -389,7 +433,7 @@ class ChatController(private val app: RainApp, private val scope: CoroutineScope
      * letters at a time; only the newest text is handed over, once a frame,
      * instead of one screen update per piece.
      */
-    private inner class Streamer(private val key: String) : ReplyListener {
+    private inner class Streamer(private val run: Run) : ReplyListener {
         private val sofar = StringBuilder()
         @Volatile private var latest = ""
         private val queued = AtomicBoolean(false)
@@ -400,7 +444,9 @@ class ChatController(private val app: RainApp, private val scope: CoroutineScope
             if (queued.compareAndSet(false, true)) {
                 scope.launch(Dispatchers.Main) {
                     queued.set(false)
-                    update(key) { it.copy(text = latest) }
+                    run.text = latest
+                    // Only touches the screen while this chat is the one open.
+                    update(run.replyKey) { it.copy(text = latest) }
                 }
             }
             return true
@@ -416,27 +462,35 @@ class ChatController(private val app: RainApp, private val scope: CoroutineScope
      * The reply is over. Read what the core saved and give the two lines
      * their ids and final words, in place, under the same keys.
      */
-    private suspend fun settle(id: String, mineKey: String, replyKey: String, failure: Throwable?) {
-        failure?.let { error = it.friendly() }
+    private suspend fun settle(id: String, run: Run, failure: Throwable?, shown: Boolean) {
         val saved = io { app.core.messages(id) }.getOrNull()
+        // The person may have opened another chat meanwhile: then this one
+        // is shown fresh from what was saved when they come back.
+        if (conversationId != id) return
+        if (shown) failure?.let { error = it.friendly() }
         if (title.isBlank()) io { app.core.listConversations().firstOrNull { it.id == id }?.title }.getOrNull()?.let { title = it }
         val user = saved?.lastOrNull { it.role == Role.USER }
         val answer = saved?.lastOrNull()?.takeIf { it.role == Role.ASSISTANT }
-        update(mineKey) { if (user != null) it.copy(id = user.id) else it }
+        update(run.mineKey) { if (user != null) it.copy(id = user.id) else it }
         if (answer != null) {
-            update(replyKey) { it.copy(text = answer.text, id = answer.id, live = false, attachments = answer.attachments) }
+            update(run.replyKey) { it.copy(text = answer.text, id = answer.id, live = false, attachments = answer.attachments) }
         } else {
-            val i = lines.indexOfFirst { it.key == replyKey }
+            val i = lines.indexOfFirst { it.key == run.replyKey }
             if (i >= 0) {
                 if (lines[i].text.isBlank()) lines.removeAt(i) else lines[i] = lines[i].copy(live = false)
             }
         }
     }
 
-    fun stop() = app.core.cancel()
+    /** Stop the reply in this chat only. Replies in other chats go on. */
+    fun stop() {
+        val id = conversationId ?: return
+        app.core.cancelConversation(id)
+    }
 
     fun delete(onDone: () -> Unit) {
         val id = conversationId ?: return
+        app.core.cancelConversation(id)
         scope.launch {
             io {
                 val files = app.core.messages(id).flatMap { it.attachments }
@@ -927,7 +981,7 @@ fun MessageBar(chat: ChatController, app: RainApp, name: String, onAdd: () -> Un
 
     val hasInput = chat.draft.isNotBlank() || chat.pending.isNotEmpty()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        BrowserPill(name)
+        // While Mira has a page open, the glowing Browser button says so; no strip here.
         // Problems show right above the box, where the eyes already are.
         AnimatedVisibility(
             visible = chat.error != null,

@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Home screen widget. Night twins in values-night. -->
-    <color name="widget_ground">#FFE9EBE6</color>
-    <color name="widget_ink">#FF161814</color>
-    <color name="widget_soft">#FF5C6058</color>
-    <color name="widget_ring">#FF8A8E85</color>
-    <color name="widget_leaf">#FF9FD36A</color>
-    <color name="widget_leaf_ink">#FF161814</color>
+    <color name="widget_ground">#E9EBE6</color>
+    <color name="widget_ink">#161814</color>
+    <color name="widget_soft">#5C6058</color>
+    <color name="widget_ring">#8A8E85</color>
+    <color name="widget_leaf">#9FD36A</color>
+    <color name="widget_leaf_ink">#161814</color>
 </resources>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="widget_ground">#FF1C1E1A</color>
-    <color name="widget_ink">#FFE9EBE6</color>
-    <color name="widget_soft">#FFA6AAA0</color>
-    <color name="widget_ring">#FF7C8077</color>
+    <color name="widget_ground">#1C1E1A</color>
+    <color name="widget_ink">#E9EBE6</color>
+    <color name="widget_soft">#A6AAA0</color>
+    <color name="widget_ring">#7C8077</color>
 </resources>

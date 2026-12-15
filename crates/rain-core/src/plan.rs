@@ -386,11 +386,33 @@ impl RainCore {
     /// Today's to-do list, made from what's on the phone now. Fast and
     /// offline: call [`RainCore::refresh_brief`] to read mail and calendars.
     pub fn day_brief(&self, phone: Vec<PhoneItem>) -> Result<DayBrief, RainError> {
+        self.brief_for(None, phone)
+    }
+
+    /// The list for any day picked on the calendar, `YYYY-MM-DD`: what's due,
+    /// reminded, planned or leaving that day. `phone` is that day's items
+    /// from the phone's calendar.
+    pub fn day_brief_on(&self, day: String, phone: Vec<PhoneItem>) -> Result<DayBrief, RainError> {
+        let day = day.trim();
+        if crate::dates::parse_day(day).is_none() {
+            return Err(RainError::InvalidInput {
+                reason: "Pick a day as YYYY-MM-DD.".into(),
+            });
+        }
+        self.brief_for(Some(day.to_owned()), phone)
+    }
+
+    fn brief_for(&self, picked: Option<String>, phone: Vec<PhoneItem>) -> Result<DayBrief, RainError> {
         let clock = self.clock();
         let at = now();
-        let day = clock.day(at);
+        let today = clock.day(at);
+        let day = picked.unwrap_or_else(|| today.clone());
+        let is_today = day == today;
+        let today_start = clock.day_start(&today).unwrap_or(at);
         let start = clock.day_start(&day).unwrap_or(at);
         let end = start + 86_400;
+        // Days from today to the picked day: negative in the past.
+        let offset = (start - today_start).div_euclid(86_400);
         let dues = self.dues_list()?;
         let trips = self.trips_list()?;
         let db = self.db();
@@ -403,13 +425,15 @@ impl RainCore {
         let mut items = Vec::new();
 
         // Tasks due today or before and still open, and those done today.
+        // On another day: the tasks due that day.
         let mut stmt = db.prepare_cached(&format!(
-            "{TASK_SELECT} WHERE due_day IS NOT NULL AND due_day <= ?1
-                AND (done_at IS NULL OR done_at >= ?2)"
+            "{TASK_SELECT} WHERE due_day IS NOT NULL
+                AND ((?3 = 1 AND due_day <= ?1 AND (done_at IS NULL OR done_at >= ?2))
+                  OR (?3 = 0 AND due_day = ?1))"
         ))?;
-        for t in stmt.query_map(params![day, start], read_task)? {
+        for t in stmt.query_map(params![day, start, i64::from(is_today)], read_task)? {
             let t = t?;
-            let overdue = t.due_day.as_deref() < Some(day.as_str());
+            let overdue = is_today && t.due_day.as_deref() < Some(day.as_str());
             let mut detail = Vec::new();
             if overdue && let Some(d) = &t.due_day {
                 detail.push(format!("From {}", clock.weekday(d)));
@@ -531,7 +555,13 @@ impl RainCore {
 
         // Bills and renewals due today or tomorrow, and any not paid in time.
         for d in dues {
-            if d.days_left > 1 || d.days_left < -3 || d.guessed {
+            if d.guessed {
+                continue;
+            }
+            if is_today && (d.days_left > 1 || d.days_left < -3) {
+                continue;
+            }
+            if !is_today && d.days_left != offset {
                 continue;
             }
             let verb = match d.kind {
@@ -554,7 +584,7 @@ impl RainCore {
                 task_id: None,
                 links: d.link.iter().cloned().collect(),
                 link: d.link.clone(),
-                overdue: d.days_left < 0,
+                overdue: is_today && d.days_left < 0,
                 sources: d.sources.clone(),
             });
         }
@@ -564,7 +594,8 @@ impl RainCore {
             let Some(departs) = t.departs_at else {
                 continue;
             };
-            if departs < start || departs >= end + 6 * 3_600 {
+            let late_night = if is_today { 6 * 3_600 } else { 0 };
+            if departs < start || departs >= end + late_night {
                 continue;
             }
             let mut detail = vec![format!("Departs {}", clock.hm(departs))];
@@ -597,7 +628,14 @@ impl RainCore {
         items.sort_by_key(|i| (!i.overdue, i.at.is_none(), i.at.unwrap_or(0)));
 
         let open: Vec<&BriefItem> = items.iter().filter(|i| !i.done).collect();
-        let summary = if open.is_empty() {
+        let summary = if !is_today {
+            let when = clock.weekday(&day);
+            match (items.len(), open.len()) {
+                (0, _) => format!("Nothing on your list for {when}."),
+                (n, 0) => format!("{} on {when}, all done.", plural(n, "thing")),
+                (_, n) => format!("{} on {when}.", plural(n, "thing")),
+            }
+        } else if open.is_empty() {
             if items.is_empty() {
                 "Nothing on your list today.".to_owned()
             } else {
@@ -624,7 +662,15 @@ impl RainCore {
             )
             .optional()?;
         Ok(DayBrief {
-            greeting: clock.greeting(at).to_owned(),
+            greeting: if is_today {
+                clock.greeting(at).to_owned()
+            } else if offset == 1 {
+                "Tomorrow".to_owned()
+            } else if offset == -1 {
+                "Yesterday".to_owned()
+            } else {
+                clock.weekday(&day)
+            },
             date_line: clock.date_line(&day),
             summary,
             items,

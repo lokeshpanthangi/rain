@@ -341,6 +341,9 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
     var drawer by rememberSaveable { mutableStateOf(false) }
     // True while the person reads back up the chat: the tabs step aside.
     var readingBack by remember { mutableStateOf(false) }
+    // The day the Today page shows (null is today), and its calendar.
+    var briefDay by remember { mutableStateOf<java.time.LocalDate?>(null) }
+    var pickingDay by remember { mutableStateOf(false) }
     LaunchedEffect(screen, chat.conversationId) { readingBack = false }
     var settings by rememberSaveable { mutableStateOf(false) }
     var adding by rememberSaveable { mutableStateOf(false) }
@@ -380,7 +383,7 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
             open == "bills" -> screen = Screen.Bills
             open == "trips" -> screen = Screen.Trips
             open == "ask" -> {
-                if (chat.busy) chat.stop()
+                // A reply under way in the open chat keeps going in parallel.
                 chat.startNew()
                 screen = Screen.Chat
             }
@@ -415,7 +418,6 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
         drawer = false
         settings = false
         screen = Screen.Chat
-        if (chat.busy) chat.stop()
         chat.startNew()
         chat.attach(app, uris)
     }
@@ -479,6 +481,10 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
                 }
                 Screen.Today -> BriefScreen(
                     app, name, top, bottom,
+                    day = briefDay,
+                    onDay = { briefDay = it },
+                    picking = pickingDay,
+                    onPicking = { pickingDay = it },
                     onConnections = { screen = Screen.Connections },
                     onTasks = { screen = Screen.Tasks },
                     onTexts = { screen = Screen.Texts },
@@ -505,8 +511,6 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
             needs = if (asking != null) 1 else 0,
             busy = chat.busy,
             onDrawer = { drawer = true },
-            onConnections = { screen = if (screen == Screen.Connections) Screen.Chat else Screen.Connections },
-            onSettings = { settings = true },
             modifier = Modifier.onSizeChanged { topPx = it.height },
         )
 
@@ -534,7 +538,8 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
             ) {
                 NavRow(
                     screen = screen,
-                    onPick = { screen = it },
+                    // Tapping Today while on Today opens the calendar to pick a day.
+                    onPick = { if (it == Screen.Today && screen == Screen.Today) pickingDay = true else screen = it },
                     browsing = browsing,
                     glow = saneai.rain.ui.glowColor(chat.color),
                     onBrowser = { Browser.openForPerson(context) },
@@ -601,8 +606,6 @@ private fun TopBar(
     needs: Int,
     busy: Boolean,
     onDrawer: () -> Unit,
-    onConnections: () -> Unit,
-    onSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -658,18 +661,8 @@ private fun TopBar(
                 // "Nothing" read like an error on narrow phones.
             }
         }
-        Row(
-            Modifier
-                .height(56.dp)
-                .clip(RoundedCornerShape(28.dp))
-                .background(Rain.s1)
-                .border(1.dp, Rain.line, RoundedCornerShape(28.dp))
-                .padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            CircleButton(RainIcons.Apps, "Connections", onConnections, size = 46.dp, edge = null, iconSize = 22.dp)
-            CircleButton(RainIcons.Person, "Settings", onSettings, size = 46.dp, edge = null, iconSize = 22.dp)
-        }
+        // No icons on the right (Nani, Dec 15): Connections are under +,
+        // Settings in the side menu.
     }
 }
 
@@ -677,6 +670,13 @@ private fun TopBar(
  * Chat, Today, Tasks and Routines in one pill, Memory in its own circle. The light patch
  * behind the chosen tab slides to the tab you pick.
  */
+private fun tabIcon(t: Screen) = when (t) {
+    Screen.Today -> RainIcons.Sun
+    Screen.Tasks -> RainIcons.Tasks
+    Screen.Routines -> RainIcons.Routines
+    else -> RainIcons.Chat
+}
+
 @Composable
 private fun NavRow(screen: Screen, onPick: (Screen) -> Unit, browsing: Boolean, glow: Color, onBrowser: () -> Unit) {
     val reduced = saneai.rain.ui.LocalReducedMotion.current
@@ -723,19 +723,16 @@ private fun NavRow(screen: Screen, onPick: (Screen) -> Unit, browsing: Boolean, 
                             .fillMaxHeight()
                             .clip(RoundedCornerShape(28.dp))
                             .press(haptic = true) { onPick(t) }
-                            .semantics { selected = here },
+                            .semantics {
+                                selected = here
+                                contentDescription = if (here && t == Screen.Today) "Today, pick a day" else t.label
+                                role = Role.Tab
+                            },
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        // Words only, no icons (Nani, Dec 15). Four tabs share
-                        // the pill: the label shrinks before it cuts.
-                        BasicText(
-                            t.label,
-                            style = TextStyle(color = tint, fontWeight = if (here) FontWeight.Bold else FontWeight.SemiBold, fontSize = 15.sp),
-                            maxLines = 1,
-                            autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 15.sp, stepSize = 0.5.sp),
-                            modifier = Modifier.padding(horizontal = 3.dp),
-                        )
+                        // Icons only (Nani, Dec 15); the name is read out.
+                        Icon(tabIcon(t), null, tint = tint, modifier = Modifier.size(26.dp))
                     }
                 }
             }
@@ -754,10 +751,10 @@ private fun NavRow(screen: Screen, onPick: (Screen) -> Unit, browsing: Boolean, 
                     contentDescription = if (browsing) "Browser, in use now" else "Browser"
                     role = Role.Button
                 }
-                .padding(horizontal = 18.dp),
+                .width(68.dp),
             contentAlignment = Alignment.Center,
         ) {
-            BasicText("Browser", style = TextStyle(color = Rain.ink, fontWeight = FontWeight.Bold, fontSize = 15.sp), maxLines = 1)
+            Icon(RainIcons.Globe, null, tint = Rain.ink, modifier = Modifier.size(26.dp))
         }
     }
 }

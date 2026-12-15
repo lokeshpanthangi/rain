@@ -238,16 +238,21 @@ internal fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DayPicker(onPick: (LocalDate) -> Unit, onClose: () -> Unit) {
+internal fun DayPicker(
+    onPick: (LocalDate) -> Unit,
+    onClose: () -> Unit,
+    initial: LocalDate = LocalDate.now(),
+    confirm: String = "Choose",
+) {
     val state = rememberDatePickerState(
-        initialSelectedDateMillis = LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+        initialSelectedDateMillis = initial.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
     )
     DatePickerDialog(
         onDismissRequest = onClose,
         confirmButton = {
             TextButton(onClick = {
                 state.selectedDateMillis?.let { onPick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) } ?: onClose()
-            }) { Text("Choose", color = Rain.ink, fontWeight = FontWeight.Bold) }
+            }) { Text(confirm, color = Rain.ink, fontWeight = FontWeight.Bold) }
         },
         dismissButton = { TextButton(onClick = onClose) { Text("Cancel", color = Rain.ink) } },
         colors = DatePickerDefaults.colors(containerColor = Rain.s1),
