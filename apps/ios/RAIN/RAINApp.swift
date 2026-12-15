@@ -21,6 +21,7 @@ struct RAINApp: App {
                 .font(.rain(17))
                 .foregroundStyle(Theme.ink)
                 .preferredColorScheme((Look(rawValue: look) ?? .phone).scheme)
+                .modifier(SizedByChoice())
         }
         .onChange(of: phase) { _, now in
             switch now {

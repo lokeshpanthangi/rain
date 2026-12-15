@@ -30,6 +30,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -263,6 +265,12 @@ private val shapes = Shapes(
 /** Light, dark, or whatever the phone is set to. Picked in Settings. */
 enum class Look(val label: String) { LIGHT("Light"), DARK("Dark"), PHONE("Phone") }
 
+/**
+ * How big the whole app draws: type and spacing together. The phone's own
+ * text size still applies on top. Default sits a touch under the system size.
+ */
+enum class UiSize(val label: String, val scale: Float) { SMALL("Small", 0.88f), DEFAULT("Default", 0.94f), LARGE("Large", 1.06f) }
+
 @Composable
 fun isDarkLook(look: Look): Boolean = when (look) {
     Look.LIGHT -> false
@@ -271,13 +279,15 @@ fun isDarkLook(look: Look): Boolean = when (look) {
 }
 
 @Composable
-fun RainTheme(look: Look, content: @Composable () -> Unit) {
+fun RainTheme(look: Look, size: UiSize = UiSize.DEFAULT, content: @Composable () -> Unit) {
     val colors = if (isDarkLook(look)) DarkColors else LightColors
     val context = LocalContext.current
     val reduced = remember {
         Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     }
-    CompositionLocalProvider(LocalRainColors provides colors, LocalReducedMotion provides reduced) {
+    val phone = LocalDensity.current
+    val scaled = Density(phone.density * size.scale, phone.fontScale)
+    CompositionLocalProvider(LocalRainColors provides colors, LocalReducedMotion provides reduced, LocalDensity provides scaled) {
         MaterialTheme(colorScheme = scheme(colors), typography = typography, shapes = shapes, content = content)
     }
 }

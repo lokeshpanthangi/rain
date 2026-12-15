@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import saneai.rain.ui.Look
+import saneai.rain.ui.UiSize
 
 /**
  * Small choices about how the app looks and behaves, kept in the phone's
@@ -21,6 +22,16 @@ class Prefs(context: Context) {
     fun setLook(look: Look) {
         lookFlow.value = look
         store.edit().putString(LOOK, look.name).apply()
+    }
+
+    private val sizeFlow = MutableStateFlow(
+        store.getString(SIZE, null)?.let { saved -> UiSize.entries.firstOrNull { it.name == saved } } ?: UiSize.DEFAULT,
+    )
+    val size: StateFlow<UiSize> = sizeFlow.asStateFlow()
+
+    fun setSize(size: UiSize) {
+        sizeFlow.value = size
+        store.edit().putString(SIZE, size.name).apply()
     }
 
     private val setUpFlow = MutableStateFlow(store.getBoolean(SET_UP, false))
@@ -81,6 +92,7 @@ class Prefs(context: Context) {
         const val READ_TEXTS = "read_texts"
         const val PHONE_CALENDAR = "phone_calendar"
         const val LOOK = "look"
+        const val SIZE = "ui_size"
         const val SET_UP = "set_up"
         const val READ_ALOUD = "read_aloud"
         const val MAIN_CHAT = "main_chat"

@@ -65,6 +65,30 @@ enum Look: String, CaseIterable, Identifiable {
     var scheme: ColorScheme? { self == .light ? .light : self == .dark ? .dark : nil }
 }
 
+/// How big RAIN draws text, as steps from the iPhone's own text size, which
+/// still applies: Default is one step smaller than the iPhone's, Small two.
+enum UiSize: String, CaseIterable, Identifiable {
+    case small, normal, large
+    var id: String { rawValue }
+    var label: String { self == .small ? "Small" : self == .normal ? "Default" : "Large" }
+    var steps: Int { self == .small ? -2 : self == .normal ? -1 : 1 }
+
+    func apply(to system: DynamicTypeSize) -> DynamicTypeSize {
+        let all = DynamicTypeSize.allCases
+        guard let i = all.firstIndex(of: system) else { return system }
+        return all[min(max(i + steps, 0), all.count - 1)]
+    }
+}
+
+/// Shifts the text size for everything inside by the chosen steps.
+struct SizedByChoice: ViewModifier {
+    @AppStorage(Prefs.size) private var raw = UiSize.normal.rawValue
+    @Environment(\.dynamicTypeSize) private var system
+    func body(content: Content) -> some View {
+        content.dynamicTypeSize((UiSize(rawValue: raw) ?? .normal).apply(to: system))
+    }
+}
+
 extension UIColor {
     convenience init(hex: UInt32) {
         self.init(

@@ -25,6 +25,31 @@ struct LookPicker: View {
     }
 }
 
+/// Small, Default or Large text, as three segments like the look picker.
+struct SizePicker: View {
+    @AppStorage(Prefs.size) private var raw = UiSize.normal.rawValue
+    var body: some View {
+        let size = UiSize(rawValue: raw) ?? .normal
+        HStack(spacing: 4) {
+            ForEach(UiSize.allCases) { option in
+                let here = option == size
+                Button { raw = option.rawValue } label: {
+                    Text(option.label)
+                        .font(.custom(Theme.fontName, size: option == .small ? 13 : option == .normal ? 15 : 17).weight(.bold))
+                        .foregroundStyle(here ? Theme.ink : Theme.muted)
+                        .frame(maxWidth: .infinity, minHeight: 46)
+                        .background(here ? Theme.s1 : Theme.s2, in: Capsule())
+                        .overlay { if here { Capsule().stroke(Theme.line2, lineWidth: 1) } }
+                }
+                .buttonStyle(Pressable())
+                .accessibilityAddTraits(here ? .isSelected : [])
+            }
+        }
+        .padding(4)
+        .background(Theme.s2, in: Capsule())
+    }
+}
+
 /// The assistant's name, saved in the core.
 struct NameEditor: View {
     @Binding var name: String
@@ -259,6 +284,9 @@ struct SettingsSheet: View {
                     GroupLabel("Look")
                     LookPicker(look: Binding(get: { Look(rawValue: lookRaw) ?? .phone }, set: { lookRaw = $0.rawValue }))
                     Note("Phone follows your iPhone's light or dark setting.").padding(.leading, 18).padding(.top, 4)
+                    GroupLabel("Size")
+                    SizePicker()
+                    Note("Your iPhone's own text size still applies on top.").padding(.leading, 18).padding(.top, 4)
                     GroupLabel("Name")
                     Card { NameEditor(name: $name) }
                     GroupLabel("Brain")

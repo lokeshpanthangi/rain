@@ -93,6 +93,36 @@ fun LookPicker(look: Look, onLook: (Look) -> Unit) {
     }
 }
 
+/** Small, Default or Large: the same segmented look as the Look picker. */
+@Composable
+fun SizePicker(size: UiSize, onSize: (UiSize) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(26.dp))
+            .background(Rain.s2)
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        UiSize.entries.forEach { option ->
+            val here = option == size
+            Box(
+                Modifier
+                    .weight(1f)
+                    .press { onSize(option) }
+                    .height(46.dp)
+                    .clip(RoundedCornerShape(23.dp))
+                    .background(if (here) Rain.s1 else Rain.s2)
+                    .then(if (here) Modifier.border(1.dp, Rain.line2, RoundedCornerShape(23.dp)) else Modifier)
+                contentAlignment = Alignment.Center,
+            ) {
+                val px = when (option) { UiSize.SMALL -> 13; UiSize.DEFAULT -> 15; UiSize.LARGE -> 17 }
+                Text(option.label, color = if (here) Rain.ink else Rain.muted, fontWeight = FontWeight.Bold, fontSize = px.sp)
+            }
+        }
+    }
+}
+
 /** The assistant's name, saved in the core when the field loses its last change. */
 @Composable
 fun NameEditor(app: RainApp, name: String, onName: (String) -> Unit) {
@@ -317,6 +347,12 @@ fun SettingsContent(
         item {
             LookPicker(look, onLook)
             Note("Phone follows your phone's light or dark setting.", Modifier.padding(start = 18.dp, top = 8.dp))
+        }
+        item { GroupLabel("Size") }
+        item {
+            val size by app.prefs.size.collectAsState()
+            SizePicker(size) { app.prefs.setSize(it) }
+            Note("Text and spacing together. Your phone's own text size still applies.", Modifier.padding(start = 18.dp, top = 8.dp))
         }
         item { GroupLabel("Name") }
         item { Card { NameEditor(app, name, onName) } }

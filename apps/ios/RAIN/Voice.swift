@@ -20,7 +20,6 @@ final class Voice: NSObject {
     @ObservationIgnored private var request: SFSpeechAudioBufferRecognitionRequest?
     @ObservationIgnored private var task: SFSpeechRecognitionTask?
     @ObservationIgnored private var lastWords = ""
-    @ObservationIgnored private var finish: ((String?) -> Void)?
     @ObservationIgnored private let synth = AVSpeechSynthesizer()
 
     override private init() {
@@ -37,8 +36,18 @@ final class Voice: NSObject {
         return await AVAudioApplication.requestRecordPermission()
     }
 
-    func listen(onWords: @escaping (String) -> Void, onDone: @escaping (String?) -> Void, onError: @escaping (String) -> Void) {
+    /// Words heard in earlier stretches, before the recogniser closed one.
+    @ObservationIgnored private var heard = ""
+    @ObservationIgnored private var onWords: ((String) -> Void)?
+    @ObservationIgnored private var recognizer: SFSpeechRecognizer?
+    @ObservationIgnored private let feed = Feed()
+
+    /// Listens until `stopListening()`: a pause doesn't end it. When the
+    /// recogniser closes a stretch after a silence, its words are kept and a
+    /// new stretch starts on the same mic. `onWords` gets everything heard so far.
+    func listen(onWords: @escaping (String) -> Void, onError: @escaping (String) -> Void) {
         stopSpeaking()
+        if listening { end() }
         guard let recognizer = SFSpeechRecognizer(), recognizer.isAvailable else {
             onError("Speech recognition isn't available on this iPhone right now.")
             return
@@ -47,61 +56,81 @@ final class Voice: NSObject {
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.record, mode: .measurement, options: .duckOthers)
             try session.setActive(true, options: .notifyOthersOnDeactivation)
-            let request = SFSpeechAudioBufferRecognitionRequest()
-            request.shouldReportPartialResults = true
-            if recognizer.supportsOnDeviceRecognition { request.requiresOnDeviceRecognition = true }
-            self.request = request
+            self.recognizer = recognizer
+            self.onWords = onWords
+            heard = ""
             lastWords = ""
-            finish = onDone
             let input = engine.inputNode
             let format = input.outputFormat(forBus: 0)
             input.removeTap(onBus: 0)
+            let feed = self.feed
             input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
-                request.append(buffer)
+                feed.append(buffer)
                 let loud = Voice.loudness(buffer)
                 Task { @MainActor in self?.level = loud }
             }
             engine.prepare()
             try engine.start()
             listening = true
-            task = recognizer.recognitionTask(with: request) { [weak self] result, error in
-                let words = result?.bestTranscription.formattedString
-                let final = result?.isFinal ?? false
-                Task { @MainActor in
-                    guard let self else { return }
-                    if let words { self.lastWords = words; onWords(words) }
-                    if final || error != nil { self.end(error != nil && self.lastWords.isEmpty ? nil : self.lastWords) }
-                }
-            }
+            stretch()
         } catch {
-            end(nil)
+            end()
             onError("The mic couldn't start. Try again.")
         }
     }
 
-    func stopListening() {
-        guard listening else { return }
-        request?.endAudio()
-        // The recogniser sends its final words shortly; end anyway if it doesn't.
-        Task { @MainActor in
-            try? await Task.sleep(for: .seconds(1.5))
-            if self.listening { self.end(self.lastWords.isEmpty ? nil : self.lastWords) }
+    private func join(_ a: String, _ b: String) -> String {
+        [a, b].filter { !$0.isEmpty }.joined(separator: " ")
+    }
+
+    /// One recognition task. When it ends on its own, keep its words and start the next.
+    private func stretch() {
+        guard listening, let recognizer else { return }
+        let request = SFSpeechAudioBufferRecognitionRequest()
+        request.shouldReportPartialResults = true
+        request.addsPunctuation = true
+        if recognizer.supportsOnDeviceRecognition { request.requiresOnDeviceRecognition = true }
+        self.request = request
+        feed.set(request)
+        lastWords = ""
+        task = recognizer.recognitionTask(with: request) { [weak self] result, error in
+            let words = result?.bestTranscription.formattedString
+            let final = result?.isFinal ?? false
+            Task { @MainActor in
+                guard let self, self.request === request else { return }
+                if let words {
+                    self.lastWords = words
+                    self.onWords?(self.join(self.heard, words))
+                }
+                if final || error != nil {
+                    self.heard = self.join(self.heard, self.lastWords)
+                    self.task = nil
+                    self.request = nil
+                    // Still listening: the pause didn't mean stop.
+                    if self.listening { self.stretch() }
+                }
+            }
         }
     }
 
-    private func end(_ words: String?) {
-        guard listening || finish != nil else { return }
+    /// Stops the mic. What was heard is already in the message box.
+    func stopListening() {
+        guard listening else { return }
+        end()
+    }
+
+    private func end() {
+        listening = false
         engine.stop()
         engine.inputNode.removeTap(onBus: 0)
-        task?.cancel()
+        feed.set(nil)
+        request?.endAudio()
+        task?.finish()
         task = nil
         request = nil
-        listening = false
+        onWords = nil
         level = 0
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-        let done = finish
-        finish = nil
-        done?(words?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false ? words : nil)
     }
 
     nonisolated private static func loudness(_ buffer: AVAudioPCMBuffer) -> Float {
@@ -145,8 +174,25 @@ extension Voice: AVSpeechSynthesizerDelegate {
 /// Small choices about how the app looks and behaves. Nothing secret here.
 enum Prefs {
     static let look = "ui.look"
+    static let size = "ui.size"
     static let setUp = "ui.setUp"
     static let readAloud = "ui.readAloud"
     static let alwaysOn = "ui.alwaysOn"
     static let mainChat = "ui.mainChat"
+}
+
+/// Hands mic audio to whichever recognition request is current. The mic's
+/// tap runs off the main thread, so the swap is behind a lock.
+final class Feed: @unchecked Sendable {
+    private let lock = NSLock()
+    private var request: SFSpeechAudioBufferRecognitionRequest?
+
+    func set(_ request: SFSpeechAudioBufferRecognitionRequest?) {
+        lock.lock(); self.request = request; lock.unlock()
+    }
+
+    func append(_ buffer: AVAudioPCMBuffer) {
+        lock.lock(); let r = request; lock.unlock()
+        r?.append(buffer)
+    }
 }

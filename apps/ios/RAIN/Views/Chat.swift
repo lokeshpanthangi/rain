@@ -64,13 +64,25 @@ final class ChatModel {
     func edit(_ text: String) {
         typing?.cancel()
         typing = nil
+        typingTarget = nil
         draft = text
     }
 
     /// Types `target` into the box a few letters at a time, from what is
     /// there now, so a suggestion or spoken words flow in instead of jumping.
+    /// What the box is typing toward, so Send never sends half a word.
+    @ObservationIgnored private var typingTarget: String?
+
+    /// Sends what's in the box, including words still being typed in.
+    func sendNow() async {
+        if let full = typingTarget { typing?.cancel(); typing = nil; draft = full }
+        typingTarget = nil
+        await send()
+    }
+
     func typeTo(_ target: String, still: Bool, then: (@MainActor () -> Void)? = nil) {
         typing?.cancel()
+        typingTarget = target
         if still || draft == target {
             draft = target
             typing = nil
@@ -90,6 +102,7 @@ final class ChatModel {
                 if Task.isCancelled { return }
             }
             self?.typing = nil
+            self?.typingTarget = nil
             then?()
         }
     }
@@ -378,7 +391,6 @@ struct MessageBar: View {
     var name: String
     @State private var voice = Voice.shared
     @State private var explainMic = false
-    @State private var sendWhenDone = false
     @State private var before = ""
     @FocusState private var focused: Bool
     @Environment(\.accessibilityReduceMotion) private var still
@@ -435,21 +447,22 @@ struct MessageBar: View {
             if !model.busy {
                 CircleIcon(symbol: voice.listening ? "stop.fill" : "mic", label: voice.listening ? "Stop listening" : "Speak",
                            size: 46, fill: voice.listening ? Theme.s3 : Theme.s1, edge: nil) {
-                    voice.listening ? voice.stopListening() : start(send: false)
+                    voice.listening ? voice.stopListening() : start()
                 }
             }
             CircleIcon(
-                symbol: model.busy ? "stop.fill" : hasInput ? "arrow.up" : "waveform",
-                label: model.busy ? "Stop" : hasInput ? "Send" : "Speak and send",
-                size: 48, fill: Theme.ink, edge: nil, tint: Theme.bg
+                symbol: model.busy ? "stop.fill" : "arrow.up",
+                label: model.busy ? "Stop" : "Send",
+                size: 48, fill: model.busy || hasInput ? Theme.ink : Theme.s3, edge: nil,
+                tint: model.busy || hasInput ? Theme.bg : Theme.faint
             ) {
                 if model.busy { model.stop() }
                 else if hasInput {
+                    // Send goes now, even mid-sentence; the mic stops with it.
                     if voice.listening { voice.stopListening() }
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                    Task { await model.send() }
-                } else if voice.listening { voice.stopListening() }
-                else { start(send: true) }
+                    Task { await model.sendNow() }
+                }
             }
         }
         .padding(7)
@@ -457,8 +470,7 @@ struct MessageBar: View {
         .overlay(RoundedRectangle(cornerRadius: 31, style: .continuous).stroke(Theme.line, lineWidth: 1))
     }
 
-    private func start(send: Bool) {
-        sendWhenDone = send
+    private func start() {
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
         if AVAuthorization.granted { listen() } else { explainMic = true }
     }
@@ -478,13 +490,6 @@ struct MessageBar: View {
         model.error = nil
         voice.listen(
             onWords: { words in model.typeTo(joined(words), still: still) },
-            onDone: { words in
-                guard let words else { return }
-                let send = sendWhenDone
-                model.typeTo(joined(words), still: still) {
-                    if send { Task { await model.send() } }
-                }
-            },
             onError: { model.error = $0 }
         )
     }

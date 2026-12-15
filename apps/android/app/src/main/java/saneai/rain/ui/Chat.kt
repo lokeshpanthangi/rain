@@ -217,8 +217,21 @@ class ChatController(private val app: RainApp, private val scope: CoroutineScope
      * recogniser changed its mind about earlier words, those are taken back
      * first. With reduced motion the words land at once.
      */
+    /** What the box is typing toward, so Send never sends half a word. */
+    private var typingTarget: String? = null
+
+    /** Send what's in the box, including words still being typed in. */
+    fun sendNow() {
+        val full = typingTarget ?: draft
+        typing?.cancel()
+        typingTarget = null
+        draft = full
+        send()
+    }
+
     fun typeTo(target: String, reduced: Boolean, then: (() -> Unit)? = null) {
         typing?.cancel()
+        typingTarget = target
         if (reduced) {
             draft = target
             then?.invoke()
@@ -236,6 +249,7 @@ class ChatController(private val app: RainApp, private val scope: CoroutineScope
                 }
                 delay(18)
             }
+            typingTarget = null
             then?.invoke()
         }
     }
@@ -609,33 +623,29 @@ fun MessageBar(chat: ChatController, app: RainApp, name: String) {
     val listening by app.voice.listening.collectAsState()
     val level by app.voice.level.collectAsState()
     var explainMic by remember { mutableStateOf(false) }
-    var wantSend by remember { mutableStateOf(false) }
 
-    fun startListening(send: Boolean) {
+    // Listening goes on through pauses until Stop or Send; Send sends at once.
+    fun startListening() {
         val before = chat.draft.trimEnd()
         fun join(words: String) = listOf(before, words).filter { it.isNotBlank() }.joinToString(" ")
         chat.error = null
         app.voice.listen(
             onWords = { words -> chat.typeTo(join(words), reduced) },
-            onDone = { words ->
-                if (words != null) chat.typeTo(join(words), reduced) { if (send) chat.send() }
-            },
             onError = { chat.error = it },
         )
     }
 
     val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) startListening(wantSend) else chat.error = "$name can't hear you without the microphone. You can allow it in the phone's settings."
+        if (granted) startListening() else chat.error = "$name can't hear you without the microphone. You can allow it in the phone's settings."
     }
     fun micAllowed() = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-    fun listen(send: Boolean) {
+    fun listen() {
         if (!app.voice.canListen()) {
             chat.error = "This phone has no speech recogniser turned on. You can turn one on in the phone's settings."
             return
         }
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-        wantSend = send
-        if (micAllowed()) startListening(send) else explainMic = true
+        if (micAllowed()) startListening() else explainMic = true
     }
 
     val hasInput = chat.draft.isNotBlank()
@@ -693,7 +703,7 @@ fun MessageBar(chat: ChatController, app: RainApp, name: String) {
                 CircleButton(
                     icon = if (listening) RainIcons.Stop else RainIcons.Mic,
                     label = if (listening) "Stop listening" else "Speak",
-                    onClick = { if (listening) app.voice.stopListening() else listen(send = false) },
+                    onClick = { if (listening) app.voice.stopListening() else listen() },
                     size = 46.dp,
                     fill = if (listening) Rain.s3 else Rain.s1,
                     edge = null,
@@ -701,12 +711,7 @@ fun MessageBar(chat: ChatController, app: RainApp, name: String) {
                 )
                 HGap(4.dp)
             }
-            val (icon, label) = when {
-                chat.busy -> RainIcons.Stop to "Stop"
-                hasInput -> RainIcons.Up to "Send"
-                listening -> RainIcons.Stop to "Stop listening"
-                else -> RainIcons.Wave to "Speak and send"
-            }
+            val (icon, label) = if (chat.busy) RainIcons.Stop to "Stop" else RainIcons.Up to "Send"
             CircleButton(
                 icon = icon,
                 label = label,
@@ -716,16 +721,14 @@ fun MessageBar(chat: ChatController, app: RainApp, name: String) {
                         hasInput -> {
                             if (listening) app.voice.stopListening()
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            chat.send()
+                            chat.sendNow()
                         }
-                        listening -> app.voice.stopListening()
-                        else -> listen(send = true)
                     }
                 },
                 size = 48.dp,
-                fill = Rain.ink,
+                fill = if (chat.busy || hasInput) Rain.ink else Rain.s3,
                 edge = null,
-                tint = Rain.bg,
+                tint = if (chat.busy || hasInput) Rain.bg else Rain.faint,
                 iconSize = 22.dp,
             )
         }

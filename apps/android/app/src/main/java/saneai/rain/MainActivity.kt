@@ -136,7 +136,8 @@ class MainActivity : ComponentActivity() {
         if (app.prefs.alwaysOn.value) AlwaysOn.start(this)
         setContent {
             val look by app.prefs.look.collectAsState()
-            RainTheme(look) {
+            val size by app.prefs.size.collectAsState()
+            RainTheme(look, size) {
                 val dark = Rain.c.isDark
                 SideEffect {
                     WindowCompat.getInsetsController(window, window.decorView).apply {

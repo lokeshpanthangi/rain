@@ -39,14 +39,29 @@ class Voice(private val context: Context) {
 
     fun canListen(): Boolean = SpeechRecognizer.isRecognitionAvailable(context)
 
+    /** Words heard in earlier stretches of this session, before the last pause. */
+    private var heard = ""
+    private var session = 0
+
     /**
-     * Listen once. [onWords] gets the words so far as they come; [onDone]
-     * gets the final words, or null when nothing was heard; [onError] gets
-     * a sentence to show.
+     * Listen until [stopListening]: a pause doesn't end it. The phone's
+     * recogniser stops after a short silence, so each time it does, what it
+     * heard is kept and a new one starts. [onWords] gets everything heard so
+     * far, as it comes; [onError] gets a sentence to show.
      */
-    fun listen(onWords: (String) -> Unit, onDone: (String?) -> Unit, onError: (String) -> Unit) {
+    fun listen(onWords: (String) -> Unit, onError: (String) -> Unit) {
         stopSpeaking()
         stopListening()
+        heard = ""
+        val mine = ++session
+        listeningFlow.value = true
+        stretch(mine, onWords, onError)
+    }
+
+    private fun join(a: String, b: String) = listOf(a, b).filter { it.isNotBlank() }.joinToString(" ")
+
+    private fun stretch(mine: Int, onWords: (String) -> Unit, onError: (String) -> Unit) {
+        if (mine != session) return
         val onDevice = Build.VERSION.SDK_INT >= 31 && !triedOnDevice &&
             SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
         val rec = if (onDevice && Build.VERSION.SDK_INT >= 31) {
@@ -60,15 +75,22 @@ class Voice(private val context: Context) {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+            // Ask for longer pauses; recognisers that ignore this just restart.
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 6000L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 6000L)
         }
         // A recogniser that was stopped can still call back once. Only the
-        // current one may change anything, or a late call from the last one
-        // would end the session the person just started.
-        fun current() = recognizer === rec
-        rec.setRecognitionListener(object : RecognitionListener {
-            override fun onReadyForSpeech(params: Bundle?) {
-                if (current()) listeningFlow.value = true
+        // current one may change anything.
+        fun current() = recognizer === rec && mine == session
+        fun again() {
+            rec.destroy()
+            if (current()) {
+                recognizer = null
+                stretch(mine, onWords, onError)
             }
+        }
+        rec.setRecognitionListener(object : RecognitionListener {
+            override fun onReadyForSpeech(params: Bundle?) = Unit
 
             override fun onBeginningOfSpeech() = Unit
 
@@ -90,42 +112,47 @@ class Voice(private val context: Context) {
                 if (onDevice && unavailable) {
                     // The phone has no offline model for this language yet: use its usual recogniser.
                     triedOnDevice = true
-                    listen(onWords, onDone, onError)
+                    again()
                     return
                 }
-                finish()
                 when (error) {
-                    SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> onDone(null)
-                    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
-                        onError("The microphone isn't allowed. You can allow it in the phone's settings.")
-                    SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT ->
-                        onError("This phone needs the internet to turn speech into text for this language.")
-                    else -> onError("The phone couldn't turn that into text. Try again.")
+                    // Silence, or a pause: keep listening.
+                    SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> again()
+                    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> {
+                        finish(); onError("The microphone isn't allowed. You can allow it in the phone's settings.")
+                    }
+                    SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> {
+                        finish(); onError("This phone needs the internet to turn speech into text for this language.")
+                    }
+                    else -> { finish(); onError("The phone couldn't turn that into text. Try again.") }
                 }
             }
 
             override fun onResults(results: Bundle?) {
                 if (!current()) return
                 val words = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
-                finish()
-                onDone(words?.takeIf { it.isNotBlank() })
+                if (!words.isNullOrBlank()) {
+                    heard = join(heard, words)
+                    onWords(heard)
+                }
+                again()
             }
 
             override fun onPartialResults(partialResults: Bundle?) {
                 if (!current()) return
                 partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
                     ?.takeIf { it.isNotBlank() }
-                    ?.let(onWords)
+                    ?.let { onWords(join(heard, it)) }
             }
 
             override fun onEvent(eventType: Int, params: Bundle?) = Unit
         })
-        listeningFlow.value = true
         rec.startListening(intent)
     }
 
-    /** Stop listening and use what was heard so far. */
+    /** Stop listening. What was heard is already in the message box. */
     fun stopListening() {
+        session++
         recognizer?.let {
             it.stopListening()
             it.destroy()
@@ -136,6 +163,7 @@ class Voice(private val context: Context) {
     }
 
     private fun finish() {
+        session++
         recognizer?.destroy()
         recognizer = null
         listeningFlow.value = false
