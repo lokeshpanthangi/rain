@@ -1,0 +1,109 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>RAIN code box</title>
+<script>
+// RAIN's code box. Runs a skill's Python (Pyodide) or JavaScript with no way
+// out: the page's rules allow fetches only from this page's own address,
+// where the app serves the skill's files and Python itself, and nothing else.
+"use strict";
+(() => {
+  // No sockets, peer links, beacons, windows or frames: each could reach out.
+  for (const k of ["WebSocket", "WebTransport", "RTCPeerConnection", "webkitRTCPeerConnection",
+                   "RTCDataChannel", "EventSource", "open", "BroadcastChannel", "SharedWorker"]) {
+    try { Object.defineProperty(window, k, { value: undefined, writable: false, configurable: false }); } catch (e) {}
+  }
+  try { navigator.sendBeacon = () => false; } catch (e) {}
+  for (const k of ["contentWindow", "contentDocument"]) {
+    try { Object.defineProperty(HTMLIFrameElement.prototype, k, { get() { return null; } }); } catch (e) {}
+  }
+  const post = (text) => {
+    if (window.RainBox && window.RainBox.done) window.RainBox.done(text);
+    else if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.rainbox)
+      window.webkit.messageHandlers.rainbox.postMessage(text);
+  };
+  const MAX_OUT = 200000, MAX_MADE = 25 * 1024 * 1024;
+  let py = null;
+  const loadPython = async () => {
+    if (py) return py;
+    await new Promise((ok, fail) => {
+      const s = document.createElement("script");
+      s.src = "/pyodide/pyodide.js";
+      s.onload = ok;
+      s.onerror = () => fail(new Error("Python couldn't be downloaded. Check the internet connection and try again."));
+      document.head.appendChild(s);
+    });
+    py = await loadPyodide({ indexURL: "/pyodide/", env: { MPLBACKEND: "AGG", HOME: "/out" } });
+    return py;
+  };
+  const b64 = (bytes) => {
+    let s = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(s);
+  };
+  const fetchFiles = async (paths) => {
+    const out = {};
+    let total = 0;
+    for (const p of paths) {
+      const r = await fetch("/skill/" + p.split("/").map(encodeURIComponent).join("/"));
+      if (!r.ok) continue;
+      const bytes = new Uint8Array(await r.arrayBuffer());
+      total += bytes.length;
+      if (total > 60 * 1024 * 1024) break;
+      out[p] = bytes;
+    }
+    return out;
+  };
+  window.rainRun = async (token, job) => {
+    let output = "", error = null;
+    const made = [];
+    const say = (t) => { if (output.length < MAX_OUT) output += t; };
+    try {
+      const files = await fetchFiles(job.files || []);
+      if (job.language === "python") {
+        const p = await loadPython();
+        p.setStdout({ batched: (t) => say(t + "\n") });
+        p.setStderr({ batched: (t) => say(t + "\n") });
+        p.runPython("import os, shutil\nfor d in ('/skill', '/out'):\n    shutil.rmtree(d, ignore_errors=True)\n    os.makedirs(d)\nos.chdir('/out')");
+        for (const [path, bytes] of Object.entries(files)) {
+          const full = "/skill/" + path;
+          p.FS.mkdirTree(full.slice(0, full.lastIndexOf("/")));
+          p.FS.writeFile(full, bytes);
+        }
+        p.globals.set("INPUT", job.input || "");
+        try { await p.loadPackagesFromImports(job.code); } catch (e) { say("(Some libraries couldn't load: " + e.message + ")\n"); }
+        await p.runPythonAsync(job.code);
+        const walk = p.runPython("import os, json\njson.dumps([os.path.join(r, f) for r, _, fs in os.walk('/out') for f in fs])");
+        let size = 0;
+        for (const full of JSON.parse(walk)) {
+          const bytes = p.FS.readFile(full);
+          size += bytes.length;
+          if (size > MAX_MADE) { say("(Some files were too big to keep.)\n"); break; }
+          made.push({ name: full.slice(5), data: b64(bytes) });
+        }
+      } else {
+        const text = {};
+        const dec = new TextDecoder();
+        for (const [path, bytes] of Object.entries(files)) text[path] = dec.decode(bytes);
+        let size = 0;
+        const save = (name, data) => {
+          const bytes = typeof data === "string" ? new TextEncoder().encode(data) : new Uint8Array(data);
+          size += bytes.length;
+          if (size > MAX_MADE) throw new Error("That's more than a run can save (25 MB).");
+          made.push({ name: String(name).replace(/^\/+/, ""), data: b64(bytes) });
+        };
+        const bytes = (path) => files[path] || null;
+        const show = (...a) => say(a.map((x) => typeof x === "string" ? x : JSON.stringify(x)).join(" ") + "\n");
+        const box = { log: show, info: show, warn: show, error: show };
+        const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+        const run = new AsyncFunction("input", "files", "save", "bytes", "console", job.code);
+        const value = await run(job.input || "", text, save, bytes, box);
+        if (value !== undefined) show(value);
+      }
+    } catch (e) {
+      error = String((e && (e.message || e)) || "It failed.").slice(-4000);
+    }
+    post(JSON.stringify({ token, output, error, made }));
+  };
+  window.rainReady = true;
+})();
+</script>

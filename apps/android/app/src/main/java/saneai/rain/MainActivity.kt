@@ -121,6 +121,7 @@ import saneai.rain.ui.TextsScreen
 import saneai.rain.ui.ChatController
 import saneai.rain.ui.ChatPane
 import saneai.rain.ui.CircleButton
+import saneai.rain.ui.agentGlow
 import saneai.rain.ui.ConnectionsPage
 import saneai.rain.ui.CurlMark
 import saneai.rain.ui.GroupLabel
@@ -305,6 +306,7 @@ private enum class Screen(val label: String) {
     Tasks("Tasks"),
     Routines("Routines"),
     Memory("Memory"),
+    Skills("Skills"),
     Connections("Connections"),
     Texts("Texts"),
     Bills("Bills"),
@@ -320,6 +322,13 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
     var drawer by rememberSaveable { mutableStateOf(false) }
     var settings by rememberSaveable { mutableStateOf(false) }
     var adding by rememberSaveable { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val browserWorking by Browser.working.collectAsState()
+    val browserActive by Browser.active.collectAsState()
+    val browserHeld by Browser.held.collectAsState()
+    // Mira is using the browser: acting now, or mid-reply with a page open.
+    val browsing = browserWorking || (chat.busy && browserActive && !browserHeld)
+    LaunchedEffect(chat.color) { Browser.space.value = chat.color }
     val pick = saneai.rain.ui.rememberAttachers(chat)
     // The open space outlives a restart of the screen, like the tab does.
     var openSpace by rememberSaveable { mutableStateOf<String?>(null) }
@@ -451,6 +460,7 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
                 )
                 Screen.Tasks -> TasksScreen(app, name, top, bottom)
                 Screen.Memory -> MemoryScreen(app, name, top, bottom)
+                Screen.Skills -> saneai.rain.ui.SkillsScreen(app, name, top, bottom, chat.conversationId)
                 Screen.Connections -> ConnectionsPage(app, name, top, bottom, onTexts = { screen = Screen.Texts })
                 Screen.Texts -> TextsScreen(app, name, top, bottom)
                 Screen.Bills -> BillsScreen(app, name, top, bottom)
@@ -491,7 +501,13 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
                 exit = if (reduced) ExitTransition.None else fadeOut(tween(120)) + shrinkVertically(tween(260, easing = RainEase), shrinkTowards = Alignment.Bottom),
             ) { MessageBar(chat, app, name, onAdd = { adding = true }) }
             if (!keyboard) {
-                NavRow(screen = screen, onPick = { screen = it })
+                NavRow(
+                    screen = screen,
+                    onPick = { screen = it },
+                    browsing = browsing,
+                    glow = saneai.rain.ui.glowColor(chat.color),
+                    onBrowser = { Browser.openForPerson(context) },
+                )
             }
         }
 
@@ -506,6 +522,8 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
                 if (id == null) chat.open(null) else if (id.isEmpty()) chat.startNew() else chat.open(id)
             },
             onSettings = { drawer = false; settings = true },
+            onMemory = { drawer = false; screen = Screen.Memory },
+            onSkills = { drawer = false; screen = Screen.Skills },
         )
 
         saneai.rain.ui.AddSheet(
@@ -514,6 +532,7 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
             pick = pick,
             rows = listOf(
                 saneai.rain.ui.AddRow(saneai.rain.ui.RainIcons.Apps, "Connections", "Mail, calendar and the apps $name can use") { screen = Screen.Connections },
+                saneai.rain.ui.AddRow(saneai.rain.ui.RainIcons.Skills, "Skills", "Steps $name follows for jobs you ask for again") { screen = Screen.Skills },
                 saneai.rain.ui.AddRow(saneai.rain.ui.RainIcons.Routines, "Routines", "Work $name does on a schedule") { screen = Screen.Routines },
                 saneai.rain.ui.AddRow(saneai.rain.ui.RainIcons.Chat, "New chat", "Start fresh in this space") { screen = Screen.Chat; chat.startNew() },
             ),
@@ -628,7 +647,7 @@ private fun TopBar(
  * behind the chosen tab slides to the tab you pick.
  */
 @Composable
-private fun NavRow(screen: Screen, onPick: (Screen) -> Unit) {
+private fun NavRow(screen: Screen, onPick: (Screen) -> Unit, browsing: Boolean, glow: Color, onBrowser: () -> Unit) {
     val reduced = saneai.rain.ui.LocalReducedMotion.current
     val tabs = listOf(Screen.Chat, Screen.Today, Screen.Tasks, Screen.Routines)
     val chosen = tabs.indexOf(screen)
@@ -696,14 +715,16 @@ private fun NavRow(screen: Screen, onPick: (Screen) -> Unit) {
                 }
             }
         }
-        val memory = screen == Screen.Memory
+        // The browser: open it to use it yourself, or watch Mira. It glows
+        // in the space's colour while Mira is using it.
         CircleButton(
-            RainIcons.Memory,
-            "Memory",
-            { onPick(if (memory) Screen.Chat else Screen.Memory) },
+            RainIcons.Globe,
+            if (browsing) "Browser, in use now" else "Browser",
+            onBrowser,
+            modifier = Modifier.agentGlow(browsing, glow, corner = 34.dp),
             size = 68.dp,
-            fill = if (memory) Rain.s3 else Rain.s1,
-            edge = if (memory) Rain.line2 else Rain.line,
+            fill = Rain.s1,
+            edge = if (browsing) null else Rain.line,
         )
     }
 }
@@ -718,6 +739,8 @@ private fun Drawer(
     onClose: () -> Unit,
     onPick: (String?) -> Unit,
     onSettings: () -> Unit,
+    onMemory: () -> Unit,
+    onSkills: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
@@ -830,6 +853,10 @@ private fun Drawer(
                         modifier = Modifier.padding(top = 12.dp),
                     )
                 }
+            }
+            Row(Modifier.padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Pill("Memory", onClick = onMemory, kind = PillKind.Outline, icon = RainIcons.Memory, height = 46.dp, padH = 14.dp, modifier = Modifier.weight(1f))
+                Pill("Skills", onClick = onSkills, kind = PillKind.Outline, icon = RainIcons.Skills, height = 46.dp, padH = 14.dp, modifier = Modifier.weight(1f))
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CircleButton(RainIcons.Person, "Settings", onSettings)

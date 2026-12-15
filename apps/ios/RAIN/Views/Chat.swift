@@ -489,7 +489,7 @@ private struct ReplyView: View {
 /// the text box, the mic, and one ink button that sends, or with nothing
 /// typed, listens and sends what you say.
 /// Where a row of the Add to chat sheet leads.
-enum AddPlace { case connections, routines, newChat }
+enum AddPlace { case connections, routines, skills, newChat }
 
 struct MessageBar: View {
     @Bindable var model: ChatModel
@@ -819,6 +819,8 @@ struct AddSheet: View {
                 row("square.grid.2x2", "Connections", "Mail, calendar and the apps \(name) can use") { onPick(.go(.connections)) }
                 Divider().overlay(Theme.line).padding(.leading, 60)
                 row("clock", "Routines", "Work \(name) does on a schedule") { onPick(.go(.routines)) }
+                Divider().overlay(Theme.line).padding(.leading, 60)
+                row("bolt", "Skills", "Steps \(name) follows for jobs you ask for again") { onPick(.go(.skills)) }
                 Divider().overlay(Theme.line).padding(.leading, 60)
                 row("square.and.pencil", "New chat", "Start fresh in this space") { onPick(.go(.newChat)) }
             }

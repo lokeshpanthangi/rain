@@ -698,7 +698,8 @@ fn data_survives_reopening_the_file() {
 // --- tools: web and connections ---------------------------------------------------
 
 use rain_core::{
-    BrowserCommand, BrowserPage, ConnectionStatus, SpendPeriod, TextMessage, ToolApproval, ToolHost,
+    BrowserCommand, BrowserPage, CodeResult, CodeRun, ConnectionStatus, SpendPeriod, TextMessage,
+    ToolApproval, ToolHost,
 };
 
 /// Serves one canned response per connection, in order, and hands back the
@@ -803,6 +804,16 @@ impl ToolHost for Host {
             snapshot: self.page.clone().unwrap_or_default(),
             error: None,
             held: false,
+        }
+    }
+    fn run_code(&self, run: CodeRun) -> CodeResult {
+        // A stand-in for the phone's code box: echoes, and saves one file.
+        let out = std::path::Path::new(&run.out_dir).join("out.txt");
+        std::fs::write(&out, &run.input).expect("write");
+        CodeResult {
+            output: format!("{} ran: {}", run.language, run.code),
+            error: None,
+            made: vec![out.to_string_lossy().into_owned()],
         }
     }
 }
@@ -2119,4 +2130,69 @@ fn a_space_keeps_its_colour() {
             .iter()
             .any(|c| c.contains("blue") || c.contains("violet"))
     );
+}
+
+#[test]
+fn skills_are_listed_loaded_and_their_code_runs_in_the_phones_box() {
+    let (core, _dir) = core();
+    let skill = core
+        .save_skill(
+            None,
+            "Fare check".into(),
+            "When the person asks what a bus costs".into(),
+            "1. Run the fare script.".into(),
+        )
+        .expect("save");
+    assert_eq!(core.list_skills(), vec![skill.clone()]);
+    let chat = core.create_conversation().expect("create");
+    let (base, server) = serve_many(vec![
+        (
+            "200 OK",
+            "text/event-stream",
+            tool_call_reply("use_skill", r#"{"name":"fare check"}"#),
+        ),
+        (
+            "200 OK",
+            "text/event-stream",
+            tool_call_reply(
+                "run_skill_code",
+                r#"{"name":"Fare check","code":"print(450)","language":"python","input":"HYD"}"#,
+            ),
+        ),
+        ("200 OK", "text/event-stream", text_reply("It's 450.")),
+    ]);
+    let host = Arc::new(Host::default());
+    let reply = core
+        .send_message(
+            chat.id,
+            "How much is the bus?".into(),
+            home_model(&base),
+            Arc::new(Collect::default()),
+            None,
+            Some(host),
+            vec![],
+        )
+        .expect("send");
+    let requests = server.join().expect("server");
+    assert!(requests[0].contains("Fare check: When the person asks what a bus costs"));
+    assert!(requests[0].contains(r#""name":"run_skill_code""#));
+    assert!(
+        requests[1].contains("Run the fare script"),
+        "{}",
+        requests[1]
+    );
+    assert!(
+        requests[2].contains("python ran: print(450)"),
+        "{}",
+        requests[2]
+    );
+    assert_eq!(reply.attachments.len(), 1);
+    assert_eq!(reply.attachments[0].name, "out.txt");
+
+    // Turned off, a skill leaves the request.
+    core.set_skill_enabled(skill.id.clone(), false)
+        .expect("off");
+    assert!(!core.list_skills()[0].enabled);
+    core.delete_skill(skill.id).expect("delete");
+    assert!(core.list_skills().is_empty());
 }

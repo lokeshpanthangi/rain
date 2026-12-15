@@ -65,7 +65,7 @@ struct AskFirstCard: View {
 
 /// The four places on the home screen, in the order they sit left to right,
 /// so a change of place can slide the right way.
-private enum Screen: Int { case chat, today, tasks, routines, memory, connections, bills, trips }
+private enum Screen: Int { case chat, today, tasks, routines, memory, skills, connections, bills, trips }
 
 /// The home screen: the chat or a page between a floating top bar and the dock.
 /// Both bars sit on a solid band of the background with a short fade at the
@@ -119,6 +119,8 @@ struct Home: View {
                     .transition(slide)
                 case .memory:
                     MemoryView(name: name, top: top, bottom: bottom).transition(slide)
+                case .skills:
+                    SkillsView(name: name, top: top, bottom: bottom, chatId: chat.conversationId).transition(slide)
                 case .connections:
                     ConnectionsPage(name: name, top: top, bottom: bottom).transition(slide)
                 case .bills:
@@ -130,6 +132,7 @@ struct Home: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .ignoresSafeArea(.container, edges: .vertical)
             .animation(motion, value: chat.opened)
+            .onChange(of: chat.color, initial: true) { _, color in browser.space = color }
 
             topBar
             VStack { Spacer(); dock }
@@ -165,6 +168,8 @@ struct Home: View {
                         case .space(let id): chat.open(id)
                         case .new: chat.startNew()
                         case .settings: settings = true; return
+                        case .memory: go(.memory); return
+                        case .skills: go(.skills); return
                         }
                         go(.chat)
                     }
@@ -229,6 +234,7 @@ struct Home: View {
         case .tasks: return "Tasks"
         case .routines: return "Routines"
         case .memory: return "Memory"
+        case .skills: return "Skills"
         case .connections: return "Connections"
         case .bills: return "Bills"
         case .trips: return "Trips"
@@ -329,7 +335,10 @@ struct Home: View {
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { top = $0 }
     }
 
-    // The message bar, then the tab pill and the Memory circle.
+    /// The assistant is using the browser: acting now, or mid-reply with a page open.
+    private var browsing: Bool { browser.working || (chat.busy && browser.active && !browser.held) }
+
+    // The message bar, then the tab pill and the browser circle.
     private var dock: some View {
         VStack(spacing: 10) {
             if screen == .chat {
@@ -337,6 +346,7 @@ struct Home: View {
                     switch place {
                     case .connections: go(.connections)
                     case .routines: go(.routines)
+                    case .skills: go(.skills)
                     case .newChat: chat.startNew()
                     }
                 }
@@ -353,11 +363,12 @@ struct Home: View {
                 .background(Theme.s1, in: Capsule())
                 .overlay(Capsule().stroke(Theme.line, lineWidth: 1))
                 Spacer(minLength: 0)
-                CircleIcon(symbol: "note.text", label: "Memory", size: 62,
-                           fill: screen == .memory ? Theme.ink : Theme.s1, edge: Theme.line,
-                           tint: screen == .memory ? Theme.bg : Theme.ink) {
-                    go(screen == .memory ? .chat : .memory)
+                // The browser, for the person to use; it glows while the assistant uses it.
+                CircleIcon(symbol: "globe", label: browsing ? "Browser, in use now" : "Browser", size: 62,
+                           fill: Theme.s1, edge: browsing ? nil : Theme.line, tint: Theme.ink) {
+                    browser.openForPerson()
                 }
+                .agentGlow(browsing, color: Theme.glow(chat.color), corner: 31)
             }
         }
         .animation(motion, value: screen)
@@ -393,7 +404,7 @@ struct Home: View {
     }
 }
 
-enum DrawerPick { case everything, space(String), new, settings }
+enum DrawerPick { case everything, space(String), new, settings, memory, skills }
 
 /// The spaces: everything, the person's own spaces, a new one, and Settings.
 struct SpacesDrawer: View {
@@ -449,6 +460,11 @@ struct SpacesDrawer: View {
             }
             row("New space", symbol: "plus", here: chat.space == "") { pick(.new) }
             Divider().overlay(Theme.line).padding(.vertical, 6)
+            HStack(spacing: 8) {
+                drawerPill("Memory", symbol: "note.text") { pick(.memory) }
+                drawerPill("Skills", symbol: "bolt") { pick(.skills) }
+            }
+            .padding(.horizontal, 4).padding(.bottom, 4)
             row("Settings", symbol: "gearshape", here: false) { pick(.settings) }
         }
         .padding(.horizontal, 10).padding(.top, 18).padding(.bottom, 10)
@@ -491,6 +507,18 @@ struct SpacesDrawer: View {
             spaces = all.filter { $0.id != mainId }
             main = all.first { $0.id == mainId }
         }
+    }
+
+    private func drawerPill(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: symbol)
+                .font(.rain(15).weight(.semibold))
+                .foregroundStyle(Theme.ink)
+                .frame(maxWidth: .infinity).frame(height: 44)
+                .overlay(Capsule().stroke(Theme.line2, lineWidth: 1))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(Pressable())
     }
 
     private func row(_ title: String, symbol: String, here: Bool, action: @escaping () -> Void) -> some View {

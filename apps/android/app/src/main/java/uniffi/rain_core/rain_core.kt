@@ -744,6 +744,9 @@ internal interface UniffiCallbackInterfaceToolHostMethod7 : com.sun.jna.Callback
 internal interface UniffiCallbackInterfaceToolHostMethod8 : com.sun.jna.Callback {
     fun callback(`uniffiHandle`: Long,`command`: RustBuffer.ByValue,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,)
 }
+internal interface UniffiCallbackInterfaceToolHostMethod9 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`run`: RustBuffer.ByValue,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,)
+}
 @Structure.FieldOrder("uniffiFree", "uniffiClone", "isAvailable", "generate")
 internal open class UniffiVTableCallbackInterfaceLocalModel(
     @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
@@ -785,7 +788,7 @@ internal open class UniffiVTableCallbackInterfaceReplyListener(
     }
 
 }
-@Structure.FieldOrder("uniffiFree", "uniffiClone", "secret", "saveSecret", "approve", "onActivity", "remindersChanged", "canReadTexts", "textMessages", "hasBrowser", "browser")
+@Structure.FieldOrder("uniffiFree", "uniffiClone", "secret", "saveSecret", "approve", "onActivity", "remindersChanged", "canReadTexts", "textMessages", "hasBrowser", "browser", "runCode")
 internal open class UniffiVTableCallbackInterfaceToolHost(
     @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
     @JvmField internal var `uniffiClone`: UniffiCallbackInterfaceClone? = null,
@@ -798,6 +801,7 @@ internal open class UniffiVTableCallbackInterfaceToolHost(
     @JvmField internal var `textMessages`: UniffiCallbackInterfaceToolHostMethod6? = null,
     @JvmField internal var `hasBrowser`: UniffiCallbackInterfaceToolHostMethod7? = null,
     @JvmField internal var `browser`: UniffiCallbackInterfaceToolHostMethod8? = null,
+    @JvmField internal var `runCode`: UniffiCallbackInterfaceToolHostMethod9? = null,
 ) : Structure() {
     class UniffiByValue(
         `uniffiFree`: UniffiCallbackInterfaceFree? = null,
@@ -811,7 +815,8 @@ internal open class UniffiVTableCallbackInterfaceToolHost(
         `textMessages`: UniffiCallbackInterfaceToolHostMethod6? = null,
         `hasBrowser`: UniffiCallbackInterfaceToolHostMethod7? = null,
         `browser`: UniffiCallbackInterfaceToolHostMethod8? = null,
-    ): UniffiVTableCallbackInterfaceToolHost(`uniffiFree`,`uniffiClone`,`secret`,`saveSecret`,`approve`,`onActivity`,`remindersChanged`,`canReadTexts`,`textMessages`,`hasBrowser`,`browser`,), Structure.ByValue
+        `runCode`: UniffiCallbackInterfaceToolHostMethod9? = null,
+    ): UniffiVTableCallbackInterfaceToolHost(`uniffiFree`,`uniffiClone`,`secret`,`saveSecret`,`approve`,`onActivity`,`remindersChanged`,`canReadTexts`,`textMessages`,`hasBrowser`,`browser`,`runCode`,), Structure.ByValue
 
    internal fun uniffiSetValue(other: UniffiVTableCallbackInterfaceToolHost) {
         `uniffiFree` = other.`uniffiFree`
@@ -825,6 +830,7 @@ internal open class UniffiVTableCallbackInterfaceToolHost(
         `textMessages` = other.`textMessages`
         `hasBrowser` = other.`hasBrowser`
         `browser` = other.`browser`
+        `runCode` = other.`runCode`
     }
 
 }
@@ -853,6 +859,14 @@ internal object IntegrityCheckingUniffiLib {
     }
 
     internal fun ensureInitialized() = Unit
+    external fun uniffi_rain_core_checksum_func_code_box_page(
+    ): Int
+    external fun uniffi_rain_core_checksum_func_code_box_python_file_allowed(
+    ): Int
+    external fun uniffi_rain_core_checksum_func_code_box_python_from(
+    ): Int
+    external fun uniffi_rain_core_checksum_func_code_box_rules(
+    ): Int
     external fun uniffi_rain_core_checksum_func_core_version(
     ): Int
     external fun uniffi_rain_core_checksum_func_mcp_redirect_uri(
@@ -887,6 +901,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_add_routine_on(
     ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_add_skill_file(
+    ): Int
     external fun uniffi_rain_core_checksum_method_raincore_assistant_name(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_cancel(
@@ -907,13 +923,19 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_delete_routine(
     ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_delete_skill(
+    ): Int
     external fun uniffi_rain_core_checksum_method_raincore_due_routines(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_finish_mcp_sign_in(
     ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_import_skill(
+    ): Int
     external fun uniffi_rain_core_checksum_method_raincore_install_phone_model(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_list_conversations(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_list_skills(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_mcp_servers(
     ): Int
@@ -929,6 +951,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_remove_mcp_server(
     ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_remove_skill_file(
+    ): Int
     external fun uniffi_rain_core_checksum_method_raincore_rename_conversation(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_reply_suggestions(
@@ -936,6 +960,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_rain_core_checksum_method_raincore_routines(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_run_routine(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_save_skill(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_search_memory(
     ): Int
@@ -953,7 +979,13 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_set_setting(
     ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_set_skill_enabled(
+    ): Int
     external fun uniffi_rain_core_checksum_method_raincore_setting(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_skill_file_path(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_skill_from_chat(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_start_mcp_sign_in(
     ): Int
@@ -1041,6 +1073,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_method_toolhost_browser(
     ): Int
+    external fun uniffi_rain_core_checksum_method_toolhost_run_code(
+    ): Int
     external fun uniffi_rain_core_checksum_constructor_raincore_open(
     ): Int
     external fun ffi_rain_core_uniffi_contract_version(
@@ -1093,6 +1127,8 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_add_routine_on(`ptr`: Long,`title`: RustBuffer.ByValue,`prompt`: RustBuffer.ByValue,`everyMinutes`: Int,`times`: RustBuffer.ByValue,`days`: RustBuffer.ByValue,`from`: RustBuffer.ByValue,`until`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_add_skill_file(`ptr`: Long,`id`: RustBuffer.ByValue,`path`: RustBuffer.ByValue,`name`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_assistant_name(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_cancel(`ptr`: Long,uniffi_out_err: Pointer, 
@@ -1113,13 +1149,19 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_rain_core_fn_method_raincore_delete_routine(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
+    external fun uniffi_rain_core_fn_method_raincore_delete_skill(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
     external fun uniffi_rain_core_fn_method_raincore_due_routines(`ptr`: Long,`now`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_finish_mcp_sign_in(`ptr`: Long,`callbackUrl`: RustBuffer.ByValue,`host`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_import_skill(`ptr`: Long,`path`: RustBuffer.ByValue,`fileName`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_install_phone_model(`ptr`: Long,`id`: RustBuffer.ByValue,`downloadedPath`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
     external fun uniffi_rain_core_fn_method_raincore_list_conversations(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_list_skills(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_mcp_servers(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1135,6 +1177,8 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_remove_mcp_server(`ptr`: Long,`id`: RustBuffer.ByValue,`host`: Long,uniffi_out_err: Pointer, 
     ): Unit
+    external fun uniffi_rain_core_fn_method_raincore_remove_skill_file(`ptr`: Long,`id`: RustBuffer.ByValue,`name`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_rename_conversation(`ptr`: Long,`id`: RustBuffer.ByValue,`title`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
     external fun uniffi_rain_core_fn_method_raincore_reply_suggestions(`ptr`: Long,`conversationId`: RustBuffer.ByValue,`choice`: RustBuffer.ByValue,`localModel`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1142,6 +1186,8 @@ internal object UniffiLib {
     external fun uniffi_rain_core_fn_method_raincore_routines(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_run_routine(`ptr`: Long,`id`: RustBuffer.ByValue,`choice`: RustBuffer.ByValue,`listener`: Long,`localModel`: RustBuffer.ByValue,`tools`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_save_skill(`ptr`: Long,`id`: RustBuffer.ByValue,`name`: RustBuffer.ByValue,`description`: RustBuffer.ByValue,`steps`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_search_memory(`ptr`: Long,`query`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1159,7 +1205,13 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_rain_core_fn_method_raincore_set_setting(`ptr`: Long,`key`: RustBuffer.ByValue,`value`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
+    external fun uniffi_rain_core_fn_method_raincore_set_skill_enabled(`ptr`: Long,`id`: RustBuffer.ByValue,`enabled`: Byte,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_setting(`ptr`: Long,`key`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_skill_file_path(`ptr`: Long,`id`: RustBuffer.ByValue,`name`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_skill_from_chat(`ptr`: Long,`conversationId`: RustBuffer.ByValue,`choice`: RustBuffer.ByValue,`localModel`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_start_mcp_sign_in(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1258,6 +1310,16 @@ internal object UniffiLib {
     external fun uniffi_rain_core_fn_method_toolhost_has_browser(`ptr`: Long,uniffi_out_err: Pointer, 
     ): Byte
     external fun uniffi_rain_core_fn_method_toolhost_browser(`ptr`: Long,`command`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_toolhost_run_code(`ptr`: Long,`run`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_func_code_box_page(uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_func_code_box_python_file_allowed(`name`: RustBuffer.ByValue,`lock`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Byte
+    external fun uniffi_rain_core_fn_func_code_box_python_from(uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_func_code_box_rules(uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_func_core_version(uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1398,6 +1460,18 @@ private fun uniffiCheckContractApiVersion(lib: IntegrityCheckingUniffiLib) {
 }
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
+    if ((lib.uniffi_rain_core_checksum_func_code_box_page() and 0xFFFF) != 31781) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_func_code_box_python_file_allowed() and 0xFFFF) != 28594) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_func_code_box_python_from() and 0xFFFF) != 5177) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_func_code_box_rules() and 0xFFFF) != 62975) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_rain_core_checksum_func_core_version() and 0xFFFF) != 30083) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1449,6 +1523,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_rain_core_checksum_method_raincore_add_routine_on() and 0xFFFF) != 35300) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_add_skill_file() and 0xFFFF) != 12121) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_rain_core_checksum_method_raincore_assistant_name() and 0xFFFF) != 14584) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1479,16 +1556,25 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_rain_core_checksum_method_raincore_delete_routine() and 0xFFFF) != 11080) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_delete_skill() and 0xFFFF) != 55902) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_rain_core_checksum_method_raincore_due_routines() and 0xFFFF) != 63384) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_finish_mcp_sign_in() and 0xFFFF) != 9032) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_import_skill() and 0xFFFF) != 53112) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_rain_core_checksum_method_raincore_install_phone_model() and 0xFFFF) != 26082) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_list_conversations() and 0xFFFF) != 54014) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_list_skills() and 0xFFFF) != 41935) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_mcp_servers() and 0xFFFF) != 15749) {
@@ -1512,6 +1598,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_rain_core_checksum_method_raincore_remove_mcp_server() and 0xFFFF) != 25307) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_remove_skill_file() and 0xFFFF) != 39161) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_rain_core_checksum_method_raincore_rename_conversation() and 0xFFFF) != 52850) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1522,6 +1611,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_run_routine() and 0xFFFF) != 40157) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_save_skill() and 0xFFFF) != 28950) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_search_memory() and 0xFFFF) != 42074) {
@@ -1548,7 +1640,16 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_rain_core_checksum_method_raincore_set_setting() and 0xFFFF) != 51769) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_set_skill_enabled() and 0xFFFF) != 314) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_rain_core_checksum_method_raincore_setting() and 0xFFFF) != 27622) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_skill_file_path() and 0xFFFF) != 54867) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_skill_from_chat() and 0xFFFF) != 56867) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_start_mcp_sign_in() and 0xFFFF) != 63750) {
@@ -1678,6 +1779,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_toolhost_browser() and 0xFFFF) != 49175) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_toolhost_run_code() and 0xFFFF) != 56079) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_constructor_raincore_open() and 0xFFFF) != 36938) {
@@ -2550,6 +2654,11 @@ public interface RainCoreInterface {
     fun `addRoutineOn`(`title`: kotlin.String, `prompt`: kotlin.String, `everyMinutes`: kotlin.UInt, `times`: List<kotlin.String>, `days`: List<kotlin.String>, `from`: kotlin.String?, `until`: kotlin.String?): Routine
     
     /**
+     * Copy a file into a skill, as `name`.
+     */
+    fun `addSkillFile`(`id`: kotlin.String, `path`: kotlin.String, `name`: kotlin.String): Skill
+    
+    /**
      * What the person calls their assistant: "RAIN" until they pick a name.
      */
     fun `assistantName`(): kotlin.String
@@ -2591,6 +2700,8 @@ public interface RainCoreInterface {
     
     fun `deleteRoutine`(`id`: kotlin.String)
     
+    fun `deleteSkill`(`id`: kotlin.String)
+    
     /**
      * Routines switched on whose time has come, at `now` (Unix seconds).
      */
@@ -2602,6 +2713,11 @@ public interface RainCoreInterface {
     fun `finishMcpSignIn`(`callbackUrl`: kotlin.String, `host`: ToolHost): McpServer
     
     /**
+     * Bring in a skill from a SKILL.md, or a .skill or .zip with one inside.
+     */
+    fun `importSkill`(`path`: kotlin.String, `fileName`: kotlin.String): Skill
+    
+    /**
      * Checks a finished download against the maker's file and keeps it.
      * A file that doesn't match is removed. Slow for big files: call it off
      * the main thread.
@@ -2609,6 +2725,11 @@ public interface RainCoreInterface {
     fun `installPhoneModel`(`id`: kotlin.String, `downloadedPath`: kotlin.String)
     
     fun `listConversations`(): List<Conversation>
+    
+    /**
+     * Every skill, by name.
+     */
+    fun `listSkills`(): List<Skill>
     
     fun `mcpServers`(): List<McpServer>
     
@@ -2643,6 +2764,8 @@ public interface RainCoreInterface {
      */
     fun `removeMcpServer`(`id`: kotlin.String, `host`: ToolHost)
     
+    fun `removeSkillFile`(`id`: kotlin.String, `name`: kotlin.String): Skill
+    
     fun `renameConversation`(`id`: kotlin.String, `title`: kotlin.String)
     
     /**
@@ -2659,6 +2782,11 @@ public interface RainCoreInterface {
      * run, and its next run moves one interval on.
      */
     fun `runRoutine`(`id`: kotlin.String, `choice`: ModelChoice, `listener`: ReplyListener, `localModel`: LocalModel?, `tools`: ToolHost?): Message
+    
+    /**
+     * Save a skill: a new one when `id` is none, else new words for that one.
+     */
+    fun `saveSkill`(`id`: kotlin.String?, `name`: kotlin.String, `description`: kotlin.String, `steps`: kotlin.String): Skill
     
     /**
      * Notes that match any word of `query` (or a word starting with it),
@@ -2708,10 +2836,23 @@ public interface RainCoreInterface {
     
     fun `setSetting`(`key`: kotlin.String, `value`: kotlin.String)
     
+    fun `setSkillEnabled`(`id`: kotlin.String, `enabled`: kotlin.Boolean): Skill
+    
     /**
      * A saved preference. Never use this for keys or passwords.
      */
     fun `setting`(`key`: kotlin.String): kotlin.String?
+    
+    /**
+     * The full path of a skill's file, for the app to open or share it.
+     */
+    fun `skillFilePath`(`id`: kotlin.String, `name`: kotlin.String): kotlin.String?
+    
+    /**
+     * Write a skill from a chat, for the person to look over and save.
+     * None when there's no model to ask or it gave nothing usable.
+     */
+    fun `skillFromChat`(`conversationId`: kotlin.String, `choice`: ModelChoice, `localModel`: LocalModel?): SkillDraft?
     
     /**
      * Start signing in to a connection. Returns the sign-in page to open
@@ -3105,6 +3246,26 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
 
     
     /**
+     * Copy a file into a skill, as `name`.
+     */
+    @Throws(RainException::class)override fun `addSkillFile`(`id`: kotlin.String, `path`: kotlin.String, `name`: kotlin.String): Skill {
+            return FfiConverterTypeSkill.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_add_skill_file(
+        it,
+        
+        FfiConverterString.lower(`id`),
+        FfiConverterString.lower(`path`),
+        FfiConverterString.lower(`name`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * What the person calls their assistant: "RAIN" until they pick a name.
      */
     @Throws(RainException::class)override fun `assistantName`(): kotlin.String {
@@ -3266,6 +3427,20 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
     
 
     
+    @Throws(RainException::class)override fun `deleteSkill`(`id`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_delete_skill(
+        it,
+        
+        FfiConverterString.lower(`id`),_status)
+}
+    }
+    
+    
+
+    
     /**
      * Routines switched on whose time has come, at `now` (Unix seconds).
      */
@@ -3304,6 +3479,25 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
 
     
     /**
+     * Bring in a skill from a SKILL.md, or a .skill or .zip with one inside.
+     */
+    @Throws(RainException::class)override fun `importSkill`(`path`: kotlin.String, `fileName`: kotlin.String): Skill {
+            return FfiConverterTypeSkill.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_import_skill(
+        it,
+        
+        FfiConverterString.lower(`path`),
+        FfiConverterString.lower(`fileName`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * Checks a finished download against the maker's file and keeps it.
      * A file that doesn't match is removed. Slow for big files: call it off
      * the main thread.
@@ -3328,6 +3522,22 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
     callWithHandle {
     uniffiRustCallWithError(RainException) { _status ->
     UniffiLib.uniffi_rain_core_fn_method_raincore_list_conversations(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Every skill, by name.
+     */override fun `listSkills`(): List<Skill> {
+            return FfiConverterSequenceTypeSkill.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_list_skills(
         it,
         _status)
 }
@@ -3459,6 +3669,22 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
     
 
     
+    @Throws(RainException::class)override fun `removeSkillFile`(`id`: kotlin.String, `name`: kotlin.String): Skill {
+            return FfiConverterTypeSkill.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_remove_skill_file(
+        it,
+        
+        FfiConverterString.lower(`id`),
+        FfiConverterString.lower(`name`),_status)
+}
+    }
+    )
+    }
+    
+
+    
     @Throws(RainException::class)override fun `renameConversation`(`id`: kotlin.String, `title`: kotlin.String)
         = 
     callWithHandle {
@@ -3525,6 +3751,27 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
         FfiConverterTypeReplyListener.lower(`listener`),
         FfiConverterOptionalTypeLocalModel.lower(`localModel`),
         FfiConverterOptionalTypeToolHost.lower(`tools`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Save a skill: a new one when `id` is none, else new words for that one.
+     */
+    @Throws(RainException::class)override fun `saveSkill`(`id`: kotlin.String?, `name`: kotlin.String, `description`: kotlin.String, `steps`: kotlin.String): Skill {
+            return FfiConverterTypeSkill.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_save_skill(
+        it,
+        
+        FfiConverterOptionalString.lower(`id`),
+        FfiConverterString.lower(`name`),
+        FfiConverterString.lower(`description`),
+        FfiConverterString.lower(`steps`),_status)
 }
     }
     )
@@ -3688,6 +3935,22 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
     
 
     
+    @Throws(RainException::class)override fun `setSkillEnabled`(`id`: kotlin.String, `enabled`: kotlin.Boolean): Skill {
+            return FfiConverterTypeSkill.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_set_skill_enabled(
+        it,
+        
+        FfiConverterString.lower(`id`),
+        FfiConverterBoolean.lower(`enabled`),_status)
+}
+    }
+    )
+    }
+    
+
+    
     /**
      * A saved preference. Never use this for keys or passwords.
      */
@@ -3699,6 +3962,45 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
         it,
         
         FfiConverterString.lower(`key`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The full path of a skill's file, for the app to open or share it.
+     */override fun `skillFilePath`(`id`: kotlin.String, `name`: kotlin.String): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_skill_file_path(
+        it,
+        
+        FfiConverterString.lower(`id`),
+        FfiConverterString.lower(`name`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Write a skill from a chat, for the person to look over and save.
+     * None when there's no model to ask or it gave nothing usable.
+     */
+    @Throws(RainException::class)override fun `skillFromChat`(`conversationId`: kotlin.String, `choice`: ModelChoice, `localModel`: LocalModel?): SkillDraft? {
+            return FfiConverterOptionalTypeSkillDraft.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_skill_from_chat(
+        it,
+        
+        FfiConverterString.lower(`conversationId`),
+        FfiConverterTypeModelChoice.lower(`choice`),
+        FfiConverterOptionalTypeLocalModel.lower(`localModel`),_status)
 }
     }
     )
@@ -4856,6 +5158,13 @@ public interface ToolHost {
      */
     fun `browser`(`command`: BrowserCommand): BrowserPage
     
+    /**
+     * Run Python or JavaScript in the app's walled-off code box: no
+     * network, and no files but the skill's own (read-only) and `out_dir`.
+     * Blocks until it ends or times out.
+     */
+    fun `runCode`(`run`: CodeRun): CodeResult
+    
     companion object
 }
 
@@ -5126,6 +5435,25 @@ open class ToolHostImpl: Disposable, AutoCloseable, ToolHost
     
 
     
+    /**
+     * Run Python or JavaScript in the app's walled-off code box: no
+     * network, and no files but the skill's own (read-only) and `out_dir`.
+     * Blocks until it ends or times out.
+     */override fun `runCode`(`run`: CodeRun): CodeResult {
+            return FfiConverterTypeCodeResult.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_toolhost_run_code(
+        it,
+        
+        FfiConverterTypeCodeRun.lower(`run`),_status)
+}
+    }
+    )
+    }
+    
+
+    
 
     
 
@@ -5250,6 +5578,18 @@ internal object uniffiCallbackInterfaceToolHost {
             uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
         }
     }
+    internal object `runCode`: UniffiCallbackInterfaceToolHostMethod9 {
+        override fun callback(`uniffiHandle`: Long,`run`: RustBuffer.ByValue,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeToolHost.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`runCode`(
+                    FfiConverterTypeCodeRun.lift(`run`),
+                )
+            }
+            val writeReturn = { value: CodeResult -> uniffiOutReturn.setValue(FfiConverterTypeCodeResult.lower(value)) }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
 
     internal object uniffiFree: UniffiCallbackInterfaceFree {
         override fun callback(handle: Long) {
@@ -5275,6 +5615,7 @@ internal object uniffiCallbackInterfaceToolHost {
         `textMessages`,
         `hasBrowser`,
         `browser`,
+        `runCode`,
     )
 
     // Registers the foreign callback with the Rust side.
@@ -5720,6 +6061,132 @@ public object FfiConverterTypeChatTurn: FfiConverterRustBuffer<ChatTurn> {
     override fun write(value: ChatTurn, buf: ByteBuffer) {
             FfiConverterTypeRole.write(value.`role`, buf)
             FfiConverterString.write(value.`text`, buf)
+    }
+}
+
+
+
+/**
+ * What a run printed and made.
+ */
+data class CodeResult (
+    var `output`: kotlin.String
+    , 
+    var `error`: kotlin.String?
+    , 
+    /**
+     * Paths of files the code saved in `out_dir`.
+     */
+    var `made`: List<kotlin.String>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCodeResult: FfiConverterRustBuffer<CodeResult> {
+    override fun read(buf: ByteBuffer): CodeResult {
+        return CodeResult(
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterSequenceString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: CodeResult) = (
+            FfiConverterString.allocationSize(value.`output`) +
+            FfiConverterOptionalString.allocationSize(value.`error`) +
+            FfiConverterSequenceString.allocationSize(value.`made`)
+    )
+
+    override fun write(value: CodeResult, buf: ByteBuffer) {
+            FfiConverterString.write(value.`output`, buf)
+            FfiConverterOptionalString.write(value.`error`, buf)
+            FfiConverterSequenceString.write(value.`made`, buf)
+    }
+}
+
+
+
+/**
+ * Code for the app's code box to run.
+ */
+data class CodeRun (
+    /**
+     * "python" or "javascript".
+     */
+    var `language`: kotlin.String
+    , 
+    var `code`: kotlin.String
+    , 
+    /**
+     * The skill's folder, which the code sees read-only (Python at /skill),
+     * or empty when the code isn't from a skill.
+     */
+    var `folder`: kotlin.String
+    , 
+    /**
+     * The folder's files, as paths inside it.
+     */
+    var `files`: List<kotlin.String>
+    , 
+    /**
+     * Where the code's own files go (Python's /out); they come back to the chat.
+     */
+    var `outDir`: kotlin.String
+    , 
+    /**
+     * Text handed to the code (Python's `INPUT`, JavaScript's `input`).
+     */
+    var `input`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCodeRun: FfiConverterRustBuffer<CodeRun> {
+    override fun read(buf: ByteBuffer): CodeRun {
+        return CodeRun(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: CodeRun) = (
+            FfiConverterString.allocationSize(value.`language`) +
+            FfiConverterString.allocationSize(value.`code`) +
+            FfiConverterString.allocationSize(value.`folder`) +
+            FfiConverterSequenceString.allocationSize(value.`files`) +
+            FfiConverterString.allocationSize(value.`outDir`) +
+            FfiConverterString.allocationSize(value.`input`)
+    )
+
+    override fun write(value: CodeRun, buf: ByteBuffer) {
+            FfiConverterString.write(value.`language`, buf)
+            FfiConverterString.write(value.`code`, buf)
+            FfiConverterString.write(value.`folder`, buf)
+            FfiConverterSequenceString.write(value.`files`, buf)
+            FfiConverterString.write(value.`outDir`, buf)
+            FfiConverterString.write(value.`input`, buf)
     }
 }
 
@@ -6783,6 +7250,125 @@ public object FfiConverterTypeSignInCode: FfiConverterRustBuffer<SignInCode> {
             FfiConverterString.write(value.`code`, buf)
             FfiConverterString.write(value.`from`, buf)
             FfiConverterString.write(value.`via`, buf)
+    }
+}
+
+
+
+/**
+ * One skill, as the app shows it.
+ */
+data class Skill (
+    /**
+     * Its folder's name.
+     */
+    var `id`: kotlin.String
+    , 
+    var `name`: kotlin.String
+    , 
+    /**
+     * When to use it, in a line.
+     */
+    var `description`: kotlin.String
+    , 
+    /**
+     * The steps: everything in SKILL.md after the name and line.
+     */
+    var `steps`: kotlin.String
+    , 
+    /**
+     * Its other files, as paths inside its folder.
+     */
+    var `files`: List<kotlin.String>
+    , 
+    var `enabled`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSkill: FfiConverterRustBuffer<Skill> {
+    override fun read(buf: ByteBuffer): Skill {
+        return Skill(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Skill) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterString.allocationSize(value.`description`) +
+            FfiConverterString.allocationSize(value.`steps`) +
+            FfiConverterSequenceString.allocationSize(value.`files`) +
+            FfiConverterBoolean.allocationSize(value.`enabled`)
+    )
+
+    override fun write(value: Skill, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterString.write(value.`description`, buf)
+            FfiConverterString.write(value.`steps`, buf)
+            FfiConverterSequenceString.write(value.`files`, buf)
+            FfiConverterBoolean.write(value.`enabled`, buf)
+    }
+}
+
+
+
+/**
+ * A skill written from a chat, for the person to look over and save.
+ */
+data class SkillDraft (
+    var `name`: kotlin.String
+    , 
+    var `description`: kotlin.String
+    , 
+    var `steps`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSkillDraft: FfiConverterRustBuffer<SkillDraft> {
+    override fun read(buf: ByteBuffer): SkillDraft {
+        return SkillDraft(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SkillDraft) = (
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterString.allocationSize(value.`description`) +
+            FfiConverterString.allocationSize(value.`steps`)
+    )
+
+    override fun write(value: SkillDraft, buf: ByteBuffer) {
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterString.write(value.`description`, buf)
+            FfiConverterString.write(value.`steps`, buf)
     }
 }
 
@@ -8874,6 +9460,38 @@ public object FfiConverterOptionalTypeSignInCode: FfiConverterRustBuffer<SignInC
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeSkillDraft: FfiConverterRustBuffer<SkillDraft?> {
+    override fun read(buf: ByteBuffer): SkillDraft? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeSkillDraft.read(buf)
+    }
+
+    override fun allocationSize(value: SkillDraft?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeSkillDraft.allocationSize(value)
+        }
+    }
+
+    override fun write(value: SkillDraft?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeSkillDraft.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.String>> {
     override fun read(buf: ByteBuffer): List<kotlin.String> {
         val len = buf.getInt()
@@ -9294,6 +9912,34 @@ public object FfiConverterSequenceTypeRoutine: FfiConverterRustBuffer<List<Routi
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeSkill: FfiConverterRustBuffer<List<Skill>> {
+    override fun read(buf: ByteBuffer): List<Skill> {
+        val len = buf.getInt()
+        return List<Skill>(len) {
+            FfiConverterTypeSkill.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<Skill>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeSkill.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<Skill>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeSkill.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeSpendLine: FfiConverterRustBuffer<List<SpendLine>> {
     override fun read(buf: ByteBuffer): List<SpendLine> {
         val len = buf.getInt()
@@ -9455,6 +10101,55 @@ public object FfiConverterSequenceTypeTrip: FfiConverterRustBuffer<List<Trip>> {
         }
     }
 }
+        /**
+         * The code box's page, its Content-Security-Policy, and where Python comes from.
+         */ fun `codeBoxPage`(): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_func_code_box_page(
+    
+        _status)
+}
+    )
+    }
+    
+
+        /**
+         * Whether the code box may download this Python file; `lock` is the text
+         * of pyodide-lock.json once the app has it.
+         */ fun `codeBoxPythonFileAllowed`(`name`: kotlin.String, `lock`: kotlin.String?): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_func_code_box_python_file_allowed(
+    
+        
+        FfiConverterString.lower(`name`),
+        FfiConverterOptionalString.lower(`lock`),_status)
+}
+    )
+    }
+    
+ fun `codeBoxPythonFrom`(): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_func_code_box_python_from(
+    
+        _status)
+}
+    )
+    }
+    
+ fun `codeBoxRules`(): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_func_code_box_rules(
+    
+        _status)
+}
+    )
+    }
+    
+
         /**
          * The version of the core, for the About screen.
          */ fun `coreVersion`(): kotlin.String {

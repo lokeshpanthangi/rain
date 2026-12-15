@@ -13,7 +13,7 @@
 mod edit;
 mod office;
 mod pdf;
-mod zip;
+pub(crate) mod zip;
 
 use std::path::{Path, PathBuf};
 

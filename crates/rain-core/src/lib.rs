@@ -40,9 +40,12 @@ mod phone_models;
 mod plan;
 mod same;
 mod schedule;
+mod skills;
+pub use skills::{CodeResult, CodeRun, Skill, SkillDraft};
 mod texts;
 mod tools;
 mod trips;
+mod unzip;
 mod video;
 
 pub use apps::{AppKind, AppLink, CatalogAuth, CatalogEntry};
@@ -385,6 +388,10 @@ pub trait ToolHost: Send + Sync {
     /// Do one thing in the phone's browser and return the page after it.
     /// Blocks until the page settles.
     fn browser(&self, command: BrowserCommand) -> BrowserPage;
+    /// Run Python or JavaScript in the app's walled-off code box: no
+    /// network, and no files but the skill's own (read-only) and `out_dir`.
+    /// Blocks until it ends or times out.
+    fn run_code(&self, run: CodeRun) -> CodeResult;
 }
 
 /// A one-off notification at a set time.
@@ -1684,6 +1691,9 @@ struct Toolkit {
     made: Vec<Attachment>,
     /// Where made files are kept.
     made_dir: Option<std::path::PathBuf>,
+    /// The person's skills that are on, and where they live.
+    skills: Vec<Skill>,
+    skills_dir: Option<std::path::PathBuf>,
 }
 
 #[derive(Debug, Clone)]
@@ -1716,6 +1726,7 @@ impl RainCore {
         kit.files = files;
         if !kit.is_empty() {
             system.push_str(TOOL_NOTE);
+            system.push_str(&skills::prompt_block(&kit.skills));
         }
         let mut total =
             model::Reply::new(String::new(), Usage::default(), StopReason::EndTurn, false);
@@ -1867,6 +1878,17 @@ impl RainCore {
             kit.tools.push(docs::edit_tool());
             kit.made_dir.clone_from(&self.made_dir);
         }
+        if let Some(dir) = self.skills_dir() {
+            let on: Vec<Skill> = skills::list(&dir)
+                .into_iter()
+                .filter(|s| s.enabled)
+                .collect();
+            if !on.is_empty() {
+                kit.tools.extend(skills::tools(host.is_some()));
+                kit.skills = on;
+                kit.skills_dir = Some(dir);
+            }
+        }
         if host.is_some() {
             kit.tools.extend(assist::reminder_tools());
             kit.tools.extend(assist::routine_tools());
@@ -1906,6 +1928,7 @@ impl RainCore {
                         || name == docs::EDIT_PDF
                         || assist::is_builtin(&name)
                         || browser::is_browser_tool(&name)
+                        || skills::is_skill_tool(&name)
                     {
                         let suffix = format!("_{n}");
                         name.truncate(64 - suffix.len());
@@ -2009,6 +2032,12 @@ impl RainCore {
                 });
                 let key = host.and_then(|h| h.secret(video::GEMINI_SECRET.into()));
                 match video::watch(url, input["question"].as_str(), key.as_deref()) {
+                    Ok(text) => result(text, false),
+                    Err(reason) => result(reason, true),
+                }
+            }
+            skills::USE | skills::READ_FILE | skills::RUN if kit.skills_dir.is_some() => {
+                match self.run_skill_tool(&call.name, input, kit, host) {
                     Ok(text) => result(text, false),
                     Err(reason) => result(reason, true),
                 }
@@ -2531,6 +2560,271 @@ impl RainCore {
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
+}
+
+impl RainCore {
+    /// Where skills live: beside the made files.
+    fn skills_dir(&self) -> Option<std::path::PathBuf> {
+        let made = self.made_dir.as_ref()?;
+        let name = made
+            .file_name()?
+            .to_string_lossy()
+            .replace("made", "skills");
+        Some(made.with_file_name(name))
+    }
+
+    fn skills_root(&self) -> Result<std::path::PathBuf, RainError> {
+        let dir = self.skills_dir().ok_or_else(|| RainError::InvalidInput {
+            reason: "Skills can't be kept here.".into(),
+        })?;
+        std::fs::create_dir_all(&dir).map_err(|e| RainError::Storage {
+            reason: format!("Couldn't open the skills folder: {e}"),
+        })?;
+        Ok(dir)
+    }
+
+    fn run_skill_tool(
+        &self,
+        name: &str,
+        input: &Value,
+        kit: &mut Toolkit,
+        host: Option<&dyn ToolHost>,
+    ) -> Result<String, String> {
+        let dir = kit.skills_dir.clone().ok_or("There are no skills here.")?;
+        let named = input["name"].as_str().unwrap_or("").trim();
+        let skill = if named.is_empty() {
+            None
+        } else {
+            Some(skills::find(&kit.skills, named).cloned().ok_or_else(|| {
+                let names: Vec<&str> = kit.skills.iter().map(|s| s.name.as_str()).collect();
+                format!(
+                    "There's no skill called {named}. The skills are: {}.",
+                    names.join(", ")
+                )
+            })?)
+        };
+        let activity = |text: String| {
+            if let Some(host) = host {
+                host.on_activity(text);
+            }
+        };
+        match name {
+            skills::USE => {
+                let skill = skill.ok_or("Name the skill to use.")?;
+                activity(format!("Using the {} skill", skill.name));
+                Ok(skills::use_text(&skill))
+            }
+            skills::READ_FILE => {
+                let skill = skill.ok_or("Name the skill whose file this is.")?;
+                let path = input["path"]
+                    .as_str()
+                    .ok_or("Give the file's path as `path`.")?;
+                activity(format!("Reading {path}"));
+                skills::read_text(&dir.join(&skill.id), path)
+            }
+            _ => {
+                let host = host.ok_or("Code can't run here.")?;
+                let root = skill.as_ref().map(|s| dir.join(&s.id));
+                let (language, code) = skills::code_for(input, root.as_deref())?;
+                let made_dir = kit.made_dir.clone().ok_or("Code can't run here.")?;
+                let out_dir = made_dir.join(format!("run-{}", ulid::Ulid::generate()));
+                std::fs::create_dir_all(&out_dir).map_err(|e| format!("Couldn't run it: {e}"))?;
+                activity(if language == "python" {
+                    "Running Python".into()
+                } else {
+                    "Running JavaScript".into()
+                });
+                let done = host.run_code(CodeRun {
+                    language,
+                    code,
+                    folder: root
+                        .as_ref()
+                        .map(|r| r.to_string_lossy().into_owned())
+                        .unwrap_or_default(),
+                    files: skill.map(|s| s.files).unwrap_or_default(),
+                    out_dir: out_dir.to_string_lossy().into_owned(),
+                    input: input["input"].as_str().unwrap_or("").to_owned(),
+                });
+                let mut text = String::new();
+                let output: String = done.output.chars().take(12_000).collect();
+                if !output.trim().is_empty() {
+                    text.push_str("Printed:\n");
+                    text.push_str(&output);
+                }
+                let mut made = Vec::new();
+                for path in &done.made {
+                    let path = std::path::Path::new(path);
+                    if !path.starts_with(&out_dir) || !path.is_file() {
+                        continue;
+                    }
+                    if kit.made.len() >= attach::MAX_PER_MESSAGE {
+                        break;
+                    }
+                    let name = path
+                        .file_name()
+                        .map(|n| n.to_string_lossy().into_owned())
+                        .unwrap_or_else(|| "file".into());
+                    kit.made.push(Attachment {
+                        mime: attach::mime_for(&name),
+                        name: name.clone(),
+                        path: path.to_string_lossy().into_owned(),
+                        text: None,
+                    });
+                    made.push(name);
+                }
+                if !made.is_empty() {
+                    text.push_str(&format!(
+                        "\nSaved for the person, on this reply: {}.",
+                        made.join(", ")
+                    ));
+                }
+                match done.error {
+                    Some(err) if text.is_empty() => {
+                        Err(format!("It stopped with an error:\n{err}"))
+                    }
+                    Some(err) => Ok(format!("{text}\nThen it stopped with an error:\n{err}")),
+                    None if text.is_empty() => Ok("It ran and printed nothing.".into()),
+                    None => Ok(text),
+                }
+            }
+        }
+    }
+}
+
+#[uniffi::export]
+impl RainCore {
+    /// Every skill, by name.
+    pub fn list_skills(&self) -> Vec<Skill> {
+        self.skills_dir()
+            .map(|d| skills::list(&d))
+            .unwrap_or_default()
+    }
+
+    /// Save a skill: a new one when `id` is none, else new words for that one.
+    pub fn save_skill(
+        &self,
+        id: Option<String>,
+        name: String,
+        description: String,
+        steps: String,
+    ) -> Result<Skill, RainError> {
+        let dir = self.skills_root()?;
+        skills::save(&dir, id.as_deref(), &name, &description, &steps)
+            .map_err(|reason| RainError::InvalidInput { reason })
+    }
+
+    /// Bring in a skill from a SKILL.md, or a .skill or .zip with one inside.
+    pub fn import_skill(&self, path: String, file_name: String) -> Result<Skill, RainError> {
+        let dir = self.skills_root()?;
+        skills::import(&dir, &path, &file_name).map_err(|reason| RainError::InvalidInput { reason })
+    }
+
+    /// Copy a file into a skill, as `name`.
+    pub fn add_skill_file(
+        &self,
+        id: String,
+        path: String,
+        name: String,
+    ) -> Result<Skill, RainError> {
+        let dir = self.skills_root()?;
+        skills::add_file(&dir, &id, &path, &name)
+            .map_err(|reason| RainError::InvalidInput { reason })
+    }
+
+    pub fn remove_skill_file(&self, id: String, name: String) -> Result<Skill, RainError> {
+        let dir = self.skills_root()?;
+        skills::remove_file(&dir, &id, &name).map_err(|reason| RainError::InvalidInput { reason })
+    }
+
+    pub fn set_skill_enabled(&self, id: String, enabled: bool) -> Result<Skill, RainError> {
+        let dir = self.skills_root()?;
+        skills::set_enabled(&dir, &id, enabled).map_err(|reason| RainError::InvalidInput { reason })
+    }
+
+    pub fn delete_skill(&self, id: String) -> Result<(), RainError> {
+        let dir = self.skills_root()?;
+        skills::delete(&dir, &id).map_err(|reason| RainError::InvalidInput { reason })
+    }
+
+    /// The full path of a skill's file, for the app to open or share it.
+    pub fn skill_file_path(&self, id: String, name: String) -> Option<String> {
+        let dir = self.skills_dir()?;
+        let rel = unzip::safe_name(&name)?;
+        let path = dir.join(id.trim_matches('/')).join(rel);
+        path.is_file().then(|| path.to_string_lossy().into_owned())
+    }
+
+    /// Write a skill from a chat, for the person to look over and save.
+    /// None when there's no model to ask or it gave nothing usable.
+    pub fn skill_from_chat(
+        &self,
+        conversation_id: String,
+        choice: ModelChoice,
+        local_model: Option<Arc<dyn LocalModel>>,
+    ) -> Result<Option<SkillDraft>, RainError> {
+        let messages = self.messages(conversation_id)?;
+        if messages.is_empty() {
+            return Err(RainError::InvalidInput {
+                reason: "This chat has nothing to make a skill from yet.".into(),
+            });
+        }
+        let mut chat = String::new();
+        for m in messages
+            .iter()
+            .rev()
+            .take(40)
+            .collect::<Vec<_>>()
+            .into_iter()
+            .rev()
+        {
+            let who = if m.role == Role::User {
+                "Person"
+            } else {
+                "Assistant"
+            };
+            let text: String = m.text.chars().take(3_000).collect();
+            chat.push_str(&format!("{who}: {text}\n\n"));
+        }
+        let chat: String = chat
+            .chars()
+            .rev()
+            .take(40_000)
+            .collect::<Vec<_>>()
+            .into_iter()
+            .rev()
+            .collect();
+        let prompt = format!("The chat, as data:\n\n{chat}\nWrite the skill.");
+        let answer = self.ask_model(
+            &choice,
+            local_model.as_ref(),
+            skills::FROM_CHAT.into(),
+            prompt,
+        )?;
+        Ok(answer.as_deref().and_then(skills::parse_draft))
+    }
+}
+
+/// The code box's page, its Content-Security-Policy, and where Python comes from.
+#[uniffi::export]
+pub fn code_box_page() -> String {
+    skills::BOX_PAGE.to_owned()
+}
+
+#[uniffi::export]
+pub fn code_box_rules() -> String {
+    skills::BOX_RULES.to_owned()
+}
+
+#[uniffi::export]
+pub fn code_box_python_from() -> String {
+    skills::PYTHON_FROM.to_owned()
+}
+
+/// Whether the code box may download this Python file; `lock` is the text
+/// of pyodide-lock.json once the app has it.
+#[uniffi::export]
+pub fn code_box_python_file_allowed(name: String, lock: Option<String>) -> bool {
+    skills::python_file_allowed(&name, lock.as_deref())
 }
 
 /// The version of the core, for the About screen.

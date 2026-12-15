@@ -927,6 +927,11 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
     func addRoutineOn(title: String, prompt: String, everyMinutes: UInt32, times: [String], days: [String], from: String?, until: String?) throws  -> Routine
     
     /**
+     * Copy a file into a skill, as `name`.
+     */
+    func addSkillFile(id: String, path: String, name: String) throws  -> Skill
+    
+    /**
      * What the person calls their assistant: "RAIN" until they pick a name.
      */
     func assistantName() throws  -> String
@@ -968,6 +973,8 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
     
     func deleteRoutine(id: String) throws 
     
+    func deleteSkill(id: String) throws 
+    
     /**
      * Routines switched on whose time has come, at `now` (Unix seconds).
      */
@@ -979,6 +986,11 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
     func finishMcpSignIn(callbackUrl: String, host: ToolHost) throws  -> McpServer
     
     /**
+     * Bring in a skill from a SKILL.md, or a .skill or .zip with one inside.
+     */
+    func importSkill(path: String, fileName: String) throws  -> Skill
+    
+    /**
      * Checks a finished download against the maker's file and keeps it.
      * A file that doesn't match is removed. Slow for big files: call it off
      * the main thread.
@@ -986,6 +998,11 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
     func installPhoneModel(id: String, downloadedPath: String) throws 
     
     func listConversations() throws  -> [Conversation]
+    
+    /**
+     * Every skill, by name.
+     */
+    func listSkills()  -> [Skill]
     
     func mcpServers() throws  -> [McpServer]
     
@@ -1020,6 +1037,8 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
      */
     func removeMcpServer(id: String, host: ToolHost) throws 
     
+    func removeSkillFile(id: String, name: String) throws  -> Skill
+    
     func renameConversation(id: String, title: String) throws 
     
     /**
@@ -1036,6 +1055,11 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
      * run, and its next run moves one interval on.
      */
     func runRoutine(id: String, choice: ModelChoice, listener: ReplyListener, localModel: LocalModel?, tools: ToolHost?) throws  -> Message
+    
+    /**
+     * Save a skill: a new one when `id` is none, else new words for that one.
+     */
+    func saveSkill(id: String?, name: String, description: String, steps: String) throws  -> Skill
     
     /**
      * Notes that match any word of `query` (or a word starting with it),
@@ -1085,10 +1109,23 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
     
     func setSetting(key: String, value: String) throws 
     
+    func setSkillEnabled(id: String, enabled: Bool) throws  -> Skill
+    
     /**
      * A saved preference. Never use this for keys or passwords.
      */
     func setting(key: String) throws  -> String?
+    
+    /**
+     * The full path of a skill's file, for the app to open or share it.
+     */
+    func skillFilePath(id: String, name: String)  -> String?
+    
+    /**
+     * Write a skill from a chat, for the person to look over and save.
+     * None when there's no model to ask or it gave nothing usable.
+     */
+    func skillFromChat(conversationId: String, choice: ModelChoice, localModel: LocalModel?) throws  -> SkillDraft?
     
     /**
      * Start signing in to a connection. Returns the sign-in page to open
@@ -1413,6 +1450,21 @@ open func addRoutineOn(title: String, prompt: String, everyMinutes: UInt32, time
 }
     
     /**
+     * Copy a file into a skill, as `name`.
+     */
+open func addSkillFile(id: String, path: String, name: String)throws  -> Skill  {
+    return try  FfiConverterTypeSkill_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_add_skill_file(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),
+        FfiConverterString.lower(path),
+        FfiConverterString.lower(name),uniffiCallStatus
+    )
+})
+}
+    
+    /**
      * What the person calls their assistant: "RAIN" until they pick a name.
      */
 open func assistantName()throws  -> String  {
@@ -1525,6 +1577,15 @@ open func deleteRoutine(id: String)throws   {try rustCallWithError(FfiConverterT
 }
 }
     
+open func deleteSkill(id: String)throws   {try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_delete_skill(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),uniffiCallStatus
+    )
+}
+}
+    
     /**
      * Routines switched on whose time has come, at `now` (Unix seconds).
      */
@@ -1553,6 +1614,20 @@ open func finishMcpSignIn(callbackUrl: String, host: ToolHost)throws  -> McpServ
 }
     
     /**
+     * Bring in a skill from a SKILL.md, or a .skill or .zip with one inside.
+     */
+open func importSkill(path: String, fileName: String)throws  -> Skill  {
+    return try  FfiConverterTypeSkill_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_import_skill(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(path),
+        FfiConverterString.lower(fileName),uniffiCallStatus
+    )
+})
+}
+    
+    /**
      * Checks a finished download against the maker's file and keeps it.
      * A file that doesn't match is removed. Slow for big files: call it off
      * the main thread.
@@ -1571,6 +1646,18 @@ open func listConversations()throws  -> [Conversation]  {
     return try  FfiConverterSequenceTypeConversation.lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
         uniffiCallStatus in
     uniffi_rain_core_fn_method_raincore_list_conversations(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Every skill, by name.
+     */
+open func listSkills() -> [Skill]  {
+    return try!  FfiConverterSequenceTypeSkill.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_list_skills(
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
@@ -1665,6 +1752,17 @@ open func removeMcpServer(id: String, host: ToolHost)throws   {try rustCallWithE
 }
 }
     
+open func removeSkillFile(id: String, name: String)throws  -> Skill  {
+    return try  FfiConverterTypeSkill_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_remove_skill_file(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),
+        FfiConverterString.lower(name),uniffiCallStatus
+    )
+})
+}
+    
 open func renameConversation(id: String, title: String)throws   {try rustCallWithError(FfiConverterTypeRainError_lift) {
         uniffiCallStatus in
     uniffi_rain_core_fn_method_raincore_rename_conversation(
@@ -1715,6 +1813,22 @@ open func runRoutine(id: String, choice: ModelChoice, listener: ReplyListener, l
         FfiConverterTypeReplyListener_lower(listener),
         FfiConverterOptionTypeLocalModel.lower(localModel),
         FfiConverterOptionTypeToolHost.lower(tools),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Save a skill: a new one when `id` is none, else new words for that one.
+     */
+open func saveSkill(id: String?, name: String, description: String, steps: String)throws  -> Skill  {
+    return try  FfiConverterTypeSkill_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_save_skill(
+            self.uniffiCloneHandle(),
+        FfiConverterOptionString.lower(id),
+        FfiConverterString.lower(name),
+        FfiConverterString.lower(description),
+        FfiConverterString.lower(steps),uniffiCallStatus
     )
 })
 }
@@ -1837,6 +1951,17 @@ open func setSetting(key: String, value: String)throws   {try rustCallWithError(
 }
 }
     
+open func setSkillEnabled(id: String, enabled: Bool)throws  -> Skill  {
+    return try  FfiConverterTypeSkill_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_set_skill_enabled(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),
+        FfiConverterBool.lower(enabled),uniffiCallStatus
+    )
+})
+}
+    
     /**
      * A saved preference. Never use this for keys or passwords.
      */
@@ -1846,6 +1971,36 @@ open func setting(key: String)throws  -> String?  {
     uniffi_rain_core_fn_method_raincore_setting(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(key),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The full path of a skill's file, for the app to open or share it.
+     */
+open func skillFilePath(id: String, name: String) -> String?  {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_skill_file_path(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),
+        FfiConverterString.lower(name),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Write a skill from a chat, for the person to look over and save.
+     * None when there's no model to ask or it gave nothing usable.
+     */
+open func skillFromChat(conversationId: String, choice: ModelChoice, localModel: LocalModel?)throws  -> SkillDraft?  {
+    return try  FfiConverterOptionTypeSkillDraft.lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_skill_from_chat(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(conversationId),
+        FfiConverterTypeModelChoice_lower(choice),
+        FfiConverterOptionTypeLocalModel.lower(localModel),uniffiCallStatus
     )
 })
 }
@@ -2624,6 +2779,13 @@ public protocol ToolHost: AnyObject, Sendable {
      */
     func browser(command: BrowserCommand)  -> BrowserPage
     
+    /**
+     * Run Python or JavaScript in the app's walled-off code box: no
+     * network, and no files but the skill's own (read-only) and `out_dir`.
+     * Blocks until it ends or times out.
+     */
+    func runCode(run: CodeRun)  -> CodeResult
+    
 }
 /**
  * What the core needs from the app to use tools: the phone's secure store
@@ -2798,6 +2960,21 @@ open func browser(command: BrowserCommand) -> BrowserPage  {
     uniffi_rain_core_fn_method_toolhost_browser(
             self.uniffiCloneHandle(),
         FfiConverterTypeBrowserCommand_lower(command),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Run Python or JavaScript in the app's walled-off code box: no
+     * network, and no files but the skill's own (read-only) and `out_dir`.
+     * Blocks until it ends or times out.
+     */
+open func runCode(run: CodeRun) -> CodeResult  {
+    return try!  FfiConverterTypeCodeResult_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_toolhost_run_code(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeCodeRun_lower(run),uniffiCallStatus
     )
 })
 }
@@ -3053,6 +3230,32 @@ fileprivate struct UniffiCallbackInterfaceToolHost {
 
             
             let writeReturn = { uniffiOutReturn.pointee = FfiConverterTypeBrowserPage_lower($0) }
+            uniffiTraitInterfaceCall(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn
+            )
+        },
+        runCode: { (
+            uniffiHandle: UInt64,
+            run: RustBuffer,
+            uniffiOutReturn: UnsafeMutablePointer<RustBuffer>,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+            nonisolated(unsafe) let run = run
+
+            let makeCall: @Sendable () throws -> CodeResult = {
+                () throws -> CodeResult in
+                guard let uniffiObj = try? FfiConverterTypeToolHost.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return uniffiObj.runCode(
+                     run: try FfiConverterTypeCodeRun_lift(run)
+                )
+            }
+
+            
+            let writeReturn = { uniffiOutReturn.pointee = FfiConverterTypeCodeResult_lower($0) }
             uniffiTraitInterfaceCall(
                 callStatus: uniffiCallStatus,
                 makeCall: makeCall,
@@ -3659,6 +3862,178 @@ public func FfiConverterTypeChatTurn_lift(_ buf: RustBuffer) throws -> ChatTurn 
 #endif
 @Sendable public func FfiConverterTypeChatTurn_lower(_ value: ChatTurn) -> RustBuffer {
     return FfiConverterTypeChatTurn.lower(value)
+}
+
+
+/**
+ * What a run printed and made.
+ */
+public struct CodeResult: Equatable, Hashable {
+    public var output: String
+    public var error: String?
+    /**
+     * Paths of files the code saved in `out_dir`.
+     */
+    public var made: [String]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(output: String, error: String?, 
+        /**
+         * Paths of files the code saved in `out_dir`.
+         */made: [String]) {
+        self.output = output
+        self.error = error
+        self.made = made
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension CodeResult: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCodeResult: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CodeResult {
+        return
+            try CodeResult(
+                output: FfiConverterString.read(from: &buf), 
+                error: FfiConverterOptionString.read(from: &buf), 
+                made: FfiConverterSequenceString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: CodeResult, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.output, into: &buf)
+        FfiConverterOptionString.write(value.error, into: &buf)
+        FfiConverterSequenceString.write(value.made, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCodeResult_lift(_ buf: RustBuffer) throws -> CodeResult {
+    return try FfiConverterTypeCodeResult.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeCodeResult_lower(_ value: CodeResult) -> RustBuffer {
+    return FfiConverterTypeCodeResult.lower(value)
+}
+
+
+/**
+ * Code for the app's code box to run.
+ */
+public struct CodeRun: Equatable, Hashable {
+    /**
+     * "python" or "javascript".
+     */
+    public var language: String
+    public var code: String
+    /**
+     * The skill's folder, which the code sees read-only (Python at /skill),
+     * or empty when the code isn't from a skill.
+     */
+    public var folder: String
+    /**
+     * The folder's files, as paths inside it.
+     */
+    public var files: [String]
+    /**
+     * Where the code's own files go (Python's /out); they come back to the chat.
+     */
+    public var outDir: String
+    /**
+     * Text handed to the code (Python's `INPUT`, JavaScript's `input`).
+     */
+    public var input: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * "python" or "javascript".
+         */language: String, code: String, 
+        /**
+         * The skill's folder, which the code sees read-only (Python at /skill),
+         * or empty when the code isn't from a skill.
+         */folder: String, 
+        /**
+         * The folder's files, as paths inside it.
+         */files: [String], 
+        /**
+         * Where the code's own files go (Python's /out); they come back to the chat.
+         */outDir: String, 
+        /**
+         * Text handed to the code (Python's `INPUT`, JavaScript's `input`).
+         */input: String) {
+        self.language = language
+        self.code = code
+        self.folder = folder
+        self.files = files
+        self.outDir = outDir
+        self.input = input
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension CodeRun: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCodeRun: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CodeRun {
+        return
+            try CodeRun(
+                language: FfiConverterString.read(from: &buf), 
+                code: FfiConverterString.read(from: &buf), 
+                folder: FfiConverterString.read(from: &buf), 
+                files: FfiConverterSequenceString.read(from: &buf), 
+                outDir: FfiConverterString.read(from: &buf), 
+                input: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: CodeRun, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.language, into: &buf)
+        FfiConverterString.write(value.code, into: &buf)
+        FfiConverterString.write(value.folder, into: &buf)
+        FfiConverterSequenceString.write(value.files, into: &buf)
+        FfiConverterString.write(value.outDir, into: &buf)
+        FfiConverterString.write(value.input, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCodeRun_lift(_ buf: RustBuffer) throws -> CodeRun {
+    return try FfiConverterTypeCodeRun.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeCodeRun_lower(_ value: CodeRun) -> RustBuffer {
+    return FfiConverterTypeCodeRun.lower(value)
 }
 
 
@@ -5029,6 +5404,164 @@ public func FfiConverterTypeSignInCode_lift(_ buf: RustBuffer) throws -> SignInC
 #endif
 @Sendable public func FfiConverterTypeSignInCode_lower(_ value: SignInCode) -> RustBuffer {
     return FfiConverterTypeSignInCode.lower(value)
+}
+
+
+/**
+ * One skill, as the app shows it.
+ */
+public struct Skill: Equatable, Hashable {
+    /**
+     * Its folder's name.
+     */
+    public var id: String
+    public var name: String
+    /**
+     * When to use it, in a line.
+     */
+    public var description: String
+    /**
+     * The steps: everything in SKILL.md after the name and line.
+     */
+    public var steps: String
+    /**
+     * Its other files, as paths inside its folder.
+     */
+    public var files: [String]
+    public var enabled: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * Its folder's name.
+         */id: String, name: String, 
+        /**
+         * When to use it, in a line.
+         */description: String, 
+        /**
+         * The steps: everything in SKILL.md after the name and line.
+         */steps: String, 
+        /**
+         * Its other files, as paths inside its folder.
+         */files: [String], enabled: Bool) {
+        self.id = id
+        self.name = name
+        self.description = description
+        self.steps = steps
+        self.files = files
+        self.enabled = enabled
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension Skill: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSkill: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Skill {
+        return
+            try Skill(
+                id: FfiConverterString.read(from: &buf), 
+                name: FfiConverterString.read(from: &buf), 
+                description: FfiConverterString.read(from: &buf), 
+                steps: FfiConverterString.read(from: &buf), 
+                files: FfiConverterSequenceString.read(from: &buf), 
+                enabled: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: Skill, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterString.write(value.description, into: &buf)
+        FfiConverterString.write(value.steps, into: &buf)
+        FfiConverterSequenceString.write(value.files, into: &buf)
+        FfiConverterBool.write(value.enabled, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSkill_lift(_ buf: RustBuffer) throws -> Skill {
+    return try FfiConverterTypeSkill.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeSkill_lower(_ value: Skill) -> RustBuffer {
+    return FfiConverterTypeSkill.lower(value)
+}
+
+
+/**
+ * A skill written from a chat, for the person to look over and save.
+ */
+public struct SkillDraft: Equatable, Hashable {
+    public var name: String
+    public var description: String
+    public var steps: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(name: String, description: String, steps: String) {
+        self.name = name
+        self.description = description
+        self.steps = steps
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension SkillDraft: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSkillDraft: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SkillDraft {
+        return
+            try SkillDraft(
+                name: FfiConverterString.read(from: &buf), 
+                description: FfiConverterString.read(from: &buf), 
+                steps: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: SkillDraft, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterString.write(value.description, into: &buf)
+        FfiConverterString.write(value.steps, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSkillDraft_lift(_ buf: RustBuffer) throws -> SkillDraft {
+    return try FfiConverterTypeSkillDraft.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeSkillDraft_lower(_ value: SkillDraft) -> RustBuffer {
+    return FfiConverterTypeSkillDraft.lower(value)
 }
 
 
@@ -7514,6 +8047,30 @@ fileprivate struct FfiConverterOptionTypeSignInCode: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeSkillDraft: FfiConverterRustBuffer {
+    typealias SwiftType = SkillDraft?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeSkillDraft.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeSkillDraft.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
     typealias SwiftType = [String]
 
@@ -7889,6 +8446,31 @@ fileprivate struct FfiConverterSequenceTypeRoutine: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeSkill: FfiConverterRustBuffer {
+    typealias SwiftType = [Skill]
+
+    public static func write(_ value: [Skill], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeSkill.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [Skill] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [Skill]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeSkill.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeSpendLine: FfiConverterRustBuffer {
     typealias SwiftType = [SpendLine]
 
@@ -8036,6 +8618,43 @@ fileprivate struct FfiConverterSequenceTypeTrip: FfiConverterRustBuffer {
     }
 }
 /**
+ * The code box's page, its Content-Security-Policy, and where Python comes from.
+ */
+public func codeBoxPage() -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_func_code_box_page(uniffiCallStatus
+    )
+})
+}
+/**
+ * Whether the code box may download this Python file; `lock` is the text
+ * of pyodide-lock.json once the app has it.
+ */
+public func codeBoxPythonFileAllowed(name: String, lock: String?) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_func_code_box_python_file_allowed(
+        FfiConverterString.lower(name),
+        FfiConverterOptionString.lower(lock),uniffiCallStatus
+    )
+})
+}
+public func codeBoxPythonFrom() -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_func_code_box_python_from(uniffiCallStatus
+    )
+})
+}
+public func codeBoxRules() -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_func_code_box_rules(uniffiCallStatus
+    )
+})
+}
+/**
  * The version of the core, for the About screen.
  */
 public func coreVersion() -> String  {
@@ -8165,6 +8784,18 @@ private let initializationResult: InitializationResult = {
     if bindings_contract_version != scaffolding_contract_version {
         return InitializationResult.contractVersionMismatch
     }
+    if (uniffi_rain_core_checksum_func_code_box_page() != 31781) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_func_code_box_python_file_allowed() != 28594) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_func_code_box_python_from() != 5177) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_func_code_box_rules() != 62975) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_rain_core_checksum_func_core_version() != 30083) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -8216,6 +8847,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_rain_core_checksum_method_raincore_add_routine_on() != 35300) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_rain_core_checksum_method_raincore_add_skill_file() != 12121) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_rain_core_checksum_method_raincore_assistant_name() != 14584) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -8246,16 +8880,25 @@ private let initializationResult: InitializationResult = {
     if (uniffi_rain_core_checksum_method_raincore_delete_routine() != 11080) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_rain_core_checksum_method_raincore_delete_skill() != 55902) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_rain_core_checksum_method_raincore_due_routines() != 63384) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_finish_mcp_sign_in() != 9032) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_rain_core_checksum_method_raincore_import_skill() != 53112) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_rain_core_checksum_method_raincore_install_phone_model() != 26082) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_list_conversations() != 54014) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_list_skills() != 41935) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_mcp_servers() != 15749) {
@@ -8279,6 +8922,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_rain_core_checksum_method_raincore_remove_mcp_server() != 25307) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_rain_core_checksum_method_raincore_remove_skill_file() != 39161) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_rain_core_checksum_method_raincore_rename_conversation() != 52850) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -8289,6 +8935,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_run_routine() != 40157) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_save_skill() != 28950) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_search_memory() != 42074) {
@@ -8315,7 +8964,16 @@ private let initializationResult: InitializationResult = {
     if (uniffi_rain_core_checksum_method_raincore_set_setting() != 51769) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_rain_core_checksum_method_raincore_set_skill_enabled() != 314) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_rain_core_checksum_method_raincore_setting() != 27622) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_skill_file_path() != 54867) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_skill_from_chat() != 56867) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_start_mcp_sign_in() != 63750) {
@@ -8445,6 +9103,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_toolhost_browser() != 49175) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_toolhost_run_code() != 56079) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_constructor_raincore_open() != 36938) {

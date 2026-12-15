@@ -23,6 +23,8 @@ sha2.workspace = true
 getrandom.workspace = true
 form_urlencoded.workspace = true
 lopdf = { version = "0.48", default-features = false }
+# Skills arrive as ZIPs (Claude's .skill files); Word, PowerPoint and Excel are ZIPs too.
+flate2 = "1"
 
 # Models downloaded to the phone run in llama.cpp, inside the core. 64-bit
 # only: older 32-bit phones haven't the memory for them.

@@ -74,11 +74,16 @@ fun BrowserSheet(name: String) {
     val codeOffer by Browser.codeOffer.collectAsState()
     val form by Browser.loginForm.collectAsState()
     val logins by Browser.loginsHere.collectAsState()
+    val working by Browser.working.collectAsState()
+    val space by Browser.space.collectAsState()
+    val glow = glowColor(space)
     var menu by remember { mutableStateOf(false) }
     var about by remember { mutableStateOf(false) }
+    var typing by remember { mutableStateOf(false) }
+    var typed by remember { mutableStateOf("") }
     val pageShape = RoundedCornerShape(26.dp)
     Dialog(
-        onDismissRequest = { Browser.showing.value = false },
+        onDismissRequest = { Browser.sheetClosed() },
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         Column(Modifier.fillMaxSize().background(Rain.bg).safeDrawingPadding()) {
@@ -87,13 +92,43 @@ fun BrowserSheet(name: String) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                RoundIcon(RainIcons.Close, "Hide the browser") { Browser.showing.value = false }
+                RoundIcon(RainIcons.Close, "Hide the browser") { Browser.sheetClosed() }
+                if (held) RoundIcon(RainIcons.Back, "Back") { Browser.goBack() }
                 // The address, as one soft capsule.
-                Row(
+                if (typing && held) {
+                    androidx.compose.foundation.text.BasicTextField(
+                        value = typed,
+                        onValueChange = { typed = it },
+                        singleLine = true,
+                        textStyle = androidx.compose.ui.text.TextStyle(color = Rain.ink, fontSize = 16.sp, fontFamily = Atkinson),
+                        cursorBrush = androidx.compose.ui.graphics.SolidColor(Rain.ink),
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                            keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri,
+                            imeAction = androidx.compose.ui.text.input.ImeAction.Go,
+                        ),
+                        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onGo = {
+                            Browser.visit(context, typed)
+                            typing = false
+                        }),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(50))
+                            .background(Rain.s1)
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                            .semantics { contentDescription = "Search or type an address" },
+                        decorationBox = { inner ->
+                            Box {
+                                if (typed.isEmpty()) Text("Search or type an address", color = Rain.faint, fontSize = 16.sp)
+                                inner()
+                            }
+                        },
+                    )
+                } else Row(
                     Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(50))
                         .background(Rain.s1)
+                        .then(if (held) Modifier.clickable { typed = ""; typing = true } else Modifier)
                         .padding(horizontal = 14.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -219,6 +254,8 @@ fun BrowserSheet(name: String) {
                     .weight(1f)
                     .fillMaxWidth()
                     .padding(start = 10.dp, end = 10.dp, bottom = 10.dp)
+                    // Glows in the space's colour while Mira is acting on the page.
+                    .agentGlow(working, glow, corner = 26.dp, spread = 6.dp)
                     .clip(pageShape)
                     .border(if (held) 2.dp else 1.dp, if (held) Rain.ink else Rain.line, pageShape),
             ) {
@@ -303,10 +340,13 @@ fun BrowserPill(name: String) {
     val active by Browser.active.collectAsState()
     val showing by Browser.showing.collectAsState()
     val held by Browser.held.collectAsState()
+    val working by Browser.working.collectAsState()
+    val space by Browser.space.collectAsState()
     if (!active || showing) return
     Row(
         Modifier
             .fillMaxWidth()
+            .agentGlow(working, glowColor(space), corner = 26.dp, spread = 5.dp)
             .clip(RoundedCornerShape(50))
             .background(Rain.s1)
             .border(1.dp, Rain.line, RoundedCornerShape(50))

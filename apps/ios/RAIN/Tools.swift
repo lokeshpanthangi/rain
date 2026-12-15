@@ -90,6 +90,8 @@ final class AppTools: ToolHost, @unchecked Sendable {
         return browser.run(command)
     }
 
+    func runCode(run: CodeRun) -> CodeResult { CodeBox.shared.run(run) }
+
     func onActivity(text: String) {
         guard !background else { return }
         DispatchQueue.main.async { MainActor.assumeIsolated { Asking.shared.doing = text } }

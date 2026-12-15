@@ -327,6 +327,13 @@ typedef void (*UniffiCallbackInterfaceToolHostMethod8)(uint64_t, RustBuffer, Rus
     );
 
 #endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD9
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD9
+typedef void (*UniffiCallbackInterfaceToolHostMethod9)(uint64_t, RustBuffer, RustBuffer* _Nonnull, 
+        RustCallStatus *_Nonnull uniffiCallStatus
+    );
+
+#endif
 #ifndef UNIFFI_FFIDEF_V_TABLE_CALLBACK_INTERFACE_LOCAL_MODEL
 #define UNIFFI_FFIDEF_V_TABLE_CALLBACK_INTERFACE_LOCAL_MODEL
 typedef struct UniffiVTableCallbackInterfaceLocalModel {
@@ -360,6 +367,7 @@ typedef struct UniffiVTableCallbackInterfaceToolHost {
     UniffiCallbackInterfaceToolHostMethod6 _Nonnull textMessages;
     UniffiCallbackInterfaceToolHostMethod7 _Nonnull hasBrowser;
     UniffiCallbackInterfaceToolHostMethod8 _Nonnull browser;
+    UniffiCallbackInterfaceToolHostMethod9 _Nonnull runCode;
 } UniffiVTableCallbackInterfaceToolHost;
 
 #endif
@@ -428,6 +436,11 @@ RustBuffer uniffi_rain_core_fn_method_raincore_add_routine(uint64_t ptr, RustBuf
 RustBuffer uniffi_rain_core_fn_method_raincore_add_routine_on(uint64_t ptr, RustBuffer title, RustBuffer prompt, uint32_t every_minutes, RustBuffer times, RustBuffer days, RustBuffer from, RustBuffer until, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_ADD_SKILL_FILE
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_ADD_SKILL_FILE
+RustBuffer uniffi_rain_core_fn_method_raincore_add_skill_file(uint64_t ptr, RustBuffer id, RustBuffer path, RustBuffer name, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_ASSISTANT_NAME
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_ASSISTANT_NAME
 RustBuffer uniffi_rain_core_fn_method_raincore_assistant_name(uint64_t ptr, RustCallStatus *_Nonnull out_status
@@ -478,6 +491,11 @@ void uniffi_rain_core_fn_method_raincore_delete_reminder(uint64_t ptr, RustBuffe
 void uniffi_rain_core_fn_method_raincore_delete_routine(uint64_t ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_DELETE_SKILL
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_DELETE_SKILL
+void uniffi_rain_core_fn_method_raincore_delete_skill(uint64_t ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_DUE_ROUTINES
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_DUE_ROUTINES
 RustBuffer uniffi_rain_core_fn_method_raincore_due_routines(uint64_t ptr, int64_t now, RustCallStatus *_Nonnull out_status
@@ -488,6 +506,11 @@ RustBuffer uniffi_rain_core_fn_method_raincore_due_routines(uint64_t ptr, int64_
 RustBuffer uniffi_rain_core_fn_method_raincore_finish_mcp_sign_in(uint64_t ptr, RustBuffer callback_url, uint64_t host, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_IMPORT_SKILL
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_IMPORT_SKILL
+RustBuffer uniffi_rain_core_fn_method_raincore_import_skill(uint64_t ptr, RustBuffer path, RustBuffer file_name, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_INSTALL_PHONE_MODEL
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_INSTALL_PHONE_MODEL
 void uniffi_rain_core_fn_method_raincore_install_phone_model(uint64_t ptr, RustBuffer id, RustBuffer downloaded_path, RustCallStatus *_Nonnull out_status
@@ -496,6 +519,11 @@ void uniffi_rain_core_fn_method_raincore_install_phone_model(uint64_t ptr, RustB
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_LIST_CONVERSATIONS
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_LIST_CONVERSATIONS
 RustBuffer uniffi_rain_core_fn_method_raincore_list_conversations(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_LIST_SKILLS
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_LIST_SKILLS
+RustBuffer uniffi_rain_core_fn_method_raincore_list_skills(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_MCP_SERVERS
@@ -533,6 +561,11 @@ RustBuffer uniffi_rain_core_fn_method_raincore_reminders(uint64_t ptr, RustCallS
 void uniffi_rain_core_fn_method_raincore_remove_mcp_server(uint64_t ptr, RustBuffer id, uint64_t host, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_REMOVE_SKILL_FILE
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_REMOVE_SKILL_FILE
+RustBuffer uniffi_rain_core_fn_method_raincore_remove_skill_file(uint64_t ptr, RustBuffer id, RustBuffer name, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_RENAME_CONVERSATION
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_RENAME_CONVERSATION
 void uniffi_rain_core_fn_method_raincore_rename_conversation(uint64_t ptr, RustBuffer id, RustBuffer title, RustCallStatus *_Nonnull out_status
@@ -551,6 +584,11 @@ RustBuffer uniffi_rain_core_fn_method_raincore_routines(uint64_t ptr, RustCallSt
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_RUN_ROUTINE
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_RUN_ROUTINE
 RustBuffer uniffi_rain_core_fn_method_raincore_run_routine(uint64_t ptr, RustBuffer id, RustBuffer choice, uint64_t listener, RustBuffer local_model, RustBuffer tools, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SAVE_SKILL
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SAVE_SKILL
+RustBuffer uniffi_rain_core_fn_method_raincore_save_skill(uint64_t ptr, RustBuffer id, RustBuffer name, RustBuffer description, RustBuffer steps, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SEARCH_MEMORY
@@ -593,9 +631,24 @@ void uniffi_rain_core_fn_method_raincore_set_models_dir(uint64_t ptr, RustBuffer
 void uniffi_rain_core_fn_method_raincore_set_setting(uint64_t ptr, RustBuffer key, RustBuffer value, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SET_SKILL_ENABLED
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SET_SKILL_ENABLED
+RustBuffer uniffi_rain_core_fn_method_raincore_set_skill_enabled(uint64_t ptr, RustBuffer id, int8_t enabled, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SETTING
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SETTING
 RustBuffer uniffi_rain_core_fn_method_raincore_setting(uint64_t ptr, RustBuffer key, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SKILL_FILE_PATH
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SKILL_FILE_PATH
+RustBuffer uniffi_rain_core_fn_method_raincore_skill_file_path(uint64_t ptr, RustBuffer id, RustBuffer name, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SKILL_FROM_CHAT
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SKILL_FROM_CHAT
+RustBuffer uniffi_rain_core_fn_method_raincore_skill_from_chat(uint64_t ptr, RustBuffer conversation_id, RustBuffer choice, RustBuffer local_model, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_START_MCP_SIGN_IN
@@ -841,6 +894,34 @@ int8_t uniffi_rain_core_fn_method_toolhost_has_browser(uint64_t ptr, RustCallSta
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_BROWSER
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_BROWSER
 RustBuffer uniffi_rain_core_fn_method_toolhost_browser(uint64_t ptr, RustBuffer command, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_RUN_CODE
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_RUN_CODE
+RustBuffer uniffi_rain_core_fn_method_toolhost_run_code(uint64_t ptr, RustBuffer run, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_CODE_BOX_PAGE
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_CODE_BOX_PAGE
+RustBuffer uniffi_rain_core_fn_func_code_box_page(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_CODE_BOX_PYTHON_FILE_ALLOWED
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_CODE_BOX_PYTHON_FILE_ALLOWED
+int8_t uniffi_rain_core_fn_func_code_box_python_file_allowed(RustBuffer name, RustBuffer lock, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_CODE_BOX_PYTHON_FROM
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_CODE_BOX_PYTHON_FROM
+RustBuffer uniffi_rain_core_fn_func_code_box_python_from(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_CODE_BOX_RULES
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_CODE_BOX_RULES
+RustBuffer uniffi_rain_core_fn_func_code_box_rules(RustCallStatus *_Nonnull out_status
+    
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_CORE_VERSION
@@ -1162,6 +1243,30 @@ void ffi_rain_core_rust_future_free_void(uint64_t handle
 void ffi_rain_core_rust_future_complete_void(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_FUNC_CODE_BOX_PAGE
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_FUNC_CODE_BOX_PAGE
+uint16_t uniffi_rain_core_checksum_func_code_box_page(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_FUNC_CODE_BOX_PYTHON_FILE_ALLOWED
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_FUNC_CODE_BOX_PYTHON_FILE_ALLOWED
+uint16_t uniffi_rain_core_checksum_func_code_box_python_file_allowed(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_FUNC_CODE_BOX_PYTHON_FROM
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_FUNC_CODE_BOX_PYTHON_FROM
+uint16_t uniffi_rain_core_checksum_func_code_box_python_from(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_FUNC_CODE_BOX_RULES
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_FUNC_CODE_BOX_RULES
+uint16_t uniffi_rain_core_checksum_func_code_box_rules(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_FUNC_CORE_VERSION
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_FUNC_CORE_VERSION
 uint16_t uniffi_rain_core_checksum_func_core_version(void
@@ -1264,6 +1369,12 @@ uint16_t uniffi_rain_core_checksum_method_raincore_add_routine_on(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_ADD_SKILL_FILE
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_ADD_SKILL_FILE
+uint16_t uniffi_rain_core_checksum_method_raincore_add_skill_file(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_ASSISTANT_NAME
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_ASSISTANT_NAME
 uint16_t uniffi_rain_core_checksum_method_raincore_assistant_name(void
@@ -1324,6 +1435,12 @@ uint16_t uniffi_rain_core_checksum_method_raincore_delete_routine(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_DELETE_SKILL
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_DELETE_SKILL
+uint16_t uniffi_rain_core_checksum_method_raincore_delete_skill(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_DUE_ROUTINES
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_DUE_ROUTINES
 uint16_t uniffi_rain_core_checksum_method_raincore_due_routines(void
@@ -1336,6 +1453,12 @@ uint16_t uniffi_rain_core_checksum_method_raincore_finish_mcp_sign_in(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_IMPORT_SKILL
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_IMPORT_SKILL
+uint16_t uniffi_rain_core_checksum_method_raincore_import_skill(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_INSTALL_PHONE_MODEL
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_INSTALL_PHONE_MODEL
 uint16_t uniffi_rain_core_checksum_method_raincore_install_phone_model(void
@@ -1345,6 +1468,12 @@ uint16_t uniffi_rain_core_checksum_method_raincore_install_phone_model(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_LIST_CONVERSATIONS
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_LIST_CONVERSATIONS
 uint16_t uniffi_rain_core_checksum_method_raincore_list_conversations(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_LIST_SKILLS
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_LIST_SKILLS
+uint16_t uniffi_rain_core_checksum_method_raincore_list_skills(void
     
 );
 #endif
@@ -1390,6 +1519,12 @@ uint16_t uniffi_rain_core_checksum_method_raincore_remove_mcp_server(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_REMOVE_SKILL_FILE
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_REMOVE_SKILL_FILE
+uint16_t uniffi_rain_core_checksum_method_raincore_remove_skill_file(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_RENAME_CONVERSATION
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_RENAME_CONVERSATION
 uint16_t uniffi_rain_core_checksum_method_raincore_rename_conversation(void
@@ -1411,6 +1546,12 @@ uint16_t uniffi_rain_core_checksum_method_raincore_routines(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_RUN_ROUTINE
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_RUN_ROUTINE
 uint16_t uniffi_rain_core_checksum_method_raincore_run_routine(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SAVE_SKILL
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SAVE_SKILL
+uint16_t uniffi_rain_core_checksum_method_raincore_save_skill(void
     
 );
 #endif
@@ -1462,9 +1603,27 @@ uint16_t uniffi_rain_core_checksum_method_raincore_set_setting(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SET_SKILL_ENABLED
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SET_SKILL_ENABLED
+uint16_t uniffi_rain_core_checksum_method_raincore_set_skill_enabled(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SETTING
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SETTING
 uint16_t uniffi_rain_core_checksum_method_raincore_setting(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SKILL_FILE_PATH
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SKILL_FILE_PATH
+uint16_t uniffi_rain_core_checksum_method_raincore_skill_file_path(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SKILL_FROM_CHAT
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SKILL_FROM_CHAT
+uint16_t uniffi_rain_core_checksum_method_raincore_skill_from_chat(void
     
 );
 #endif
@@ -1723,6 +1882,12 @@ uint16_t uniffi_rain_core_checksum_method_toolhost_has_browser(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_BROWSER
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_BROWSER
 uint16_t uniffi_rain_core_checksum_method_toolhost_browser(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_RUN_CODE
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_RUN_CODE
+uint16_t uniffi_rain_core_checksum_method_toolhost_run_code(void
     
 );
 #endif

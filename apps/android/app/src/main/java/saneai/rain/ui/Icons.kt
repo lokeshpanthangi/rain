@@ -59,6 +59,7 @@ object RainIcons {
         "M12 4c4.7 0 8.5 3.1 8.5 7s-3.8 7-8.5 7c-1 0-2-.1-2.9-.4L4.5 19.5l1.4-3.6C4.4 14.6 3.5 12.9 3.5 11c0-3.9 3.8-7 8.5-7z",
     )
     val Routines = icon("Routines", 1.9f, "M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4", "M12 8v4l2.5 1.5")
+    val Skills = icon("Skills", 1.9f, "M13.5 3L6 13.5h5.5L10.5 21 18 10.5h-5.5z")
     val Memory = icon("Memory", 1.9f, "M12 3a6 6 0 0 0-6 6c0 2 1 3.5 2.5 4.5V17h7v-3.5C17 12.5 18 11 18 9a6 6 0 0 0-6-6zM9.5 20.5h5")
     val Sun = icon(
         "Sun", 1.8f, circle(12f, 12f, 3f),

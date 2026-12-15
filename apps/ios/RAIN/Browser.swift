@@ -39,6 +39,55 @@ final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate {
     }
     /// The assistant is acting in the browser right now.
     var working = false
+    /// The colour of the space the assistant works for, so the browser glows in it.
+    var space: String?
+    /// The person opened the browser themselves, from the button by the tabs.
+    @ObservationIgnored private var own = false
+
+    /// The browser button: the person browses on their own. While the
+    /// assistant is acting, it just shows the page.
+    func openForPerson() {
+        if !working {
+            own = true
+            held = true
+            if web == nil || url.isEmpty, let start = URL(string: "https://www.google.com/") {
+                webView().load(URLRequest(url: start))
+                active = true
+            }
+        }
+        showing = true
+    }
+
+    /// The person typed in the address bar: a web address, or else a search.
+    func visit(_ text: String) {
+        let words = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !words.isEmpty else { return }
+        let looksLikeAddress = !words.contains(" ") && words.contains(".")
+        var target: URL?
+        if looksLikeAddress {
+            target = URL(string: words.hasPrefix("http://") || words.hasPrefix("https://") ? words : "https://" + words)
+        }
+        if target == nil {
+            var parts = URLComponents(string: "https://www.google.com/search")!
+            parts.queryItems = [URLQueryItem(name: "q", value: words)]
+            target = parts.url
+        }
+        guard let target else { return }
+        webView().load(URLRequest(url: target))
+        active = true
+    }
+
+    func goBack() { if let web, web.canGoBack { web.goBack() } }
+
+    /// The sheet was closed: a browser the person opened goes back to the assistant.
+    func sheetClosed() {
+        if own {
+            own = false
+            handBack()
+        } else {
+            showing = false
+        }
+    }
     var url = ""
     var title = ""
 
@@ -439,11 +488,14 @@ struct BrowserSheet: View {
     var name: String
     @State private var browser = Browser.shared
     @State private var about = false
+    @State private var typing = false
+    @State private var typed = ""
+    @FocusState private var addressFocused: Bool
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
-                Button { browser.showing = false } label: {
+                Button { browser.sheetClosed() } label: {
                     Image(systemName: "xmark").font(.system(size: 15, weight: .bold))
                         .frame(width: 40, height: 40)
                         .background(Theme.s1, in: Circle())
@@ -451,6 +503,29 @@ struct BrowserSheet: View {
                 .buttonStyle(Pressable())
                 .foregroundStyle(Theme.ink)
                 .accessibilityLabel("Hide the browser")
+                if browser.held {
+                    Button { browser.goBack() } label: {
+                        Image(systemName: "chevron.left").font(.system(size: 15, weight: .bold))
+                            .frame(width: 40, height: 40)
+                            .background(Theme.s1, in: Circle())
+                    }
+                    .buttonStyle(Pressable())
+                    .foregroundStyle(Theme.ink)
+                    .accessibilityLabel("Back")
+                }
+                if typing && browser.held {
+                    TextField("Search or type an address", text: $typed)
+                        .font(.rain(16))
+                        .keyboardType(.webSearch)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .submitLabel(.go)
+                        .focused($addressFocused)
+                        .onSubmit { browser.visit(typed); typing = false }
+                        .padding(.horizontal, 16).frame(height: 44)
+                        .background(Theme.s1, in: Capsule())
+                        .onAppear { addressFocused = true }
+                } else {
                 HStack(spacing: 8) {
                     if browser.url.hasPrefix("https://") {
                         Image(systemName: "lock.fill").font(.system(size: 11)).foregroundStyle(Theme.muted)
@@ -466,6 +541,9 @@ struct BrowserSheet: View {
                 .padding(.horizontal, 14).padding(.vertical, 7)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Theme.s1, in: Capsule())
+                .contentShape(Capsule())
+                .onTapGesture { if browser.held { typed = ""; typing = true } }
+                }
                 Menu {
                     Button("About this browser") { about = true }
                     Button("Close page") { browser.close() }
@@ -509,6 +587,8 @@ struct BrowserSheet: View {
             }
             .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(browser.held ? Theme.ink : Theme.line, lineWidth: browser.held ? 2 : 1))
+            // Glows in the space's colour while the assistant acts on the page.
+            .agentGlow(browser.working, color: Theme.glow(browser.space), corner: 26)
             .padding(.horizontal, 10).padding(.bottom, 10)
         }
         .background(Theme.bg.ignoresSafeArea())
@@ -543,6 +623,7 @@ struct BrowserPill: View {
                 .padding(.horizontal, 14).padding(.vertical, 10)
                 .background(Theme.s1, in: Capsule())
                 .overlay(Capsule().stroke(Theme.line, lineWidth: 1))
+                .agentGlow(browser.working, color: Theme.glow(browser.space), corner: 26)
             }
             .buttonStyle(Pressable())
         }

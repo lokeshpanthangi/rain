@@ -87,6 +87,58 @@ object Browser {
     /** The browser sheet is on screen. */
     val showing = MutableStateFlow(false)
 
+    /** The colour of the space Mira is working for, so the browser glows in it. */
+    val space = MutableStateFlow<String?>(null)
+
+    /** The person opened the browser themselves, from the button by the tabs. */
+    @Volatile var own = false
+
+    /**
+     * Open the browser for the person to use. While Mira works in it they
+     * watch; otherwise it's theirs to tap and type in, from the page that's
+     * open or a search page.
+     */
+    fun openForPerson(context: Context) {
+        if (!working.value) {
+            own = true
+            held.value = true
+            if (!active.value || url.value.isBlank() || url.value == "about:blank") {
+                webView(context).loadUrl(START)
+                active.value = true
+            }
+        }
+        showing.value = true
+    }
+
+    /** The person typed an address or words into the bar. */
+    fun visit(context: Context, text: String) {
+        val t = text.trim()
+        if (t.isEmpty()) return
+        val target = when {
+            t.startsWith("https://") || t.startsWith("http://") -> t
+            ' ' !in t && '.' in t && !t.endsWith('.') -> "https://$t"
+            else -> "https://www.google.com/search?q=" + java.net.URLEncoder.encode(t, "UTF-8")
+        }
+        webView(context).loadUrl(target)
+        active.value = true
+    }
+
+    fun goBack() {
+        view?.let { if (it.canGoBack()) it.goBack() }
+    }
+
+    /** The sheet closed: a browser the person opened goes back to being Mira's. */
+    fun sheetClosed() {
+        if (own) {
+            own = false
+            handBack()
+        } else {
+            showing.value = false
+        }
+    }
+
+    private const val START = "https://www.google.com/"
+
     /** A login the person just typed, which RAIN offers to save. */
     data class Offer(val host: String, val user: String, val pass: String)
     val offer = MutableStateFlow<Offer?>(null)

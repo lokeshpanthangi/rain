@@ -7,6 +7,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import uniffi.rain_core.BrowserCommand
 import uniffi.rain_core.BrowserPage
+import uniffi.rain_core.CodeResult
+import uniffi.rain_core.CodeRun
 import uniffi.rain_core.TextMessage
 import uniffi.rain_core.ToolApproval
 import uniffi.rain_core.ToolHost
@@ -64,6 +66,8 @@ class AppTools(private val app: RainApp, private val background: Boolean = false
     override fun hasBrowser(): Boolean = !background
 
     override fun browser(command: BrowserCommand): BrowserPage = Browser.run(app, command)
+
+    override fun runCode(run: CodeRun): CodeResult = CodeBox.run(app, run)
 
     companion object {
         private val pending = MutableStateFlow<AskFirst?>(null)
