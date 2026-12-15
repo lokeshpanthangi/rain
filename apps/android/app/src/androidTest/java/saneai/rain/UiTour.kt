@@ -28,6 +28,8 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.printToString
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -145,6 +147,18 @@ class UiTour {
             log.appendLine("FAIL $name: ${t.message?.lineSequence()?.firstOrNull()}")
             failures += "$name: ${t.message?.lineSequence()?.firstOrNull()}"
             runCatching { shot("FAIL-$name") }
+            runCatching { dumpTree(name) }
+        }
+    }
+
+    /** Writes what is on screen to the log, so a failed step can be read without its picture. */
+    private fun dumpTree(name: String) {
+        val roots = compose.onAllNodes(isRoot(), useUnmergedTree = false)
+        val n = roots.fetchSemanticsNodes().size
+        for (i in 0 until n) {
+            roots[i].printToString(maxDepth = 30).lineSequence().take(160).forEach {
+                Log.i("UiTour", "TREE $name $i |$it")
+            }
         }
     }
 

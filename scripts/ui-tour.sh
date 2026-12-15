@@ -26,6 +26,7 @@ walk() {
   adb shell cmd uimode night "$night"
   adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
   sleep 4
+  adb logcat -G 16M >/dev/null 2>&1 || true
   adb logcat -c
   # A walk takes about a minute; one that hangs is stopped after eight.
   timeout 480 adb shell am instrument -w -e shots "$name" -e class saneai.rain.UiTour \
@@ -33,7 +34,7 @@ walk() {
   grep -q "OK (1 test)" "$OUT/$name-instrument.txt" || status=1
   adb exec-out run-as "$APP" tar cf - files/shots | tar xf - -C "$OUT" || status=1
   adb logcat -d > "$OUT/$name-logcat.txt"
-  grep "UiTour" "$OUT/$name-logcat.txt" | grep -E "START|PASS|FAIL|DID|Error|Exception|at saneai" | tail -80
+  grep "UiTour" "$OUT/$name-logcat.txt" | grep -E "START|PASS|FAIL|DID|Error|Exception|at saneai|TREE" | grep -v "at saneai.rain.UiTour\$\|r8\$lambda\|ExternalSynthetic" | tail -700
   adb shell am force-stop "$APP"
 }
 
