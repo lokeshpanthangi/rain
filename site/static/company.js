@@ -320,34 +320,72 @@
 
   /* ---------- Inside a run ---------- */
 
-  // Every step is open. The one in the middle of the screen gets the green
-  // line, and its card shows beside it, so the run follows the scroll.
+  // The run panel pins in the middle of the screen and the scroll through
+  // its tall wrapper moves it from step 1 to step 2 to step 3, like slides:
+  // only the inside of the panel changes. Where the screen is short, or
+  // motion is reduced, it does not pin: every step stays open and the one in
+  // the middle of the screen gets the green line and its card.
   function makeRun(root) {
     const items = [...root.querySelectorAll("[data-step]")];
     const cards = [...root.querySelectorAll("[data-card]")];
     if (!items.length) return;
 
-    // On phones the panel pins under the bar and the scroll through its
-    // tall wrapper picks the step, so only the inside of the panel changes.
     const wrap = root.closest("[data-run-wrap]");
-    const narrow = window.matchMedia("(max-width: 959px) and (min-height: 560px)");
+    const tall = window.matchMedia("(min-height: 560px)");
     let pinned = false;
     let dots = null;
+    let count = null;
     let at = -1;
 
     function show(i) {
       if (i === at) return;
       at = i;
-      items.forEach((item, n) => item.classList.toggle("is-open", n === i));
-      cards.forEach((card, n) => card.classList.toggle("is-shown", n === i));
-      if (dots) [...dots.children].forEach((dot, n) => dot.classList.toggle("is-on", n === i));
+      const mark = (el, n) => {
+        el.classList.toggle("is-open", n === i);
+        el.classList.toggle("is-past", n < i);
+      };
+      items.forEach(mark);
+      cards.forEach((card, n) => {
+        card.classList.toggle("is-shown", n === i);
+        card.classList.toggle("is-past", n < i);
+      });
+      if (dots) {
+        dots.querySelectorAll("button").forEach((dot, n) => {
+          dot.classList.toggle("is-on", n === i);
+          dot.setAttribute("aria-current", n === i ? "step" : "false");
+        });
+        count.textContent = `${i + 1} / ${items.length}`;
+      }
+    }
+
+    function stickyTop() {
+      return parseFloat(getComputedStyle(root).top) || 84;
+    }
+
+    // Where the page has to be for step i to sit in the middle of its share.
+    function scrollFor(i) {
+      const box = wrap.getBoundingClientRect();
+      const travel = box.height - root.offsetHeight;
+      return window.scrollY + box.top - stickyTop() + travel * (i + 0.5) / items.length;
     }
 
     if (wrap && CSS.supports("position", "sticky")) {
       dots = document.createElement("div");
       dots.className = "k-run-dots";
-      dots.setAttribute("aria-hidden", "true");
-      items.forEach(() => dots.appendChild(document.createElement("i")));
+      items.forEach((item, n) => {
+        const dot = document.createElement("button");
+        dot.type = "button";
+        const head = item.querySelector(".k-stephead");
+        dot.setAttribute("aria-label", `Step ${n + 1}: ${head ? head.textContent.replace(/^\s*\d+/, "").trim() : ""}`);
+        dot.addEventListener("click", () => {
+          window.scrollTo({ top: scrollFor(n), behavior: still() ? "auto" : "smooth" });
+        });
+        dots.appendChild(dot);
+      });
+      count = document.createElement("span");
+      count.className = "k-run-count";
+      count.setAttribute("aria-hidden", "true");
+      dots.appendChild(count);
       root.querySelector(".k-steps").after(dots);
     }
 
@@ -357,14 +395,20 @@
       if (!pinned) return;
       const box = wrap.getBoundingClientRect();
       const travel = box.height - root.offsetHeight;
-      const done = Math.min(1, Math.max(0, (84 - box.top) / Math.max(1, travel)));
+      const done = Math.min(1, Math.max(0, (stickyTop() - box.top) / Math.max(1, travel)));
       show(Math.min(items.length - 1, Math.floor(done * items.length)));
     }
 
     function mode() {
-      pinned = Boolean(dots) && narrow.matches;
+      pinned = Boolean(dots) && tall.matches && !still();
       if (wrap) wrap.classList.toggle("is-pinned", pinned);
+      if (!pinned) {
+        items.forEach((item) => item.classList.remove("is-past"));
+        cards.forEach((card) => card.classList.remove("is-past"));
+      }
+      at = -1;
       if (pinned) fromScroll();
+      else show(Math.max(0, items.findIndex((item) => item.classList.contains("is-open"))));
     }
 
     window.addEventListener("scroll", () => {
@@ -373,7 +417,9 @@
         requestAnimationFrame(fromScroll);
       }
     }, { passive: true });
-    if (narrow.addEventListener) narrow.addEventListener("change", mode);
+    window.addEventListener("resize", () => pinned && fromScroll(), { passive: true });
+    if (tall.addEventListener) tall.addEventListener("change", mode);
+    if (reduceMotion.addEventListener) reduceMotion.addEventListener("change", mode);
 
     if ("IntersectionObserver" in window) {
       const watch = new IntersectionObserver((entries) => {
@@ -389,4 +435,71 @@
   }
 
   document.querySelectorAll("[data-run]").forEach(makeRun);
+
+  /* ---------- Cards that move: Memory and Routines ---------- */
+
+  // Each card rests on its finished picture. When it first comes into view
+  // it plays (the memory map pops out note by note, the routine week starts
+  // walking), and it pauses while off screen. Never for reduced motion.
+  // Memory and Routines: the motion plays once, the first time the card is
+  // well in view, then the card stays on its finished picture.
+  function makePlay(card) {
+    if (!("IntersectionObserver" in window) || still()) return;
+    const counter = card.querySelector(".k-mem-count");
+    const notes = card.querySelectorAll(".k-tree-notes li").length;
+    const label = (n) => `${n} ${n === 1 ? "note" : "notes"}`;
+    card.classList.add("is-ready");
+    if (counter) counter.textContent = label(0);
+    const seen = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      seen.disconnect();
+      card.classList.add("is-live");
+      if (counter) {
+        for (let n = 1; n <= notes; n += 1) {
+          setTimeout(() => { counter.textContent = label(n); }, 560 + n * 130);
+        }
+      }
+    }, { threshold: 0.45 });
+    seen.observe(card);
+    reduceMotion.addEventListener("change", () => {
+      if (!still()) return;
+      seen.disconnect();
+      card.classList.remove("is-ready", "is-live");
+      if (counter) counter.textContent = label(notes);
+    });
+  }
+
+  document.querySelectorAll("[data-play]").forEach(makePlay);
+
+  // The RAIN film: the pill and the poster start it, with sound; when it
+  // ends the poster and the pill come back. Nothing loads before a press.
+  function setUpFilm(fig) {
+    var video = fig.querySelector(".film-video");
+    var button = fig.querySelector(".film-play");
+    var label = fig.querySelector(".film-play-text");
+    if (!video || !button) return;
+    video.removeAttribute("controls");
+    button.hidden = false;
+    function play() {
+      fig.classList.add("is-playing");
+      button.hidden = true;
+      video.setAttribute("controls", "");
+      var started = video.play();
+      if (started && started.catch) started.catch(function () {});
+    }
+    button.addEventListener("click", play);
+    video.addEventListener("click", function () {
+      if (!fig.classList.contains("is-playing")) play();
+    });
+    video.addEventListener("ended", function () {
+      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
+      fig.classList.remove("is-playing");
+      video.removeAttribute("controls");
+      video.load();
+      if (label) label.textContent = "Watch again";
+      button.hidden = false;
+    });
+  }
+
+  document.querySelectorAll("[data-film]").forEach(setUpFilm);
 })();

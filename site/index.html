@@ -211,12 +211,21 @@
         <div class="k-pgrid">
           <article class="k-pcard">
             <div class="k-pcard-top"><span class="wordmark">R<span class="ai">AI</span>N</span><span class="k-chip">Beta</span></div>
-            <div class="k-pcard-art" aria-hidden="true">
-              <div class="k-mini">
-                <span class="k-mini-line"><i class="k-tick"></i>Found 3 dentists</span>
-                <span class="k-mini-line"><i class="k-tick"></i>Saturday is free</span>
-                <span class="k-mini-line k-mini-wait"><i class="k-pend"></i>Hold 10:30?</span>
-              </div>
+            <!-- The RAIN film (50 s, music owned by sane.ai). Nothing loads until
+                 someone presses play; it plays with sound and its own controls. -->
+            <div class="k-pcard-art k-pcard-film">
+              <figure class="film" data-film>
+                <div class="film-frame">
+                  <video class="film-video" controls preload="none" playsinline width="1280" height="720" poster="/static/film/rain-film-poster.webp" aria-label="The RAIN film, 50 seconds, with music">
+                    <source src="/static/film/rain-film.mp4" type="video/mp4">
+                  </video>
+                  <button class="film-play" type="button" aria-label="Watch the RAIN film, 50 seconds, with sound" hidden>
+                    <span class="film-play-dot" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" focusable="false"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></span>
+                    <span class="film-play-text">Watch the film</span>
+                    <span class="film-play-time">0:50</span>
+                  </button>
+                </div>
+              </figure>
             </div>
             <h3>A personal agent that asks first.</h3>
             <p>Errands, plans and replies done on your own phone, with every risky step waiting for you.</p>
@@ -259,28 +268,52 @@
           <article class="k-ncol">
             <h3>Notes that shorten the next run</h3>
             <p>It remembers that you like morning slots and aisle seats, because you told it once.</p>
+            <!-- Memory: a small graph. Each note grows out of "You" on its own
+                 branch, once, the first time the card is seen. Sample notes,
+                 not anyone's data. Without script or with reduced motion it
+                 shows the finished graph. -->
             <div class="k-shot k-shot-stone" aria-hidden="true">
-              <div class="k-ui k-ui-dark">
+              <div class="k-ui k-ui-dark k-mem" data-play>
                 <div class="k-ui-head"><span>Memory</span><span class="k-ui-faint">Example notes</span></div>
-                <ul class="k-rows">
-                  <li><span>Prefers morning slots</span><span class="k-ok">Kept</span></li>
-                  <li><span>Aisle seat on flights</span><span class="k-ok">Kept</span></li>
-                  <li><span>Signs off with first name</span><span class="k-ok">Kept</span></li>
-                </ul>
+                <div class="k-tree">
+                  <span class="k-tree-you">You</span>
+                  <ul class="k-tree-notes">
+                    <li><span>Morning slots</span><em>Calendar</em></li>
+                    <li><span>Aisle seat</span><em>Travel</em></li>
+                    <li><span>First-name sign-off</span><em>Mail</em></li>
+                    <li><span>Park Road dentist</span><em>Places</em></li>
+                    <li><span>Bills on Mondays</span><em>Money</em></li>
+                  </ul>
+                </div>
+                <p class="k-mem-foot"><span>Kept on your phone</span><span class="k-mem-count">5 notes</span></p>
               </div>
             </div>
           </article>
           <article class="k-ncol">
             <h3>Routines that run on time</h3>
             <p>A weekly bill check or a Sunday plan runs by itself and still asks before it pays or sends.</p>
-            <div class="k-shot k-shot-wheat" aria-hidden="true">
-              <div class="k-ui">
+            <!-- Routines: the week walks past once, Monday to Sunday. Each
+                 routine lights up on its day, and the one that pays turns green
+                 and waits with "Asks first". Sample routines. Without script or
+                 with reduced motion it shows the finished week. -->
+            <div class="k-shot k-shot-clay" aria-hidden="true">
+              <div class="k-ui k-rtn" data-play>
                 <div class="k-ui-head"><span>Routines</span><span class="k-badge k-badge-ok">On</span></div>
-                <ul class="k-rows">
-                  <li><span>Bill check</span><span class="k-off">Mondays</span></li>
-                  <li><span>Plan the week</span><span class="k-off">Sundays</span></li>
-                  <li><span>Pay the water bill</span><span class="k-wait">Asks first</span></li>
+                <ul class="k-rtns">
+                  <li>
+                    <p><span>Bill check</span><em>Mon 9 AM</em></p>
+                    <ol class="k-days"><li class="is-on">M</li><li>T</li><li>W</li><li>T</li><li>F</li><li>S</li><li>S</li></ol>
+                  </li>
+                  <li>
+                    <p><span>Water bill</span><b class="k-asks">Asks first</b></p>
+                    <ol class="k-days"><li>M</li><li>T</li><li>W</li><li class="is-ask">T</li><li>F</li><li>S</li><li>S</li></ol>
+                  </li>
+                  <li>
+                    <p><span>Plan the week</span><em>Sun 7 PM</em></p>
+                    <ol class="k-days"><li>M</li><li>T</li><li>W</li><li>T</li><li>F</li><li>S</li><li class="is-on">S</li></ol>
+                  </li>
                 </ul>
+                <p class="k-mem-foot k-rtn-foot"><span>Runs by itself, asks before it pays</span></p>
               </div>
             </div>
           </article>

@@ -660,12 +660,43 @@
     if (reduce.addEventListener) reduce.addEventListener("change", stop);
   }
 
+  // The RAIN film: the pill and the poster start it, with sound; when it
+  // ends the poster and the pill come back. Nothing loads before a press.
+  function setUpFilm(fig) {
+    var video = fig.querySelector(".film-video");
+    var button = fig.querySelector(".film-play");
+    var label = fig.querySelector(".film-play-text");
+    if (!video || !button) return;
+    video.removeAttribute("controls");
+    button.hidden = false;
+    function play() {
+      fig.classList.add("is-playing");
+      button.hidden = true;
+      video.setAttribute("controls", "");
+      var started = video.play();
+      if (started && started.catch) started.catch(function () {});
+    }
+    button.addEventListener("click", play);
+    video.addEventListener("click", function () {
+      if (!fig.classList.contains("is-playing")) play();
+    });
+    video.addEventListener("ended", function () {
+      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
+      fig.classList.remove("is-playing");
+      video.removeAttribute("controls");
+      video.load();
+      if (label) label.textContent = "Watch again";
+      button.hidden = false;
+    });
+  }
+
   function start() {
     setUpBar();
     setUpTheme();
     setUpDemo();
     setUpSnips();
     setUpBrains();
+    Array.prototype.forEach.call(document.querySelectorAll("[data-film]"), setUpFilm);
   }
 
   if (document.readyState === "loading") {
