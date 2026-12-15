@@ -319,6 +319,7 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
     val keyboard = WindowInsets.isImeVisible
 
     LaunchedEffect(Unit) { if (openSpace.isNullOrEmpty()) chat.open(null) else chat.open(openSpace) }
+    LaunchedEffect(Unit) { Updates.check(app) }
     LaunchedEffect(chat.space) { openSpace = chat.space }
 
     // A tapped note names the page it's about.

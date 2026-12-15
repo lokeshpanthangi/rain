@@ -25,6 +25,8 @@ cp -R "$here/static/"* "$out/static/"
 if [ -f "$here/download/rain-android.apk" ]; then
   mkdir -p "$out/download"
   cp "$here/download/rain-android.apk" "$out/download/"
+  # What the app reads to offer a newer download.
+  if [ -f "$here/rain/latest.json" ]; then cp "$here/rain/latest.json" "$out/rain/"; fi
 else
   echo "Note: site/download/rain-android.apk is missing, so the download link will 404." >&2
 fi
