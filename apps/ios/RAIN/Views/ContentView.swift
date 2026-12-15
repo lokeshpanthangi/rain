@@ -188,6 +188,16 @@ struct Home: View {
                 await chat.send("I've handed the browser back. Carry on from where you stopped.")
             }
         }
+        .onChange(of: opens.files, initial: true) { _, urls in
+            guard !urls.isEmpty else { return }
+            opens.files = []
+            drawer = false
+            settings = false
+            if chat.busy { chat.stop() }
+            chat.startNew()
+            go(.chat)
+            chat.attach(urls)
+        }
         .onChange(of: opens.target, initial: true) { _, target in
             guard let target else { return }
             opens.target = nil

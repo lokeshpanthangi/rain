@@ -1,4 +1,5 @@
 import AVFoundation
+import PhotosUI
 import Speech
 import SwiftUI
 
@@ -11,6 +12,7 @@ struct ChatLine: Identifiable, Equatable {
     var text: String
     var messageId: String?
     var live = false
+    var attachments: [Attachment] = []
 }
 
 /// The chat on screen: which space, its rows, the reply arriving, the draft.
@@ -29,6 +31,46 @@ final class ChatModel {
     var error: String?
     /// Short replies the person can tap after the last answer.
     private(set) var suggestions: [String] = []
+    /// Photos and files that go with the next message.
+    private(set) var pending: [Attachment] = []
+    /// Files being copied and read right now.
+    private(set) var adding = 0
+
+    /// Copy and read files the person picked or shared, for the next message.
+    func attach(_ urls: [URL]) {
+        guard !urls.isEmpty else { return }
+        let room = Attachments.most - pending.count
+        guard room > 0 else { error = "Up to 8 files go with one message."; return }
+        adding += 1
+        let take = Array(urls.prefix(room))
+        Task {
+            let got = await Task.detached { take.compactMap { Attachments.take($0) } }.value
+            adding -= 1
+            if got.count < take.count { error = "Some of those files couldn't be opened." }
+            if urls.count > room { error = "Up to 8 files go with one message, so the rest were left out." }
+            pending += got
+        }
+    }
+
+    /// Photos from the library or the camera.
+    func attach(images: [UIImage]) {
+        guard !images.isEmpty else { return }
+        let room = Attachments.most - pending.count
+        guard room > 0 else { error = "Up to 8 files go with one message."; return }
+        adding += 1
+        let take = Array(images.prefix(room))
+        Task {
+            let got = await Task.detached { take.compactMap { Attachments.photo($0) } }.value
+            adding -= 1
+            if got.count < take.count { error = "A photo couldn't be read." }
+            pending += got
+        }
+    }
+
+    func unattach(_ item: Attachment) {
+        pending.removeAll { $0 == item }
+        Attachments.discard([item])
+    }
 
     @ObservationIgnored private var typing: Task<Void, Never>?
     @ObservationIgnored private var sent = 0
@@ -126,7 +168,7 @@ final class ChatModel {
                 conversationId = nil
             }
             title = t ?? ""
-            lines = m.map { ChatLine(id: $0.id, mine: $0.role == .user, text: $0.text, messageId: $0.id) }
+            lines = m.map { ChatLine(id: $0.id, mine: $0.role == .user, text: $0.text, messageId: $0.id, attachments: $0.attachments) }
         case .failure(let e): error = friendly(e)
         }
         loaded = true
@@ -134,7 +176,9 @@ final class ChatModel {
 
     func send(_ typed: String? = nil) async {
         let words = (typed ?? draft).trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !words.isEmpty, !busy else { return }
+        guard !words.isEmpty || !pending.isEmpty, !busy, adding == 0 else { return }
+        let files = pending
+        pending = []
         typing?.cancel()
         typing = nil
         if typed == nil || typed == draft { draft = "" }
@@ -145,7 +189,7 @@ final class ChatModel {
         let mineKey = "sent-u-\(sent)"
         let replyKey = "sent-a-\(sent)"
         let opening = opened
-        lines.append(ChatLine(id: mineKey, mine: true, text: words))
+        lines.append(ChatLine(id: mineKey, mine: true, text: words, attachments: files))
         lines.append(ChatLine(id: replyKey, mine: false, text: "", live: true))
         Voice.shared.stopSpeaking()
         Asking.shared.doing = nil
@@ -159,7 +203,8 @@ final class ChatModel {
                 if space == nil { UserDefaults.standard.set(chat.id, forKey: Prefs.mainChat) } else { space = chat.id }
             case .failure(let e):
                 error = friendly(e)
-                lines.removeAll { $0.id == replyKey }
+                lines.removeAll { $0.id == replyKey || $0.id == mineKey }
+                pending = files + pending
                 busy = false
                 return
             }
@@ -171,7 +216,7 @@ final class ChatModel {
         }
         let result = await work {
             PhoneClock.sync()
-            return try Store.core.sendMessage(conversationId: chatId, text: words, choice: Models.choice(), listener: stream, localModel: OnDeviceModel.shared, tools: AppTools.shared)
+            return try Store.core.sendMessage(conversationId: chatId, text: words, choice: Models.choice(), listener: stream, localModel: OnDeviceModel.shared, tools: AppTools.shared, attachments: files)
         }
         busy = false
         Asking.shared.doing = nil
@@ -327,6 +372,16 @@ struct ChatPane: View {
 private struct MineBubble: View {
     let line: ChatLine
     var body: some View {
+        VStack(alignment: .trailing, spacing: 6) {
+            if !line.attachments.isEmpty {
+                AttachedRow(list: line.attachments, onRemove: nil)
+            }
+            if !line.text.isEmpty { words }
+        }
+        .frame(maxWidth: .infinity, alignment: .trailing)
+    }
+
+    private var words: some View {
         Text(line.text)
             .font(.rain(17))
             .lineSpacing(4)
@@ -406,7 +461,11 @@ struct MessageBar: View {
     @FocusState private var focused: Bool
     @Environment(\.accessibilityReduceMotion) private var still
 
-    private var hasInput: Bool { !model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    private var hasInput: Bool { !model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !model.pending.isEmpty }
+    @State private var pickingPhotos = false
+    @State private var photoItems: [PhotosPickerItem] = []
+    @State private var pickingFiles = false
+    @State private var camera = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -443,9 +502,38 @@ struct MessageBar: View {
                 .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Theme.line, lineWidth: 1))
                 .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
+            if !model.pending.isEmpty || model.adding > 0 {
+                // What goes with the next message, with a cross on each to take it off.
+                HStack(spacing: 10) {
+                    AttachedRow(list: model.pending) { model.unattach($0) }
+                    if model.adding > 0 { Text("Reading…").font(.rain(14)).foregroundStyle(Theme.muted) }
+                }
+                .transition(.opacity)
+            }
             bar
         }
         .animation(still ? nil : Theme.ease(0.28), value: model.error)
+        .animation(still ? nil : Theme.ease(0.24), value: model.pending.count)
+        .photosPicker(isPresented: $pickingPhotos, selection: $photoItems, maxSelectionCount: Attachments.most, matching: .images)
+        .onChange(of: photoItems) { _, items in
+            guard !items.isEmpty else { return }
+            photoItems = []
+            Task {
+                var images: [UIImage] = []
+                for item in items {
+                    if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) { images.append(image) }
+                }
+                if images.count < items.count { model.error = "Some of those photos couldn't be opened." }
+                model.attach(images: images)
+            }
+        }
+        .fileImporter(isPresented: $pickingFiles, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
+            if case .success(let urls) = result { model.attach(urls) }
+        }
+        .fullScreenCover(isPresented: $camera) {
+            CameraPicker { image in if let image { model.attach(images: [image]) } }
+                .ignoresSafeArea()
+        }
         .alert("Let \(name) hear you?", isPresented: $explainMic) {
             Button("Allow the mic") { Task { await askAndListen() } }
             Button("Not now", role: .cancel) {}
@@ -456,6 +544,20 @@ struct MessageBar: View {
 
     private var bar: some View {
         HStack(alignment: .bottom, spacing: 4) {
+            Menu {
+                Button { pickingPhotos = true } label: { Label("Photos", systemImage: "photo.on.rectangle") }
+                if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                    Button { camera = true } label: { Label("Camera", systemImage: "camera") }
+                }
+                Button { pickingFiles = true } label: { Label("Files", systemImage: "doc") }
+            } label: {
+                Image(systemName: "plus")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(Theme.ink)
+                    .frame(width: 46, height: 46)
+                    .background(Theme.s1, in: Circle())
+            }
+            .accessibilityLabel("Attach a photo or file")
             ZStack(alignment: .leading) {
                 if voice.listening && model.draft.isEmpty {
                     HStack(spacing: 10) {
@@ -470,7 +572,7 @@ struct MessageBar: View {
                 }
             }
             .padding(.vertical, 13)
-            .padding(.leading, 13)
+            .padding(.leading, 4)
             .frame(maxWidth: .infinity, alignment: .leading)
 
             if !model.busy {
@@ -543,5 +645,100 @@ private struct Levels: View {
         }
         .frame(height: 22)
         .animation(.easeOut(duration: 0.12), value: level)
+    }
+}
+
+/// Photos and files on a message: a small picture for a photo, a tile with
+/// the name for a file. With `onRemove`, each has a cross to take it off.
+struct AttachedRow: View {
+    let list: [Attachment]
+    var onRemove: ((Attachment) -> Void)?
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(list, id: \.path) { item in AttachedTile(item: item, onRemove: onRemove) }
+            }
+        }
+        .accessibilityLabel("Attached files")
+    }
+}
+
+private struct AttachedTile: View {
+    let item: Attachment
+    var onRemove: ((Attachment) -> Void)?
+    @State private var thumb: UIImage?
+
+    var body: some View {
+        ZStack(alignment: .topTrailing) {
+            if item.mime.hasPrefix("image/") {
+                Group {
+                    if let thumb { Image(uiImage: thumb).resizable().scaledToFill() } else { Theme.s3 }
+                }
+                .frame(width: 72, height: 72)
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .task { thumb = await Task.detached { Attachments.thumbnail(item) }.value }
+                .accessibilityLabel("Photo \(item.name)")
+            } else {
+                VStack(alignment: .leading, spacing: 4) {
+                    Image(systemName: "doc.text").font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink)
+                    Text(item.name).font(.rain(14, .bold)).foregroundStyle(Theme.ink).lineLimit(1)
+                    Text(kind).font(.rain(13)).foregroundStyle(Theme.muted).lineLimit(1)
+                }
+                .padding(12)
+                .frame(width: 150, height: 72, alignment: .leading)
+                .background(Theme.s1, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.line, lineWidth: 1))
+            }
+            if let onRemove {
+                Button { onRemove(item) } label: {
+                    Image(systemName: "xmark").font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(Theme.bg)
+                        .frame(width: 22, height: 22)
+                        .background(Theme.ink, in: Circle())
+                }
+                .buttonStyle(Pressable())
+                .padding(4)
+                .accessibilityLabel("Remove \(item.name)")
+            }
+        }
+    }
+
+    private var kind: String {
+        let ext = (item.name as NSString).pathExtension.uppercased()
+        let read = (item.text ?? "").isEmpty ? "" : " · read"
+        return (ext.isEmpty || ext.count > 5 ? "File" : ext) + read
+    }
+}
+
+/// The camera, for one photo to put on the next message.
+struct CameraPicker: UIViewControllerRepresentable {
+    var done: (UIImage?) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    func makeUIViewController(context: Context) -> UIImagePickerController {
+        let picker = UIImagePickerController()
+        picker.sourceType = .camera
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ controller: UIImagePickerController, context: Context) {}
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    final class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+        let parent: CameraPicker
+        init(_ parent: CameraPicker) { self.parent = parent }
+
+        func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+            parent.done(info[.originalImage] as? UIImage)
+            parent.dismiss()
+        }
+
+        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
+            parent.done(nil)
+            parent.dismiss()
+        }
     }
 }

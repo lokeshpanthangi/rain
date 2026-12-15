@@ -24,6 +24,10 @@ struct RAINApp: App {
                 .foregroundStyle(Theme.ink)
                 .preferredColorScheme((Look(rawValue: look) ?? .phone).scheme)
                 .modifier(SizedByChoice())
+                // "Open in RAIN" from Files or another app: the file goes on a new chat's message.
+                .onOpenURL { url in
+                    if url.isFileURL { Opens.shared.files = Array((Opens.shared.files + [url]).prefix(Attachments.most)) }
+                }
         }
         .onChange(of: phase) { _, now in
             switch now {

@@ -49,6 +49,8 @@ enum PhoneCalendar {
 final class Opens {
     static let shared = Opens()
     var target: String?
+    /// Photos and files opened in RAIN from another app, for a new chat.
+    var files: [URL] = []
 }
 
 /// Set when something the brief reads changes, so Today looks again.
