@@ -78,6 +78,8 @@ struct Home: View {
     @State private var screen: Screen = .chat
     @State private var forward = true
     @State private var drawer = false
+    /// How far a finger has dragged the open drawer to the left.
+    @State private var drawerDrag: CGFloat = 0
     @State private var settings = false
     @State private var top: CGFloat = 80
     @State private var bottom: CGFloat = 140
@@ -126,9 +128,27 @@ struct Home: View {
             topBar
             VStack { Spacer(); dock }
 
+            if !drawer && screen == .chat {
+                // A swipe in from the left edge opens the drawer.
+                HStack(spacing: 0) {
+                    Color.clear.frame(width: 18).contentShape(Rectangle())
+                        .gesture(DragGesture(minimumDistance: 14).onEnded { value in
+                            if value.translation.width > 60 && abs(value.translation.height) < 80 {
+                                withAnimation(still ? nil : Theme.ease(0.38)) { drawer = true }
+                            }
+                        })
+                    Spacer(minLength: 0)
+                }
+                .padding(.top, 120)
+                .accessibilityHidden(true)
+            }
             if drawer {
                 Theme.scrim.ignoresSafeArea()
-                    .onTapGesture { withAnimation(still ? nil : Theme.ease(0.28)) { drawer = false } }
+                    .opacity(1 + drawerDrag / 318)
+                    .onTapGesture { closeDrawer() }
+                    .gesture(drawerSwipe)
+                    .accessibilityLabel("Close the side menu")
+                    .accessibilityAddTraits(.isButton)
                     .transition(.opacity)
                     .zIndex(1)
                 HStack(spacing: 0) {
@@ -142,6 +162,8 @@ struct Home: View {
                         }
                         go(.chat)
                     }
+                    .offset(x: drawerDrag)
+                    .simultaneousGesture(drawerSwipe)
                     Spacer(minLength: 0)
                 }
                 .transition(.move(edge: .leading))
@@ -187,6 +209,30 @@ struct Home: View {
     }
 
     // The floating top bar: menu or back, the space with what needs you, Connections and Settings.
+    /// The open drawer follows a finger to the left, and closes past a third
+    /// of its width or on a quick flick; otherwise it springs back.
+    private var drawerSwipe: some Gesture {
+        DragGesture(minimumDistance: 12)
+            .onChanged { value in
+                guard abs(value.translation.width) > abs(value.translation.height) else { return }
+                drawerDrag = min(0, value.translation.width)
+            }
+            .onEnded { value in
+                if drawerDrag < -318 * 0.33 || (value.predictedEndTranslation.width < -220 && drawerDrag < 0) {
+                    closeDrawer()
+                } else {
+                    withAnimation(still ? nil : .spring(response: 0.3, dampingFraction: 0.85)) { drawerDrag = 0 }
+                }
+            }
+    }
+
+    private func closeDrawer() {
+        withAnimation(still ? nil : Theme.ease(0.24)) {
+            drawer = false
+            drawerDrag = 0
+        }
+    }
+
     private var topBar: some View {
         HStack(spacing: 8) {
             if screen == .connections || screen == .memory {

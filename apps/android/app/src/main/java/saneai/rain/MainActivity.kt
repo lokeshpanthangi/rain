@@ -1,5 +1,12 @@
 package saneai.rain
 
+import androidx.compose.ui.semantics.contentDescription
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.animation.core.Animatable
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -598,11 +605,35 @@ private fun Drawer(
     }
     LaunchedEffect(open, mainChat) { if (open) reload() }
 
+    // The drawer follows a finger dragging it to the left and closes past a
+    // third of its width or on a quick flick; otherwise it springs back.
+    val panelPx = with(LocalDensity.current) { 318.dp.toPx() }
+    val dragX = remember { Animatable(0f) }
+    LaunchedEffect(open) { if (open) dragX.snapTo(0f) }
+    val drag = rememberDraggableState { delta ->
+        scope.launch { dragX.snapTo((dragX.value + delta).coerceIn(-panelPx, 0f)) }
+    }
+    val swipeToClose = Modifier.draggable(
+        drag,
+        Orientation.Horizontal,
+        enabled = open,
+        onDragStopped = { velocity ->
+            if (dragX.value < -panelPx * 0.33f || velocity < -900f) {
+                dragX.animateTo(-panelPx, tween(if (reduced) 0 else 180, easing = RainEase))
+                onClose()
+            } else {
+                dragX.animateTo(0f, spring(dampingRatio = 0.85f, stiffness = 500f))
+            }
+        },
+    )
     AnimatedVisibility(open, enter = fadeIn(tween(if (reduced) 0 else 280)), exit = fadeOut(tween(if (reduced) 0 else 220))) {
         Box(
             Modifier
                 .fillMaxSize()
+                .graphicsLayer { alpha = 1f + dragX.value / panelPx }
                 .background(Rain.scrim)
+                .then(swipeToClose)
+                .semantics { contentDescription = "Close the side menu" }
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose),
         )
     }
@@ -613,6 +644,9 @@ private fun Drawer(
     ) {
         Column(
             Modifier
+                .offset { IntOffset(dragX.value.roundToInt(), 0) }
+                .then(swipeToClose)
+                .semantics { contentDescription = "Side menu" }
                 .width(318.dp)
                 .fillMaxHeight()
                 .clip(RoundedCornerShape(topEnd = 30.dp, bottomEnd = 30.dp))

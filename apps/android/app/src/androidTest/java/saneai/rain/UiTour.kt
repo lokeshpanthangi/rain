@@ -24,6 +24,8 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.hasScrollAction
 import androidx.core.view.ViewCompat
@@ -339,6 +341,19 @@ class UiTour {
             compose.onNodeWithContentDescription("Spaces").performClick()
             waitFor("Everything")
             text("Everything").performClick()
+            waitFor("Your day")
+        }
+        step("drawer-swipe-closes") {
+            compose.onNodeWithContentDescription("Spaces").performClick()
+            waitFor("New space")
+            compose.onNodeWithContentDescription("Side menu").performTouchInput { swipeLeft() }
+            compose.waitUntil(5_000) { count("New space") == 0 }
+        }
+        step("drawer-tap-outside-closes") {
+            compose.onNodeWithContentDescription("Spaces").performClick()
+            waitFor("New space")
+            compose.onNodeWithContentDescription("Close the side menu").performTouchInput { click(centerRight - androidx.compose.ui.geometry.Offset(40f, 0f)) }
+            compose.waitUntil(5_000) { count("New space") == 0 }
             waitFor("Your day")
         }
         step("routines") {
