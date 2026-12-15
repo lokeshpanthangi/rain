@@ -321,6 +321,17 @@ class UiTour {
             text("Continue").performClick()
             waitFor("How Juno talks with you")
         }
+        step("permissions") {
+            text("Continue").performClick()
+            waitFor("What Juno can use on this phone")
+            text("Microphone").assertIsDisplayed()
+            text("Allow all").assertIsDisplayed()
+        }
+        step("connect-apps") {
+            text("Skip").performClick()
+            waitFor("Connect your apps")
+            text("Start with Juno").assertIsDisplayed()
+        }
         step("home-empty") {
             text("Start with Juno").performClick()
             waitFor("What should Juno do?")
@@ -551,9 +562,8 @@ class UiTour {
             reveal("Gemma 4 E2B")
             check(count("Best for this phone.", substring = true) == 1) { "One model should be suggested" }
             // The settings sheet reads as one block to the test, so look for the row, don't scroll to it.
-            waitFor("LFM3 1.7B")
-            waitFor("Not yet")
-            waitFor("\$10 million", substring = true)
+            waitFor("Qwen3.5 4B")
+            check(count("LFM3 1.7B") == 0 && count("MiniCPM5 2B") == 0) { "Only free-for-paid-apps models" }
         }
         step("chat-dark") {
             text("Done").performClick()

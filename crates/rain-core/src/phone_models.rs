@@ -22,7 +22,7 @@ use crate::{ChatTurn, RainError, Role};
 pub(crate) enum Format {
     /// Gemma 4: `<|turn>role … <turn|>`.
     Gemma4,
-    /// ChatML: `<|im_start|>role … <|im_end|>` (Qwen, MiniCPM).
+    /// ChatML: `<|im_start|>role … <|im_end|>` (Qwen).
     ChatMl,
 }
 
@@ -88,43 +88,6 @@ pub(crate) const CATALOG: &[Entry] = &[
         min_p: 0.0,
         runs_here: true,
     },
-    Entry {
-        id: "minicpm5-2b",
-        name: "MiniCPM5 2B",
-        maker: "OpenBMB",
-        about: "Light and quick, for phones with less memory",
-        url: "https://huggingface.co/openbmb/MiniCPM5-2B-GGUF/resolve/main/MiniCPM5-2B-Q4_K_M.gguf",
-        sha256: "ec2d5801640099e97d8d7e8003ad4d81f336e757811f03a26173dddf386602fd",
-        size_mb: 1_560,
-        ram_gb: 4,
-        licence: "Apache 2.0",
-        licence_note: None,
-        format: Format::ChatMl,
-        temperature: 1.0,
-        top_p: 0.95,
-        min_p: 0.0,
-        runs_here: true,
-    },
-    Entry {
-        id: "lfm3-1.7b",
-        name: "LFM3 1.7B",
-        maker: "Liquid AI",
-        about: "The smallest, built for phones",
-        url: "https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF/resolve/main/LFM3-1.7B-Q4_K_M.gguf",
-        sha256: "",
-        size_mb: 1_100,
-        ram_gb: 4,
-        licence: "LFM Open License 1.0",
-        licence_note: Some(
-            "Free to use only while your company makes under $10 million a year. Above that, Liquid AI's paid licence applies.",
-        ),
-        format: Format::ChatMl,
-        temperature: 0.3,
-        top_p: 0.9,
-        min_p: 0.15,
-        // Needs a newer llama.cpp than this build carries.
-        runs_here: false,
-    },
 ];
 
 /// A model the person can download, as the picker shows it.
@@ -159,11 +122,9 @@ pub(crate) fn entry(id: &str) -> Option<&'static Entry> {
 
 /// Which model to suggest for a phone with `ram_gb` of memory.
 pub(crate) fn recommended_for(ram_gb: u64) -> &'static str {
-    if ram_gb >= 6 {
-        "gemma-4-e2b"
-    } else {
-        "minicpm5-2b"
-    }
+    // Gemma is the one model to suggest; Qwen needs more memory.
+    let _ = ram_gb;
+    "gemma-4-e2b"
 }
 
 /// Phones report a little less than the memory on the box; round up.
@@ -619,7 +580,7 @@ mod tests {
     #[test]
     fn the_list_picks_by_memory() {
         let small = list(None, 3_800_000_000);
-        assert!(small.iter().any(|m| m.id == "minicpm5-2b" && m.recommended));
+        assert!(small.iter().any(|m| m.id == "gemma-4-e2b" && m.recommended && !m.fits));
         assert!(small.iter().any(|m| m.id == "qwen3.5-4b" && !m.fits));
         let roomy = list(None, 7_600_000_000);
         assert!(
@@ -629,14 +590,10 @@ mod tests {
         );
         assert!(roomy.iter().any(|m| m.id == "qwen3.5-4b" && m.fits));
         assert_eq!(roomy.iter().filter(|m| m.recommended).count(), 1);
-        // LFM3 is shown with its licence note but can't run here yet.
-        let lfm = roomy.iter().find(|m| m.id == "lfm3-1.7b").expect("listed");
-        assert!(!lfm.runs_here);
-        assert!(
-            lfm.licence_note
-                .as_deref()
-                .is_some_and(|n| n.contains("$10 million"))
-        );
+        // Only models free for paid apps are offered.
+        let ids: Vec<_> = roomy.iter().map(|m| m.id.as_str()).collect();
+        assert_eq!(ids, ["gemma-4-e2b", "qwen3.5-4b"]);
+        assert!(roomy.iter().all(|m| m.licence == "Apache 2.0" && m.runs_here));
     }
 
     #[test]
@@ -688,7 +645,6 @@ mod tests {
         assert!(err.to_string().contains("didn't match"));
         assert!(!part.exists());
         assert!(!file_in(&dir, "gemma-4-e2b").exists());
-        assert!(install(&dir, "lfm3-1.7b", &part).is_err());
         assert!(install(&dir, "something-else", &part).is_err());
         delete(&dir, "gemma-4-e2b").expect("deleting what isn't there is fine");
         let _ = fs::remove_dir_all(&dir);

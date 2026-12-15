@@ -188,12 +188,9 @@ against its maker's page: exact file, SHA-256 and licence.
 |---|---|---|---|---|
 | Gemma 4 E2B (the default pick) | unsloth/gemma-4-E2B-it-GGUF | 3.1 GB | 6 GB | Apache 2.0 |
 | Qwen3.5 4B | unsloth/Qwen3.5-4B-GGUF | 2.7 GB | 8 GB | Apache 2.0 |
-| MiniCPM5 2B (pick on smaller phones) | openbmb/MiniCPM5-2B-GGUF | 1.6 GB | 4 GB | Apache 2.0 |
-| LFM3 1.7B | LiquidAI/LFM3-1.7B-GGUF | 1.1 GB | 4 GB | LFM Open License 1.0 (free under $10M yearly revenue) |
 
-LFM3 is listed but can't be downloaded yet: its architecture needs llama.cpp
-b11960 or newer, and llama-cpp-2 0.1.161 carries an older one. Turn it on
-(fill in its SHA-256, set `runs_here`) once the crate moves past that.
+Only models whose licence allows paid apps with no sign-up or revenue cap are
+offered (Nani, Dec 15). MiniCPM and LFM were dropped for their own terms.
 
 - Engine: llama.cpp through `llama-cpp-2`, in the core, 64-bit phones only
   (armeabi-v7a builds without it). Metal on iPhone, CPU on Android. 4,096

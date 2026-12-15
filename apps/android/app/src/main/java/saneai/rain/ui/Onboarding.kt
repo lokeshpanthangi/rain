@@ -54,8 +54,10 @@ import kotlinx.coroutines.launch
 import saneai.rain.RainApp
 
 /**
- * First run: welcome, a name for the assistant, a brain, then voice.
- * Every step after the welcome can be skipped.
+ * First run: welcome, a name for the assistant, a brain, voice, what the
+ * phone allows, then apps to connect. Every step after the welcome can be
+ * skipped. Permissions are asked for here, once, so the assistant doesn't
+ * stop to ask later (Nani, Dec 15).
  */
 @Composable
 fun Onboarding(app: RainApp, name: String, onName: (String) -> Unit, onDone: () -> Unit) {
@@ -63,6 +65,7 @@ fun Onboarding(app: RainApp, name: String, onName: (String) -> Unit, onDone: () 
     // keeps the person on the step they were on.
     var step by rememberSaveable { mutableIntStateOf(0) }
     val reduced = LocalReducedMotion.current
+    val setup = rememberSetupAsks(app, name)
     Box(
         Modifier
             .fillMaxSize()
@@ -92,14 +95,42 @@ fun Onboarding(app: RainApp, name: String, onName: (String) -> Unit, onDone: () 
                     Gap(16.dp)
                     BrainSettings(app, name, actionLabel = "Continue", onSaved = { step = 3 })
                 }
-                else -> Step(
+                3 -> Step(
                     3,
                     "How $name talks with you",
-                    onSkip = onDone,
+                    onSkip = { step = 4 },
                     onBack = { step = 2 },
-                    bottom = { Pill("Start with $name", onDone, Modifier.fillMaxWidth()) },
+                    bottom = { Pill("Continue", { step = 4 }, Modifier.fillMaxWidth()) },
                 ) {
                     VoiceStep(app, name)
+                }
+                4 -> Step(
+                    4,
+                    "What $name can use on this phone",
+                    onSkip = { step = 5 },
+                    onBack = { step = 3 },
+                    bottom = {
+                        if (setup.done) {
+                            Pill("Continue", { step = 5 }, Modifier.fillMaxWidth())
+                        } else {
+                            Pill("Allow all", setup.allowAll, Modifier.fillMaxWidth())
+                        }
+                    },
+                ) {
+                    PermissionsList(setup, name)
+                }
+                else -> Step(
+                    5,
+                    "Connect your apps",
+                    onSkip = onDone,
+                    onBack = { step = 4 },
+                    scroll = false,
+                    bottom = { Pill("Start with $name", onDone, Modifier.fillMaxWidth()) },
+                ) {
+                    Note("Mail and calendar make $name's day brief useful. You can add more later in Connections.")
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        ConnectionsPage(app, name, top = 0.dp, bottom = 0.dp, onTexts = {})
+                    }
                 }
             }
         }
@@ -176,6 +207,9 @@ private fun Promise(icon: ImageVector, title: String, sub: String, tiny: Boolean
  * and its content in the middle (scrolling only if it must), and the step's
  * main button pinned at the bottom, above the keyboard and gesture bar.
  */
+/** Steps after the welcome: name, brain, voice, permissions, apps. */
+private const val STEPS = 5
+
 @Composable
 private fun Step(
     number: Int,
@@ -183,6 +217,7 @@ private fun Step(
     onSkip: () -> Unit,
     onBack: () -> Unit,
     bottom: (@Composable () -> Unit)? = null,
+    scroll: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp)) {
@@ -190,7 +225,7 @@ private fun Step(
             CircleButton(RainIcons.Back, "Back", onBack, size = 48.dp)
             HGap(14.dp)
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                (1..3).forEach { i ->
+                (1..STEPS).forEach { i ->
                     val fill by animateFloatAsState(if (i <= number) 1f else 0f, tween(420, easing = RainEase), label = "bar")
                     Box(Modifier.weight(1f).height(5.dp).clip(CircleShape).background(Rain.s3)) {
                         Box(Modifier.fillMaxWidth(fill).height(5.dp).clip(CircleShape).background(Rain.ink))
@@ -206,7 +241,7 @@ private fun Step(
                 modifier = Modifier.press(onClick = onSkip).padding(8.dp),
             )
         }
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+        Column(Modifier.weight(1f).fillMaxWidth().then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)) {
             Gap(28.dp)
             Text(question, style = MaterialTheme.typography.headlineLarge, color = Rain.ink)
             Gap(16.dp)

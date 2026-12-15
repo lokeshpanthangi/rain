@@ -540,7 +540,9 @@ struct SpacesDrawer: View {
     }
 }
 
-/// First run: welcome, then name, brain and voice. Every step can be skipped.
+/// First run: welcome, then name, brain, voice, what the iPhone allows, and
+/// apps to connect. Every step can be skipped. Permissions are asked for
+/// here, once, so the assistant doesn't stop to ask later.
 /// The welcome fits one screen with no scrolling; the later steps keep their
 /// main button pinned at the bottom.
 struct Onboarding: View {
@@ -549,6 +551,7 @@ struct Onboarding: View {
     @State private var step = 0
     @State private var draft = ""
     @State private var error: String?
+    @State private var setup = SetupAsks()
     @AppStorage(Prefs.readAloud) private var readAloud = false
     @Environment(\.accessibilityReduceMotion) private var still
 
@@ -560,26 +563,39 @@ struct Onboarding: View {
                 HStack(spacing: 10) {
                     CircleIcon(symbol: "chevron.left", label: "Back", size: 46) { move(step - 1) }
                     HStack(spacing: 6) {
-                        ForEach(1...3, id: \.self) { i in
+                        ForEach(1...Self.steps, id: \.self) { i in
                             Capsule().fill(i <= step ? Theme.ink : Theme.line2).frame(height: 4)
                         }
                     }
                     Button("Skip") { move(step + 1) }.buttonStyle(PillStyle(kind: .soft, height: 42))
                 }
                 .padding(.horizontal, 16).padding(.top, 8)
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
-                        switch step {
-                        case 1: nameStep
-                        case 2: brainStep
-                        default: voiceStep
-                        }
+                if step == Self.steps {
+                    // The Connections page scrolls on its own.
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Connect your apps").font(.rain(28, .heavy)).foregroundStyle(Theme.ink)
+                        Note("Mail and calendar make \(name)'s day brief useful. You can add more later in Connections.")
                     }
-                    .padding(22)
-                    .id(step)
-                    .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 22).padding(.top, 18)
+                    ConnectionsPage(name: name, top: 0, bottom: 0)
+                        .transition(.opacity)
+                } else {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 16) {
+                            switch step {
+                            case 1: nameStep
+                            case 2: brainStep
+                            case 3: voiceStep
+                            default: permissionsStep
+                            }
+                        }
+                        .padding(22)
+                        .id(step)
+                        .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity))
+                    }
+                    .scrollDismissesKeyboard(.interactively)
                 }
-                .scrollDismissesKeyboard(.interactively)
                 if step != 2 {
                     bottomButton
                         .padding(.horizontal, 22).padding(.top, 8).padding(.bottom, 12)
@@ -591,8 +607,11 @@ struct Onboarding: View {
         .onAppear { draft = name }
     }
 
+    /// Name, brain, voice, permissions, apps.
+    static let steps = 5
+
     private func move(_ to: Int) {
-        if to > 3 { done(); return }
+        if to > Self.steps { done(); return }
         step = max(0, to)
     }
 
@@ -644,6 +663,10 @@ struct Onboarding: View {
     @ViewBuilder private var bottomButton: some View {
         if step == 1 {
             Button("Continue", action: saveName).buttonStyle(PillStyle(kind: .ink, wide: true))
+        } else if step == 4 && !setup.done {
+            Button("Allow all") { Task { await setup.allowAll(name: name) } }.buttonStyle(PillStyle(kind: .ink, wide: true))
+        } else if step < Self.steps {
+            Button("Continue") { move(step + 1) }.buttonStyle(PillStyle(kind: .ink, wide: true))
         } else {
             Button("Start with \(name)") { done() }.buttonStyle(PillStyle(kind: .ink, wide: true))
         }
@@ -688,6 +711,13 @@ struct Onboarding: View {
             Text("Should \(name) speak?").font(.rain(28, .heavy)).foregroundStyle(Theme.ink)
             Note("You can talk with the mic in the message bar. Replies can be read aloud with your iPhone's own voice.")
             RowGroup { InkToggle(title: "Read replies aloud", sub: "You can change this in Settings.", on: $readAloud) }
+        }
+    }
+
+    private var permissionsStep: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("What \(name) can use on this iPhone").font(.rain(28, .heavy)).foregroundStyle(Theme.ink)
+            PermissionsList(setup: setup, name: name)
         }
     }
 }
