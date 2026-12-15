@@ -259,31 +259,22 @@
           <article class="k-ncol">
             <h3>Notes that shorten the next run</h3>
             <p>It remembers that you like morning slots and aisle seats, because you told it once.</p>
-            <!-- Memory map: each note pops out from you and stays linked to you.
-                 Sample notes, not anyone's data. Without script or with reduced
-                 motion it shows the finished map. -->
+            <!-- Memory: a small graph. Each note grows out of "You" on its own
+                 branch, once, the first time the card is seen. Sample notes,
+                 not anyone's data. Without script or with reduced motion it
+                 shows the finished graph. -->
             <div class="k-shot k-shot-stone" aria-hidden="true">
               <div class="k-ui k-ui-dark k-mem" data-play>
                 <div class="k-ui-head"><span>Memory</span><span class="k-ui-faint">Example notes</span></div>
-                <div class="k-mem-map">
-                  <svg class="k-mem-lines" viewBox="0 0 100 78">
-                    <path pathLength="100" style="--i:1" d="M50 35 L16 8"/>
-                    <path pathLength="100" style="--i:2" d="M50 35 L84 22"/>
-                    <path pathLength="100" style="--i:3" d="M50 35 L18 48"/>
-                    <path pathLength="100" style="--i:4" d="M50 35 L82 56"/>
-                    <path pathLength="100" style="--i:5" d="M50 35 L50 72"/>
-                    <path class="k-mem-flow" pathLength="100" style="--i:1" d="M50 35 L16 8"/>
-                    <path class="k-mem-flow" pathLength="100" style="--i:2" d="M50 35 L84 22"/>
-                    <path class="k-mem-flow" pathLength="100" style="--i:3" d="M50 35 L18 48"/>
-                    <path class="k-mem-flow" pathLength="100" style="--i:4" d="M50 35 L82 56"/>
-                    <path class="k-mem-flow" pathLength="100" style="--i:5" d="M50 35 L50 72"/>
-                  </svg>
-                  <span class="k-mem-you">You</span>
-                  <span class="k-mem-node" style="--i:1;--x:2%;--y:10%;--ax:0%">Morning slots</span>
-                  <span class="k-mem-node" style="--i:2;--x:98%;--y:28%;--ax:-100%">Aisle seat</span>
-                  <span class="k-mem-node" style="--i:3;--x:2%;--y:62%;--ax:0%">First-name sign-off</span>
-                  <span class="k-mem-node" style="--i:4;--x:98%;--y:72%;--ax:-100%">Park Road dentist</span>
-                  <span class="k-mem-node" style="--i:5;--x:50%;--y:92%;--ax:-50%">Bills on Mondays</span>
+                <div class="k-tree">
+                  <span class="k-tree-you">You</span>
+                  <ul class="k-tree-notes">
+                    <li><span>Morning slots</span><em>Calendar</em></li>
+                    <li><span>Aisle seat</span><em>Travel</em></li>
+                    <li><span>First-name sign-off</span><em>Mail</em></li>
+                    <li><span>Park Road dentist</span><em>Places</em></li>
+                    <li><span>Bills on Mondays</span><em>Money</em></li>
+                  </ul>
                 </div>
                 <p class="k-mem-foot"><span>Kept on your phone</span><span class="k-mem-count">5 notes</span></p>
               </div>
@@ -292,28 +283,28 @@
           <article class="k-ncol">
             <h3>Routines that run on time</h3>
             <p>A weekly bill check or a Sunday plan runs by itself and still asks before it pays or sends.</p>
-            <!-- Routine week: a "now" line walks the week, each routine runs on
-                 its day, and the one that pays stops for a yes. Sample routines.
-                 Without script or with reduced motion it shows one still week. -->
+            <!-- Routines: the week walks past once, Monday to Sunday. Each
+                 routine lights up on its day, and the one that pays turns green
+                 and waits with "Asks first". Sample routines. Without script or
+                 with reduced motion it shows the finished week. -->
             <div class="k-shot k-shot-clay" aria-hidden="true">
               <div class="k-ui k-rtn" data-play>
                 <div class="k-ui-head"><span>Routines</span><span class="k-badge k-badge-ok">On</span></div>
-                <div class="k-week">
-                  <span class="k-week-name"></span>
-                  <span class="k-week-day">M</span><span class="k-week-day">T</span><span class="k-week-day">W</span><span class="k-week-day">T</span><span class="k-week-day">F</span><span class="k-week-day">S</span><span class="k-week-day">S</span>
-
-                  <span class="k-week-name">Bill check</span>
-                  <span class="k-week-track"><i class="k-week-dot" style="--d:0"></i></span>
-
-                  <span class="k-week-name">Plan the week</span>
-                  <span class="k-week-track"><i class="k-week-dot k-week-later" style="--d:6"></i></span>
-
-                  <span class="k-week-name">Pay the water bill</span>
-                  <span class="k-week-track"><i class="k-week-dot k-week-ask" style="--d:3"></i><b class="k-week-pill" style="--d:3">Asks first</b></span>
-
-                  <span class="k-week-now"><i></i></span>
-                </div>
-                <p class="k-mem-foot k-rtn-foot"><span>Runs by itself</span><span>Stops before it pays</span></p>
+                <ul class="k-rtns">
+                  <li>
+                    <p><span>Bill check</span><em>Mon 9 AM</em></p>
+                    <ol class="k-days"><li class="is-on">M</li><li>T</li><li>W</li><li>T</li><li>F</li><li>S</li><li>S</li></ol>
+                  </li>
+                  <li>
+                    <p><span>Water bill</span><b class="k-asks">Asks first</b></p>
+                    <ol class="k-days"><li>M</li><li>T</li><li>W</li><li class="is-ask">T</li><li>F</li><li>S</li><li>S</li></ol>
+                  </li>
+                  <li>
+                    <p><span>Plan the week</span><em>Sun 7 PM</em></p>
+                    <ol class="k-days"><li>M</li><li>T</li><li>W</li><li>T</li><li>F</li><li>S</li><li class="is-on">S</li></ol>
+                  </li>
+                </ul>
+                <p class="k-mem-foot k-rtn-foot"><span>Runs by itself, asks before it pays</span></p>
               </div>
             </div>
           </article>

@@ -441,28 +441,31 @@
   // Each card rests on its finished picture. When it first comes into view
   // it plays (the memory map pops out note by note, the routine week starts
   // walking), and it pauses while off screen. Never for reduced motion.
+  // Memory and Routines: the motion plays once, the first time the card is
+  // well in view, then the card stays on its finished picture.
   function makePlay(card) {
-    if (!("IntersectionObserver" in window)) return;
+    if (!("IntersectionObserver" in window) || still()) return;
     const counter = card.querySelector(".k-mem-count");
-    const nodes = card.querySelectorAll(".k-mem-node").length;
-    new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (still()) return;
-        if (entry.isIntersecting && !card.classList.contains("is-live")) {
-          card.classList.add("is-live");
-          if (counter && nodes) {
-            for (let n = 0; n <= nodes; n += 1) {
-              setTimeout(() => {
-                counter.textContent = `${n} ${n === 1 ? "note" : "notes"}`;
-              }, n === 0 ? 0 : 420 + n * 200 + 260);
-            }
-          }
+    const notes = card.querySelectorAll(".k-tree-notes li").length;
+    const label = (n) => `${n} ${n === 1 ? "note" : "notes"}`;
+    card.classList.add("is-ready");
+    if (counter) counter.textContent = label(0);
+    const seen = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      seen.disconnect();
+      card.classList.add("is-live");
+      if (counter) {
+        for (let n = 1; n <= notes; n += 1) {
+          setTimeout(() => { counter.textContent = label(n); }, 560 + n * 130);
         }
-        card.classList.toggle("is-paused", !entry.isIntersecting);
-      });
-    }, { threshold: 0.35 }).observe(card);
+      }
+    }, { threshold: 0.45 });
+    seen.observe(card);
     reduceMotion.addEventListener("change", () => {
-      if (still()) card.classList.remove("is-live", "is-paused");
+      if (!still()) return;
+      seen.disconnect();
+      card.classList.remove("is-ready", "is-live");
+      if (counter) counter.textContent = label(notes);
     });
   }
 

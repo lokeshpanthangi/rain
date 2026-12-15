@@ -1450,76 +1450,113 @@
   color: var(--c-ink-soft);
 }
 
-/* Memory map: "You" in the middle, and each note pops out on its own
-   line. A small light runs along each line now and then. The finished
-   map is the resting state; the motion only plays once JS marks the card
-   live, which it never does for reduced motion. */
+/* Memory and Routines play their motion once, the first time each card
+   is seen. JS adds .is-ready (motion allowed): every part waits at its
+   start, paused. .is-live lets it run once and it stays on the finished
+   picture. Without JS, or with reduced motion, the finished picture shows. */
+[data-play].is-ready:not(.is-live) *,
+[data-play].is-ready:not(.is-live) *::before,
+[data-play].is-ready:not(.is-live) *::after {
+  animation-play-state: paused !important;
+}
+
+/* Memory: a small graph. "You" at the top, a stem down, and one branch
+   out to each note. */
 .k-mem {
   container-type: inline-size;
 }
 
-.k-mem-map {
-  position: relative;
-  aspect-ratio: 100 / 78;
-  margin: var(--s-1) 0 var(--s-3);
+.k-tree {
+  margin: var(--s-1) 0 var(--s-4);
 }
 
-.k-mem-lines {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.k-mem-lines path {
-  fill: none;
-  stroke: rgb(241 242 237 / .34);
-  stroke-width: .45;
-}
-
-.k-mem-lines .k-mem-flow {
-  stroke: rgb(241 242 237 / .85);
-  stroke-width: .8;
-  stroke-linecap: round;
-  stroke-dasharray: 0 100;
-  opacity: 0;
-}
-
-.k-mem-you,
-.k-mem-node {
-  position: absolute;
-  white-space: nowrap;
+.k-tree-you {
+  display: inline-block;
+  width: 48px;
+  padding: 5px 0;
   border-radius: var(--round);
-}
-
-.k-mem-you {
-  left: 50%;
-  top: 45%;
-  translate: -50% -50%;
-  padding: 6px 16px;
   background: var(--k-text);
   color: var(--k-ink);
-  font-size: var(--fs-small);
+  text-align: center;
+  font-size: var(--fs-tiny);
   font-weight: 700;
-  box-shadow: 0 0 0 7px rgb(241 242 237 / .08);
+  box-shadow: 0 0 0 5px rgb(241 242 237 / .08);
 }
 
-.k-mem-node {
-  left: var(--x);
-  top: var(--y);
-  translate: var(--ax) -50%;
-  padding: 4px 10px;
+.k-tree-notes {
+  position: relative;
+  display: grid;
+  gap: 7px;
+  margin: 8px 0 0;
+  padding: 0 0 0 40px;
+  list-style: none;
+}
+
+/* The stem: from under "You" down to the middle of the last note. */
+.k-tree-notes::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  bottom: 14px;
+  left: 23px;
+  width: 1px;
+  background: var(--k-line-strong);
+  transform-origin: top;
+}
+
+.k-tree-notes li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  height: 28px;
+}
+
+/* The branch out to each note, with a rounded corner off the stem. */
+.k-tree-notes li::before {
+  content: "";
+  position: absolute;
+  bottom: 50%;
+  left: -17px;
+  width: 13px;
+  height: 10px;
+  border-bottom: 1px solid var(--k-line-strong);
+  border-left: 1px solid var(--k-line-strong);
+  border-bottom-left-radius: 8px;
+  transform-origin: left bottom;
+}
+
+.k-tree-notes span {
+  padding: 4px 11px;
   border: 1px solid var(--k-line-strong);
+  border-radius: var(--round);
   background: var(--k-panel-up);
   color: var(--k-text);
-  font-size: var(--fs-tiny);
+  font-size: .75rem;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.k-tree-notes em {
+  display: none;
+  margin-left: auto;
+  color: var(--k-faint);
+  font-size: .75rem;
+  font-style: normal;
+  white-space: nowrap;
+}
+
+@container (min-width: 262px) {
+  .k-tree-notes em {
+    display: block;
+  }
 }
 
 .k-mem-foot {
   display: flex;
   justify-content: space-between;
   gap: var(--s-3);
+  margin: 0;
   padding-top: var(--s-3);
   border-top: 1px solid rgb(255 255 255 / .12);
   font-size: var(--fs-tiny);
@@ -1532,176 +1569,138 @@
   font-variant-numeric: tabular-nums;
 }
 
-@container (max-width: 250px) {
-  .k-mem-node:nth-of-type(4),
-  .k-mem-node:nth-of-type(6) {
-    display: none;
-  }
+.k-tree-notes li:nth-child(1) { --i: 0; }
+.k-tree-notes li:nth-child(2) { --i: 1; }
+.k-tree-notes li:nth-child(3) { --i: 2; }
+.k-tree-notes li:nth-child(4) { --i: 3; }
+.k-tree-notes li:nth-child(5) { --i: 4; }
 
-  .k-mem-node {
-    padding: 3px 8px;
-    font-size: .75rem;
-  }
+.k-mem.is-ready .k-tree-you {
+  animation: k-pop 560ms cubic-bezier(.34, 1.56, .64, 1) both;
 }
 
-.k-mem.is-live .k-mem-you {
-  animation: k-pop 700ms cubic-bezier(.34, 1.56, .64, 1) both;
+.k-mem.is-ready .k-tree-notes::before {
+  animation: k-grow-y 700ms var(--ease-out) 240ms both;
 }
 
-.k-mem.is-live .k-mem-lines path:not(.k-mem-flow) {
-  stroke-dasharray: 100;
-  animation: k-draw 520ms var(--ease-out) both;
-  animation-delay: calc(240ms + var(--i) * 200ms);
+.k-mem.is-ready .k-tree-notes li::before {
+  animation: k-grow-x 300ms var(--ease-out) both;
+  animation-delay: calc(360ms + var(--i) * 130ms);
 }
 
-.k-mem.is-live .k-mem-node {
-  animation:
-    k-pop 640ms cubic-bezier(.34, 1.56, .64, 1) both,
-    k-float 5s ease-in-out infinite;
-  animation-delay:
-    calc(420ms + var(--i) * 200ms),
-    calc(1.6s + var(--i) * -.9s);
+.k-mem.is-ready .k-tree-notes span {
+  animation: k-note-in 520ms cubic-bezier(.34, 1.56, .64, 1) both;
+  animation-delay: calc(480ms + var(--i) * 130ms);
 }
 
-.k-mem.is-live .k-mem-flow {
-  animation: k-flow 3.2s ease-in-out infinite;
-  animation-delay: calc(1.8s + var(--i) * .55s);
+.k-mem.is-ready .k-tree-notes em {
+  animation: k-fade 400ms var(--ease-out) both;
+  animation-delay: calc(700ms + var(--i) * 130ms);
 }
 
 @keyframes k-pop {
   from {
     opacity: 0;
-    scale: .3;
+    scale: .4;
   }
 }
 
-@keyframes k-draw {
+@keyframes k-grow-y {
+  from { scale: 1 0; }
+}
+
+@keyframes k-grow-x {
+  from { scale: 0 1; }
+}
+
+@keyframes k-note-in {
   from {
-    stroke-dashoffset: 100;
+    opacity: 0;
+    translate: -10px 0;
+    scale: .85;
   }
 }
 
-@keyframes k-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-3px); }
+@keyframes k-fade {
+  from { opacity: 0; }
 }
 
-/* A short bright stretch slides from "You" out to the note and fades. */
-@keyframes k-flow {
-  0% { stroke-dasharray: 0 100; stroke-dashoffset: 0; opacity: 0; }
-  10% { opacity: 1; }
-  45% { stroke-dasharray: 14 100; stroke-dashoffset: -86; opacity: 1; }
-  55%, 100% { stroke-dasharray: 0 100; stroke-dashoffset: -100; opacity: 0; }
-}
-
-/* Routine week: a "now" line walks Monday to Sunday. Each routine's dot
-   fills when the line reaches its day; the one that pays turns green and
-   holds with "Asks first", because it waits for your yes. At rest (no JS
-   or reduced motion) it shows Thursday: the bill check ran, the bill
-   waits, Sunday's plan is still to come. */
+/* Routines: three routines, each with its week. The week walks past once;
+   each routine lights up on its day, and the one that pays turns green and
+   waits with "Asks first". */
 .k-rtn {
   container-type: inline-size;
 }
 
-.k-week {
-  position: relative;
+.k-rtns {
   display: grid;
-  grid-template-columns: minmax(0, 3.6fr) repeat(7, minmax(0, 1fr));
-  grid-template-rows: 22px repeat(3, 40px);
-  align-items: center;
-  row-gap: var(--s-2);
-  margin: var(--s-1) 0 var(--s-3);
-  font-size: var(--fs-small);
+  gap: var(--s-3);
+  margin: var(--s-1) 0 var(--s-4);
+  padding: 0;
+  list-style: none;
 }
 
-.k-week-day {
-  padding-bottom: var(--s-1);
-  text-align: center;
-  font-size: var(--fs-tiny);
-  color: var(--c-ink-soft);
-}
-
-.k-week-name {
+.k-rtns p {
   display: flex;
   align-items: center;
-  padding-right: var(--s-2);
+  justify-content: space-between;
+  gap: var(--s-2);
+  margin: 0 0 6px;
   font-size: var(--fs-tiny);
-  line-height: 1.2;
+  line-height: 1.3;
 }
 
-.k-week-track {
-  position: relative;
-  grid-column: 2 / -1;
-  height: 40px;
-  border-radius: 10px;
-  background: var(--c-mist);
-}
-
-.k-week-dot {
-  position: absolute;
-  top: 50%;
-  left: calc((var(--d) + .5) / 7 * 100%);
-  width: 12px;
-  height: 12px;
-  margin: -6px 0 0 -6px;
-  border: 1.5px solid var(--c-ink-soft);
-  border-radius: 50%;
-  background: var(--c-ink-soft);
-}
-
-.k-week-later {
-  background: transparent;
-}
-
-.k-week-ask {
-  border-color: var(--c-ink);
-  background: var(--c-accent);
-  box-shadow: 0 0 0 4px rgb(159 211 106 / .4);
-}
-
-.k-week-pill {
-  position: absolute;
-  top: 50%;
-  left: calc((var(--d) + .5) / 7 * 100% + 12px);
-  translate: 0 -50%;
-  padding: 2px 8px;
-  border-radius: var(--r-s);
-  background: var(--c-accent-wash);
-  font-size: var(--fs-tiny);
+.k-rtns p span {
+  overflow: hidden;
   font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.k-rtns em {
+  color: var(--c-ink-soft);
+  font-style: normal;
   white-space: nowrap;
 }
 
-/* Over the day columns only: the name column is 3.6 of 10.6 parts. */
-.k-week-now {
-  position: absolute;
-  top: 26px;
-  bottom: -4px;
-  left: calc(100% * 3.6 / 10.6);
-  right: 0;
-  pointer-events: none;
+.k-asks {
+  padding: 1px 8px;
+  border-radius: var(--r-s);
+  background: var(--c-accent-wash);
+  color: var(--c-ink);
+  font-size: .75rem;
+  white-space: nowrap;
 }
 
-.k-week-now i {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 57%;
-  width: 2px;
-  margin-left: -1px;
-  border-radius: 1px;
-  background: var(--c-ink);
+.k-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.k-week-now i::before {
-  content: "";
-  position: absolute;
-  top: -4px;
-  left: -3px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+.k-days li {
+  display: grid;
+  place-items: center;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--c-mist);
+  color: var(--c-ink-soft);
+  font-size: .6875rem;
+  font-weight: 700;
+}
+
+.k-days .is-on {
   background: var(--c-ink);
+  color: var(--c-paper);
+}
+
+.k-days .is-ask {
+  background: var(--c-accent);
+  color: var(--c-ink);
+  box-shadow: 0 0 0 3px var(--c-accent-wash);
 }
 
 .k-rtn-foot {
@@ -1709,66 +1708,51 @@
   color: var(--c-ink-soft);
 }
 
-@container (max-width: 260px) {
-  .k-week-pill {
-    display: none;
+.k-days li:nth-child(1) { --n: 0; }
+.k-days li:nth-child(2) { --n: 1; }
+.k-days li:nth-child(3) { --n: 2; }
+.k-days li:nth-child(4) { --n: 3; }
+.k-days li:nth-child(5) { --n: 4; }
+.k-days li:nth-child(6) { --n: 5; }
+.k-days li:nth-child(7) { --n: 6; }
+
+/* Every day blinks as the week walks past it. */
+.k-rtn.is-ready .k-days li {
+  animation: k-day-pass 420ms ease-out both;
+  animation-delay: calc(200ms + var(--n) * 150ms);
+}
+
+/* A routine's own day fills when the week reaches it. */
+.k-rtn.is-ready .k-days .is-on,
+.k-rtn.is-ready .k-days .is-ask {
+  animation: k-day-on 520ms cubic-bezier(.34, 1.56, .64, 1) both;
+  animation-delay: calc(200ms + var(--n) * 150ms);
+}
+
+.k-rtn.is-ready .k-rtns em {
+  animation: k-fade 360ms var(--ease-out) both;
+}
+
+.k-rtn.is-ready .k-rtns li:nth-child(1) em { animation-delay: 380ms; }
+.k-rtn.is-ready .k-rtns li:nth-child(3) em { animation-delay: 1280ms; }
+
+.k-rtn.is-ready .k-asks {
+  animation: k-pop 520ms cubic-bezier(.34, 1.56, .64, 1) 900ms both;
+}
+
+@keyframes k-day-pass {
+  0% { background: var(--c-mist); }
+  35% { background: var(--c-mist-deep); color: var(--c-ink); }
+  100% { background: var(--c-mist); }
+}
+
+@keyframes k-day-on {
+  from {
+    scale: .6;
+    background: var(--c-mist);
+    color: var(--c-ink-soft);
+    box-shadow: none;
   }
-
-  .k-week {
-    font-size: var(--fs-tiny);
-  }
-}
-
-.k-rtn.is-live .k-week-now i {
-  animation: k-sweep 7s linear infinite;
-}
-
-.k-rtn.is-live .k-week-dot {
-  animation: k-run-dot 7s linear infinite;
-  animation-delay: calc((var(--d) + .5) * 1s - 7s);
-}
-
-.k-rtn.is-live .k-week-ask {
-  animation-name: k-ask-dot;
-}
-
-.k-rtn.is-live .k-week-pill {
-  animation: k-ask-pill 7s linear infinite;
-  animation-delay: calc((var(--d) + .5) * 1s - 7s);
-}
-
-@keyframes k-sweep {
-  from { left: 0; }
-  to { left: 100%; }
-}
-
-@keyframes k-run-dot {
-  0% { scale: 1.9; background: var(--c-ink); }
-  8% { scale: 1; background: var(--c-ink-soft); }
-  68% { background: var(--c-ink-soft); }
-  76%, 100% { scale: 1; background: transparent; }
-}
-
-@keyframes k-ask-dot {
-  0% { scale: 1.9; background: var(--c-accent); box-shadow: 0 0 0 0 rgb(159 211 106 / .6); }
-  8% { scale: 1; }
-  20%, 44%, 68% { box-shadow: 0 0 0 7px rgb(159 211 106 / 0); }
-  32%, 56% { box-shadow: 0 0 0 4px rgb(159 211 106 / .45); }
-  76% { background: var(--c-accent); border-color: var(--c-ink); box-shadow: 0 0 0 0 rgb(159 211 106 / 0); }
-  84%, 100% { scale: 1; background: transparent; border-color: var(--c-ink-soft); box-shadow: none; }
-}
-
-@keyframes k-ask-pill {
-  0% { opacity: 0; translate: -6px -50%; }
-  6% { opacity: 1; translate: 0 -50%; }
-  76% { opacity: 1; }
-  84%, 100% { opacity: 0; }
-}
-
-/* Off screen, the motion rests. */
-.is-live.is-paused *,
-.is-live.is-paused *::before {
-  animation-play-state: paused !important;
 }
 
 /* ---------- 5. Results ---------- */
@@ -2280,7 +2264,8 @@
   .k-card .k-rows li,
   .k-card-ask,
   .k-card-acts,
-  .is-live * {
+  [data-play] *,
+  [data-play] *::before {
     animation: none !important;
   }
 }
