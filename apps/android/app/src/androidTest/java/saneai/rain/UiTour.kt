@@ -483,7 +483,10 @@ class UiTour {
             val today = java.time.LocalDate.now()
             val tomorrow = today.plusDays(1)
             val other = if (tomorrow.month == today.month) tomorrow else today.minusDays(1)
-            compose.onAllNodes(hasText(other.dayOfMonth.toString()) and hasClickAction())[0].performClick()
+            // The calendar names each day in full, like "Wednesday, December 16, 2026".
+            val name = other.format(java.time.format.DateTimeFormatter.ofPattern("MMMM d, yyyy", java.util.Locale.US))
+            compose.waitUntil(10_000) { compose.onAllNodes(hasText(name, substring = true) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
+            compose.onAllNodes(hasText(name, substring = true) and hasClickAction())[0].performClick()
             text("Show").performClick()
             waitFor("Back to today")
             if (other == tomorrow) {
@@ -676,8 +679,9 @@ class UiTour {
             reveal("On this phone")
             text("On this phone").performClick()
             waitFor("Built into this phone")
-            reveal("Download a model")
-            reveal("Gemma 4 E2B")
+            // On a small screen the sheet may not scroll these into view for the test: look for them.
+            waitFor("Download a model")
+            waitFor("Gemma 4 E2B")
             check(count("Best for this phone.", substring = true) == 1) { "One model should be suggested" }
             // The settings sheet reads as one block to the test, so look for the row, don't scroll to it.
             waitFor("Qwen3.5 4B")
