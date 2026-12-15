@@ -223,6 +223,24 @@
       </article>
     </section>
 
+    <!-- The RAIN film: 50 seconds, music owned by sane.ai. Nothing loads
+         until someone presses play. -->
+    <section class="sec film-sec" id="film" aria-labelledby="film-title">
+      <h2 class="sec-title" id="film-title">See it in 50 seconds.</h2>
+      <figure class="film" data-film>
+        <div class="film-frame">
+          <video class="film-video" controls preload="none" playsinline width="1280" height="720" poster="/static/film/rain-film-poster.webp" aria-label="The RAIN film, 50 seconds, with music">
+            <source src="/static/film/rain-film.mp4" type="video/mp4">
+          </video>
+          <button class="film-play" type="button" aria-label="Watch the RAIN film, 50 seconds, with sound" hidden>
+            <span class="film-play-dot" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" focusable="false"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></span>
+            <span class="film-play-text">Watch the film</span>
+            <span class="film-play-time">0:50</span>
+          </button>
+        </div>
+      </figure>
+    </section>
+
     <!-- Promises: a plain list in large type, one hairline between rows. -->
     <section class="sec" id="promises" aria-labelledby="promises-title">
       <h2 class="sec-title" id="promises-title">Why it can read all that and still be yours.</h2>

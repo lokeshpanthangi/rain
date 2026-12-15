@@ -1081,21 +1081,23 @@
 
   .k-pcard:only-child > .k-pcard-art {
     grid-area: art;
+    align-self: center;
     height: auto;
-    min-height: 340px;
     margin: 0;
   }
+}
 
-  .k-pcard:only-child .k-mini {
-    width: min(78%, 380px);
-    gap: var(--s-3);
-    font-size: 1.0625rem;
+@media (min-width: 1100px) {
+  .k-pcard:only-child {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
   }
+}
 
-  .k-pcard:only-child .k-mini-line {
-    padding: var(--s-3) var(--s-4);
-    box-shadow: var(--shadow-raised);
-  }
+/* The film sits in the card as it is, with no grey panel behind it. */
+.k-pcard-film {
+  display: block;
+  height: auto;
+  background: none;
 }
 
 .k-pcard {
@@ -1752,6 +1754,124 @@
     background: var(--c-mist);
     color: var(--c-ink-soft);
     box-shadow: none;
+  }
+}
+
+/* ---------- The RAIN film ----------
+   A 16:9 frame with the poster and one dark "Watch the film" pill. Nothing
+   loads until it is pressed; then the film plays with sound and its own
+   controls, and when it ends the poster and the pill come back. Without
+   script the browser's own controls show instead. The same block sits in
+   company.css and rain.css, so both pages show the film the same way. */
+.film {
+  margin: 0;
+}
+
+.film-frame {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: 18px;
+  background: #e9ebe6;
+  box-shadow: 0 0 0 1px rgb(22 24 20 / .08), 0 28px 56px -32px rgb(22 24 20 / .5);
+}
+
+.film-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #e9ebe6;
+}
+
+.film:not(.is-playing) .film-video {
+  cursor: pointer;
+}
+
+.film-play {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 18px 6px 6px;
+  border: 0;
+  border-radius: 999px;
+  background: #161814;
+  color: #f1f2ed;
+  font: inherit;
+  font-size: .9375rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 12px 28px -14px rgb(22 24 20 / .7);
+  transition: translate .25s cubic-bezier(.23, 1, .32, 1), background-color .2s;
+}
+
+.film-play[hidden] {
+  display: none;
+}
+
+.film-play:hover {
+  translate: 0 -2px;
+  background: #2b2e28;
+}
+
+.film-play:focus-visible {
+  outline: 2px solid #f1f2ed;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px #161814;
+}
+
+.film-play-dot {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #f1f2ed;
+  color: #161814;
+}
+
+.film-play-dot svg {
+  margin-left: 2px;
+}
+
+.film-play-time {
+  color: #a3a79b;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 520px) {
+  .film-frame {
+    border-radius: 14px;
+  }
+
+  /* On a phone the pill shrinks to the play button and the length, so it
+     doesn't cover the film's words. */
+  .film-play {
+    left: 10px;
+    bottom: 10px;
+    gap: 6px;
+    padding: 4px 12px 4px 4px;
+    font-size: .8125rem;
+  }
+
+  .film-play-text {
+    display: none;
+  }
+
+  .film-play-dot {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .film-play {
+    transition: none;
   }
 }
 
