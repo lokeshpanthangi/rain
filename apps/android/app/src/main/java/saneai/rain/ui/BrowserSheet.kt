@@ -1,8 +1,18 @@
 package saneai.rain.ui
 
+import android.graphics.Outline
+import android.view.View
+import android.view.ViewGroup
+import android.view.ViewOutlineProvider
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,32 +23,42 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import android.view.ViewGroup
 import saneai.rain.Browser
 
 /**
  * The phone's browser on screen: the person watches what the assistant does,
  * and can take control to sign in or type a password, card or code, which
  * the assistant never types. While the assistant has it, touches go nowhere.
+ * The top is one bar; anything else shows only when it's needed.
  */
 @Composable
 fun BrowserSheet(name: String) {
@@ -49,72 +69,142 @@ fun BrowserSheet(name: String) {
     val held by Browser.held.collectAsState()
     val address by Browser.url.collectAsState()
     val pageTitle by Browser.title.collectAsState()
-    val working by Browser.working.collectAsState()
+    val offer by Browser.offer.collectAsState()
+    val filled by Browser.filled.collectAsState()
+    val form by Browser.loginForm.collectAsState()
+    val logins by Browser.loginsHere.collectAsState()
+    var menu by remember { mutableStateOf(false) }
+    var about by remember { mutableStateOf(false) }
+    val pageShape = RoundedCornerShape(26.dp)
     Dialog(
         onDismissRequest = { Browser.showing.value = false },
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         Column(Modifier.fillMaxSize().background(Rain.bg).safeDrawingPadding()) {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 RoundIcon(RainIcons.Close, "Hide the browser") { Browser.showing.value = false }
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        pageTitle.ifBlank { "Browser" },
-                        color = Rain.ink,
-                        fontWeight = Heavy,
-                        fontSize = 16.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        host(address),
-                        color = Rain.muted,
-                        fontSize = 13.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                // The address, as one soft capsule.
+                Row(
+                    Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(50))
+                        .background(Rain.s1)
+                        .padding(horizontal = 14.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (address.startsWith("https://")) {
+                        Icon(RainIcons.Lock, "Secure page", tint = Rain.muted, modifier = Modifier.size(14.dp))
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            host(address).ifBlank { "Browser" },
+                            color = Rain.ink,
+                            fontWeight = Heavy,
+                            fontSize = 14.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (pageTitle.isNotBlank()) {
+                            Text(pageTitle, color = Rain.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+                Box {
+                    RoundIcon(RainIcons.More, "More") { menu = true }
+                    DropdownMenu(
+                        expanded = menu,
+                        onDismissRequest = { menu = false },
+                        containerColor = Rain.s1,
+                        shape = RoundedCornerShape(20.dp),
+                    ) {
+                        DropdownMenuItem(text = { Text("About this browser", color = Rain.ink) }, onClick = { menu = false; about = true })
+                        DropdownMenuItem(text = { Text("Close page", color = Rain.ink) }, onClick = { menu = false; Browser.close() })
+                        DropdownMenuItem(text = { Text("Clear sign-ins", color = Rain.ink) }, onClick = { menu = false; Browser.clear() })
+                    }
                 }
                 Pill(
                     if (held) "Hand back" else "Take control",
                     { if (held) Browser.handBack() else Browser.held.value = true },
                     kind = if (held) PillKind.Ink else PillKind.Outline,
                     height = 40.dp,
+                    padH = 16.dp,
                 )
             }
-            Text(
-                when {
-                    held -> "You have the browser. Type passwords, cards and codes here yourself. When you hand it back, $name carries on."
-                    working -> "$name is using this page."
-                    else -> "$name's browser, kept apart from your own. Take control to sign in or type something private."
-                },
-                color = Rain.ink2,
-                fontSize = 13.sp,
-                modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
-            )
-            if (Browser.refusesSignIn(address)) {
-                Text(
-                    "Google doesn't allow signing in inside apps. To bring in Gmail, connect it in Connections, under Mail and calendar.",
-                    color = Rain.ink,
-                    fontSize = 13.sp,
-                    modifier = Modifier
-                        .padding(horizontal = 12.dp)
-                        .padding(bottom = 8.dp)
-                        .fillMaxWidth()
-                        .background(Rain.mistDeep, RoundedCornerShape(14.dp))
-                        .padding(12.dp)
-                        .semantics { contentDescription = "Google sign-in note" },
-                )
+
+            // At most one small line under the bar, and only when it's useful.
+            val strip = when {
+                offer != null -> "offer"
+                filled != null -> "filled"
+                logins.isNotEmpty() && form.isNotEmpty() -> "fill"
+                Browser.refusesSignIn(address) -> "google"
+                else -> ""
             }
+            AnimatedContent(
+                targetState = strip,
+                transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
+                label = "browser strip",
+            ) { kind ->
+                when (kind) {
+                    "offer" -> offer?.let { o ->
+                        Strip {
+                            Icon(RainIcons.Key, null, tint = Rain.ink, modifier = Modifier.size(18.dp))
+                            Text(
+                                "Save this login for ${o.host}?",
+                                color = Rain.ink,
+                                fontSize = 14.sp,
+                                modifier = Modifier.weight(1f),
+                                maxLines = 2,
+                            )
+                            Pill("Not now", { Browser.dropOffer() }, kind = PillKind.Outline, height = 36.dp, padH = 12.dp)
+                            Pill("Save", { Browser.saveOffer() }, kind = PillKind.Ink, height = 36.dp, padH = 14.dp)
+                        }
+                    }
+                    "filled" -> Strip {
+                        Icon(RainIcons.Check, null, tint = Rain.ink, modifier = Modifier.size(18.dp))
+                        Text("Filled in ${filled.orEmpty()}", color = Rain.ink, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    "fill" -> Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp).padding(bottom = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        logins.forEach { login ->
+                            Pill(
+                                "Fill " + login.user.ifBlank { "login" },
+                                { Browser.fill(login) },
+                                kind = PillKind.Outline,
+                                height = 38.dp,
+                                padH = 14.dp,
+                                icon = RainIcons.Key,
+                            )
+                        }
+                    }
+                    "google" -> Strip(onClick = { about = true }) {
+                        Text(
+                            "Gmail and Google Calendar connect in Connections",
+                            color = Rain.ink2,
+                            fontSize = 13.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text("Why", color = Rain.ink, fontWeight = Heavy, fontSize = 13.sp)
+                    }
+                    else -> Box(Modifier)
+                }
+            }
+
             Box(
                 Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp)
-                    .border(1.dp, Rain.line, RoundedCornerShape(18.dp)),
+                    .padding(start = 10.dp, end = 10.dp, bottom = 10.dp)
+                    .clip(pageShape)
+                    .border(if (held) 2.dp else 1.dp, if (held) Rain.ink else Rain.line, pageShape),
             ) {
                 AndroidView(
                     factory = { ctx ->
@@ -124,9 +214,21 @@ fun BrowserSheet(name: String) {
                                 ViewGroup.LayoutParams.MATCH_PARENT,
                                 ViewGroup.LayoutParams.MATCH_PARENT,
                             )
+                            // Round the page itself, so its corners never poke past the frame.
+                            val radius = 26f * ctx.resources.displayMetrics.density
+                            web.outlineProvider = object : ViewOutlineProvider() {
+                                override fun getOutline(view: View, outline: Outline) {
+                                    outline.setRoundRect(0, 0, view.width, view.height, radius)
+                                }
+                            }
+                            web.clipToOutline = true
                         }
                     },
-                    onRelease = { Browser.detached(context) },
+                    onRelease = { web ->
+                        web.clipToOutline = false
+                        web.outlineProvider = ViewOutlineProvider.BACKGROUND
+                        Browser.detached(context)
+                    },
                     modifier = Modifier.fillMaxSize(),
                 )
                 if (!held) {
@@ -139,15 +241,44 @@ fun BrowserSheet(name: String) {
                     )
                 }
             }
-            Row(
-                Modifier.fillMaxWidth().padding(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Pill("Close page", { Browser.close() }, Modifier.weight(1f), PillKind.Outline, height = 44.dp)
-                Pill("Clear sign-ins", { Browser.clear() }, Modifier.weight(1f), PillKind.Outline, height = 44.dp)
-            }
         }
     }
+
+    if (about) {
+        AlertDialog(
+            onDismissRequest = { about = false },
+            containerColor = Rain.s1,
+            shape = RoundedCornerShape(28.dp),
+            title = { Text("$name's browser", color = Rain.ink, fontWeight = Heavy) },
+            text = {
+                Text(
+                    "It's kept apart from your own browser. $name never types passwords, cards or codes: " +
+                        "take control to type them, or fill a login you saved here. Saved logins stay on this phone, " +
+                        "sealed, and only fill on the site they were saved for.\n\n" +
+                        "Google doesn't allow signing in inside apps. Connect Gmail and Google Calendar in Connections instead.",
+                    color = Rain.ink2,
+                )
+            },
+            confirmButton = { TextButton(onClick = { about = false }) { Text("Got it", color = Rain.ink, fontWeight = FontWeight.Bold) } },
+        )
+    }
+}
+
+@Composable
+private fun Strip(onClick: (() -> Unit)? = null, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    Row(
+        Modifier
+            .padding(horizontal = 12.dp)
+            .padding(bottom = 8.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(Rain.s1)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        content = content,
+    )
 }
 
 /** Above the message bar while the browser has a page: tap to watch. */
@@ -160,7 +291,8 @@ fun BrowserPill(name: String) {
     Row(
         Modifier
             .fillMaxWidth()
-            .background(Rain.s1, RoundedCornerShape(50))
+            .clip(RoundedCornerShape(50))
+            .background(Rain.s1)
             .border(1.dp, Rain.line, RoundedCornerShape(50))
             .clickable { Browser.showing.value = true }
             .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -185,7 +317,8 @@ private fun RoundIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, lab
     Box(
         Modifier
             .size(40.dp)
-            .background(Rain.s1, CircleShape)
+            .clip(CircleShape)
+            .background(Rain.s1)
             .clickable(onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,

@@ -39,6 +39,8 @@ object RainIcons {
     val Menu = icon("Menu", 2f, "M4 7h16M4 12h11M4 17h14")
     val Close = icon("Close", 2f, "M6 6l12 12M18 6L6 18")
     val Plus = icon("Plus", 2.2f, "M12 5v14M5 12h14")
+    val More = icon("More", 2.8f, "M6 12h.01M12 12h.01M18 12h.01")
+    val Key = icon("Key", 1.9f, circle(8f, 15f, 4f), "M11 12l8-8M16 7l2 2M14 9l2 2")
     val Search = icon("Search", 2f, circle(11f, 11f, 6.5f), "M20 20l-4.2-4.2")
     val Space = icon("Space", 1.9f, "M12 4l8 4-8 4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4")
     val Apps = icon(

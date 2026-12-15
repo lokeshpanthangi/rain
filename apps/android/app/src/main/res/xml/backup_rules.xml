@@ -6,4 +6,6 @@
     <!-- The browser's sign-ins stay on this phone only. -->
     <exclude domain="root" path="app_webview/" />
     <exclude domain="sharedpref" path="browser.sites.xml" />
+    <!-- Saved logins never leave this phone. -->
+    <exclude domain="sharedpref" path="rain_logins.xml" />
 </full-backup-content>

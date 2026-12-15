@@ -7,7 +7,10 @@ import android.os.Handler
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
+import android.app.Activity
+import android.content.MutableContextWrapper
 import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -70,6 +73,91 @@ object Browser {
     }
     /** The browser sheet is on screen. */
     val showing = MutableStateFlow(false)
+
+    /** A login the person just typed, which RAIN offers to save. */
+    data class Offer(val host: String, val user: String, val pass: String)
+    val offer = MutableStateFlow<Offer?>(null)
+
+    /** What the page asks for: "pw" (a password box), "user" (a name or email first), or "". */
+    val loginForm = MutableStateFlow("")
+
+    /** Saved logins for the page on screen (site and name only). */
+    val loginsHere = MutableStateFlow<List<Logins.Saved>>(emptyList())
+
+    /** The login just filled, shown for a moment so the person sees what went in. */
+    val filled = MutableStateFlow<String?>(null)
+
+    /**
+     * The app's screen, so the page can use the phone's autofill (Google,
+     * 1Password and the like), which needs a screen to show its suggestions.
+     */
+    private var host: java.lang.ref.WeakReference<Activity>? = null
+
+    fun attachActivity(activity: Activity) {
+        host = java.lang.ref.WeakReference(activity)
+        (view?.context as? MutableContextWrapper)?.let { if (it.baseContext !is Activity) it.baseContext = activity }
+    }
+
+    fun activityGone(activity: Activity) {
+        if (host?.get() === activity) host = null
+        (view?.context as? MutableContextWrapper)?.let { if (it.baseContext === activity) it.baseContext = activity.applicationContext }
+    }
+
+    /** Fill a saved login into the page. The person asked for it; the model never sees it. */
+    fun fill(login: Logins.Saved) {
+        main.post {
+            val web = view ?: return@post
+            val match = Logins.forPage(web.url.orEmpty()).firstOrNull { it.host == login.host && it.user == login.user } ?: return@post
+            held.value = true
+            val js = LoginScripts.FILL.replace("__USER__", JSONObject.quote(match.user)).replace("__PASS__", JSONObject.quote(match.pass))
+            web.evaluateJavascript(js) {
+                filled.value = match.user.ifBlank { match.host }
+                main.postDelayed({ filled.value = null }, 2_500)
+                check()
+            }
+        }
+    }
+
+    fun saveOffer() {
+        val o = offer.value ?: return
+        Logins.save(o.host, o.user, o.pass)
+        offer.value = null
+        check()
+    }
+
+    fun dropOffer() { offer.value = null }
+
+    /** Looks at the page for a login form, and at the saved logins for it. */
+    private fun check() {
+        val web = view ?: return
+        val address = web.url.orEmpty()
+        loginsHere.value = Logins.forPage(address).map { Logins.Saved(it.host, it.user) }
+        if (Logins.siteOf(address) == null) { loginForm.value = ""; return }
+        web.evaluateJavascript(LoginScripts.DETECT) { got -> loginForm.value = got?.trim('"').orEmpty() }
+        web.evaluateJavascript(LoginScripts.WATCH, null)
+    }
+
+    /** Called by the page when a login form is sent; it counts only while the person has the browser. */
+    private class Bridge {
+        @JavascriptInterface
+        fun offer(user: String?, pass: String?) {
+            val p = pass.orEmpty()
+            if (p.isEmpty() || p.length > 200) return
+            main.post {
+                // Only the person's own typing: the assistant never types passwords.
+                if (!held.value) return@post
+                val site = Logins.siteOf(view?.url.orEmpty()) ?: return@post
+                val u = user.orEmpty().trim().take(200)
+                if (Logins.has(site, u, p)) return@post
+                Browser.offer.value = Offer(site, u, p)
+            }
+        }
+
+        @JavascriptInterface
+        fun form(kind: String?) {
+            main.post { Browser.loginForm.value = kind.orEmpty().take(8) }
+        }
+    }
     /** The assistant is acting in the browser right now. */
     val working = MutableStateFlow(false)
 
@@ -79,7 +167,10 @@ object Browser {
         view?.let { return it }
         appContext = context.applicationContext
         loadSites(context)
-        val web = WebView(context.applicationContext)
+        Logins.init(context)
+        val web = WebView(MutableContextWrapper(host?.get() ?: context.applicationContext))
+        web.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_YES
+        web.addJavascriptInterface(Bridge(), "RainLogins")
         web.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -127,6 +218,8 @@ object Browser {
                 url.value = address.orEmpty()
                 title.value = view.title.orEmpty()
                 loaded?.complete(Unit)
+                offer.value = null
+                check()
                 remember(view.context, address.orEmpty())
             }
         }

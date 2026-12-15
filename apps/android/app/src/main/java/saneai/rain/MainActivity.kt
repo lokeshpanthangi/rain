@@ -144,6 +144,7 @@ class MainActivity : ComponentActivity() {
         handleOpen(intent)
         handleShare(intent)
         Browser.warm(this)
+        Browser.attachActivity(this)
         setContent {
             val look by app.prefs.look.collectAsState()
             val size by app.prefs.size.collectAsState()
@@ -158,6 +159,11 @@ class MainActivity : ComponentActivity() {
                 Root(app)
             }
         }
+    }
+
+    override fun onDestroy() {
+        Browser.activityGone(this)
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {

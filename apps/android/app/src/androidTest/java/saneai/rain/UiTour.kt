@@ -474,6 +474,14 @@ class UiTour {
             waitFor("Hand back")
             text("Hand back").performClick()
             waitFor("Take control")
+        }
+        step("browser-about") {
+            compose.onNodeWithContentDescription("More").performClick()
+            waitFor("About this browser")
+            text("About this browser").performClick()
+            waitFor("Got it")
+            text("Got it").performClick()
+            compose.waitUntil(10_000) { count("Got it") == 0 }
             compose.onNodeWithContentDescription("Hide the browser").performClick()
             compose.runOnUiThread { Browser.active.value = false }
             compose.waitUntil(15_000) { compose.onAllNodesWithText("Hand back").fetchSemanticsNodes().isEmpty() && compose.onAllNodesWithText("Take control").fetchSemanticsNodes().isEmpty() }
@@ -481,6 +489,14 @@ class UiTour {
         step("chat-again") {
             text("Chat").performClick()
             waitFor("Your day")
+        }
+        step("chat-attach-menu") {
+            compose.onNodeWithContentDescription("Attach a photo or file").performClick()
+            waitFor("Files")
+            waitFor("Camera")
+            waitFor("Photos")
+            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+            compose.waitUntil(10_000) { count("Camera") == 0 }
         }
         step("settings") {
             compose.onNodeWithContentDescription("Settings").performClick()

@@ -14,8 +14,8 @@ import javax.crypto.spec.GCMParameterSpec
  * Keystore and never leaves it. Only the sealed bytes are written to disk,
  * and they are left out of backups. Keys never reach the RAIN database.
  */
-class KeyStore(context: Context) {
-    private val prefs = context.getSharedPreferences("rain_keys", Context.MODE_PRIVATE)
+class KeyStore(context: Context, file: String = "rain_keys") {
+    private val prefs = context.getSharedPreferences(file, Context.MODE_PRIVATE)
 
     fun get(name: String): String? {
         val stored = prefs.getString(name, null) ?: return null

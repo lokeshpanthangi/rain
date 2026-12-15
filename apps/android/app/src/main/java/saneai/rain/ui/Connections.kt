@@ -248,13 +248,17 @@ private fun statusText(server: McpServer): String = when (val status = server.st
 internal fun BrowserCard(name: String) {
     val context = LocalContext.current
     val sites by saneai.rain.Browser.sites.collectAsState()
+    val logins by saneai.rain.Logins.saved.collectAsState()
     var cleared by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { saneai.rain.Browser.loadSites(context) }
+    LaunchedEffect(Unit) {
+        saneai.rain.Browser.loadSites(context)
+        saneai.rain.Logins.init(context)
+    }
     Group {
         GroupRow(
             "$name's browser",
             if (cleared) "Cleared. Sites have forgotten you here."
-            else "A real browser on this phone, apart from your own. Sign in once and it stays signed in. $name asks before anything that books, pays, sends, posts or signs up, and never types passwords or cards.",
+            else "A real browser on this phone, apart from your own. Sign in once and it stays signed in, and save a login to fill it with a tap. $name asks before anything that books, pays, sends, posts or signs up, and never types passwords or cards.",
             RainIcons.Globe,
         ) {
             Pill("Clear all", kind = PillKind.Outline, height = 38.dp, padH = 14.dp, onClick = {
@@ -267,6 +271,15 @@ internal fun BrowserCard(name: String) {
             GroupRow(site, "Remembers you here.", RainIcons.Globe) {
                 Pill("Sign out", kind = PillKind.Outline, height = 38.dp, padH = 14.dp, onClick = {
                     saneai.rain.Browser.forget(context, site)
+                })
+            }
+        }
+        // Logins saved on this phone, sealed; only their site and name show here.
+        logins.forEach { login ->
+            RowLine()
+            GroupRow(login.host, "Saved login" + if (login.user.isBlank()) "" else ": " + login.user, RainIcons.Key) {
+                Pill("Remove", kind = PillKind.Outline, height = 38.dp, padH = 14.dp, onClick = {
+                    saneai.rain.Logins.remove(login.host, login.user)
                 })
             }
         }
