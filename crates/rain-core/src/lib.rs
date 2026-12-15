@@ -1732,7 +1732,7 @@ impl RainCore {
                 first = false;
                 relay.on_text(piece.to_owned())
             };
-            let reply = match model::call(&self.http, wire, &request, &mut on_text) {
+            let outcome = match model::call(&self.http, wire, &request, &mut on_text) {
                 // A server of their own may not take tools: try once without.
                 Err(LlmError::Rejected { status: 400, .. })
                     if round == 0
@@ -1742,9 +1742,32 @@ impl RainCore {
                     kit = Toolkit::default();
                     request.tools.clear();
                     request.server_tools.clear();
-                    model::call(&self.http, wire, &request, &mut on_text)?
+                    model::call(&self.http, wire, &request, &mut on_text)
                 }
-                other => other?,
+                other => other,
+            };
+            let reply = match outcome {
+                Ok(reply) => reply,
+                // Part of the work is done (words said, files made): keep it,
+                // and say where it stopped, rather than lose the whole reply.
+                Err(err) if !total.text.is_empty() || !kit.made.is_empty() => {
+                    let why = if matches!(err, LlmError::Network(_) | LlmError::StreamCut) {
+                        "the internet connection dropped"
+                    } else {
+                        "the model stopped answering"
+                    };
+                    let note = format!(
+                        "(I stopped here because {why}. What I made is kept; ask me to carry on.)"
+                    );
+                    if !total.text.is_empty() {
+                        total.text.push_str("\n\n");
+                        relay.on_text("\n\n".into());
+                    }
+                    total.text.push_str(&note);
+                    relay.on_text(note);
+                    break;
+                }
+                Err(err) => return Err(err.into()),
             };
             if !reply.text.is_empty() {
                 if had_text {
