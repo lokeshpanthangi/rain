@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import saneai.rain.Models
 import saneai.rain.OnDeviceModel
+import saneai.rain.Phone
 import saneai.rain.RainApp
 import uniffi.rain_core.UsageTotals
 import java.time.LocalDate
@@ -508,7 +509,7 @@ private fun OnItsOwn(app: RainApp, name: String) {
             "Morning brief",
             now.briefEnabled,
             { save(now.copy(briefEnabled = it)) },
-            sub = "Your to-do list for the day, from mail, calendar, texts and tasks.",
+            sub = if (Phone.readsTexts) "Your to-do list for the day, from mail, calendar, texts and tasks." else "Your to-do list for the day, from mail, calendar and tasks.",
             icon = RainIcons.Sun,
         )
         if (now.briefEnabled) {

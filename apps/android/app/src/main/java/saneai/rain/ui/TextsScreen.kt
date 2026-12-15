@@ -32,6 +32,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import saneai.rain.AppTools
 import saneai.rain.Phone
 import saneai.rain.RainApp
@@ -57,8 +59,13 @@ fun rememberTurnOnTexts(app: RainApp): () -> Unit {
         app.prefs.setReadTexts(ok)
     }
     return {
-        if (Phone.textsAllowed(context)) app.prefs.setReadTexts(true)
-        else ask.launch(Manifest.permission.READ_SMS)
+        when {
+            Phone.textsAllowed(context) -> app.prefs.setReadTexts(true)
+            // Android lets only the digital assistant app read texts here, so
+            // the Texts page walks the person through picking it first.
+            !Phone.isDefaultAssistant(context) -> app.prefs.setReadTexts(true)
+            else -> ask.launch(Manifest.permission.READ_SMS)
+        }
     }
 }
 
@@ -71,6 +78,10 @@ fun rememberTurnOnTexts(app: RainApp): () -> Unit {
 fun TextsScreen(app: RainApp, name: String, top: Dp, bottom: Dp) {
     val on by app.prefs.readTexts.collectAsState()
     val turnOn = rememberTurnOnTexts(app)
+    val context = LocalContext.current
+    // Checked again each time the person comes back from the phone's settings.
+    var assistant by remember { mutableStateOf(Phone.isDefaultAssistant(context)) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { assistant = Phone.isDefaultAssistant(context) }
     var period by remember { mutableStateOf(SpendPeriod.MONTH) }
     var spend by remember { mutableStateOf<SpendSummary?>(null) }
     var overview by remember { mutableStateOf<TextsOverview?>(null) }
@@ -97,7 +108,12 @@ fun TextsScreen(app: RainApp, name: String, top: Dp, bottom: Dp) {
                             "and finds bills and deliveries for your day. Reading only: $name never sends a text. " +
                             "Texts with one-time codes are skipped and never shown or saved.",
                     )
-                    Pill("Turn on", onClick = turnOn, height = 48.dp, icon = RainIcons.Texts)
+                    if (!assistant) {
+                        Note("First, make $name your digital assistant app. Android lets only that app read texts.")
+                        Pill("Choose assistant app", onClick = { Phone.openAssistantSettings(context) }, height = 48.dp)
+                    } else {
+                        Pill("Turn on", onClick = turnOn, height = 48.dp, icon = RainIcons.Texts)
+                    }
                 }
             }
             return@PageList

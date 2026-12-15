@@ -55,7 +55,10 @@ jobs:
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/rain.keystore"
             echo "RAIN_KEYSTORE_PATH=$RUNNER_TEMP/rain.keystore" >> "$GITHUB_ENV"
           fi
-      - name: Build the APK
+      # "site" is the download on saneai.in (no text reading, so Play Protect
+      # lets it install); "full" reads texts and is kept for the owner's phone
+      # and a later Play Store release.
+      - name: Build the APKs
         working-directory: apps/android
         env:
           RAIN_VERSION_CODE: ${{ github.run_number }}
@@ -63,12 +66,19 @@ jobs:
           RAIN_KEYSTORE_PASSWORD: ${{ secrets.RAIN_KEYSTORE_PASSWORD }}
           RAIN_KEY_ALIAS: ${{ secrets.RAIN_KEY_ALIAS }}
           RAIN_KEY_PASSWORD: ${{ secrets.RAIN_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon assembleRelease
-      - run: cp apps/android/app/build/outputs/apk/release/app-release.apk rain-android.apk
+        run: ./gradlew --no-daemon assembleSiteRelease assembleFullRelease
+      - run: |
+          cp apps/android/app/build/outputs/apk/site/release/app-site-release.apk rain-android.apk
+          cp apps/android/app/build/outputs/apk/full/release/app-full-release.apk rain-android-full.apk
       - uses: actions/upload-artifact@v4
         with:
           name: rain-android
           path: rain-android.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rain-android-full
+          path: rain-android-full.apk
           if-no-files-found: error
 
   # Puts the newest APK in site/download/ on the branch, so the site build

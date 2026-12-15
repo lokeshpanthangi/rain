@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import saneai.rain.Briefs
+import saneai.rain.Phone
 import saneai.rain.RainApp
 import uniffi.rain_core.TodoTask
 import uniffi.rain_core.TaskSource
@@ -346,7 +347,7 @@ fun TasksScreen(app: RainApp, name: String, top: Dp, bottom: Dp) {
             item {
                 Card {
                     Text("Nothing on your list", color = Rain.ink, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                    Note("Add one above, or tell $name in chat, like \"remind me to pay rent on the 5th\". To-dos found in your mail and texts show up here too.")
+                    Note("Add one above, or tell $name in chat, like \"remind me to pay rent on the 5th\". To-dos found in your mail" + (if (Phone.readsTexts) " and texts" else "") + " show up here too.")
                 }
             }
         }

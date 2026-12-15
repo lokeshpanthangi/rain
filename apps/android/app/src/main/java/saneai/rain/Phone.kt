@@ -1,8 +1,12 @@
 package saneai.rain
 
 import android.Manifest
+import android.app.role.RoleManager
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
+import android.provider.Settings
 import android.provider.CalendarContract
 import android.provider.Telephony
 import androidx.core.content.ContextCompat
@@ -19,7 +23,38 @@ object Phone {
     private fun granted(context: Context, permission: String): Boolean =
         ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 
-    fun textsAllowed(context: Context): Boolean = granted(context, Manifest.permission.READ_SMS)
+    /** This build can read texts at all (the saneai.in download can't). */
+    val readsTexts: Boolean get() = BuildConfig.READS_TEXTS
+
+    /**
+     * Texts are read only in the full build, only while RAIN is the phone's
+     * digital assistant app (what Google Play allows), and only with the
+     * phone's permission.
+     */
+    fun textsAllowed(context: Context): Boolean =
+        readsTexts && isDefaultAssistant(context) && granted(context, Manifest.permission.READ_SMS)
+
+    /** RAIN is the app the phone opens for its assistant gesture. */
+    fun isDefaultAssistant(context: Context): Boolean = runCatching {
+        if (Build.VERSION.SDK_INT >= 29) {
+            context.getSystemService(RoleManager::class.java)?.isRoleHeld(RoleManager.ROLE_ASSISTANT) == true
+        } else {
+            Settings.Secure.getString(context.contentResolver, "assistant").orEmpty()
+                .startsWith(context.packageName + "/")
+        }
+    }.getOrDefault(false)
+
+    /** The phone's own page for picking the digital assistant app. */
+    fun openAssistantSettings(context: Context) {
+        val tries = listOf(
+            Intent(Settings.ACTION_VOICE_INPUT_SETTINGS),
+            Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS),
+            Intent(Settings.ACTION_SETTINGS),
+        )
+        for (intent in tries) {
+            if (runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess) return
+        }
+    }
 
     fun canReadTexts(app: RainApp): Boolean = app.prefs.readTexts.value && textsAllowed(app)
 

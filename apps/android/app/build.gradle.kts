@@ -40,6 +40,23 @@ android {
         }
     }
 
+    // Two builds of the same app. "site" is the download on saneai.in: it
+    // doesn't read texts, because Play Protect blocks any app from a web
+    // download that asks to. "full" reads texts, but only once the person has
+    // made RAIN their default assistant (what Google Play allows); it's kept
+    // for a later Play Store release and for the owner's own phone.
+    flavorDimensions += "channel"
+    productFlavors {
+        create("site") {
+            dimension = "channel"
+            buildConfigField("boolean", "READS_TEXTS", "false")
+        }
+        create("full") {
+            dimension = "channel"
+            buildConfigField("boolean", "READS_TEXTS", "true")
+        }
+    }
+
     signingConfigs {
         if (releaseStore != null) {
             create("release") {

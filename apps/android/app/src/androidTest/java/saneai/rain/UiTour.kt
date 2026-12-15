@@ -67,15 +67,14 @@ class UiTour {
         .outerRule(
             // Texts and the phone calendar ask the phone only when turned on;
             // granting here keeps the system dialog out of the walk.
-            if (Build.VERSION.SDK_INT >= 33) {
-                GrantPermissionRule.grant(
-                    Manifest.permission.POST_NOTIFICATIONS,
-                    Manifest.permission.READ_SMS,
-                    Manifest.permission.READ_CALENDAR,
-                )
-            } else {
-                GrantPermissionRule.grant(Manifest.permission.READ_SMS, Manifest.permission.READ_CALENDAR)
-            },
+            // The saneai.in build doesn't declare texts, so only the full build asks for them.
+            GrantPermissionRule.grant(
+                *buildList {
+                    if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
+                    if (BuildConfig.READS_TEXTS) add(Manifest.permission.READ_SMS)
+                    add(Manifest.permission.READ_CALENDAR)
+                }.toTypedArray(),
+            ),
         )
         .around(compose)
 
@@ -439,7 +438,7 @@ class UiTour {
             shelf("Phone")
             waitFor("Phone calendar")
         }
-        step("texts") {
+        if (BuildConfig.READS_TEXTS) step("texts") {
             revealDesc("Connect Texts")
             compose.onNodeWithContentDescription("Connect Texts").performClick()
             waitFor("Open texts")

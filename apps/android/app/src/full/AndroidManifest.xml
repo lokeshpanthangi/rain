@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The "full" build adds reading texts. Google Play allows it for the phone's
+     default assistant, so RAIN asks for texts only once the person has made it
+     their digital assistant app, and stops reading them if they switch away. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Text messages, read only, after "Read my texts" is turned on. RAIN never
+         sends a text. Codes in texts are dropped before anything sees them. -->
+    <uses-permission android:name="android.permission.READ_SMS" />
+
+    <application>
+        <!-- Opening RAIN from the phone's assistant gesture, which lets the person
+             pick it as their digital assistant app. -->
+        <activity android:name="saneai.rain.MainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

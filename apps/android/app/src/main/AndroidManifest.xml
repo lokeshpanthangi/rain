@@ -16,9 +16,8 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
-    <!-- Text messages, read only and only after the person turns on "Read my texts" in
-         Connections. RAIN never sends a text. Codes in texts are dropped before anything sees them. -->
-    <uses-permission android:name="android.permission.READ_SMS" />
+    <!-- Text messages are read only in the "full" build (src/full/AndroidManifest.xml).
+         The download on saneai.in doesn't ask for them, so Play Protect lets it install. -->
     <!-- The phone's calendar for the day brief, only after the person turns it on. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
 
@@ -60,6 +59,12 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Share a text, a link or a message from another app into the chat box. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
             </intent-filter>
             <!-- A connection's sign-in page comes back here (in.saneai.rain:/oauth). -->
             <intent-filter>

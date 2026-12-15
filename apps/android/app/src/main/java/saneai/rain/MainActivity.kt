@@ -140,6 +140,7 @@ class MainActivity : ComponentActivity() {
         val app = application as RainApp
         handleSignIn(intent)
         handleOpen(intent)
+        handleShare(intent)
         Browser.warm(this)
         setContent {
             val look by app.prefs.look.collectAsState()
@@ -161,6 +162,17 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         handleSignIn(intent)
         handleOpen(intent)
+        handleShare(intent)
+    }
+
+    /** Words shared from another app (a text, a link): put them in the chat box. */
+    private fun handleShare(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_SEND) return
+        val words = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
+        val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT)?.trim().orEmpty()
+        val text = listOf(subject, words).filter { it.isNotEmpty() }.distinct().joinToString("\n")
+        if (text.isNotEmpty()) Opens.shared.value = text.take(8000)
+        setIntent(Intent(intent).setAction(Intent.ACTION_MAIN))
     }
 
     /** A note was tapped: open the page it's about. */
@@ -280,6 +292,17 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
                 screen = Screen.Chat
             }
         }
+    }
+
+    // Something shared from another app lands in the chat box, for the person to add to and send.
+    val shared by Opens.shared.collectAsState()
+    LaunchedEffect(shared) {
+        val words = shared ?: return@LaunchedEffect
+        Opens.shared.value = null
+        drawer = false
+        settings = false
+        screen = Screen.Chat
+        chat.edit(if (chat.draft.isBlank()) words else chat.draft.trimEnd() + "\n\n" + words)
     }
 
     // A reminder was set but notifications are off: ask once, right then.

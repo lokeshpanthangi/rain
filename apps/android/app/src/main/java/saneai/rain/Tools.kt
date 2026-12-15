@@ -91,6 +91,9 @@ object SignIns {
 /** The page a tapped note asked for: "brief", "tasks" or "chat:<id>". */
 object Opens {
     val target = MutableStateFlow<String?>(null)
+
+    /** Words shared into RAIN from another app, waiting for the chat box. */
+    val shared = MutableStateFlow<String?>(null)
 }
 
 /** Something the brief reads changed (an app was connected): read again. */

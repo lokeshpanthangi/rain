@@ -1,11 +1,11 @@
 #!/bin/sh
-# Runs the UI walk-through (saneai.rain.UiTour) on a running emulator three
+# Runs the UI walk-through of the saneai.in build (saneai.rain.UiTour) on a running emulator three
 # times: a 360dp phone in light, the same phone in dark with large text,
 # and a wide screen. Screenshots and results land in ui-shots/.
 set -u
 APP=in.saneai.rain
-APK=apps/android/app/build/outputs/apk/debug/app-debug.apk
-TEST_APK=apps/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+APK=apps/android/app/build/outputs/apk/site/debug/app-site-debug.apk
+TEST_APK=apps/android/app/build/outputs/apk/androidTest/site/debug/app-site-debug-androidTest.apk
 OUT=ui-shots
 mkdir -p "$OUT"
 # A cold emulator's System UI often posts "isn't responding" while the

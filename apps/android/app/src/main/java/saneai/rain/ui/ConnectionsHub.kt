@@ -182,7 +182,7 @@ fun ConnectionsPage(app: RainApp, name: String, top: Dp, bottom: Dp, onTexts: ()
                 ),
             )
         }
-        add(Connector("texts", "Texts", "Groups your SMS and adds up spending from bank and UPI texts. Never sends.", Shelf.PhoneShelf, glyph = RainIcons.Texts, connected = textsOn))
+        if (Phone.readsTexts) add(Connector("texts", "Texts", "Groups your SMS and adds up spending from bank and UPI texts. Never sends.", Shelf.PhoneShelf, glyph = RainIcons.Texts, connected = textsOn))
         add(Connector("calendar", "Phone calendar", "Today's events from every calendar on this phone, for your day brief.", Shelf.PhoneShelf, glyph = RainIcons.Calendar, connected = calendarOn))
         add(Connector("web", "Web search", "Search the web and read pages. No key needed.", Shelf.Web, glyph = RainIcons.Search, connected = web, builtIn = true))
         add(
@@ -586,6 +586,8 @@ private fun Details(
                     Pill("Open texts", onTexts, height = 40.dp, padH = 16.dp)
                     Pill("Turn off", { app.prefs.setReadTexts(false) }, kind = PillKind.Outline, height = 40.dp, padH = 16.dp)
                 }
+            } else {
+                Pill("Set up", onTexts, height = 40.dp, padH = 16.dp)
             }
             Note("$name only reads texts, on this phone. Texts with codes are skipped.")
         }
