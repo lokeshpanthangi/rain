@@ -733,11 +733,11 @@ private fun NavRow(screen: Screen, onPick: (Screen) -> Unit, browsing: Boolean, 
                             .weight(1f)
                             .fillMaxHeight()
                             .clip(RoundedCornerShape(28.dp))
-                            .press(haptic = true) { onPick(t) }
+                            // Read out as a tab: the click's own role would otherwise win.
+                            .press(role = Role.Tab, haptic = true) { onPick(t) }
                             .semantics {
                                 selected = here
                                 contentDescription = if (here && t == Screen.Today) "Today, pick a day" else t.label
-                                role = Role.Tab
                             },
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
