@@ -321,24 +321,41 @@ class UiTour {
         }
         step("connections") {
             compose.onNodeWithContentDescription("Connections").performClick()
-            waitFor("Mail and calendar")
+            waitFor("Start here")
+            waitFor("connected", substring = true)
+        }
+        step("connections-search") {
+            compose.onNodeWithContentDescription("Search connections").performTextInput("git")
+            waitFor("GitHub")
+            hideKeyboard()
+            compose.onNodeWithContentDescription("Clear search").performClick()
+            waitFor("Start here")
         }
         step("connections-phone") {
-            reveal("Read my texts")
+            text("Phone").performClick()
+            waitFor("Phone calendar")
         }
         step("texts") {
-            text("Read my texts").performClick()
+            compose.onNodeWithContentDescription("Connect Texts").performClick()
             waitFor("Open texts")
             text("Open texts").performClick()
             waitFor("This month", seconds = 30)
         }
         step("connections-lower") {
             compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
-            waitFor("Mail and calendar")
-            reveal("Internet")
+            waitFor("Start here")
+            text("Web").performClick()
+            waitFor("Web search")
         }
         step("connections-browser") {
-            reveal("Browser")
+            compose.onNodeWithContentDescription("Manage Browser").performClick()
+            reveal("Clear all")
+        }
+        step("connections-custom") {
+            text("All").performClick()
+            reveal("Add custom connector")
+            text("Add custom connector").performClick()
+            reveal("Server address")
         }
         step("browser-sheet") {
             compose.runOnUiThread {

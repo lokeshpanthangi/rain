@@ -174,6 +174,7 @@ internal fun TickRow(
     onToggle: () -> Unit,
     onOpen: (() -> Unit)? = null,
     late: Boolean = false,
+    sources: List<String> = emptyList(),
 ) {
     Row(
         Modifier
@@ -195,8 +196,13 @@ internal fun TickRow(
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (detail.isNotBlank()) {
-                Text(detail, color = if (late && !done) Rain.danger else Rain.muted, fontSize = 14.sp, maxLines = 2)
+            if (detail.isNotBlank() || sources.isNotEmpty()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SourceMarks(sources)
+                    if (detail.isNotBlank()) {
+                        Text(detail, color = if (late && !done) Rain.danger else Rain.muted, fontSize = 14.sp, maxLines = 2)
+                    }
+                }
             }
         }
     }

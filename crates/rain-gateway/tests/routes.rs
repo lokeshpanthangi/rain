@@ -570,3 +570,85 @@ fn site_is_ready_for_ai_assistants() {
     assert!(file("index.html").contains("\"@type\":\"SoftwareApplication\""));
     assert!(file("rain/index.html").contains("\"@type\":\"SoftwareApplication\""));
 }
+
+/// The phone apps keep the same rule: no blue or violet anywhere. The one
+/// exception is the connector logos (Nani: "Yes, logos only"), which keep
+/// their companies' own colours and live in their own files: the
+/// `logo_*.xml` drawables on Android and the `Logos` folder of the iPhone
+/// asset catalog. Nothing else may carry a blue or violet.
+#[test]
+fn no_blue_or_violet_in_the_phone_apps() {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps");
+    let mut files = Vec::new();
+    for dir in ["android/app/src/main", "ios/RAIN"] {
+        phone_files(&std::path::Path::new(root).join(dir), &mut files);
+    }
+    let mut found = Vec::new();
+    let mut checked = 0;
+    for path in &files {
+        let shown = path.display().to_string();
+        let logo =
+            shown.contains("/res/drawable/logo_") || shown.contains("/Assets.xcassets/Logos/");
+        let Ok(text) = std::fs::read_to_string(path) else {
+            continue;
+        };
+        let mut colours = colours_in(&text);
+        colours.extend(code_colours_in(&text));
+        for (colour, (r, g, b)) in colours {
+            checked += 1;
+            if !logo && is_blue_or_violet(r, g, b) {
+                found.push(format!("{shown}: {colour}"));
+            }
+        }
+    }
+    assert!(
+        checked >= 30,
+        "only {checked} colours found; is the parser broken?"
+    );
+    assert!(found.is_empty(), "blue or violet colours: {found:?}");
+}
+
+/// Source files of the phone apps, without generated bindings or build output.
+fn phone_files(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if path.is_dir() {
+            if !matches!(name.as_str(), "Generated" | "uniffi" | "build" | "jniLibs") {
+                phone_files(&path, out);
+            }
+        } else if [".kt", ".xml", ".swift", ".svg", ".json"]
+            .iter()
+            .any(|ext| name.ends_with(ext))
+        {
+            out.push(path);
+        }
+    }
+}
+
+/// Colours written in code: `Color(0xAARRGGBB)` in Kotlin and `0xRRGGBB` in Swift.
+fn code_colours_in(text: &str) -> Vec<(String, (u8, u8, u8))> {
+    let mut out = Vec::new();
+    let mut rest = text;
+    while let Some(at) = rest.find("0x") {
+        let hex: String = rest[at + 2..]
+            .chars()
+            .take_while(char::is_ascii_hexdigit)
+            .collect();
+        let before = &rest[..at];
+        let rgb = match hex.len() {
+            8 if before.ends_with("Color(") => Some(&hex[2..]),
+            6 => Some(&hex[..]),
+            _ => None,
+        };
+        if let Some(rgb) = rgb {
+            let part = |i: usize| u8::from_str_radix(&rgb[i..i + 2], 16).unwrap_or(0);
+            out.push((format!("0x{hex}"), (part(0), part(2), part(4))));
+        }
+        rest = &rest[at + 2 + hex.len()..];
+    }
+    out
+}

@@ -18,7 +18,7 @@ struct InternetCard: View {
                 }
             ))
             .tint(Theme.ink)
-            Note("Claude searches with Anthropic's own search. Other models read pages from this iPhone, and search when you add a Brave Search key.")
+            Note("Search works with no key: other models search through this iPhone's browser, and Claude uses Anthropic's own search. A Brave Search key is optional and makes search faster.")
             if on {
                 SecureField(hasKey ? "Brave key saved. Type a new one to replace it" : "Brave Search key (optional)", text: $key)
                     .font(.rain(17))
@@ -62,6 +62,10 @@ struct ConnectionsCard: View {
     @State private var busy: String?
     @State private var note: String?
     @State private var error: String?
+
+    init(startAdding: Bool = false) {
+        _adding = State(initialValue: startAdding)
+    }
 
     var body: some View {
         Card {
@@ -208,31 +212,10 @@ struct ConnectionsCard: View {
     }
 }
 
-/// The Connections page: services RAIN can reach, and the internet.
-struct ConnectionsPage: View {
-    var name: String
-    var top: CGFloat
-    var bottom: CGFloat
-    var body: some View {
-        PageScroll(top: top, bottom: bottom) {
-            Note("Everything you connect works from this iPhone. Anything that sends, changes or deletes waits for your yes.")
-            GroupLabel("Mail and calendar")
-            MailAndCalendar(name: name)
-            GroupLabel("This iPhone")
-            PhoneCalendarRow(name: name)
-            GroupLabel("Apps")
-            AppCatalog()
-            ConnectionsCard()
-            InternetCard()
-            GroupLabel("Browser")
-            BrowserCard(name: name)
-        }
-    }
-}
-
-/// The assistant's own browser: what it is, and a way to forget every sign-in in it.
+/// The assistant's own browser: the sites it stays signed in to, and a way to sign out of each.
 struct BrowserCard: View {
     var name: String
+    @State private var browser = Browser.shared
     @State private var cleared = false
 
     var body: some View {
@@ -240,13 +223,25 @@ struct BrowserCard: View {
             Text("\(name)'s browser").font(.rain(17, .medium))
             Note(cleared
                 ? "Cleared. Sites have forgotten you here."
-                : "A real browser on this iPhone, apart from Safari. \(name) asks before anything that books, pays, sends, posts or signs up, and never types passwords or cards.")
-            Button("Clear sign-ins") {
-                Browser.shared.clear()
+                : "A real browser on this iPhone, apart from Safari. Sign in once and it stays signed in. \(name) asks before anything that books, pays, sends, posts or signs up, and never types passwords or cards.")
+            ForEach(browser.sites, id: \.self) { site in
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(site).font(.rain(15, .medium)).foregroundStyle(Theme.ink)
+                        Text("Remembers you here.").font(.rain(13)).foregroundStyle(Theme.muted)
+                    }
+                    Spacer()
+                    Button("Sign out") { browser.forget(site) }
+                        .buttonStyle(QuietButtonStyle())
+                }
+            }
+            Button("Clear all") {
+                browser.clear()
                 cleared = true
             }
             .buttonStyle(QuietButtonStyle())
         }
+        .onAppear { browser.loadSites() }
     }
 }
 

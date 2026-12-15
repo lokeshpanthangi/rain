@@ -46,6 +46,7 @@ struct TickRow: View {
     var late = false
     var onToggle: () -> Void
     var onOpen: (() -> Void)?
+    var sources: [String] = []
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -58,8 +59,13 @@ struct TickRow: View {
                         .strikethrough(done, color: Theme.muted)
                         .foregroundStyle(done ? Theme.muted : Theme.ink)
                         .multilineTextAlignment(.leading)
-                    if !detail.isEmpty {
-                        Text(detail).font(.rain(14)).foregroundStyle(late && !done ? Theme.danger : Theme.muted)
+                    if !detail.isEmpty || !sources.isEmpty {
+                        HStack(spacing: 6) {
+                            SourceMarks(sources: sources)
+                            if !detail.isEmpty {
+                                Text(detail).font(.rain(14)).foregroundStyle(late && !done ? Theme.danger : Theme.muted)
+                            }
+                        }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

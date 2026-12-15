@@ -61,7 +61,7 @@ struct BriefView: View {
                     }
                     ForEach(open + done, id: \.key) { item in
                         TickRow(title: item.title, detail: detail(item), done: item.done, late: item.overdue,
-                                onToggle: { toggle(item) }, onOpen: opener(item))
+                                onToggle: { toggle(item) }, onOpen: opener(item), sources: item.sources)
                     }
                     Button(action: onTasks) { Label("All tasks", systemImage: "checklist") }
                         .buttonStyle(PillStyle(kind: .soft, height: 44))

@@ -174,6 +174,7 @@ fun BriefScreen(
                             detail = detailOf(item),
                             done = item.done,
                             late = item.overdue,
+                            sources = item.sources,
                             onToggle = { toggle(item) },
                             onOpen = item.link?.let { link ->
                                 { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))) } }
