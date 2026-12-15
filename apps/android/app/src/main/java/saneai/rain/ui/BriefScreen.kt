@@ -7,6 +7,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -48,6 +50,7 @@ private const val STALE_SECONDS = 60 * 60
  * Today: a greeting, then one list of everything to do today (tasks,
  * events, reminders, to-dos found in mail and texts), each with a tick.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BriefScreen(
     app: RainApp,
@@ -57,6 +60,8 @@ fun BriefScreen(
     onConnections: () -> Unit,
     onTasks: () -> Unit,
     onTexts: () -> Unit = {},
+    onBills: () -> Unit = {},
+    onTrips: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -181,7 +186,11 @@ fun BriefScreen(
                             } ?: if (item.kind == BriefKind.TASK) onTasks else null,
                         )
                     }
-                    Pill("All tasks", onClick = onTasks, kind = PillKind.Soft, height = 44.dp, icon = RainIcons.Tasks)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Pill("All tasks", onClick = onTasks, kind = PillKind.Soft, height = 44.dp, icon = RainIcons.Tasks, padH = 16.dp)
+                        Pill("Bills", onClick = onBills, kind = PillKind.Soft, height = 44.dp, icon = RainIcons.Bill, padH = 16.dp)
+                        Pill("Trips", onClick = onTrips, kind = PillKind.Soft, height = 44.dp, icon = RainIcons.Train, padH = 16.dp)
+                    }
                 }
             }
         }

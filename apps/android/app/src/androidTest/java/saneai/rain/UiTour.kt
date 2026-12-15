@@ -408,6 +408,21 @@ class UiTour {
             text("Today").performClick()
             waitFor("To do today")
         }
+        step("bills") {
+            reveal("Bills")
+            text("Bills").performClick()
+            waitFor("Coming up", seconds = 30)
+            reveal("Heads-ups")
+        }
+        step("trips") {
+            compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+            waitFor("To do today")
+            reveal("Trips")
+            text("Trips").performClick()
+            reveal("Time to the station or airport")
+            compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+            waitFor("To do today")
+        }
         step("tasks") {
             text("Tasks").performClick()
             waitFor("Add a task")

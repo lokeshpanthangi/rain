@@ -81,6 +81,9 @@ object RainIcons {
     val Refresh = icon("Refresh", 2f, "M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4")
     val Bell = icon("Bell", 1.9f, "M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5h4")
     val Rupee = icon("Rupee", 1.9f, "M7 5h10M7 9h10M7 5c5 0 6.5 2 6.5 4S11.5 13 7 13l7.5 6")
+    val Train = icon("Train", 1.9f, rect(6f, 3.5f, 12f, 14f, 3f), "M6 11h12M9.5 14.5h.01M14.5 14.5h.01M8.5 20.5l1.5-3M15.5 20.5l-1.5-3")
+    val Plane = icon("Plane", 1.8f, "M10.5 4.5c0-1 .7-1.5 1.5-1.5s1.5.5 1.5 1.5v5l7 4v2l-7-2v4l2 1.5v1.5l-3.5-1-3.5 1V20l2-1.5v-4l-7 2v-2l7-4z")
+    val Bill = icon("Bill", 1.9f, "M6 3.5h12v17l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3-2 1.3z", "M9 8.5h6M9 12h6M9 15.5h3.5")
     val Lock = icon("Lock", 1.8f, rect(5f, 10.5f, 14f, 10f, 2.5f), "M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5")
 }
 

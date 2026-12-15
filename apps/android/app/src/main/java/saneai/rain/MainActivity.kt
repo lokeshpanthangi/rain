@@ -107,6 +107,8 @@ import androidx.compose.runtime.snapshotFlow
 import saneai.rain.ui.AskFirstDialog
 import saneai.rain.ui.BrowserSheet
 import saneai.rain.ui.BriefScreen
+import saneai.rain.ui.BillsScreen
+import saneai.rain.ui.TripsScreen
 import saneai.rain.ui.TasksScreen
 import saneai.rain.ui.TextsScreen
 import saneai.rain.ui.ChatController
@@ -292,6 +294,8 @@ private enum class Screen(val label: String) {
     Memory("Memory"),
     Connections("Connections"),
     Texts("Texts"),
+    Bills("Bills"),
+    Trips("Trips"),
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -327,6 +331,8 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
         when {
             open == "brief" -> screen = Screen.Today
             open == "tasks" -> screen = Screen.Tasks
+            open == "bills" -> screen = Screen.Bills
+            open == "trips" -> screen = Screen.Trips
             open.startsWith("chat:") -> {
                 chat.open(open.removePrefix("chat:"))
                 screen = Screen.Chat
@@ -381,6 +387,7 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
             settings -> settings = false
             drawer -> drawer = false
             screen == Screen.Texts -> screen = Screen.Connections
+            screen == Screen.Bills || screen == Screen.Trips -> screen = Screen.Today
             else -> screen = Screen.Chat
         }
     }
@@ -419,11 +426,15 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
                     onConnections = { screen = Screen.Connections },
                     onTasks = { screen = Screen.Tasks },
                     onTexts = { screen = Screen.Texts },
+                    onBills = { screen = Screen.Bills },
+                    onTrips = { screen = Screen.Trips },
                 )
                 Screen.Tasks -> TasksScreen(app, name, top, bottom)
                 Screen.Memory -> MemoryScreen(app, name, top, bottom)
                 Screen.Connections -> ConnectionsPage(app, name, top, bottom, onTexts = { screen = Screen.Texts })
                 Screen.Texts -> TextsScreen(app, name, top, bottom)
+                Screen.Bills -> BillsScreen(app, name, top, bottom)
+                Screen.Trips -> TripsScreen(app, name, top, bottom)
             }
         }
 
