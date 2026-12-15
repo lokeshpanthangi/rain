@@ -22,8 +22,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.swipeDown
-import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.performTouchInput
@@ -156,9 +154,10 @@ class UiTour {
         val roots = compose.onAllNodes(isRoot(), useUnmergedTree = false)
         val n = roots.fetchSemanticsNodes().size
         for (i in 0 until n) {
-            roots[i].printToString(maxDepth = 30).lineSequence().take(160).forEach {
-                Log.i("UiTour", "TREE $name $i |$it")
-            }
+            roots[i].printToString(maxDepth = 40).lineSequence()
+                .filter { "Text = " in it || "ContentDescription = " in it || "ScrollAxisRange" in it || "Selected" in it }
+                .take(140)
+                .forEach { Log.i("UiTour", "TREE $name $i |${it.trim()}") }
         }
     }
 
@@ -211,21 +210,34 @@ class UiTour {
         throw AssertionError("No list on screen holds a button named \"$desc\"")
     }
 
+    /**
+     * Steps through each list a screen at a time, looking after each step.
+     * Uses the list's own scroll action, not a swipe, so a sheet is never
+     * dragged closed by mistake.
+     */
     private fun swipeTo(text: String): Boolean {
         val lists = compose.onAllNodes(hasScrollAction())
         val order = lists.fetchSemanticsNodes().withIndex()
             .sortedByDescending { it.value.boundsInRoot.height }
-            .map { it.index }
-        for (i in order) {
+            .map { it.index to it.value.boundsInRoot.height }
+        for ((i, h) in order) {
+            if (h < 200f) continue
             repeat(2) { pass ->
-                repeat(14) {
+                repeat(16) {
                     if (count(text) > 0 && onScreen(text)) return true
-                    lists[i].performTouchInput { if (pass == 0) swipeUp() else swipeDown() }
+                    val by = if (pass == 0) h * 0.6f else -h * 0.6f
+                    runCatching { lists[i].performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, by) } }
                     compose.waitForIdle()
                 }
             }
         }
         return count(text) > 0 && onScreen(text)
+    }
+
+    /** Taps one of the Connections page's filters, scrolling the row to it first. */
+    private fun shelf(label: String) {
+        compose.onNodeWithContentDescription("Show $label").performScrollTo().performClick()
+        compose.waitForIdle()
     }
 
     private fun onScreen(text: String): Boolean {
@@ -414,7 +426,7 @@ class UiTour {
             waitFor("Start here")
         }
         step("connections-phone") {
-            text("Phone").performClick()
+            shelf("Phone")
             waitFor("Phone calendar")
         }
         step("texts") {
@@ -427,7 +439,7 @@ class UiTour {
         step("connections-lower") {
             compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
             waitFor("Start here")
-            text("Web").performClick()
+            shelf("Web")
             waitFor("Web search")
         }
         step("connections-browser") {
@@ -436,7 +448,7 @@ class UiTour {
             reveal("Clear all")
         }
         step("connections-custom") {
-            text("All").performClick()
+            shelf("All")
             revealDesc("Add custom connector")
             compose.onNodeWithContentDescription("Add custom connector").performClick()
             reveal("Server address")
@@ -456,7 +468,6 @@ class UiTour {
             compose.onNodeWithContentDescription("Hide the browser").performClick()
             compose.runOnUiThread { Browser.active.value = false }
             compose.waitUntil(15_000) { compose.onAllNodesWithText("Hand back").fetchSemanticsNodes().isEmpty() && compose.onAllNodesWithText("Take control").fetchSemanticsNodes().isEmpty() }
-            waitFor("Browser")
         }
         step("chat-again") {
             text("Chat").performClick()

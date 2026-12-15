@@ -10,6 +10,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -449,6 +450,7 @@ private fun Shelves(shelf: Shelf, onPick: (Shelf) -> Unit) {
                     .clip(RoundedCornerShape(50))
                     .background(if (on) Rain.ink else Color.Transparent)
                     .press(onClick = { onPick(s) })
+                    .semantics { contentDescription = "Show ${s.label}"; selected = on }
                     .heightIn(min = 40.dp)
                     .padding(horizontal = 16.dp, vertical = 9.dp),
                 contentAlignment = Alignment.Center,
