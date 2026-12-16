@@ -2600,6 +2600,9 @@ impl RainCore {
         let review_on = !kit.is_empty();
         let mut log = review::Log::default();
         let mut sent_back = 0;
+        // Steps the review sent back, and the draft each time.
+        let mut sent_steps: Vec<String> = Vec::new();
+        let mut reviewed_draft = String::new();
         let reviewing = |log: &review::Log| review_on && log.worked();
         let mut looked = false;
         let mut checked = false;
@@ -2817,18 +2820,29 @@ impl RainCore {
                 }
                 // The review call: is the ask done? If not, back to work with
                 // the next step, twice at most.
+                // After the last send-back it still runs once, to keep the
+                // better of the two drafts.
+                let can_send_back = sent_back < review::MAX_SEND_BACKS && round + 1 < max_rounds;
                 if !short
                     && reviewing(&log)
-                    && sent_back < review::MAX_SEND_BACKS
-                    && round + 1 < max_rounds
+                    && (can_send_back || sent_back > 0)
+                    && sent_back <= review::MAX_SEND_BACKS
                     && !self.stopped()
                 {
                     if let Some(host) = host {
                         host.on_activity(review::LOOKING.into());
                     }
-                    let mut check =
-                        Request::new(vec![Turn::user(review::prompt(&asked, &total.text, &log))])
-                            .with_system(review::SYSTEM);
+                    let earlier = sent_steps
+                        .last()
+                        .filter(|_| !reviewed_draft.trim().is_empty())
+                        .map(|step| (step.as_str(), reviewed_draft.as_str()));
+                    let mut check = Request::new(vec![Turn::user(review::prompt(
+                        &asked,
+                        &total.text,
+                        &log,
+                        earlier,
+                    ))])
+                    .with_system(review::SYSTEM);
                     check.model = model_name.to_owned();
                     check.max_tokens = 1_000;
                     check.effort = Some(rain_llm::Effort::Low);
@@ -2837,18 +2851,31 @@ impl RainCore {
                         total.usage.cached_input += verdict.usage.cached_input;
                         total.usage.cache_write += verdict.usage.cache_write;
                         total.usage.output += verdict.usage.output;
-                        if let Some(step) = review::next_step(&verdict.text) {
-                            sent_back += 1;
-                            let shown = total.text.len() > pending.len();
-                            pending.clear();
-                            if shown {
-                                relay.on_text(bubbles::RESTART.into());
+                        match review::verdict(&verdict.text, &sent_steps) {
+                            review::Verdict::Back(step) if can_send_back => {
+                                sent_back += 1;
+                                let shown = total.text.len() > pending.len();
+                                pending.clear();
+                                if shown {
+                                    relay.on_text(bubbles::RESTART.into());
+                                }
+                                set_aside = total.text.clone();
+                                reviewed_draft = total.text.clone();
+                                total.text.clear();
+                                turns.push(said_turn(&reply));
+                                turns.push(Turn::user(review::send_back(&step)));
+                                sent_steps.push(step);
+                                continue;
                             }
-                            set_aside = total.text.clone();
-                            total.text.clear();
-                            turns.push(said_turn(&reply));
-                            turns.push(Turn::user(review::send_back(&step)));
-                            continue;
+                            // The draft sent back was the better one: it goes.
+                            review::Verdict::Earlier if !reviewed_draft.trim().is_empty() => {
+                                if total.text.len() > pending.len() {
+                                    relay.on_text(bubbles::RESTART.into());
+                                }
+                                total.text = std::mem::take(&mut reviewed_draft);
+                                pending = total.text.clone();
+                            }
+                            _ => {}
                         }
                     }
                 }

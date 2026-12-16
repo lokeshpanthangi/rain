@@ -4438,6 +4438,55 @@ fn a_draft_the_review_finds_unfinished_goes_back_to_work() {
 }
 
 #[test]
+fn when_the_answer_sent_back_was_better_the_review_keeps_it() {
+    // Seen in the prompt tests: a send-back spoiled a good answer.
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create").id;
+    let host = Arc::new(Host {
+        page: Some("Woodland wool sweater ₹1,199 In stock".into()),
+        ..Host::default()
+    });
+    let ok = |body: String| ("200 OK", "text/event-stream", body);
+    let (base, server) = serve_many(vec![
+        ok(tool_call_reply("web_search", r#"{"query":"wool sweater"}"#)),
+        ok(text_reply("Woodland at ₹1,199 is the best pick.")),
+        ok(text_reply(
+            "NOT DONE: Open the Woodland page and check the stock.",
+        )),
+        ok(tool_call_reply(
+            "browser_open",
+            r#"{"url":"https://shop.example/d"}"#,
+        )),
+        ok(text_reply("Sorry, I couldn't tell.")),
+        ok(text_reply("KEEP EARLIER")),
+    ]);
+    let listener = Arc::new(Collect::default());
+    let reply = core
+        .send_message(
+            chat,
+            "Find me a wool sweater and pick the best one".into(),
+            home_model(&base),
+            listener.clone(),
+            None,
+            Some(host),
+            vec![],
+        )
+        .expect("send");
+    let requests = server.join().expect("server");
+    assert!(
+        requests[5].contains("earlier draft, sent back for"),
+        "{}",
+        requests[5]
+    );
+    assert_eq!(reply.text, "Woodland at ₹1,199 is the best pick.");
+    assert!(
+        !listener.joined().contains("Sorry"),
+        "{}",
+        listener.joined()
+    );
+}
+
+#[test]
 fn a_failed_call_after_a_sent_back_answer_keeps_that_answer() {
     // Seen in the prompt tests: a blank bubble when the call after a
     // sent-back answer failed.
