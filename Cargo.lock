@@ -2139,6 +2139,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "rain-evals"
+version = "0.1.0"
+dependencies = [
+ "rain-core",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "ureq",
+]
+
+[[package]]
 name = "rain-gateway"
 version = "0.1.0"
 dependencies = [

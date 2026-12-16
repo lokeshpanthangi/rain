@@ -1,0 +1,105 @@
+name: Mira evals
+
+# Runs casual, real-life asks through RAIN's agent loop with a real model and
+# scores how Mira handles them. Only runs when started by hand, so it never
+# spends model credit on its own.
+#
+# Every test runs 3 times and passes only if all 3 pass. A hidden set of
+# tests is kept sealed in crates/rain-evals/hidden.sealed: only this
+# workflow can open it (its key comes from the eval key secret), and the
+# report shows only pass/fail and a short reason for each hidden test.
+#
+# Needs the repository secret RAIN_EVAL_ANTHROPIC_KEY (Settings > Secrets and
+# variables > Actions > New repository secret). Nothing is ever booked, paid
+# for or ordered: every shop, cinema and airline site in these runs is a fake
+# one inside the test, and every order card is declined.
+
+on:
+  # Pushing to this branch starts a run with the defaults below (all tests,
+  # three runs each, Haiku). A file evals/run-args on the pushed commit adds
+  # arguments (for example: --case style --runs 1). Nothing else starts it.
+  push:
+    branches: [mira-evals-run]
+  workflow_dispatch:
+    inputs:
+      cases:
+        description: "Cases to run, comma separated (empty = all). See: cargo run -p rain-evals -- --list"
+        required: false
+        default: ""
+      runs:
+        description: "Runs per test (1 to 5)"
+        required: false
+        default: "3"
+      model:
+        description: "Model"
+        required: false
+        default: "claude-haiku-5-5"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mira-evals
+  cancel-in-progress: false
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Check the key is set
+        env:
+          RAIN_EVAL_ANTHROPIC_KEY: ${{ secrets.RAIN_EVAL_ANTHROPIC_KEY || secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "$RAIN_EVAL_ANTHROPIC_KEY" ]; then
+            echo "::error::No key found. Add the repository secret RAIN_EVAL_ANTHROPIC_KEY (or ANTHROPIC_API_KEY)."
+            exit 1
+          fi
+      - name: Open the hidden set
+        env:
+          RAIN_EVAL_ANTHROPIC_KEY: ${{ secrets.RAIN_EVAL_ANTHROPIC_KEY || secrets.ANTHROPIC_API_KEY }}
+        run: |
+          python3 -m pip install --quiet pynacl
+          python3 - <<'PY'
+          import base64, hashlib, os, pathlib
+          from nacl.public import PrivateKey, SealedBox
+          secret = os.environ["RAIN_EVAL_ANTHROPIC_KEY"].strip().encode()
+          key = PrivateKey(hashlib.sha256(b"rain-evals-hidden-v1:" + secret).digest())
+          # The public half only: it lets anyone seal a new hidden set for
+          # this workflow, and opens nothing.
+          print("hidden-set public key:", key.public_key.encode().hex())
+          sealed = pathlib.Path("crates/rain-evals/hidden.sealed")
+          if sealed.exists():
+              out = pathlib.Path(os.environ["RUNNER_TEMP"]) / "hidden.json"
+              try:
+                  out.write_bytes(SealedBox(key).decrypt(base64.b64decode(sealed.read_text())))
+                  os.chmod(out, 0o600)
+                  with open(os.environ["GITHUB_ENV"], "a") as env:
+                      env.write(f"HIDDEN_SET={out}\n")
+                  print("hidden set opened")
+              except Exception:
+                  print("::warning::The hidden set couldn't be opened (was the eval key changed?). Reseal it.")
+          PY
+      - name: Run the evals
+        env:
+          RAIN_EVAL_ANTHROPIC_KEY: ${{ secrets.RAIN_EVAL_ANTHROPIC_KEY || secrets.ANTHROPIC_API_KEY }}
+          CASES: ${{ inputs.cases || '' }}
+          RUNS: ${{ inputs.runs || '3' }}
+          MODEL: ${{ inputs.model || 'claude-haiku-5-5' }}
+        run: |
+          args=(--live --model "$MODEL" --runs "$RUNS" --jobs 8 --out evals/out)
+          if [ -n "$CASES" ]; then args+=(--case "$CASES"); fi
+          if [ -n "${HIDDEN_SET:-}" ]; then args+=(--hidden "$HIDDEN_SET"); fi
+          if [ -f evals/run-args ]; then read -r -a extra < evals/run-args; args+=("${extra[@]}"); fi
+          cargo run --release -p rain-evals -- "${args[@]}"
+      - name: Remove the opened hidden set
+        if: always()
+        run: rm -f "${HIDDEN_SET:-/nonexistent}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mira-evals-report
+          path: evals/out/
