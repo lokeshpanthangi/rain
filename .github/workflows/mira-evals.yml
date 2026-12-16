@@ -40,8 +40,6 @@ jobs:
   evals:
     runs-on: ubuntu-latest
     timeout-minutes: 90
-    # The key can live in this environment or as a repository secret.
-    environment: RAIN_EVAL_ANTHROPIC_KEY
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -51,7 +49,7 @@ jobs:
           RAIN_EVAL_ANTHROPIC_KEY: ${{ secrets.RAIN_EVAL_ANTHROPIC_KEY || secrets.ANTHROPIC_API_KEY }}
         run: |
           if [ -z "$RAIN_EVAL_ANTHROPIC_KEY" ]; then
-            echo "::error::No key found. Add RAIN_EVAL_ANTHROPIC_KEY (or ANTHROPIC_API_KEY) in the RAIN_EVAL_ANTHROPIC_KEY environment or as a repository secret."
+            echo "::error::No key found. Add the repository secret RAIN_EVAL_ANTHROPIC_KEY (or ANTHROPIC_API_KEY)."
             exit 1
           fi
       - name: Run the evals
