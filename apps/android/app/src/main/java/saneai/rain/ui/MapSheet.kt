@@ -70,8 +70,8 @@ fun MapSheet(app: RainApp) {
     LaunchedEffect(plan) { Maps.web?.get()?.evaluateJavascript("window.show && show(${Maps.json(plan)})", null) }
     DisposableEffect(Unit) { onDispose { kept?.destroy() } }
 
-    var tick by androidx.compose.runtime.remember { androidx.compose.runtime.mutableLongStateOf(0L) }
-    if (v == 15) LaunchedEffect(Unit) { while (true) androidx.compose.runtime.withFrameNanos { tick = it } }
+    val tickState = androidx.compose.runtime.remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+    if (v == 15) LaunchedEffect(Unit) { while (true) androidx.compose.runtime.withFrameNanos { tickState.longValue = it } }
     val sheet: @Composable () -> Unit = {
         Column(Modifier.fillMaxSize().background(Rain.bg).safeDrawingPadding()) {
             Row(
@@ -93,7 +93,7 @@ fun MapSheet(app: RainApp) {
                     .padding(horizontal = 12.dp)
                     .then(if (v == 0 || v == 3 || v == 5) Modifier.clip(RoundedCornerShape(26.dp)) else Modifier)
                     .semantics { contentDescription = "Map of the route" }
-                    .then(if (v == 15) Modifier.drawWithContent { tick; drawContent() } else Modifier),
+                    .then(if (v == 15) Modifier.drawWithContent { tickState.longValue; drawContent() } else Modifier),
             ) {
                 if (kept != null) {
                     AndroidView(factory = { kept }, modifier = Modifier.fillMaxSize())
