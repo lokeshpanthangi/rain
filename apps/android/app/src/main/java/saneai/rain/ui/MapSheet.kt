@@ -193,7 +193,7 @@ private fun summary(plan: RoutePlan): String {
 
 
 @SuppressLint("SetJavaScriptEnabled")
-private fun mapWeb(context: android.content.Context): WebView {
+internal fun mapWeb(context: android.content.Context): WebView {
     val loader = WebViewAssetLoader.Builder().addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(context)).build()
     return WebView(context).apply {
         settings.javaScriptEnabled = true
@@ -235,6 +235,14 @@ private fun mapWeb(context: android.content.Context): WebView {
         )
         Maps.drawn.value = ""
         Maps.web = java.lang.ref.WeakReference(this)
-        loadUrl("https://appassets.androidplatform.net/assets/map/index.html")
+        when (Maps.probe) {
+            8 -> loadDataWithBaseURL(
+                null,
+                "<html><body style='margin:0;background:#9fd36a'><div style='height:50%;background:#161814;color:#fff;font:700 40px sans-serif'>PLAIN PAGE</div></body></html>",
+                "text/html", "utf-8", null,
+            ).also { Maps.drawn.value = "drawn plain" }
+            10 -> loadUrl("https://appassets.androidplatform.net/assets/map/index.html#nocanvas")
+            else -> loadUrl("https://appassets.androidplatform.net/assets/map/index.html")
+        }
     }
 }

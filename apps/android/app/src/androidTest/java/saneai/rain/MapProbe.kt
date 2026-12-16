@@ -34,7 +34,7 @@ class MapProbe {
                 """"on_roads":true,"meters":3200,"minutes":10,"made_at":0}""",
         )
         val folder = File(compose.activity.filesDir, "shots").apply { mkdirs() }
-        for (v in listOf(0, 5, 6, 7)) {
+        for (v in listOf(0, 8, 10)) {
             Maps.probe = v
             Maps.drawn.value = ""
             Maps.open(app)
@@ -74,5 +74,25 @@ class MapProbe {
             Maps.showing.value = false
             Thread.sleep(2000)
         }
+        // v=13: the same map page straight in the activity's window, no dialog.
+        Maps.probe = 0
+        Maps.drawn.value = ""
+        var added: android.webkit.WebView? = null
+        instrumentation.runOnMainSync {
+            val root = compose.activity.window.decorView as android.view.ViewGroup
+            added = saneai.rain.ui.mapWeb(compose.activity)
+            root.addView(added, android.widget.FrameLayout.LayoutParams(900, 1200).apply { topMargin = 300; leftMargin = 60 })
+        }
+        runCatching { compose.waitUntil(60_000) { Maps.drawn.value.startsWith("drawn") || Maps.drawn.value.startsWith("error") } }
+        Thread.sleep(3000)
+        val spot = IntArray(2)
+        instrumentation.runOnMainSync { added?.getLocationOnScreen(spot) }
+        val image: Bitmap? = instrumentation.uiAutomation.takeScreenshot()
+        val set = HashSet<Int>()
+        if (image != null) for (i in 0 until 40) for (j in 0 until 40) {
+            set.add(image.getPixel((spot[0] + 900 * (i + 0.5) / 40).toInt().coerceIn(0, image.width - 1), (spot[1] + 1200 * (j + 0.5) / 40).toInt().coerceIn(0, image.height - 1)))
+        }
+        image?.let { img -> File(folder, "probe-v13.png").outputStream().use { img.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        say("v=13 drawn='${Maps.drawn.value}' colors=${set.size} at=${spot.toList()}")
     }
 }
