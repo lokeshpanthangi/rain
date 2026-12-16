@@ -128,3 +128,23 @@ a private box.
    counts; after a nudge, just give the better answer.
 10. **"find buses for me"** first listed bus stops near her, then gave HYD to
    BLR buses without asking whether it's for the move or checking the 30th.
+
+## Second live run, on 1.0.5 fixes (67bbc7a)
+
+Report: `reports/2026-12-16-live-haiku-after-fixes.md`. 8 of 12 pass,
+including Amazon COD (one order card, password and OTP through RAIN's box),
+movie tickets (to the pay card), memory and sources. No blank replies.
+Offline, all seven scripted cases pass.
+
+Still open:
+
+11. **"Buy Now" shows the order card on the product page**, before address
+    and payment are picked (UPI case). Fix idea: treat "Buy Now" as a step
+    to checkout and keep the card for "Place your order" or Pay.
+12. **Flights from search snippets only**: no flight site opened, and the
+    reply ended with "Is this for a trip you have planned, or should I save
+    it for later?" with no trip in memory. The follow-up still opened with
+    "I need to correct my last message".
+13. **Sweater pick without a product page** (same as finding 9).
+14. Small style misses: "anything you need me to sort out tonight?" after
+    "heyy mira", and one 56-word bubble.
