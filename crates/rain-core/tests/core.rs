@@ -2698,3 +2698,104 @@ fn the_instructions_hold_the_time_and_a_map_of_the_tools() {
     assert!(time > map);
     assert!(request.contains("Asia/Kolkata, UTC+05:30"));
 }
+
+#[test]
+fn mira_changes_pauses_and_deletes_routines_instead_of_adding_twins() {
+    let (core, _dir) = core();
+    let water = core
+        .add_routine_on(
+            "Drink water".into(),
+            "Remind me to drink water".into(),
+            120,
+            vec![],
+            vec![
+                "mon".into(),
+                "tue".into(),
+                "wed".into(),
+                "thu".into(),
+                "fri".into(),
+                "sat".into(),
+            ],
+            Some("10:00".into()),
+            Some("20:00".into()),
+        )
+        .expect("add");
+    let yes = || {
+        Arc::new(Host {
+            allow: true,
+            ..Host::default()
+        })
+    };
+
+    // A second "Drink water" points back at the first.
+    let told = one_tool_turn(
+        &core,
+        &yes(),
+        "add_routine",
+        r#"{"title":"Drink water","prompt":"Remind me to drink water and stretch","every_minutes":120}"#,
+    );
+    assert!(told.contains("change_routine"), "{told}");
+    assert_eq!(core.routines().expect("list").len(), 1);
+
+    // Changing what it does asks first and keeps the schedule.
+    let host = yes();
+    let call = format!(
+        r#"{{"id":"{}","title":"Drink water and stretch","prompt":"Remind me to drink water and stretch"}}"#,
+        water.id
+    );
+    let told = one_tool_turn(&core, &host, "change_routine", &call);
+    assert!(told.contains("Drink water and stretch"), "{told}");
+    let asked = host.asked.lock().expect("lock");
+    assert_eq!(asked.len(), 1);
+    assert_eq!(asked[0].action, "Change a routine");
+    assert!(
+        asked[0].details.contains("After: Drink water and stretch"),
+        "{}",
+        asked[0].details
+    );
+    drop(asked);
+    let now = core.routines().expect("list").remove(0);
+    assert_eq!(now.id, water.id);
+    assert_eq!(now.prompt, "Remind me to drink water and stretch");
+    assert_eq!(now.rule, water.rule);
+
+    // A no leaves it as it was.
+    let call = format!(r#"{{"id":"{}","times":["09:00"]}}"#, water.id);
+    let told = one_tool_turn(&core, &Arc::new(Host::default()), "change_routine", &call);
+    assert!(told.contains("said no"), "{told}");
+    assert_eq!(core.routines().expect("list")[0].rule, water.rule);
+
+    // Pausing needs no ask, and resuming brings it back.
+    let host = Arc::new(Host::default());
+    let call = format!(r#"{{"id":"{}","enabled":false}}"#, water.id);
+    let told = one_tool_turn(&core, &host, "change_routine", &call);
+    assert!(told.contains("paused"), "{told}");
+    assert!(host.asked.lock().expect("lock").is_empty());
+    assert!(!core.routines().expect("list")[0].enabled);
+    let call = format!(r#"{{"id":"{}","enabled":true}}"#, water.id);
+    one_tool_turn(&core, &Arc::new(Host::default()), "change_routine", &call);
+    assert!(core.routines().expect("list")[0].enabled);
+
+    // New set times replace the window.
+    let call = format!(r#"{{"id":"{}","times":["09:00","18:00"]}}"#, water.id);
+    one_tool_turn(&core, &yes(), "change_routine", &call);
+    let timed = core.routines().expect("list").remove(0);
+    assert!(
+        timed.rule.contains("09:00") && timed.rule.contains("18:00"),
+        "{}",
+        timed.rule
+    );
+
+    // Deleting asks first.
+    let call = format!(r#"{{"id":"{}"}}"#, water.id);
+    let told = one_tool_turn(&core, &Arc::new(Host::default()), "delete_routine", &call);
+    assert!(told.contains("stays"), "{told}");
+    assert_eq!(core.routines().expect("list").len(), 1);
+    let host = yes();
+    one_tool_turn(&core, &host, "delete_routine", &call);
+    assert_eq!(
+        host.asked.lock().expect("lock")[0].action,
+        "Delete a routine"
+    );
+    assert!(core.routines().expect("list").is_empty());
+}

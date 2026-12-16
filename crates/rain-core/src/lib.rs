@@ -155,7 +155,12 @@ const TOOL_GROUPS: &[(&str, &[&str])] = &[
     ),
     (
         "Routines that run on a schedule",
-        &["add_routine", "list_routines"],
+        &[
+            "add_routine",
+            "list_routines",
+            "change_routine",
+            "delete_routine",
+        ],
     ),
     ("Tasks", &["add_task", "list_tasks", "complete_task"]),
     ("Memory", &["remember", "search_memory"]),
@@ -2635,6 +2640,20 @@ impl RainCore {
                     from.as_deref().and_then(schedule::minute_of),
                     until.as_deref().and_then(schedule::minute_of),
                 );
+                // One routine per job: a second "Drink water" changes the first.
+                let same = |a: &str, b: &str| a.trim().eq_ignore_ascii_case(b.trim());
+                if let Some(old) = self
+                    .routines()
+                    .map_err(failed)?
+                    .into_iter()
+                    .find(|r| same(&r.title, title) || same(&r.prompt, prompt))
+                {
+                    return Err(format!(
+                        "The person already has the routine \"{}\" ({}; each run: {}; id {}). \
+                         Change that one with change_routine instead of adding a second.",
+                        old.title, old.rule, old.prompt, old.id
+                    ));
+                }
                 let Some(host) = host else {
                     return Err("Routines can only be added while the person is here.".into());
                 };
@@ -2678,6 +2697,112 @@ impl RainCore {
                     })
                     .collect::<Vec<_>>()
                     .join("\n"))
+            }
+            assist::CHANGE_ROUTINE => {
+                let id = text_of("id")?;
+                let words = |key: &str| -> Option<String> {
+                    input[key].as_str().map(|t| t.trim().to_string())
+                };
+                let list = |key: &str| -> Option<Vec<String>> {
+                    input[key].as_array().map(|a| {
+                        a.iter()
+                            .filter_map(|v| v.as_str())
+                            .map(|v| v.trim().to_string())
+                            .filter(|v| !v.is_empty())
+                            .collect()
+                    })
+                };
+                let change = RoutineChange {
+                    title: words("title"),
+                    prompt: words("prompt"),
+                    every_minutes: input["every_minutes"]
+                        .as_u64()
+                        .and_then(|n| u32::try_from(n).ok()),
+                    times: list("times"),
+                    days: list("days"),
+                    from: input["between"]["from"].as_str().map(str::to_string),
+                    until: input["between"]["to"].as_str().map(str::to_string),
+                    enabled: input["enabled"].as_bool(),
+                };
+                let before = self
+                    .routines()
+                    .map_err(failed)?
+                    .into_iter()
+                    .find(|r| r.id == id)
+                    .ok_or("There is no routine with that id. List them first.")?;
+                let only_pause = change.title.is_none()
+                    && change.prompt.is_none()
+                    && change.every_minutes.is_none()
+                    && change.times.is_none()
+                    && change.days.is_none()
+                    && change.from.is_none()
+                    && change.until.is_none();
+                if only_pause && change.enabled.is_none() {
+                    return Err(
+                        "Say what changes: a name, the prompt, the schedule or `enabled`.".into(),
+                    );
+                }
+                let Some(host) = host else {
+                    return Err("Routines can only be changed while the person is here.".into());
+                };
+                if !only_pause {
+                    // Check the change before asking, so the person sees what it will be.
+                    let (after, _) = self.routine_after(id, &change).map_err(failed)?;
+                    let details = format!(
+                        "Now: {}\nEach run: {}\n{}\n\nAfter: {}\nEach run: {}\n{}",
+                        before.title,
+                        before.prompt,
+                        before.rule,
+                        after.title,
+                        after.prompt,
+                        after.rule
+                    );
+                    let allowed = host.approve(ToolApproval {
+                        connection: assistant_name(&self.db()).unwrap_or_default(),
+                        action: "Change a routine".into(),
+                        details,
+                    });
+                    if !allowed {
+                        return Err("The person said no, so the routine stays as it was.".into());
+                    }
+                }
+                let r = self.change_routine_on(id, &change).map_err(failed)?;
+                host.reminders_changed();
+                Ok(format!(
+                    "Routine \"{}\" is now {}: {}. Each run: {}.{}",
+                    r.title,
+                    if r.enabled { "on" } else { "paused" },
+                    r.rule,
+                    r.prompt,
+                    if r.enabled {
+                        format!(" Next run {}.", clock.local(r.next_run_at))
+                    } else {
+                        String::new()
+                    }
+                ))
+            }
+            assist::DELETE_ROUTINE => {
+                let id = text_of("id")?;
+                let r = self
+                    .routines()
+                    .map_err(failed)?
+                    .into_iter()
+                    .find(|r| r.id == id)
+                    .ok_or("There is no routine with that id. List them first.")?;
+                let Some(host) = host else {
+                    return Err("Routines can only be deleted while the person is here.".into());
+                };
+                let allowed = host.approve(ToolApproval {
+                    connection: assistant_name(&self.db()).unwrap_or_default(),
+                    action: "Delete a routine".into(),
+                    details: format!("{}\nEach run: {}\n{}", r.title, r.prompt, r.rule),
+                });
+                if !allowed {
+                    return Err("The person said no, so the routine stays.".into());
+                }
+                self.delete_routine(id.into()).map_err(failed)?;
+                host.reminders_changed();
+                Ok(format!("Routine \"{}\" deleted.", r.title))
             }
             assist::REMEMBER => {
                 let text = text_of("text")?;
@@ -3252,6 +3377,141 @@ pub fn core_version() -> String {
 // ---------------------------------------------------------------------------
 
 const NEW_CHAT: &str = "New chat";
+
+impl RainCore {
+    /// Change a routine: only the parts given change. Times, days and the
+    /// window are checked like a new routine's; the next run is worked out
+    /// again whenever the schedule changes or a paused routine comes back.
+    pub(crate) fn change_routine_on(
+        &self,
+        id: &str,
+        change: &RoutineChange,
+    ) -> Result<Routine, RainError> {
+        let (after, rule) = self.routine_after(id, change)?;
+        self.db().execute(
+            "UPDATE routine SET title = ?2, prompt = ?3, every_minutes = ?4, enabled = ?5,
+                    next_run_at = ?6, times = ?7, days = ?8, window_from = ?9, window_to = ?10
+              WHERE id = ?1",
+            params![
+                id,
+                after.title,
+                after.prompt,
+                rule.every,
+                after.enabled,
+                after.next_run_at,
+                rule.times_text(),
+                rule.days_text(),
+                rule.from,
+                rule.until,
+            ],
+        )?;
+        Ok(after)
+    }
+
+    /// The routine as it would be after `change`, without saving it.
+    pub(crate) fn routine_after(
+        &self,
+        id: &str,
+        change: &RoutineChange,
+    ) -> Result<(Routine, schedule::Rule), RainError> {
+        let db = self.db();
+        let select = format!("{ROUTINE_SELECT} WHERE id = ?1");
+        let (old, rule) = db
+            .query_row(&select, params![id], |r| {
+                Ok((read_routine(r)?, routine_rule(r)?))
+            })
+            .optional()?
+            .ok_or_else(|| RainError::InvalidInput {
+                reason: "There is no routine with that id.".into(),
+            })?;
+        let title = match &change.title {
+            Some(t) => not_blank(t, "A routine name")?,
+            None => old.title.clone(),
+        };
+        let prompt = match &change.prompt {
+            Some(t) => not_blank(t, "What the routine asks")?,
+            None => old.prompt.clone(),
+        };
+        let bad = |what: &str| RainError::InvalidInput {
+            reason: format!("{what} must be a time like 17:30."),
+        };
+        let mut next = rule.clone();
+        if let Some(times) = &change.times {
+            next.times = times
+                .iter()
+                .map(|t| schedule::minute_of(t).ok_or_else(|| bad("Each time")))
+                .collect::<Result<_, _>>()?;
+            next.times.sort_unstable();
+            next.times.dedup();
+        }
+        if let Some(days) = &change.days {
+            next.days = days
+                .iter()
+                .map(|d| {
+                    schedule::day_of(d).ok_or_else(|| RainError::InvalidInput {
+                        reason: format!("\"{d}\" isn't a day of the week."),
+                    })
+                })
+                .collect::<Result<_, _>>()?;
+            next.days.sort_unstable();
+            next.days.dedup();
+            if next.days.len() == 7 {
+                next.days.clear();
+            }
+        }
+        let window = |t: &Option<String>, what: &str, keep: Option<u32>| match t {
+            None => Ok(keep),
+            Some(t) if t.trim().is_empty() => Ok(None),
+            Some(t) => schedule::minute_of(t).map(Some).ok_or_else(|| bad(what)),
+        };
+        next.from = window(&change.from, "The start", rule.from)?;
+        next.until = window(&change.until, "The end", rule.until)?;
+        if let Some(every) = change.every_minutes {
+            next.every = every;
+        }
+        if next.times.is_empty() {
+            if !rule.times.is_empty() && change.every_minutes.is_none() {
+                return Err(RainError::InvalidInput {
+                    reason: "Give `every_minutes` when the set times are taken away.".into(),
+                });
+            }
+        } else {
+            next.every = next.every.max(1440);
+        }
+        check_interval(next.every)?;
+        let enabled = change.enabled.unwrap_or(old.enabled);
+        let at = now();
+        let next_run_at = if next != rule || (enabled && !old.enabled && old.next_run_at < at) {
+            next.next_after(at, self.clock().offset_minutes)
+        } else {
+            old.next_run_at
+        };
+        let after = Routine {
+            title,
+            prompt,
+            every_minutes: next.every,
+            enabled,
+            next_run_at,
+            rule: next.describe(),
+            ..old
+        };
+        Ok((after, next))
+    }
+}
+
+/// What a change to a routine sets; `None` keeps the old value.
+#[derive(Debug, Default)]
+pub(crate) struct RoutineChange {
+    pub title: Option<String>,
+    pub prompt: Option<String>,
+    pub every_minutes: Option<u32>,
+    pub times: Option<Vec<String>>,
+    pub days: Option<Vec<String>>,
+    /// An empty string clears the window's start or end.
+    pub from: Option<String>,
+    pub until: Option<String>,
+    pub enabled: Option<bool>,
+}
 
 const ROUTINE_SELECT: &str = "SELECT id, title, prompt, every_minutes, enabled, conversation_id,
         last_run_at, next_run_at, times, days, window_from, window_to FROM routine";

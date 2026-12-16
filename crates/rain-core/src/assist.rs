@@ -14,6 +14,8 @@ pub(crate) const LIST_REMINDERS: &str = "list_reminders";
 pub(crate) const CANCEL_REMINDER: &str = "cancel_reminder";
 pub(crate) const ADD_ROUTINE: &str = "add_routine";
 pub(crate) const LIST_ROUTINES: &str = "list_routines";
+pub(crate) const CHANGE_ROUTINE: &str = "change_routine";
+pub(crate) const DELETE_ROUTINE: &str = "delete_routine";
 pub(crate) const REMEMBER: &str = "remember";
 pub(crate) const SEARCH_MEMORY: &str = "search_memory";
 pub(crate) const ADD_TASK: &str = "add_task";
@@ -360,7 +362,8 @@ pub(crate) fn routine_tools() -> Vec<Tool> {
              schedule with `times` (set times of day), or `every_minutes` (15 at least) \
              optionally inside `between`, and `days` to keep it to some weekdays. Times are the \
              person's local time. The person is asked to allow it first. Never say routines \
-             can't do this, and don't offer reminders in place of a routine.",
+             can't do this, and don't offer reminders in place of a routine. To change a \
+             routine they already have, use change_routine, never a second routine.",
             json!({
                 "type": "object",
                 "properties": {
@@ -378,7 +381,47 @@ pub(crate) fn routine_tools() -> Vec<Tool> {
                 "required": ["title", "prompt"]
             }),
         ),
-        tool(LIST_ROUTINES, "List the person's routines.", no_input()),
+        tool(
+            LIST_ROUTINES,
+            "List the person's routines, with their ids.",
+            no_input(),
+        ),
+        tool(
+            CHANGE_ROUTINE,
+            "Change a routine the person already has: its name, what it does at each run, \
+             when it runs, or pause and resume it with `enabled`. Give its `id` from \
+             list_routines and only what changes; the rest stays. \"Also remind me to stretch\" \
+             means a new `prompt` that keeps the old work and adds the new. The person is asked \
+             to allow a change to what it does or when; pausing and resuming need no ask.",
+            json!({
+                "type": "object",
+                "properties": {
+                    "id": { "type": "string" },
+                    "title": { "type": "string" },
+                    "prompt": { "type": "string", "description": "The whole new instruction for each run" },
+                    "every_minutes": { "type": "integer", "minimum": 15 },
+                    "times": { "type": "array", "items": { "type": "string" }, "description": "Set local times as HH:MM; an empty list goes back to every_minutes" },
+                    "days": { "type": "array", "items": { "type": "string", "enum": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] }, "description": "Only these days; an empty list is every day" },
+                    "between": {
+                        "type": "object",
+                        "description": "Only run between these local times; empty strings clear it",
+                        "properties": { "from": { "type": "string" }, "to": { "type": "string" } }
+                    },
+                    "enabled": { "type": "boolean", "description": "false pauses it, true resumes it" }
+                },
+                "required": ["id"]
+            }),
+        ),
+        tool(
+            DELETE_ROUTINE,
+            "Delete a routine for good, by its id from list_routines. The person is asked first. \
+             To stop it for a while, pause it with change_routine instead.",
+            json!({
+                "type": "object",
+                "properties": { "id": { "type": "string" } },
+                "required": ["id"]
+            }),
+        ),
     ]
 }
 
@@ -492,6 +535,8 @@ pub(crate) fn is_builtin(name: &str) -> bool {
         CANCEL_REMINDER,
         ADD_ROUTINE,
         LIST_ROUTINES,
+        CHANGE_ROUTINE,
+        DELETE_ROUTINE,
         REMEMBER,
         SEARCH_MEMORY,
         ADD_TASK,
