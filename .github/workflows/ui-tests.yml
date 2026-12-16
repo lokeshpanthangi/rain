@@ -4,7 +4,7 @@ name: Phone UI tests
 # fake model, taking screenshots at each step (uploaded as "ui-shots").
 on:
   push:
-    branches: [main, on-device-app]
+    branches: [main, on-device-app, map-probe]
     paths:
       - "apps/android/**"
       - "crates/rain-core/**"
@@ -94,4 +94,4 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git commit -qm "UI screenshots from ${GITHUB_SHA}"
-          git push -fq "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:ui-shots
+          git push -fq "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:ui-shots-probe

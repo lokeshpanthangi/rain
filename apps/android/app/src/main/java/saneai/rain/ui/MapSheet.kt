@@ -64,52 +64,10 @@ fun MapSheet(app: RainApp) {
     val plan by Maps.plan.collectAsState()
     val drawn by Maps.drawn.collectAsState()
     val context = LocalContext.current
-    val web = remember {
-        val loader = WebViewAssetLoader.Builder().addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(context)).build()
-        WebView(context).apply {
-            settings.javaScriptEnabled = true
-            settings.allowFileAccess = false
-            settings.allowContentAccess = false
-            setBackgroundColor(0xFFE9EBE6.toInt())
-            webViewClient = object : WebViewClient() {
-                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-                    loader.shouldInterceptRequest(request.url)
-
-                // Links on the map (its credits) open in the phone's browser.
-                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                    if (request.url.host == "appassets.androidplatform.net") return false
-                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, request.url)) }
-                    return true
-                }
-            }
-            // The page's console goes to the phone's log, so a map that fails says why.
-            webChromeClient = object : WebChromeClient() {
-                override fun onConsoleMessage(message: ConsoleMessage): Boolean {
-                    Log.i("RAIN-MAP", "${message.messageLevel()} ${message.message()}")
-                    return true
-                }
-            }
-            addJavascriptInterface(
-                object {
-                    @JavascriptInterface
-                    fun ready() {
-                        post { evaluateJavascript("show(${Maps.json(Maps.plan.value)})", null) }
-                    }
-
-                    @JavascriptInterface
-                    fun state(what: String) {
-                        Log.i("RAIN-MAP", what)
-                        Maps.drawn.value = what
-                    }
-                },
-                "RainMap",
-            )
-            Maps.drawn.value = ""
-            loadUrl("https://appassets.androidplatform.net/assets/map/index.html")
-        }
-    }
-    LaunchedEffect(plan) { web.evaluateJavascript("window.show && show(${Maps.json(plan)})", null) }
-    DisposableEffect(Unit) { onDispose { web.destroy() } }
+    val v = Maps.probe
+    val kept = if (v < 2) remember { mapWeb(context) } else null
+    LaunchedEffect(plan) { Maps.web?.get()?.evaluateJavascript("window.show && show(${Maps.json(plan)})", null) }
+    DisposableEffect(Unit) { onDispose { kept?.destroy() } }
 
     Dialog(
         onDismissRequest = { Maps.showing.value = false },
@@ -133,10 +91,31 @@ fun MapSheet(app: RainApp) {
                     .weight(1f)
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp)
-                    .clip(RoundedCornerShape(26.dp))
+                    .then(if (v == 0 || v == 3) Modifier.clip(RoundedCornerShape(26.dp)) else Modifier)
                     .semantics { contentDescription = "Map of the route" },
             ) {
-                AndroidView(factory = { web }, modifier = Modifier.fillMaxSize())
+                if (kept != null) {
+                    AndroidView(factory = { kept }, modifier = Modifier.fillMaxSize())
+                } else {
+                    AndroidView(
+                        factory = { ctx ->
+                            mapWeb(ctx).also { w ->
+                                if (v == 2 || v == 4) {
+                                    val radius = 26f * ctx.resources.displayMetrics.density
+                                    w.outlineProvider = object : android.view.ViewOutlineProvider() {
+                                        override fun getOutline(view: android.view.View, outline: android.graphics.Outline) {
+                                            outline.setRoundRect(0, 0, view.width, view.height, radius)
+                                        }
+                                    }
+                                    w.clipToOutline = true
+                                }
+                                if (v == 4) w.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null)
+                            }
+                        },
+                        onRelease = { it.destroy() },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
                 // The stops and Google Maps still work without the drawing; say so plainly.
                 if (drawn.startsWith("error")) {
                     Text(
@@ -210,4 +189,50 @@ private fun summary(plan: RoutePlan): String {
     val stops = plan.stops.size
     return "$stops stop${if (stops == 1) "" else "s"} · $distance $how · about ${plan.minutes} min" +
         if (plan.onRoads) "" else " (straight lines)"
+}
+
+
+@SuppressLint("SetJavaScriptEnabled")
+private fun mapWeb(context: android.content.Context): WebView {
+    val loader = WebViewAssetLoader.Builder().addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(context)).build()
+    return WebView(context).apply {
+        settings.javaScriptEnabled = true
+        settings.allowFileAccess = false
+        settings.allowContentAccess = false
+        setBackgroundColor(0xFFE9EBE6.toInt())
+        webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
+                loader.shouldInterceptRequest(request.url)
+
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                if (request.url.host == "appassets.androidplatform.net") return false
+                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, request.url)) }
+                return true
+            }
+        }
+        webChromeClient = object : WebChromeClient() {
+            override fun onConsoleMessage(message: ConsoleMessage): Boolean {
+                Log.i("RAIN-MAP", "${message.messageLevel()} ${message.message()}")
+                return true
+            }
+        }
+        addJavascriptInterface(
+            object {
+                @JavascriptInterface
+                fun ready() {
+                    post { evaluateJavascript("show(${Maps.json(Maps.plan.value)})", null) }
+                }
+
+                @JavascriptInterface
+                fun state(what: String) {
+                    Log.i("RAIN-MAP", what)
+                    Maps.drawn.value = what
+                }
+            },
+            "RainMap",
+        )
+        Maps.drawn.value = ""
+        Maps.web = java.lang.ref.WeakReference(this)
+        loadUrl("https://appassets.androidplatform.net/assets/map/index.html")
+    }
 }

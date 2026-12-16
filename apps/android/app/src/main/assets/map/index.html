@@ -74,6 +74,28 @@
     map.fitBounds(b, {padding: {top: 60, bottom: 60, left: 40, right: 40}, maxZoom: 16, duration: 0});
   }
   window.show = show;
+  window.diag = function () {
+    const c = map.getCanvas(), r = c.getBoundingClientRect();
+    const out = {inner: [innerWidth, innerHeight], dpr: devicePixelRatio, canvas: [c.width, c.height, Math.round(r.width), Math.round(r.height)],
+      markers: document.querySelectorAll(".maplibregl-marker").length, loaded: map.loaded(), zoom: map.getZoom().toFixed(2), vis: document.visibilityState};
+    try {
+      const gl = map.painter.context.gl, dbg = gl.getExtension("WEBGL_debug_renderer_info");
+      out.gl = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+      out.ver = gl.getParameter(gl.VERSION); out.lost = gl.isContextLost();
+    } catch (e) { out.glerr = String(e); }
+    map.once("render", () => {
+      try {
+        const gl = map.painter.context.gl, px = new Uint8Array(4), set = new Set();
+        for (let i = 0; i < 64; i++) {
+          gl.readPixels(Math.floor(c.width * ((i % 8) + 0.5) / 8), Math.floor(c.height * ((i >> 3) + 0.5) / 8), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+          set.add(px.join(","));
+        }
+        out.glColors = set.size; out.sample = [...set].slice(0, 5);
+      } catch (e) { out.readErr = String(e); }
+      console.log("DIAG " + JSON.stringify(out));
+    });
+    map.triggerRepaint();
+  };
   if (window.RainMap) RainMap.ready();
 </script>
 </body></html>
