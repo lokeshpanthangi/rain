@@ -2784,6 +2784,46 @@ impl RainCore {
                 break;
             }
             if !wants_tools && reply.stop != StopReason::Paused {
+                // A message they sent while this reply was written: one reply
+                // answers both, so this draft is set aside and written again.
+                let search_open =
+                    turns.len() >= 2 && turns[turns.len() - 2].waits_on_server_result();
+                if !opts.job
+                    && !search_open
+                    && round + 1 < max_rounds
+                    && !self.stopped()
+                    && let Some(inbox) = opts.inbox
+                    && turns.last().is_some_and(|t| t.role == TurnRole::User)
+                {
+                    let more = inbox();
+                    if !more.is_empty()
+                        && let Some(last) = turns.last_mut()
+                    {
+                        if total.text.len() > pending.len() {
+                            relay.on_text(bubbles::RESTART.into());
+                        }
+                        pending.clear();
+                        total.text.clear();
+                        if last.tool_results.is_empty() {
+                            for m in &more {
+                                last.text.push_str("\n\n");
+                                last.text.push_str(m);
+                            }
+                        } else {
+                            if !last.text.is_empty() {
+                                last.text.push('\n');
+                            }
+                            last.text += &format!(
+                                "[While you worked, the person sent: {}. Answer it too, in this reply.]",
+                                more.iter()
+                                    .map(|m| format!("\"{m}\""))
+                                    .collect::<Vec<_>>()
+                                    .join(", then ")
+                            );
+                        }
+                        continue;
+                    }
+                }
                 // One second try when an ask for sources or the news was
                 // answered without a search.
                 if wants_sources && !looked && !checked && round + 1 < max_rounds && !self.stopped()

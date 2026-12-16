@@ -791,6 +791,14 @@ fn serve_many(
             let mut body_in = vec![0u8; length];
             reader.read_exact(&mut body_in).expect("body");
             requests.push(head + &String::from_utf8_lossy(&body_in));
+            // "SLOW 200 OK": the model takes a second to answer.
+            let status = match status.strip_prefix("SLOW ") {
+                Some(rest) => {
+                    std::thread::sleep(std::time::Duration::from_millis(1_000));
+                    rest
+                }
+                None => status,
+            };
             let response = format!(
                 "HTTP/1.1 {status}\r\nconnection: close\r\ncontent-type: {content_type}\r\n\
                  mcp-session-id: s-1\r\ncontent-length: {}\r\n\r\n{body}",
@@ -3325,6 +3333,68 @@ fn a_repeat_or_correction_changes_the_old_note() {
     let notes = core.memory_notes().expect("notes");
     assert_eq!(notes.len(), 1);
     assert_eq!(notes[0].text, "Moving to Bangalore on Dec 31");
+}
+
+#[test]
+fn two_quick_messages_get_one_reply_even_with_no_tools() {
+    // Seen in the prompt tests: "hi" then "what's the time in Tokyo" a second
+    // later got two replies.
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create");
+    let (base, server) = serve_many(vec![
+        ("SLOW 200 OK", "text/event-stream", text_reply("Hi Nani!")),
+        (
+            "200 OK",
+            "text/event-stream",
+            text_reply("Hi! Tokyo is 3 and a half hours ahead."),
+        ),
+    ]);
+    let first = {
+        let (core, chat, base) = (core.clone(), chat.id.clone(), base.clone());
+        std::thread::spawn(move || {
+            core.send_message(
+                chat,
+                "hi".into(),
+                home_model(&base),
+                Arc::new(Collect::default()),
+                None,
+                Some(Arc::new(Host::default())),
+                vec![],
+            )
+        })
+    };
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    let second = core
+        .send_message(
+            chat.id.clone(),
+            "how far ahead is Tokyo".into(),
+            home_model(&base),
+            Arc::new(Collect::default()),
+            None,
+            Some(Arc::new(Host::default())),
+            vec![],
+        )
+        .expect("second");
+    let first = first.join().expect("thread").expect("first");
+    let requests = server.join().expect("server");
+    assert_eq!(requests.len(), 2);
+    assert!(
+        requests[1].contains("how far ahead is Tokyo"),
+        "{}",
+        requests[1]
+    );
+    assert!(!requests[1].contains("Hi Nani"), "{}", requests[1]);
+    assert_eq!(first.id, second.id);
+    let saved = core.messages(chat.id).expect("messages");
+    let words: Vec<&str> = saved.iter().map(|m| m.text.as_str()).collect();
+    assert_eq!(
+        words,
+        vec![
+            "hi",
+            "how far ahead is Tokyo",
+            "Hi! Tokyo is 3 and a half hours ahead."
+        ]
+    );
 }
 
 #[test]
