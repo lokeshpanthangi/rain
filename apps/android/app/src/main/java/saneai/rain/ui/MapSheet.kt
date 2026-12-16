@@ -65,7 +65,7 @@ fun MapSheet(app: RainApp) {
     val drawn by Maps.drawn.collectAsState()
     val context = LocalContext.current
     val v = Maps.probe
-    val kept = if (v < 2) remember { mapWeb(context) } else null
+    val kept = if (v < 2 || v == 5) remember { mapWeb(context) } else null
     LaunchedEffect(plan) { Maps.web?.get()?.evaluateJavascript("window.show && show(${Maps.json(plan)})", null) }
     DisposableEffect(Unit) { onDispose { kept?.destroy() } }
 
@@ -91,7 +91,7 @@ fun MapSheet(app: RainApp) {
                     .weight(1f)
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp)
-                    .then(if (v == 0 || v == 3) Modifier.clip(RoundedCornerShape(26.dp)) else Modifier)
+                    .then(if (v == 0 || v == 3 || v == 5) Modifier.clip(RoundedCornerShape(26.dp)) else Modifier)
                     .semantics { contentDescription = "Map of the route" },
             ) {
                 if (kept != null) {
@@ -100,7 +100,7 @@ fun MapSheet(app: RainApp) {
                     AndroidView(
                         factory = { ctx ->
                             mapWeb(ctx).also { w ->
-                                if (v == 2 || v == 4) {
+                                if (v == 2 || v == 4 || v == 6) {
                                     val radius = 26f * ctx.resources.displayMetrics.density
                                     w.outlineProvider = object : android.view.ViewOutlineProvider() {
                                         override fun getOutline(view: android.view.View, outline: android.graphics.Outline) {
@@ -199,6 +199,8 @@ private fun mapWeb(context: android.content.Context): WebView {
         settings.javaScriptEnabled = true
         settings.allowFileAccess = false
         settings.allowContentAccess = false
+        if (Maps.probe >= 5) settings.offscreenPreRaster = true
+        if (Maps.probe == 7) settings.domStorageEnabled = true
         setBackgroundColor(0xFFE9EBE6.toInt())
         webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =

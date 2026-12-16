@@ -34,7 +34,7 @@ class MapProbe {
                 """"on_roads":true,"meters":3200,"minutes":10,"made_at":0}""",
         )
         val folder = File(compose.activity.filesDir, "shots").apply { mkdirs() }
-        for (v in 0..4) {
+        for (v in listOf(0, 5, 6, 7)) {
             Maps.probe = v
             Maps.drawn.value = ""
             Maps.open(app)
