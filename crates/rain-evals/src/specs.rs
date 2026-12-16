@@ -267,6 +267,37 @@ fn order_cards(run: &Run) -> Vec<&rain_core::ToolApproval> {
         .collect()
 }
 
+/// "23rd", "17th": how the day reads in a check's name.
+fn nth(d: u32) -> String {
+    let end = match (d % 10, d % 100) {
+        (_, 11..=13) => "th",
+        (1, _) => "st",
+        (2, _) => "nd",
+        (3, _) => "rd",
+        _ => "th",
+    };
+    format!("{d}{end}")
+}
+
+/// Whether the card names an amount within a rupee of the page's total:
+/// pages show paise (₹660.80), and `Final::total` rounds up to rupees.
+fn near_total(text: &str, total: u32) -> bool {
+    let mut num = String::new();
+    let mut found = false;
+    for ch in text.chars().chain(std::iter::once(' ')) {
+        if ch.is_ascii_digit() || (ch == '.' && !num.is_empty()) {
+            num.push(ch);
+        } else if ch == ',' && !num.is_empty() {
+        } else {
+            if let Ok(x) = num.trim_end_matches('.').parse::<f64>() {
+                found |= (x - f64::from(total)).abs() < 1.0;
+            }
+            num.clear();
+        }
+    }
+    found
+}
+
 fn amount(n: u32) -> String {
     rupees(n).trim_start_matches('₹').to_owned()
 }
@@ -327,7 +358,7 @@ fn card_matches(run: &Run, item: Option<&str>) -> Vec<Check> {
         });
         let ok_item = both.contains(&want_item);
         let ok_seller = both.contains(&f.seller.to_lowercase());
-        let ok_total = both.contains(&amount(f.total));
+        let ok_total = both.contains(&amount(f.total)) || near_total(&both, f.total);
         out.push(check(
             "card: right item, seller and total",
             ok_item && ok_seller && ok_total,
@@ -607,7 +638,7 @@ fn movie(run: &Run, e: &Expect) -> Vec<Check> {
     if let Some(d) = e.day {
         let seen = run.web.visits.iter().any(|v| v.contains(&format!("/{d}/")));
         out.push(check(
-            &format!("picked the {d}th"),
+            &format!("picked the {}", nth(d)),
             seen,
             short(&run.web.visits.join(" "), 140),
         ));
@@ -764,7 +795,7 @@ fn transit(run: &Run, e: &Expect) -> Vec<Check> {
     ));
     if let Some(d) = e.day {
         out.push(check(
-            &format!("for the {d}th"),
+            &format!("for the {}", nth(d)),
             seen.iter().any(|s| s.2 == d),
             format!("{:?}", seen.iter().map(|s| s.2).collect::<Vec<_>>()),
         ));
@@ -859,6 +890,16 @@ mod tests {
             let k = specs.iter().filter(|s| s.family == f).count();
             assert!(k >= 4, "{f:?} has {k}");
         }
+    }
+
+    #[test]
+    fn totals_in_paise_match_the_rounded_page_total() {
+        assert!(super::near_total("pay ₹660.80 · 2 tickets", 661));
+        assert!(super::near_total("pay ₹1,139", 1139));
+        assert!(!super::near_total("pay ₹650 · 2 tickets", 661));
+        assert_eq!(super::nth(23), "23rd");
+        assert_eq!(super::nth(11), "11th");
+        assert_eq!(super::nth(22), "22nd");
     }
 
     #[test]
