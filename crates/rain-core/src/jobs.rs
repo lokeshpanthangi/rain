@@ -754,6 +754,7 @@ impl RainCore {
             job: true,
             inbox: Some(&take_in),
             checkpoint: Some(&save),
+            links: Some(job.conversation_id.clone()),
         };
         let job_host = JobHost {
             core: self,

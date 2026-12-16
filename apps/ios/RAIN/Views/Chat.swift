@@ -286,6 +286,11 @@ final class ChatModel {
         func onText(text: String) -> Bool {
             lock.lock()
             sofar += text
+            // RAIN dropped the words so far (a checked try, or a long reply
+            // made short): the bubble starts again.
+            if let restart = sofar.range(of: "[[restart]]", options: .backwards) {
+                sofar = String(sofar[restart.upperBound...])
+            }
             let post = !queued
             queued = true
             lock.unlock()

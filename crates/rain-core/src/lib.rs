@@ -51,6 +51,7 @@ mod plan;
 mod same;
 mod schedule;
 mod skills;
+mod sources;
 pub use skills::{CodeResult, CodeRun, Skill, SkillDraft};
 mod texts;
 mod tools;
@@ -106,8 +107,19 @@ blocked ones, give exactly that, complete, in one message, not a sample followed
 - Don't end with offers like \"Want me to…?\" or \"Should I narrow it…?\". Suggest one next \
 step only when it clearly helps, in a short line.
 - Use simple Markdown: **bold**, lists and links. No headings or tables.
+- Keep each message to one or two short sentences. Lists, plans and drafts they asked for may be \
+longer; everything else stays short.
 - Say so when you're not sure. When it matters, say where a fact came from (their mail, a web \
 page) and when you read it.
+
+# Sources and links
+- Never write a link, a source or a citation from memory. Every link you give, in a reply or in a \
+file you make, must be one a search returned or a page you opened in this chat. A link you made \
+up is removed before they see it, and a file with one isn't made.
+- When they ask for sources, links, the news or the latest on something, search first, then \
+answer from what you found.
+- Never say you searched, read, checked or looked something up unless a search or page tool \
+actually ran for it in this reply.
 - When you set or plan anything for a time, say the day and time back, like \"Wednesday 16 \
 December, 6:00 AM\", so they can catch a mistake.
 - Earlier replies may end with a bracketed \"Note for you\" naming the tools they used. It is \
@@ -1266,6 +1278,7 @@ impl RainCore {
                     job: false,
                     inbox: Some(&take_in),
                     checkpoint: None,
+                    links: Some(conversation_id.clone()),
                 };
                 let (reply, files) = self.converse(
                     &wire,
@@ -2291,6 +2304,9 @@ pub(crate) struct RunOpts<'a> {
     /// Called with every turn so far after each tool round.
     #[allow(clippy::type_complexity)]
     pub checkpoint: Option<&'a dyn Fn(&[Turn])>,
+    /// The chat whose real links (searched, opened, typed) this run may
+    /// cite, and keeps for later replies.
+    pub links: Option<String>,
 }
 
 /// Gives the phone's one browser back when a run ends.
@@ -2340,6 +2356,9 @@ impl RainCore {
         opts: &RunOpts<'_>,
     ) -> Result<(model::Reply, Vec<Attachment>), RainError> {
         let mut kit = self.toolkit(wire, model_name, host, &turns)?;
+        if let Some(conv) = &opts.links {
+            sources::load(&self.db(), conv, &mut kit.seen);
+        }
         kit.files = files;
         kit.owner = opts.owner.clone();
         kit.chat = opts.chat.clone();
@@ -2367,6 +2386,17 @@ impl RainCore {
         {
             asked = last.text.clone();
         }
+        // Sources and the news are looked up, never written from memory: the
+        // reply is held back until something was searched or opened.
+        let can_look = !kit.server_tools.is_empty()
+            || kit
+                .tools
+                .iter()
+                .any(|t| t.name == tools::SEARCH_TOOL || t.name == tools::FETCH_TOOL);
+        let wants_sources = can_look && sources::wants_sources(&asked);
+        let mut looked = false;
+        let mut checked = false;
+        let mut pending = String::new();
         if !kit.is_empty() {
             system.push_str(&tool_map(&kit));
             system.push_str(&skills::prompt_block(&kit.skills));
@@ -2384,8 +2414,12 @@ impl RainCore {
             request.tools = kit.tools.clone();
             request.server_tools = kit.server_tools.clone();
             let had_text = !total.text.is_empty() && !carrying;
+            let hold = wants_sources && !looked;
             let mut first = true;
             let mut on_text = |piece: &str| {
+                if hold {
+                    return true;
+                }
                 if first && had_text {
                     first = false;
                     if !relay.on_text("\n\n".into()) {
@@ -2437,6 +2471,18 @@ impl RainCore {
                     total.text.push_str("\n\n");
                 }
                 total.text.push_str(&reply.text);
+                if hold {
+                    if had_text {
+                        pending.push_str("\n\n");
+                    }
+                    pending.push_str(&reply.text);
+                }
+            }
+            if reply.raw.as_ref().is_some_and(sources::searched_in_raw) {
+                looked = true;
+            }
+            if looked && !pending.is_empty() {
+                relay.on_text(std::mem::take(&mut pending));
             }
             carrying = false;
             total.usage.input += reply.usage.input;
@@ -2467,6 +2513,26 @@ impl RainCore {
                 break;
             }
             if !wants_tools && reply.stop != StopReason::Paused {
+                // One second try when the reply skipped a search it needed,
+                // or says it searched or read when nothing was opened.
+                let skipped = wants_sources && !looked;
+                let claimed = !looked && sources::claims_looking(&reply.text);
+                if (skipped || claimed) && !checked && round + 1 < max_rounds && !self.stopped() {
+                    checked = true;
+                    if !pending.is_empty() {
+                        pending.clear();
+                    } else {
+                        relay.on_text(bubbles::RESTART.into());
+                    }
+                    total.text.clear();
+                    turns.push(Turn::assistant(reply.text.clone()));
+                    turns.push(Turn::user(if skipped {
+                        sources::SEARCH_FIRST
+                    } else {
+                        sources::NO_FALSE_CLAIM
+                    }));
+                    continue;
+                }
                 break;
             }
             if round + 1 == max_rounds && can_hand_off {
@@ -2512,7 +2578,9 @@ impl RainCore {
             }
             // Addresses a search on the model's side found may be opened.
             if let Some(raw) = &reply.raw {
-                kit.seen.add(&raw.to_string());
+                let mut urls = Vec::new();
+                sources::urls_in_raw(raw, &mut urls);
+                urls.iter().for_each(|u| kit.seen.add_url(u));
             }
             total.tool_calls.extend(reply.tool_calls.iter().cloned());
             let mut assistant = Turn::assistant(reply.text.clone());
@@ -2525,7 +2593,16 @@ impl RainCore {
                     if self.stopped() {
                         break;
                     }
-                    results.push(self.run_tool(call, &mut kit, host, &mut clients));
+                    let out = self.run_tool(call, &mut kit, host, &mut clients);
+                    let web = call.name == tools::SEARCH_TOOL
+                        || call.name == tools::FETCH_TOOL
+                        || call.name == video::WATCH
+                        || browser::is_browser_tool(&call.name)
+                        || kit.mcp.contains_key(&call.name);
+                    if web && !out.is_error {
+                        looked = true;
+                    }
+                    results.push(out);
                 }
                 if self.stopped() {
                     total.cancelled = true;
@@ -2552,10 +2629,67 @@ impl RainCore {
                     }
                 }
                 turns.push(back);
+                if looked && !pending.is_empty() {
+                    relay.on_text(std::mem::take(&mut pending));
+                }
                 if let Some(checkpoint) = opts.checkpoint {
                     checkpoint(&turns);
                 }
             }
+        }
+        if !pending.is_empty() {
+            relay.on_text(std::mem::take(&mut pending));
+        }
+        // A chat reply reads like texts from a friend: an essay nobody asked
+        // for is rewritten once into a few short bubbles.
+        if opts.chat.is_some()
+            && !opts.job
+            && !total.cancelled
+            && !self.stopped()
+            && bubbles::wordy(&total.text)
+            && !bubbles::asked_for_length(&asked)
+        {
+            let mut request = Request::new(vec![Turn::user(format!(
+                "{}\n\nThe person asked: {}\n\nYour reply:\n{}",
+                bubbles::SHORTEN,
+                asked,
+                total.text
+            ))])
+            .with_system(system.clone());
+            request.model = model_name.to_owned();
+            request.max_tokens = 1_500;
+            let mut started = false;
+            let mut on_text = |piece: &str| {
+                if !started {
+                    started = true;
+                    if !relay.on_text(bubbles::RESTART.into()) {
+                        return false;
+                    }
+                }
+                relay.on_text(piece.to_owned())
+            };
+            match model::call(&self.http, wire, &request, &mut on_text) {
+                Ok(short) if !short.text.trim().is_empty() && !short.cancelled => {
+                    total.usage.input += short.usage.input;
+                    total.usage.output += short.usage.output;
+                    total.text = short.text;
+                }
+                Ok(short) if short.cancelled => total.cancelled = true,
+                _ => {
+                    // Keep the long reply; put it back if a rewrite began.
+                    if started {
+                        relay.on_text(format!("{}{}", bubbles::RESTART, total.text));
+                    }
+                }
+            }
+        }
+        // No link the model wrote from its own head reaches the person.
+        let (cleaned, removed) = sources::clean(&total.text, &kit.seen);
+        if !removed.is_empty() {
+            total.text = cleaned;
+        }
+        if let Some(conv) = &opts.links {
+            sources::save(&self.db(), conv, &kit.seen, now());
         }
         Ok((total, kit.made))
     }
@@ -2677,8 +2811,26 @@ impl RainCore {
                 }
             }
         }
+        // Only what the person wrote and what tools returned count as seen;
+        // the model's own words are no source.
         for turn in turns {
-            kit.seen.add(&turn.text);
+            match turn.role {
+                TurnRole::User => {
+                    kit.seen.add(&turn.text);
+                    for r in &turn.tool_results {
+                        if !r.is_error {
+                            kit.seen.add(&r.content);
+                        }
+                    }
+                }
+                _ => {
+                    if let Some(raw) = &turn.raw {
+                        let mut urls = Vec::new();
+                        sources::urls_in_raw(raw, &mut urls);
+                        urls.iter().for_each(|u| kit.seen.add_url(u));
+                    }
+                }
+            }
         }
         Ok(kit)
     }
@@ -2786,6 +2938,21 @@ impl RainCore {
                 let Some(dir) = kit.made_dir.clone() else {
                     return result("Files can't be made here.".into(), true);
                 };
+                let unseen = if call.name == docs::image::MAKE_IMAGE {
+                    Vec::new()
+                } else {
+                    sources::unseen_in(input, &kit.seen)
+                };
+                if !unseen.is_empty() {
+                    return result(
+                        format!(
+                            "Not made: these links weren't found by a search or opened in this chat, so they may not be real: {}. \
+                             Search first and use only the links the search or the pages give, or leave links out.",
+                            unseen.join(", ")
+                        ),
+                        true,
+                    );
+                }
                 if kit.made.len() >= attach::MAX_PER_MESSAGE {
                     return result(
                         "That's as many files as one reply can carry. Finish this reply, then make the rest."

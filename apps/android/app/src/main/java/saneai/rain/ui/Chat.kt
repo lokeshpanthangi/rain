@@ -556,6 +556,10 @@ class ChatController(private val app: RainApp, private val scope: CoroutineScope
 
         override fun onText(text: String): Boolean {
             sofar.append(text)
+            // RAIN dropped what came so far (a try it checked and sent back,
+            // or a long reply being made short): start the bubble again.
+            val restart = sofar.lastIndexOf(RESTART)
+            if (restart >= 0) sofar.delete(0, restart + RESTART.length)
             // The note on which tools earlier replies used is for the model alone.
             latest = sofar.toString().replace(NOTE, "").trimEnd()
             if (queued.compareAndSet(false, true)) {
@@ -575,6 +579,8 @@ class ChatController(private val app: RainApp, private val scope: CoroutineScope
     }
 
     private companion object {
+        /** Sent by the core when the words so far are to be dropped. */
+        const val RESTART = "[[restart]]"
         /** A "[Tools used…]" or "[Note for you…]" note, finished or still arriving. */
         val NOTE = Regex("""\[(tools used|note for you)[^\]]*(\]|$)""", RegexOption.IGNORE_CASE)
     }

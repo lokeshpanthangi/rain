@@ -363,6 +363,17 @@ const MIGRATIONS: &[&str] = &[
     );
     CREATE INDEX job_by_conversation ON job (conversation_id);
     ",
+    // 17: links a chat really saw (typed by the person, found by a search,
+    // read on a page or from a connection). Only these may be given as
+    // links or sources in that chat's replies and documents.
+    "
+    CREATE TABLE link_seen (
+        conversation_id TEXT NOT NULL REFERENCES conversation (id) ON DELETE CASCADE,
+        url             TEXT NOT NULL,
+        at              INTEGER NOT NULL,
+        PRIMARY KEY (conversation_id, url)
+    );
+    ",
 ];
 
 /// Open (or create) the database at `path` and bring its schema up to date.

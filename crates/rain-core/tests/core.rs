@@ -902,7 +902,7 @@ fn claude_gets_its_own_web_tools_unless_web_access_is_off() {
     );
     core.send_message(
         chat.id.clone(),
-        "news?".into(),
+        "hello?".into(),
         claude(&base),
         Arc::new(Collect::default()),
         None,
@@ -3453,4 +3453,179 @@ fn rainmo_is_set_in_settings() {
         (5, true, false)
     );
     assert!(core.set_rainmo(7, false, false).is_err());
+}
+
+fn ask(core: &RainCore, chat: &str, text: &str, base: &str) -> (rain_core::Message, Arc<Collect>) {
+    let listener = Arc::new(Collect::default());
+    let reply = core
+        .send_message(
+            chat.to_owned(),
+            text.into(),
+            home_model(base),
+            listener.clone(),
+            None,
+            Some(Arc::new(Host::default())),
+            vec![],
+        )
+        .expect("send");
+    (reply, listener)
+}
+
+#[test]
+fn links_nobody_found_are_taken_out_of_a_reply() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create").id;
+    let (base, server) = serve_many(vec![(
+        "200 OK",
+        "text/event-stream",
+        text_reply(
+            "Try [the guide](https://made.up/guide) or https://fake.example/x.\n[[next]]\nYour page is https://mine.example/a.",
+        ),
+    )]);
+    let (reply, _) = ask(&core, &chat, "hi, my page is https://mine.example/a", &base);
+    server.join().expect("server");
+    assert!(!reply.text.contains("made.up"), "{}", reply.text);
+    assert!(!reply.text.contains("fake.example"), "{}", reply.text);
+    assert!(reply.text.contains("the guide"), "{}", reply.text);
+    // A link the person gave stays.
+    assert!(
+        reply.text.contains("https://mine.example/a"),
+        "{}",
+        reply.text
+    );
+}
+
+#[test]
+fn a_document_with_made_up_links_is_not_made() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create").id;
+    let doc = |content: &str| {
+        tool_call_reply(
+            "make_document",
+            &serde_json::json!({ "kind": "pdf", "title": "G20", "content": content }).to_string(),
+        )
+    };
+    let (base, server) = serve_many(vec![
+        (
+            "200 OK",
+            "text/event-stream",
+            doc(
+                "# G20\n- [Ministers meet](https://news.example/g20)\n- [TASS](https://tass.example/made-up)",
+            ),
+        ),
+        (
+            "200 OK",
+            "text/event-stream",
+            doc("# G20\n- [Ministers meet](https://news.example/g20)"),
+        ),
+        ("200 OK", "text/event-stream", text_reply("It's attached.")),
+    ]);
+    let (reply, _) = ask(
+        &core,
+        &chat,
+        "Make a PDF that points to https://news.example/g20",
+        &base,
+    );
+    let requests = server.join().expect("server");
+    assert_eq!(requests.len(), 3);
+    assert!(requests[1].contains("Not made"), "{}", requests[1]);
+    assert!(requests[1].contains("tass.example"), "{}", requests[1]);
+    let names: Vec<String> = reply.attachments.iter().map(|a| a.name.clone()).collect();
+    assert_eq!(names, ["G20.pdf"]);
+}
+
+#[test]
+fn an_ask_for_sources_is_searched_before_anything_shows() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create").id;
+    let (base, server) = serve_many(vec![
+        (
+            "200 OK",
+            "text/event-stream",
+            text_reply("Here's the G20 news: [TASS](https://tass.example/g20)."),
+        ),
+        (
+            "200 OK",
+            "text/event-stream",
+            text_reply("I couldn't search just now, so I have no sources yet."),
+        ),
+    ]);
+    let (reply, listener) = ask(&core, &chat, "Give me the G20 news with sources", &base);
+    let requests = server.join().expect("server");
+    assert_eq!(requests.len(), 2);
+    assert!(requests[1].contains("A check from RAIN"), "{}", requests[1]);
+    assert_eq!(
+        reply.text,
+        "I couldn't search just now, so I have no sources yet."
+    );
+    // The written-from-memory answer never reached the screen.
+    assert!(!listener.joined().contains("tass"), "{}", listener.joined());
+}
+
+#[test]
+fn a_reply_cant_say_it_searched_when_nothing_ran() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create").id;
+    let (base, server) = serve_many(vec![
+        (
+            "200 OK",
+            "text/event-stream",
+            text_reply("I searched the web and read three articles. All good."),
+        ),
+        (
+            "200 OK",
+            "text/event-stream",
+            text_reply("All good, as far as I know."),
+        ),
+    ]);
+    let (reply, listener) = ask(&core, &chat, "is the bridge open", &base);
+    let requests = server.join().expect("server");
+    assert_eq!(requests.len(), 2);
+    assert!(
+        requests[1].contains("you haven't searched"),
+        "{}",
+        requests[1]
+    );
+    assert_eq!(reply.text, "All good, as far as I know.");
+    // The screen was told to drop the first try.
+    assert!(listener.joined().contains("[[restart]]"));
+}
+
+#[test]
+fn an_essay_nobody_asked_for_comes_back_as_short_texts() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create").id;
+    let essay = "Your week has a lot going on. ".repeat(10);
+    let (base, server) = serve_many(vec![
+        ("200 OK", "text/event-stream", text_reply(&essay)),
+        (
+            "200 OK",
+            "text/event-stream",
+            text_reply("Busy week.\n[[next]]\nThree meetings and a trip."),
+        ),
+    ]);
+    let (reply, listener) = ask(&core, &chat, "how's my week", &base);
+    let requests = server.join().expect("server");
+    assert_eq!(requests.len(), 2);
+    assert!(
+        requests[1].contains("Rewrite your reply"),
+        "{}",
+        requests[1]
+    );
+    assert_eq!(
+        reply.parts,
+        vec![
+            "Busy week.".to_owned(),
+            "Three meetings and a trip.".to_owned()
+        ]
+    );
+    let shown = listener.joined();
+    let after = shown.rsplit("[[restart]]").next().unwrap_or_default();
+    assert!(after.starts_with("Busy week."), "{shown}");
+
+    // A plan they asked for stays as long as it is.
+    let (base, server) = serve_many(vec![("200 OK", "text/event-stream", text_reply(&essay))]);
+    let (reply, _) = ask(&core, &chat, "Write a detailed plan for my week", &base);
+    assert_eq!(server.join().expect("server").len(), 1);
+    assert!(reply.text.len() > 250);
 }

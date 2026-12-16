@@ -106,6 +106,10 @@ fn dynamic_filtering(model: &str) -> bool {
 #[derive(Debug, Default)]
 pub(crate) struct Seen {
     text: String,
+    /// Every address seen, made comparable by [`crate::sources::normal`].
+    urls: std::collections::HashSet<String>,
+    /// Addresses first seen in this run, to keep for the chat.
+    fresh: Vec<String>,
 }
 
 impl Seen {
@@ -115,6 +119,43 @@ impl Seen {
             self.text.push_str(&text.to_lowercase());
             self.text.push('\n');
         }
+        for link in crate::sources::links(text) {
+            self.add_url(&link.url);
+        }
+    }
+
+    /// One address a search, a page or the person gave.
+    pub(crate) fn add_url(&mut self, url: &str) {
+        let key = crate::sources::normal(url);
+        if key.is_empty() || self.urls.len() > 5_000 {
+            return;
+        }
+        if self.urls.insert(key) {
+            self.fresh.push(url.trim().to_owned());
+            if self.text.len() < 400_000 {
+                self.text.push_str(&url.to_lowercase());
+                self.text.push('\n');
+            }
+        }
+    }
+
+    /// Addresses first seen in this run.
+    pub(crate) fn fresh(&self) -> &[String] {
+        &self.fresh
+    }
+
+    /// Whether `url` may be given as a link or a source: that exact page
+    /// was seen, or it is a site's front page and the site was named.
+    pub(crate) fn cites(&self, url: &str) -> bool {
+        let key = crate::sources::normal(url);
+        if key.is_empty() {
+            return false;
+        }
+        if self.urls.contains(&key) {
+            return true;
+        }
+        let front = !key.contains('/') && !key.contains('?');
+        front && key.contains('.') && self.text.contains(&key)
     }
 
     /// Whether `url` came from the conversation: the exact address, or for
