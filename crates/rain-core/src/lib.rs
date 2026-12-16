@@ -2384,6 +2384,12 @@ impl RainCore {
         Ok(assistant_name(&self.db())?)
     }
 
+    /// The name on an approval card. Read on its own line, so the database
+    /// is never locked while the card waits for the person.
+    pub(crate) fn card_name(&self) -> String {
+        assistant_name(&self.db()).unwrap_or_default()
+    }
+
     // --- Models on the phone ---------------------------------------------------
 
     /// Where downloaded models are kept. Android passes its app folder on
@@ -3889,7 +3895,7 @@ impl RainCore {
                     details.push_str(&format!("\nStops when: {when}"));
                 }
                 let allowed = host.approve(ToolApproval {
-                    connection: assistant_name(&self.db()).unwrap_or_default(),
+                    connection: self.card_name(),
                     action: "Add a scheduled task".into(),
                     details,
                 });
@@ -4016,7 +4022,7 @@ impl RainCore {
                         after.rule
                     );
                     let allowed = host.approve(ToolApproval {
-                        connection: assistant_name(&self.db()).unwrap_or_default(),
+                        connection: self.card_name(),
                         action: "Change a scheduled task".into(),
                         details,
                     });
@@ -4052,7 +4058,7 @@ impl RainCore {
                     return Err("Routines can only be deleted while the person is here.".into());
                 };
                 let allowed = host.approve(ToolApproval {
-                    connection: assistant_name(&self.db()).unwrap_or_default(),
+                    connection: self.card_name(),
                     action: "Delete a scheduled task".into(),
                     details: format!("{}\nEach run: {}\n{}", r.title, r.prompt, r.rule),
                 });

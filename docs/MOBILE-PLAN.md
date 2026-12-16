@@ -486,6 +486,14 @@ now").
   shows the card, and Allow finishes it; then the main chat still answers.
   `older_routine_runs_go_hidden_and_routines_get_a_kind` moves a 1.0.6
   database up and checks the old runs go hidden and each routine gets its kind.
+- Found by that check: while an approval card waited, the database stayed
+  locked (the assistant's name for the card was read inside the call, so
+  its lock lived until the card was answered). The approval note could not
+  be built, the run hung, and the rest of the app could not read anything
+  until the five minutes ran out. Same for the chat's add, change and delete
+  of a scheduled task and for "Forget everything". Now the name is read on its
+  own line (`card_name`); `a_routine_from_chat_needs_the_persons_yes` reads the
+  data from inside the card and hangs on the old code.
 - Tests: `a_routine_whose_words_read_like_a_command_gets_a_nudge_and_stays_on`
   (fails on the old code), `a_notify_routine_sends_its_line_with_no_model_call`,
   `older_routines_are_notify_when_they_only_nudge`.

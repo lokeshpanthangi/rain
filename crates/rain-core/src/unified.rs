@@ -596,7 +596,7 @@ impl RainCore {
             return Ok(());
         }
         let allowed = host.approve(ToolApproval {
-            connection: crate::assistant_name(&self.db()).unwrap_or_default(),
+            connection: self.card_name(),
             action: "Forget everything in memory".into(),
             details: format!(
                 "All {} notes about you will be deleted. You can't undo this here.",

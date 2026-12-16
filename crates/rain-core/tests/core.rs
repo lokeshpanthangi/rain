@@ -825,6 +825,10 @@ fn serve_many(
 struct Host {
     secrets: Mutex<std::collections::HashMap<String, String>>,
     allow: bool,
+    /// When set, the card reads the app's data while it waits, as the
+    /// phone does; what it read (or that it hung) is kept here.
+    reads_while_asking: Option<Arc<RainCore>>,
+    read_while_asking: Mutex<Vec<String>>,
     asked: Mutex<Vec<ToolApproval>>,
     activity: Mutex<Vec<String>>,
     reminder_syncs: Mutex<u32>,
@@ -872,6 +876,19 @@ impl ToolHost for Host {
         };
     }
     fn approve(&self, request: ToolApproval) -> bool {
+        if let Some(core) = &self.reads_while_asking {
+            let core = core.clone();
+            let (tx, rx) = std::sync::mpsc::channel();
+            std::thread::spawn(move || {
+                let _ = tx.send(core.routines().map(|r| r.len()));
+            });
+            let got = match rx.recv_timeout(std::time::Duration::from_secs(5)) {
+                Ok(Ok(n)) => format!("{n} routines"),
+                Ok(Err(e)) => format!("error {e:?}"),
+                Err(_) => "hung".to_owned(),
+            };
+            self.read_while_asking.lock().expect("lock").push(got);
+        }
         self.asked.lock().expect("lock").push(request);
         self.allow
     }
@@ -1627,7 +1644,11 @@ fn a_routine_from_chat_needs_the_persons_yes() {
         ),
         ("200 OK", "text/event-stream", text_reply("Okay.")),
     ]);
-    let host = Arc::new(Host::default());
+    // The card reads the app's data while it waits: that must not hang.
+    let host = Arc::new(Host {
+        reads_while_asking: Some(core.clone()),
+        ..Host::default()
+    });
     core.send_message(
         chat.id.clone(),
         "news every day".into(),
@@ -1646,6 +1667,11 @@ fn a_routine_from_chat_needs_the_persons_yes() {
     assert_eq!(asked[0].action, "Add a scheduled task");
     assert!(asked[0].details.contains("Every day"));
     drop(asked);
+    assert_eq!(
+        *host.read_while_asking.lock().expect("lock"),
+        vec!["0 routines".to_owned()],
+        "the database stayed locked while the card waited"
+    );
 
     let (base, server) = serve_many(vec![
         (
