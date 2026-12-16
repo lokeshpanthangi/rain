@@ -124,11 +124,11 @@ import saneai.rain.ui.ChatPane
 import saneai.rain.ui.CircleButton
 import saneai.rain.ui.agentGlow
 import saneai.rain.ui.ConnectionsPage
-import saneai.rain.ui.CurlMark
+import saneai.rain.ui.RainMark
 import saneai.rain.ui.GroupLabel
 import saneai.rain.ui.HGap
 import saneai.rain.ui.LeafDot
-import saneai.rain.ui.MarkMotion
+import saneai.rain.ui.Mood
 import saneai.rain.ui.MemoryScreen
 import saneai.rain.ui.MessageBar
 import saneai.rain.ui.Onboarding
@@ -873,7 +873,7 @@ private fun Drawer(
                 .padding(horizontal = 14.dp, vertical = 16.dp),
         ) {
             Row(Modifier.padding(start = 8.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-                CurlMark(32.dp, motion = MarkMotion.Idle)
+                RainMark(32.dp, mood = Mood.Ready)
                 HGap(12.dp)
                 Wordmark(size = 30)
             }

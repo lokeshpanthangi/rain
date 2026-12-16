@@ -279,6 +279,13 @@ The data was real; she had lost sight of her own searches.
 
 ## 1.0.5 Beta: passwords, codes and orders without handing back (Dec 16)
 
+- **Companion icon** (Nani picked it Dec 16, replaces the Curl): a leaf-green
+  pebble with two ink eyes. Launcher icon on a charcoal tile (#161814), themed
+  icon with the eyes cut out, status-bar icon to match. In the app `RainMark`
+  (ui/Mark.kt) shows nine moods tied to what Mira is doing: Ready (blinks),
+  Opening (first screen), Listening, Thinking, Working (a tool is running),
+  Waiting (asks for your yes, leaf rings), Done, Couldnt and Quiet. Less
+  motion shows each mood still. Motion spec: rain-mockup/icons/companion/README.md.
 - **Password and code box** (`browser_secret`): when a page needs a password
   or a sign-in code, Mira calls `browser_secret`. Android shows RAIN's own box
   (`ui/SecretDialog.kt`, secure window, no screenshots); what is typed goes
