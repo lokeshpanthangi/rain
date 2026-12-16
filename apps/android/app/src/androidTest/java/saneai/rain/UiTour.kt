@@ -24,7 +24,6 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -676,7 +675,8 @@ class UiTour {
             field.performTextInput("https://www.example.com/a/very/long/address/that/goes/on/and/on?with=words&and=more")
             settle()
             val box = bounds(field)
-            val wide = compose.onRoot().fetchSemanticsNode().boundsInRoot.width
+            // The browser is a dialog, a second root, so the screen width comes from the phone.
+            val wide = compose.activity.resources.displayMetrics.widthPixels.toFloat()
             check(box.width >= wide * 0.6f) { "The address box is ${box.width} of $wide wide while typing" }
             check(box.height <= 80 * compose.density.density * 1.6f) { "The address box is ${box.height} high while typing: it wraps" }
             check(count("Hand back") == 0) { "The buttons should give the address the bar while typing" }
