@@ -36,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -69,10 +70,9 @@ fun MapSheet(app: RainApp) {
     LaunchedEffect(plan) { Maps.web?.get()?.evaluateJavascript("window.show && show(${Maps.json(plan)})", null) }
     DisposableEffect(Unit) { onDispose { kept?.destroy() } }
 
-    Dialog(
-        onDismissRequest = { Maps.showing.value = false },
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
-    ) {
+    var tick by androidx.compose.runtime.remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+    if (v == 15) LaunchedEffect(Unit) { while (true) androidx.compose.runtime.withFrameNanos { tick = it } }
+    val sheet: @Composable () -> Unit = {
         Column(Modifier.fillMaxSize().background(Rain.bg).safeDrawingPadding()) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
@@ -92,7 +92,8 @@ fun MapSheet(app: RainApp) {
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp)
                     .then(if (v == 0 || v == 3 || v == 5) Modifier.clip(RoundedCornerShape(26.dp)) else Modifier)
-                    .semantics { contentDescription = "Map of the route" },
+                    .semantics { contentDescription = "Map of the route" }
+                    .then(if (v == 15) Modifier.drawWithContent { tick; drawContent() } else Modifier),
             ) {
                 if (kept != null) {
                     AndroidView(factory = { kept }, modifier = Modifier.fillMaxSize())
@@ -176,6 +177,17 @@ fun MapSheet(app: RainApp) {
                 )
             }
         }
+    }
+    if (v == 14) {
+        Box(Modifier.fillMaxSize().clickable(interactionSource = androidx.compose.foundation.interaction.MutableInteractionSource(), indication = null) {}) {
+            androidx.activity.compose.BackHandler { Maps.showing.value = false }
+            sheet()
+        }
+    } else {
+        Dialog(
+            onDismissRequest = { Maps.showing.value = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = v != 16),
+        ) { sheet() }
     }
 }
 
