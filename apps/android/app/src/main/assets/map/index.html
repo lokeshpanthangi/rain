@@ -29,7 +29,8 @@
   let map;
   try {
     map = new maplibregl.Map({container: "map", style: "style.json", center: [78.48, 17.39], zoom: 11,
-      attributionControl: {compact: true}, pitchWithRotate: false, dragRotate: false});
+      attributionControl: {compact: true}, pitchWithRotate: false, dragRotate: false,
+      canvasContextAttributes: location.hash === "#keep" ? {preserveDrawingBuffer: true} : location.hash === "#gl1" ? {contextType: "webgl"} : location.hash === "#noaa" ? {antialias: false, preserveDrawingBuffer: true, contextType: "webgl"} : {}});
   } catch (e) {
     report("error: " + e.message);
     throw e;

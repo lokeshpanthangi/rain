@@ -159,6 +159,10 @@ object Maps {
      */
     val drawn = MutableStateFlow("")
 
+    /** Probe only. */
+    @Volatile var hash = ""
+    @Volatile var web: java.lang.ref.WeakReference<android.webkit.WebView>? = null
+
     /** Reads the saved route. Off the main thread. */
     fun load(app: RainApp) {
         plan.value = runCatching { app.core.route() }.getOrNull()

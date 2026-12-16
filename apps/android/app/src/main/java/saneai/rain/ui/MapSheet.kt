@@ -110,7 +110,8 @@ fun MapSheet(app: RainApp) {
                 "RainMap",
             )
             Maps.drawn.value = ""
-            loadUrl("https://appassets.androidplatform.net/assets/map/index.html")
+            Maps.web = java.lang.ref.WeakReference(this)
+            loadUrl("https://appassets.androidplatform.net/assets/map/index.html" + Maps.hash)
         }
     }
     LaunchedEffect(plan) { web.evaluateJavascript("window.show && show(${Maps.json(plan)})", null) }
