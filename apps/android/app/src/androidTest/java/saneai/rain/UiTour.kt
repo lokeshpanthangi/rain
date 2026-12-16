@@ -719,6 +719,38 @@ class UiTour {
             compose.runOnUiThread { Browser.active.value = false }
             compose.waitUntil(15_000) { compose.onAllNodesWithText("Hand back").fetchSemanticsNodes().isEmpty() && compose.onAllNodesWithText("Take control").fetchSemanticsNodes().isEmpty() }
         }
+        step("password-box") {
+            // RAIN's own box (1.0.5): what is typed goes to the page, never to the assistant.
+            val ask = Browser.SecretAsk("password", "shop.example")
+            compose.runOnUiThread { Browser.secretAsk.value = ask }
+            waitFor("Fill in the password")
+            compose.onNodeWithContentDescription("Password").performTextInput("not-a-real-password")
+            settle()
+            text("Fill in the password").performClick()
+            compose.waitUntil(10_000) { ask.answer.isDone }
+            check(ask.answer.get() == "not-a-real-password") { "The password box didn't hand back what was typed" }
+            compose.waitUntil(10_000) { count("Fill in the password") == 0 }
+            compose.waitUntil(5_000) { !keyboardUp() }
+        }
+        step("order-card") {
+            // One card with item, seller and total; only Pay places the order.
+            val app = compose.activity.application as RainApp
+            val paid = java.util.concurrent.CompletableFuture<Boolean>()
+            Thread {
+                paid.complete(
+                    AppTools(app).approve(
+                        uniffi.rain_core.ToolApproval("Order", "Pay ₹1,299", "Steel bottle, 1 l\nSold by Hydra Store\nTotal ₹1,299\nOn shop.example"),
+                    ),
+                )
+            }.start()
+            waitFor("Pay ₹1,299")
+            waitFor("Sold by Hydra Store")
+            waitFor("Not now")
+            text("Pay ₹1,299").performClick()
+            compose.waitUntil(10_000) { paid.isDone }
+            check(paid.get()) { "Tapping Pay didn't give the yes" }
+            compose.waitUntil(10_000) { count("Pay ₹1,299") == 0 }
+        }
         step("chat-again") {
             tab("Chat").performClick()
             waitFor("Your day")

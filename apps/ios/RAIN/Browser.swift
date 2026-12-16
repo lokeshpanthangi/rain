@@ -349,6 +349,9 @@ final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate {
         case .show:
             if !hasPage() { return failed("No page is open. Open one first.") }
             _ = onMain { done in self.showing = true; done(true) }
+        case .secret:
+            // RAIN's own password box isn't on the iPhone yet: the person types it in the page.
+            return failed("On the iPhone the person types passwords and codes in the page themselves for now. Ask them to, then carry on.")
         case .close:
             break
         }

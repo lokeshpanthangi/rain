@@ -5,8 +5,10 @@
 //! The model sees a page as lines of text with numbered controls, like
 //! `[e4 button] Add to cart`, made by [`browser_script`] inside the page.
 //! Before a tap that could book, pay, send, post, sign up or accept terms,
-//! the person is asked. Password, card and code boxes are never typed into:
-//! the person types those themselves in the browser sheet.
+//! the person is asked; a pay or place-order tap shows one order card.
+//! Passwords and sign-in codes go through RAIN's own box straight into the
+//! page ([`SECRET`]), so the model never sees them. Card, UPI and bank
+//! boxes are never filled.
 
 use serde_json::{Value, json};
 
@@ -20,6 +22,7 @@ pub(crate) const SCROLL: &str = "browser_scroll";
 pub(crate) const BACK: &str = "browser_back";
 pub(crate) const SHOW: &str = "browser_show";
 pub(crate) const CLOSE: &str = "browser_close";
+pub(crate) const SECRET: &str = "browser_secret";
 
 /// Longest page text the model gets at once.
 const MAX_SNAPSHOT: usize = 9_000;
@@ -47,6 +50,14 @@ pub enum BrowserCommand {
     Show,
     /// Close the page and hide the browser. Sign-ins stay.
     Close,
+    /// Ask the person for a password or one-time code in RAIN's own box and
+    /// put what they type straight into this control. `kind` is "password"
+    /// or "code". The value never comes back: only the page after it.
+    Secret {
+        target: String,
+        kind: String,
+        site: String,
+    },
 }
 
 /// What the browser shows after a command.
@@ -472,6 +483,25 @@ const SCRIPT: &str = r#"(function () {
     box.dispatchEvent(new Event('change', { bubbles: true }));
     return JSON.stringify({ ok: true });
   }
+  // RAIN's own password or code box: the person's words go straight into
+  // the page's box here. Nothing about them is sent back.
+  function secret(ref, text) {
+    var el = find(ref);
+    var box = editable(el) ? el : null;
+    if (!box && el && el.querySelectorAll) {
+      var inside = el.querySelectorAll('input,textarea');
+      for (var i = 0; i < inside.length && !box; i++) if (editable(inside[i])) box = inside[i];
+    }
+    if (!box) return JSON.stringify({ error: 'That box is gone. Read the page again.' });
+    if (box.focus) box.focus();
+    try { if (box.select) box.select(); } catch (e) {}
+    var put = false;
+    try { put = document.execCommand('insertText', false, text); } catch (e) {}
+    if (!put || box.value !== text) setValue(box, text);
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+    box.dispatchEvent(new Event('change', { bubbles: true }));
+    return JSON.stringify({ ok: true });
+  }
   function pick(text) {
     var el = cur;
     var want = clean(text).toLowerCase(), hit = -1;
@@ -540,7 +570,7 @@ const SCRIPT: &str = r#"(function () {
     if (best) { best.scrollTop += (down ? 1 : -1) * best.clientHeight * 0.8; return JSON.stringify({ ok: true }); }
     return JSON.stringify({ ok: true, end: true });
   }
-  window.__rain = { snap: snap, tap: tap, type: type, scroll: scroll, where: where, focusFor: focusFor, key: key, fill: fill, pick: pick, took: took, enter: enter };
+  window.__rain = { snap: snap, tap: tap, type: type, scroll: scroll, where: where, focusFor: focusFor, key: key, fill: fill, pick: pick, took: took, enter: enter, secret: secret };
 })();"#;
 
 /// Words on a control that mean tapping it may commit the person to something.
@@ -672,6 +702,96 @@ fn suggestions(snapshot: &str, typed: &str) -> Option<String> {
     (!found.is_empty()).then(|| found.join("\n"))
 }
 
+/// True when a button's words say it pays or places an order.
+pub(crate) fn pays(label: &str) -> bool {
+    let lower = label.to_lowercase();
+    let words: Vec<&str> = lower
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .collect();
+    words.contains(&"pay")
+        || lower.contains("place order")
+        || lower.contains("place your order")
+        || lower.contains("buy now")
+        || lower.contains("confirm order")
+        || lower.contains("complete purchase")
+        || lower.contains("complete order")
+        || lower.contains("submit order")
+}
+
+/// The digits of an amount, so "₹1,299.00" and "Rs. 1299" read the same.
+fn amount_digits(text: &str) -> String {
+    let trimmed = text.trim();
+    let main = match trimmed.rsplit_once('.') {
+        Some((head, tail)) if tail.len() == 2 && tail.chars().all(|c| c.is_ascii_digit()) => head,
+        _ => trimmed,
+    };
+    main.chars().filter(char::is_ascii_digit).collect()
+}
+
+/// The one card a pay or place-order tap waits on: the item, seller and
+/// total as the model read them, checked against the page itself.
+fn order_card(input: &Value, page: &str, site: &str) -> Result<ToolApproval, String> {
+    let order = &input["order"];
+    let field = |k: &str| order[k].as_str().map(str::trim).unwrap_or("").to_owned();
+    let (item, seller, total) = (field("item"), field("seller"), field("total"));
+    if item.is_empty() || total.is_empty() {
+        return Err(
+            "Before this tap, read the order summary and give `order` with the item, the seller \
+             and the total exactly as the page shows them. RAIN shows the person one card with \
+             those, and their tap on Pay is the yes."
+                .into(),
+        );
+    }
+    let want = amount_digits(&total);
+    let on_page = page
+        .split(|c: char| !(c.is_ascii_digit() || c == ',' || c == '.'))
+        .any(|run| !run.is_empty() && amount_digits(run) == want);
+    if want.is_empty() || !on_page {
+        return Err(format!(
+            "The total you gave ({total}) isn't on the page. Read the page again and give the \
+             total it shows."
+        ));
+    }
+    Ok(ToolApproval {
+        connection: "Order".into(),
+        action: format!("Pay {total}"),
+        details: format!(
+            "{item}\n{}\nTotal {total}\nOn {site}",
+            if seller.is_empty() {
+                "Seller not shown".to_owned()
+            } else {
+                format!("Sold by {seller}")
+            }
+        ),
+    })
+}
+
+/// True when a box is for a card, a UPI PIN or a bank code, which RAIN
+/// never fills or reads, whatever it is asked.
+pub(crate) fn money_box(label: &str) -> bool {
+    let lower = label.to_lowercase();
+    let words: Vec<&str> = lower
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .collect();
+    let has = |w: &str| words.contains(&w);
+    has("upi")
+        || has("pin")
+        || has("mpin")
+        || has("ipin")
+        || has("tpin")
+        || has("cvv")
+        || has("cvc")
+        || has("card")
+        || has("expiry")
+        || has("netbanking")
+        || has("atm")
+        || has("bank")
+        || lower.contains("3d secure")
+        || lower.contains("security code")
+}
+
 /// True when text looks like a card number: 13 to 19 digits, spaces allowed.
 fn looks_like_card(text: &str) -> bool {
     let digits: String = text
@@ -728,12 +848,23 @@ pub(crate) fn browser_tools() -> Vec<rain_llm::Tool> {
             "Tap the browser's page: a control by its ref, or, when it isn't listed (a choice in \
              an open list, a date, a menu entry), the words on it as `text`. The person is asked \
              before a tap that could book, buy, pay, send, post, sign up, delete or accept terms. \
-             Never tap through what they didn't ask for.",
+             A pay or place-order button also needs `order` (item, seller, total from the page): \
+             RAIN shows them one card, and only their tap on Pay places it. Never tap through \
+             what they didn't ask for.",
             json!({
                 "type": "object",
                 "properties": {
                     "ref": reference,
-                    "text": { "type": "string", "description": "The words shown on the thing to tap, when it has no ref" }
+                    "text": { "type": "string", "description": "The words shown on the thing to tap, when it has no ref" },
+                    "order": {
+                        "type": "object",
+                        "description": "Needed for a pay or place-order button: the order as the page shows it",
+                        "properties": {
+                            "item": { "type": "string" },
+                            "seller": { "type": "string" },
+                            "total": { "type": "string", "description": "The total to pay, as the page shows it, like ₹1,299" }
+                        }
+                    }
                 }
             }),
         ),
@@ -742,9 +873,9 @@ pub(crate) fn browser_tools() -> Vec<rain_llm::Tool> {
             "Type into a box on the browser's page letter by letter, so the page's suggestions \
              appear (it taps the box first, or the field that opens a search panel, like From or \
              To). Matching choices come back; tap the right one when a box needs a pick. In a \
-             drop-down it picks the choice with these words. Private boxes (passwords, card \
-             numbers, codes, PINs) are never typed into: show the browser so the person types \
-             those. `submit` presses Enter after.",
+             drop-down it picks the choice with these words. Never for passwords or one-time \
+             codes: use browser_secret for those. Card numbers, CVV, UPI PINs and bank codes are \
+             never typed. `submit` presses Enter after.",
             json!({
                 "type": "object",
                 "properties": {
@@ -767,9 +898,25 @@ pub(crate) fn browser_tools() -> Vec<rain_llm::Tool> {
         ),
         assist::tool(
             SHOW,
-            "Open the browser on the person's screen, so they can watch or take over: to sign \
-             in, type a password, card or code, or do a step that is theirs.",
+            "Open the browser on the person's screen, so they can watch, or do a step that is \
+             theirs. For a password or one-time code, use browser_secret instead.",
             json!({ "type": "object", "properties": {} }),
+        ),
+        assist::tool(
+            SECRET,
+            "A password or one-time code box on the page: RAIN asks the person in its own \
+             private box and puts what they type straight into the page. You never see it, so \
+             never ask them for it in the chat, and don't tell them to do it themselves. Codes \
+             that came by text are filled in for them when they allow it. Not for card numbers, \
+             CVV, UPI PINs or bank codes: those stay in their bank or UPI app.",
+            json!({
+                "type": "object",
+                "properties": {
+                    "ref": reference,
+                    "kind": { "type": "string", "enum": ["password", "code"] }
+                },
+                "required": ["ref", "kind"]
+            }),
         ),
         assist::tool(
             CLOSE,
@@ -781,7 +928,7 @@ pub(crate) fn browser_tools() -> Vec<rain_llm::Tool> {
 }
 
 pub(crate) fn is_browser_tool(name: &str) -> bool {
-    [OPEN, READ, TAP, TYPE, SCROLL, BACK, SHOW, CLOSE].contains(&name)
+    [OPEN, READ, TAP, TYPE, SCROLL, BACK, SHOW, CLOSE, SECRET].contains(&name)
 }
 
 /// The browser's part of a chat: what the model last read there.
@@ -837,14 +984,19 @@ impl Session {
                     );
                 }
                 if asks_first(&words) {
-                    let allowed = host.approve(ToolApproval {
-                        connection: "Browser".into(),
-                        action: format!("Tap “{}”", short(&words)),
-                        details: format!(
-                            "On {}. This may book, pay, send, post, sign up or accept terms for you.",
-                            site(&self.url())
-                        ),
-                    });
+                    let ask = if pays(&words) {
+                        order_card(input, &self.last, &site(&self.url()))?
+                    } else {
+                        ToolApproval {
+                            connection: "Browser".into(),
+                            action: format!("Tap “{}”", short(&words)),
+                            details: format!(
+                                "On {}. This may book, pay, send, post, sign up or accept terms for you.",
+                                site(&self.url())
+                            ),
+                        }
+                    };
+                    let allowed = host.approve(ask);
                     if !allowed {
                         return Err("The person said no, so nothing was tapped. Don't try \
                                     another way to do the same thing."
@@ -867,14 +1019,19 @@ impl Session {
                     return Err("That control is turned off on the page.".into());
                 }
                 if asks_first(&c.label) {
-                    let allowed = host.approve(ToolApproval {
-                        connection: "Browser".into(),
-                        action: format!("Tap “{}”", c.label),
-                        details: format!(
-                            "On {}. This may book, pay, send, post, sign up or accept terms for you.",
-                            site(&self.url())
-                        ),
-                    });
+                    let ask = if pays(&c.label) {
+                        order_card(input, &self.last, &site(&self.url()))?
+                    } else {
+                        ToolApproval {
+                            connection: "Browser".into(),
+                            action: format!("Tap “{}”", c.label),
+                            details: format!(
+                                "On {}. This may book, pay, send, post, sign up or accept terms for you.",
+                                site(&self.url())
+                            ),
+                        }
+                    };
+                    let allowed = host.approve(ask);
                     if !allowed {
                         return Err("The person said no, so nothing was tapped. Don't try \
                                     another way to do the same thing."
@@ -895,8 +1052,10 @@ impl Session {
                 };
                 if c.flags.iter().any(|f| f == "private") || looks_like_card(&text) {
                     return Err(
-                        "That's a password, card or code box. RAIN never types those: \
-                                show the browser and ask the person to type it themselves."
+                        "That's a password, card or code box, and RAIN never types those itself. \
+                                For a password or one-time code, use browser_secret: the person \
+                                types it in RAIN's own box. Card numbers, CVV, UPI PINs and bank \
+                                codes stay with them."
                             .into(),
                     );
                 }
@@ -925,6 +1084,38 @@ impl Session {
             },
             BACK => BrowserCommand::Back,
             SHOW => BrowserCommand::Show,
+            SECRET => {
+                let target = target()?;
+                let kind = if input["kind"].as_str() == Some("code") {
+                    "code"
+                } else {
+                    "password"
+                };
+                let Some(c) = control(&self.last, &target) else {
+                    return Err(format!(
+                        "There's no {target} on the page you read last. Read it again."
+                    ));
+                };
+                let here = site(&self.url());
+                if money_box(&c.label) || crate::codes::money_site(&here) {
+                    return Err(
+                        "That's a card, UPI or bank box. Those stay with the person, in their \
+                         bank or UPI app; RAIN never fills or reads them. Tell them in one line \
+                         that this step is theirs, and carry on after it."
+                            .into(),
+                    );
+                }
+                host.on_activity(if kind == "code" {
+                    "Waiting for the code".into()
+                } else {
+                    "Waiting for your password".into()
+                });
+                BrowserCommand::Secret {
+                    target,
+                    kind: kind.into(),
+                    site: here,
+                }
+            }
             CLOSE => {
                 host.browser(BrowserCommand::Close);
                 self.last.clear();
@@ -944,7 +1135,9 @@ impl Session {
         }
         if let Some(e) = page.error.as_deref().filter(|e| !e.is_empty()) {
             return Err(if e == "private" {
-                "That's a password, card or code box; the person types those themselves.".into()
+                "That's a password, card or code box. For a password or one-time code, use \
+                 browser_secret; card, UPI and bank codes stay with the person."
+                    .into()
             } else {
                 e.to_owned()
             });
@@ -953,7 +1146,12 @@ impl Session {
         self.url = page.url.clone();
         let text = page_text(&page);
         seen.add(&text);
-        Ok(if name == SHOW {
+        Ok(if name == SECRET {
+            format!(
+                "The person typed it into the page in RAIN's own box; you never see it. Carry \
+                 on: tap the button that sends it.\n\n{text}"
+            )
+        } else if name == SHOW {
             format!("The browser is on the person's screen now.\n\n{text}")
         } else if name == TYPE {
             let typed = input["text"].as_str().unwrap_or("");

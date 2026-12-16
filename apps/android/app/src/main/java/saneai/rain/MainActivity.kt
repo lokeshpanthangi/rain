@@ -319,6 +319,7 @@ private fun Root(app: RainApp) {
             }
         }
         AskFirstDialog()
+        saneai.rain.ui.SecretDialog()
         BrowserSheet(name)
         saneai.rain.ui.MapSheet(app)
     }

@@ -8450,6 +8450,13 @@ public enum BrowserCommand: Equatable, Hashable {
      * Close the page and hide the browser. Sign-ins stay.
      */
     case close
+    /**
+     * Ask the person for a password or one-time code in RAIN's own box and
+     * put what they type straight into this control. `kind` is "password"
+     * or "code". The value never comes back: only the page after it.
+     */
+    case secret(target: String, kind: String, site: String
+    )
 
 
 
@@ -8490,6 +8497,9 @@ public struct FfiConverterTypeBrowserCommand: FfiConverterRustBuffer {
         case 7: return .show
         
         case 8: return .close
+        
+        case 9: return .secret(target: try FfiConverterString.read(from: &buf), kind: try FfiConverterString.read(from: &buf), site: try FfiConverterString.read(from: &buf)
+        )
         
         default: throw UniffiInternalError.unexpectedEnumCase
         }
@@ -8536,6 +8546,13 @@ public struct FfiConverterTypeBrowserCommand: FfiConverterRustBuffer {
         case .close:
             writeInt(&buf, Int32(8))
         
+        
+        case let .secret(target,kind,site):
+            writeInt(&buf, Int32(9))
+            FfiConverterString.write(target, into: &buf)
+            FfiConverterString.write(kind, into: &buf)
+            FfiConverterString.write(site, into: &buf)
+            
         }
     }
 }

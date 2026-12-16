@@ -259,3 +259,44 @@ The data was real; she had lost sight of her own searches.
   `mira_keeps_sight_of_what_she_looked_up_even_after_a_long_chat`,
   `a_background_jobs_report_says_what_the_job_looked_up`,
   `an_ask_for_sources_is_searched_before_anything_shows`.
+
+### Also in 1.0.4 (shipped inside 1.0.5)
+
+- **Route map** shows streets again: the map WebView fills its card
+  (MATCH_PARENT) and the canvas is resized after the first draw. The screen walk
+  counts map colours (at least 6).
+- **Browser address bar**: while typing, the box takes the whole bar on one line
+  with Cancel; the keyboard goes away when it closes. More → Desktop view /
+  Mobile view, kept per site.
+- **Finishing research** (`effort.rs`): "check 10 sites" sets a goal; RAIN
+  counts its searches and opened pages, holds a reply that stops short and
+  nudges Mira on (up to 6 times), and moves the rest to a background job with
+  the count so far. Shopping asks open product pages. Replies may not end with
+  "Shall I open…?" when the person already asked. A step-by-step checklist goes
+  with the ask. Tests: `an_ask_for_a_number_of_sites_is_held_to_it`,
+  `asking_whether_to_open_what_was_asked_for_gets_it_done`,
+  `a_short_answer_at_the_end_of_the_chat_turns_into_a_job`.
+
+## 1.0.5 Beta: passwords, codes and orders without handing back (Dec 16)
+
+- **Password and code box** (`browser_secret`): when a page needs a password
+  or a sign-in code, Mira calls `browser_secret`. Android shows RAIN's own box
+  (`ui/SecretDialog.kt`, secure window, no screenshots); what is typed goes
+  straight into the page's field through `window.__rain.secret` (codes through
+  the code-box filler, which handles split boxes). The model only hears that it
+  was typed; nothing is kept. For a code, Android's one-message consent (or
+  text reading, where allowed) fills it without typing.
+- **Card, UPI and bank boxes** stay with the person: `browser_secret` refuses
+  them (by label, and on money sites), and `browser_type` still never types
+  into private boxes.
+- **Orders**: a pay or place-order tap needs `order` {item, seller, total}. The
+  total has to be on the page (digits compared, so ₹1,299.00 = Rs 1299). The
+  person sees one order card (`AskFirstDialog` OrderCard) and only their tap on
+  Pay places it; Not now or no answer in 5 minutes is a no.
+- **Prompt**: Mira no longer asks the person to take control for passwords,
+  codes or checkout; UPI PINs and bank codes still stay in their bank or UPI app.
+- iPhone: `browser_secret` says the person types it themselves for now.
+- Tests: `a_password_goes_from_rains_box_to_the_page_and_never_to_the_model`
+  (the typed value never appears in any model request),
+  `paying_waits_on_one_order_card_with_the_pages_own_total`; screen walk steps
+  `password-box` and `order-card`.

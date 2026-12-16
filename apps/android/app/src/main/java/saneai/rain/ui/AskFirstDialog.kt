@@ -30,6 +30,10 @@ fun AskFirstDialog() {
     val asking by AppTools.asking.collectAsState()
     asking?.let { ask ->
         Dialog(onDismissRequest = { ask.refuse() }) {
+            if (ask.request.connection == "Order") {
+                OrderCard(ask.request.action, ask.request.details, { ask.allow() }, { ask.refuse() })
+                return@Dialog
+            }
             Surface(color = Rain.s1, shape = RoundedCornerShape(30.dp)) {
                 Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     WaitsForYou()
@@ -63,3 +67,38 @@ fun AskFirstDialog() {
 /** "create_issue" reads as "Create issue". */
 private fun actionTitle(action: String): String =
     action.replace('_', ' ').replace('-', ' ').trim().replaceFirstChar { it.uppercase() }
+
+/**
+ * One card before an order is placed: the item, the seller and the total,
+ * read from the page and checked against it. Only a tap on Pay places it.
+ */
+@Composable
+private fun OrderCard(action: String, details: String, pay: () -> Unit, notNow: () -> Unit) {
+    val lines = details.lines().filter { it.isNotBlank() }
+    val item = lines.firstOrNull().orEmpty()
+    val seller = lines.firstOrNull { it.startsWith("Sold by") || it == "Seller not shown" }
+    val total = lines.firstOrNull { it.startsWith("Total ") }?.removePrefix("Total ")
+    val site = lines.firstOrNull { it.startsWith("On ") }
+    Surface(color = Rain.s1, shape = RoundedCornerShape(30.dp)) {
+        Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            WaitsForYou()
+            Text("Your order" + (site?.let { " · " + it.removePrefix("On ") } ?: ""), color = Rain.muted, fontSize = 15.sp)
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .background(Rain.field, RoundedCornerShape(18.dp))
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(item, color = Rain.ink, fontSize = 17.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                seller?.let { Text(it, color = Rain.muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                total?.let { Text(it, color = Rain.ink, fontWeight = Heavy, fontSize = 28.sp) }
+            }
+            Text("RAIN places the order only after you tap Pay.", color = Rain.ink2, fontSize = 14.sp)
+            Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Pill(action, pay, Modifier.fillMaxWidth(), PillKind.Go)
+                Pill("Not now", notNow, Modifier.fillMaxWidth(), PillKind.Outline)
+            }
+        }
+    }
+}

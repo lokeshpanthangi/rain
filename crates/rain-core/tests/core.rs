@@ -769,6 +769,10 @@ struct Host {
     /// How long the browser takes, to test what happens meanwhile.
     browse_ms: u64,
     chats_changed: Mutex<Vec<String>>,
+    /// What the person typed into RAIN's own password box, which the phone
+    /// puts straight into the page.
+    typed_secret: Option<String>,
+    page_filled: Mutex<Vec<String>>,
 }
 
 impl ToolHost for Host {
@@ -824,6 +828,9 @@ impl ToolHost for Host {
         *self.routes_shown.lock().expect("lock") += 1;
     }
     fn browser(&self, command: BrowserCommand) -> BrowserPage {
+        if let (BrowserCommand::Secret { .. }, Some(value)) = (&command, &self.typed_secret) {
+            self.page_filled.lock().expect("lock").push(value.clone());
+        }
         self.browsed.lock().expect("lock").push(command);
         std::thread::sleep(std::time::Duration::from_millis(self.browse_ms));
         BrowserPage {
@@ -2198,11 +2205,9 @@ fn the_browser_asks_before_ordering_and_never_types_a_card() {
         "{}",
         requests[1]
     );
-    // The order tap was put to the person, who said no.
-    let asked = host.asked.lock().expect("lock");
-    assert_eq!(asked.len(), 1);
-    assert_eq!(asked[0].action, "Tap “Place order”");
-    assert!(requests[2].contains("said no"), "{}", requests[2]);
+    // An order tap needs the order card's details first, so nobody was asked yet.
+    assert!(host.asked.lock().expect("lock").is_empty());
+    assert!(requests[2].contains("give `order`"), "{}", requests[2]);
     // The card box is never typed into.
     assert!(requests[3].contains("never types those"), "{}", requests[3]);
     // An address nobody gave doesn't open.
@@ -2849,7 +2854,8 @@ fn the_instructions_hold_the_time_and_a_map_of_the_tools() {
         "- Reminders and alarms: set_reminder, set_alarm",
         "- Tasks: add_task",
         "# Ask first",
-        "Never fill a bank, UPI or card code",
+        "never fill a bank, UPI or card code",
+        "call browser_secret",
         "# What tools return",
         "# Files",
         "# When a way doesn't work",
@@ -3850,5 +3856,140 @@ fn a_short_answer_at_the_end_of_the_chat_turns_into_a_job() {
         requests[0].contains("This ask, step by step"),
         "{}",
         requests[0]
+    );
+}
+
+#[test]
+fn a_password_goes_from_rains_box_to_the_page_and_never_to_the_model() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create");
+    let (base, server) = serve_many(vec![
+        (
+            "200 OK",
+            "text/event-stream",
+            tool_call_reply("browser_open", r#"{"url":"https://shop.example/login"}"#),
+        ),
+        (
+            "200 OK",
+            "text/event-stream",
+            tool_call_reply("browser_secret", r#"{"ref":"e2","kind":"password"}"#),
+        ),
+        (
+            "200 OK",
+            "text/event-stream",
+            tool_call_reply("browser_secret", r#"{"ref":"e5","kind":"code"}"#),
+        ),
+        (
+            "200 OK",
+            "text/event-stream",
+            text_reply("You're signed in."),
+        ),
+    ]);
+    let host = Arc::new(Host {
+        page: Some(
+            "# Sign in\n[e1 textbox] Email\n[e2 textbox private] Password\n[e3 button] Sign in\n[e5 textbox private] UPI PIN"
+                .into(),
+        ),
+        typed_secret: Some("hunter2-secret".into()),
+        ..Host::default()
+    });
+    core.send_message(
+        chat.id,
+        "Sign me in at https://shop.example/login".into(),
+        home_model(&base),
+        Arc::new(Collect::default()),
+        None,
+        Some(host.clone()),
+        vec![],
+    )
+    .expect("send");
+    let requests = server.join().expect("server");
+    // The model is told to use RAIN's box, not to hand the step back.
+    assert!(requests[0].contains("browser_secret"), "{}", requests[0]);
+    assert!(!requests[0].contains("take control of the browser for that step"));
+    // The page got the password; the model only hears that it was typed.
+    assert_eq!(
+        *host.page_filled.lock().expect("lock"),
+        vec!["hunter2-secret"]
+    );
+    assert!(requests[2].contains("you never see it"), "{}", requests[2]);
+    for request in &requests {
+        assert!(!request.contains("hunter2"), "{request}");
+    }
+    // A UPI PIN stays with the person: refused before the phone is asked.
+    assert!(requests[3].contains("bank or UPI app"), "{}", requests[3]);
+    let browsed = host.browsed.lock().expect("lock");
+    assert_eq!(browsed.len(), 2);
+    assert_eq!(
+        browsed[1],
+        BrowserCommand::Secret {
+            target: "e2".into(),
+            kind: "password".into(),
+            site: "shop.example".into(),
+        }
+    );
+}
+
+#[test]
+fn paying_waits_on_one_order_card_with_the_pages_own_total() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create");
+    let tap = |total: &str| {
+        tool_call_reply(
+            "browser_tap",
+            &format!(
+                r#"{{"ref":"e3","order":{{"item":"Steel bottle, 1 l","seller":"Hydra Store","total":"{total}"}}}}"#
+            ),
+        )
+    };
+    let (base, server) = serve_many(vec![
+        (
+            "200 OK",
+            "text/event-stream",
+            tool_call_reply("browser_open", r#"{"url":"https://shop.example/cart"}"#),
+        ),
+        ("200 OK", "text/event-stream", tap("₹999")),
+        ("200 OK", "text/event-stream", tap("₹1,299.00")),
+        (
+            "200 OK",
+            "text/event-stream",
+            text_reply("Your order is placed."),
+        ),
+    ]);
+    let host = Arc::new(Host {
+        page: Some(
+            "# Checkout\nSteel bottle, 1 l\nSold by Hydra Store\nTotal ₹1,299\n[e3 button] Place order"
+                .into(),
+        ),
+        allow: true,
+        ..Host::default()
+    });
+    core.send_message(
+        chat.id,
+        "Buy the steel bottle at https://shop.example/cart".into(),
+        home_model(&base),
+        Arc::new(Collect::default()),
+        None,
+        Some(host.clone()),
+        vec![],
+    )
+    .expect("send");
+    let requests = server.join().expect("server");
+    // A total that isn't on the page is sent back, and nobody is asked.
+    assert!(requests[2].contains("isn't on the page"), "{}", requests[2]);
+    // The right total shows one order card; their tap on Pay places it.
+    let asked = host.asked.lock().expect("lock");
+    assert_eq!(asked.len(), 1);
+    assert_eq!(asked[0].connection, "Order");
+    assert_eq!(asked[0].action, "Pay ₹1,299.00");
+    assert!(asked[0].details.contains("Steel bottle, 1 l"));
+    assert!(asked[0].details.contains("Sold by Hydra Store"));
+    assert!(asked[0].details.contains("On shop.example"));
+    let browsed = host.browsed.lock().expect("lock");
+    assert_eq!(
+        browsed.last(),
+        Some(&BrowserCommand::Tap {
+            target: "e3".into()
+        })
     );
 }

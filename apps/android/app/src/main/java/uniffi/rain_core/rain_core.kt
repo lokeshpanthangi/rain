@@ -10129,6 +10129,22 @@ sealed class BrowserCommand {
     object Close : BrowserCommand()
     
     
+    /**
+     * Ask the person for a password or one-time code in RAIN's own box and
+     * put what they type straight into this control. `kind` is "password"
+     * or "code". The value never comes back: only the page after it.
+     */
+    data class Secret(
+        val `target`: kotlin.String, 
+        val `kind`: kotlin.String, 
+        val `site`: kotlin.String) : BrowserCommand()
+        
+    {
+        
+
+        companion object
+    }
+    
 
     
 
@@ -10163,6 +10179,11 @@ public object FfiConverterTypeBrowserCommand : FfiConverterRustBuffer<BrowserCom
             6 -> BrowserCommand.Back
             7 -> BrowserCommand.Show
             8 -> BrowserCommand.Close
+            9 -> BrowserCommand.Secret(
+                FfiConverterString.read(buf),
+                FfiConverterString.read(buf),
+                FfiConverterString.read(buf),
+                )
             else -> throw RuntimeException("invalid enum value, something is very wrong!!")
         }
     }
@@ -10222,6 +10243,15 @@ public object FfiConverterTypeBrowserCommand : FfiConverterRustBuffer<BrowserCom
                 4UL
             )
         }
+        is BrowserCommand.Secret -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`target`)
+                + FfiConverterString.allocationSize(value.`kind`)
+                + FfiConverterString.allocationSize(value.`site`)
+            )
+        }
     }
 
     override fun write(value: BrowserCommand, buf: ByteBuffer) {
@@ -10262,6 +10292,13 @@ public object FfiConverterTypeBrowserCommand : FfiConverterRustBuffer<BrowserCom
             }
             is BrowserCommand.Close -> {
                 buf.putInt(8)
+                Unit
+            }
+            is BrowserCommand.Secret -> {
+                buf.putInt(9)
+                FfiConverterString.write(value.`target`, buf)
+                FfiConverterString.write(value.`kind`, buf)
+                FfiConverterString.write(value.`site`, buf)
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }

@@ -213,8 +213,67 @@ object Browser {
         }.apply { isDaemon = true; name = "rain-code"; start() }
     }
 
+    /**
+     * RAIN's own box for a password or a sign-in code that the assistant asked
+     * for. What the person types goes into the page and nowhere else: the
+     * assistant only hears that it was typed.
+     */
+    class SecretAsk(val kind: String, val site: String) {
+        internal val answer = CompletableFuture<String?>()
+    }
+
+    val secretAsk = MutableStateFlow<SecretAsk?>(null)
+
+    /** The person typed it, or closed the box (null). */
+    fun answerSecret(ask: SecretAsk, value: String?) {
+        if (secretAsk.value === ask) secretAsk.value = null
+        ask.answer.complete(value?.takeIf { it.isNotEmpty() })
+    }
+
+    private fun fillSecret(target: String, kind: String, site: String): BrowserPage? {
+        if (view == null) return failed("No page is open. Open one first.")
+        val ask = SecretAsk(kind, site)
+        secretAsk.value = ask
+        if (kind == "code") {
+            // The site's text can fill it too, with Android's one-message consent.
+            startedHere()
+            codeDone = false
+            watchForCode("")
+        }
+        val value = try {
+            ask.answer.get(5, TimeUnit.MINUTES)
+        } catch (e: Exception) {
+            null
+        } finally {
+            if (secretAsk.value === ask) secretAsk.value = null
+        }
+        if (value == null) {
+            return failed("The person closed RAIN's box without typing it, so nothing went in. Ask them in one line whether to try again.")
+        }
+        if (kind == "code") codeDone = true
+        val wait = CompletableFuture<Unit>()
+        onMain { loaded = wait }
+        var done = false
+        if (kind == "code") {
+            val got = onMainAsync<String?> { back ->
+                val web = view ?: return@onMainAsync back(null)
+                web.evaluateJavascript(LoginScripts.FILL_CODE.replace("__CODE__", JSONObject.quote(value))) { back(it) }
+            }
+            done = got?.contains("filled") == true
+        }
+        if (!done) {
+            val put = eval("window.__rain.secret(${quote(target)}, ${quote(value)})") ?: return failed("The page didn't answer.")
+            put.optString("error").takeIf { it.isNotEmpty() }?.let { return failed(it) }
+        }
+        dropKeyboard()
+        afterAct(wait)
+        return null
+    }
+
     /** A code arrived. On a sign-in it goes in at once; where an account would be made, the person taps first. */
     fun codeFound(code: SignInCode, kind: String = "") {
+        // RAIN's own code box is open: the code answers it.
+        secretAsk.value?.takeIf { it.kind == "code" }?.let { answerSecret(it, code.code); return }
         main.post {
             if (codeDone) return@post
             val web = view ?: return@post
@@ -536,6 +595,7 @@ object Browser {
                 }
                 is BrowserCommand.Tap -> tapLikeAPerson(command.target)?.let { return it }
                 is BrowserCommand.Type -> typeLikeAPerson(command.target, command.text, command.submit)?.let { return it }
+                is BrowserCommand.Secret -> fillSecret(command.target, command.kind, command.site)?.let { return it }
                 is BrowserCommand.Scroll -> act("window.__rain.scroll(${command.down})")?.let { return it }
                 BrowserCommand.Back -> {
                     val wait = CompletableFuture<Unit>()
