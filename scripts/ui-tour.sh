@@ -35,6 +35,17 @@ grep -q "OK (1 test)" "$OUT/watch-instrument.txt" || status=1
 adb logcat -d -s RAIN-WATCH:I | tee "$OUT/watch.txt"
 adb shell am force-stop "$APP"
 
+# Scheduled tasks run out of sight: notify, agent, nothing to say, a yes,
+# then the main chat still answers.
+echo "== Scheduled tasks"
+adb shell pm clear "$APP" >/dev/null
+adb logcat -c
+timeout 300 adb shell am instrument -w -e class saneai.rain.RoutineRuns \
+  "$APP.test/androidx.test.runner.AndroidJUnitRunner" | tee "$OUT/routines-instrument.txt"
+grep -q "OK (1 test)" "$OUT/routines-instrument.txt" || status=1
+adb logcat -d -s RAIN-ROUTINES:I RAIN-ROUTINES:E | tee "$OUT/routines.txt"
+adb shell am force-stop "$APP"
+
 walk() {
   name=$1 density=$2 font=$3 night=$4
   echo "== Run $name: density $density, font $font, night $night"

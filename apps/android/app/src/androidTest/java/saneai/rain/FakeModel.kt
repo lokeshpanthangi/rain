@@ -59,11 +59,31 @@ class FakeModel : AutoCloseable {
         if (stream) streamed(out, text, call) else whole(out, text, call)
     }
 
+    /** The newest user turn of every call, in order: what the model was asked. */
+    val heard = java.util.concurrent.CopyOnWriteArrayList<String>()
+
     /** What to say, and maybe one tool call, for the conversation so far. */
     private fun answer(messages: JSONArray): Pair<String, Pair<String, JSONObject>?> {
         val last = messages.getJSONObject(messages.length() - 1)
         val said = (0 until messages.length()).map { messages.getJSONObject(it) }
             .lastOrNull { it.optString("role") == "user" }?.optString("content").orEmpty().lowercase()
+        heard += said
+        // A scheduled task's run: a parcel check has news, a water check asks
+        // to add a nudge (which needs a yes), anything else has nothing to say.
+        if (said.contains("routine that runs")) {
+            if (last.optString("role") == "tool") {
+                return if (last.optString("content").contains("said no", ignoreCase = true)) "" to null
+                else "I added a daily water nudge for you." to null
+            }
+            return when {
+                said.contains("parcel") -> "Your parcel shipped this morning and arrives tomorrow." to null
+                said.contains("water") -> "" to ("add_routine" to JSONObject()
+                    .put("title", "Drink water")
+                    .put("prompt", "Drink a glass of water")
+                    .put("every_minutes", 1440))
+                else -> "" to null
+            }
+        }
         if (last.optString("role") == "tool") {
             val result = last.optString("content")
             return when {

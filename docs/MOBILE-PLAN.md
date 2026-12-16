@@ -477,6 +477,15 @@ now").
   person reads it (the page, Today, the yes card, settings, onboarding, the
   notification channel). Mira's prompt tells her to say "scheduled task",
   never "routine". Code, tables and tool fields keep the word routine.
+- End-to-end check (Nani asked to test the routines, Dec 17 1:33 AM IST):
+  `RoutineRuns` on the emulator, with the real runner and the fake model:
+  notify sends its line with no model call and its chat stays out of the
+  list; an agent run notifies, lands on Today, and Today or its
+  notification opens its chat with no user bubble; a run with nothing to
+  say sends nothing; a run that needs a yes sends "Needs your approval",
+  shows the card, and Allow finishes it; then the main chat still answers.
+  `older_routine_runs_go_hidden_and_routines_get_a_kind` moves a 1.0.6
+  database up and checks the old runs go hidden and each routine gets its kind.
 - Tests: `a_routine_whose_words_read_like_a_command_gets_a_nudge_and_stays_on`
   (fails on the old code), `a_notify_routine_sends_its_line_with_no_model_call`,
   `older_routines_are_notify_when_they_only_nudge`.

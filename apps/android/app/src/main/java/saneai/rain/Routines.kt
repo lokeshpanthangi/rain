@@ -34,20 +34,28 @@ object RoutineRunner {
     suspend fun runDue(app: RainApp) = lock.withLock {
         withContext(Dispatchers.IO) {
             app.syncClock()
-            val core = app.core
-            val now = System.currentTimeMillis() / 1000
-            val name = runCatching { core.assistantName() }.getOrDefault("RAIN")
-            for (routine in runCatching { core.dueRoutines(now) }.getOrDefault(emptyList())) {
-                runCatching {
-                    core.runRoutine(routine.id, Models.choice(app), Quiet, OnDeviceModel, AppTools.forRoutine(app, routine.id))
-                }.onSuccess { reply ->
-                    notify(app, CHANNEL, name, routine.title, reply.text, routine.id.hashCode(), "chat:${reply.conversationId}")
-                }
-            }
+            val name = runCatching { app.core.assistantName() }.getOrDefault("RAIN")
+            runRoutines(app, System.currentTimeMillis() / 1000, name)
             morningBrief(app, name)
             checkIn(app, name)
             Places.syncFences(app)
             RainWidget.refresh(app)
+        }
+    }
+
+    /**
+     * Runs each routine due at [now], out of sight: a notify one sends its line,
+     * an agent one Mira's result, and each note opens that routine's own chat.
+     * A run with nothing to say sends nothing.
+     */
+    internal fun runRoutines(app: RainApp, now: Long, name: String) {
+        val core = app.core
+        for (routine in runCatching { core.dueRoutines(now) }.getOrDefault(emptyList())) {
+            runCatching {
+                core.runRoutine(routine.id, Models.choice(app), Quiet, OnDeviceModel, AppTools.forRoutine(app, routine.id))
+            }.onSuccess { reply ->
+                notify(app, CHANNEL, name, routine.title, reply.text, routine.id.hashCode(), "chat:${reply.conversationId}")
+            }
         }
     }
 

@@ -466,4 +466,82 @@ mod tests {
         assert_eq!(version, LATEST);
         let _ = std::fs::remove_dir_all(&dir);
     }
+
+    /// A phone on 1.0.5 or 1.0.6 kept each routine run's prompt as the
+    /// person's own message. Moving up hides those, leaves the rest alone,
+    /// and sorts each routine into a kind from what it asks.
+    #[test]
+    fn older_routine_runs_go_hidden_and_routines_get_a_kind() {
+        let dir = std::env::temp_dir().join(format!("rain-db-{}", ulid::Ulid::generate()));
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        let path = dir.join("rain.db");
+        let path = path.to_str().expect("utf-8 path");
+        {
+            let mut conn = Connection::open(path).expect("open");
+            configure(&conn).expect("configure");
+            for sql in &MIGRATIONS[..18] {
+                let tx = conn.transaction().expect("tx");
+                tx.execute_batch(sql).expect("migration");
+                tx.commit().expect("commit");
+            }
+            conn.pragma_update(None, "user_version", 18)
+                .expect("version");
+            conn.execute_batch(
+                "INSERT INTO conversation (id, title, created_at, updated_at)
+                      VALUES ('walk', 'Stop walking', 1, 1), ('dad', 'Wish Dad', 1, 1),
+                             ('main', 'Everything', 1, 1);
+                 INSERT INTO routine (id, title, prompt, every_minutes, conversation_id, next_run_at, created_at)
+                      VALUES ('r1', 'Stop walking', 'Stop walking, if you''re still out', 15, 'walk', 9, 1),
+                             ('r2', 'Wish Dad', 'Only if today is Thursday 17 December 2026: wish Dad. On any other date, do nothing and answer with nothing.', 1440, 'dad', 9, 1);
+                 INSERT INTO message (id, conversation_id, role, text, created_at) VALUES
+                      ('m1', 'walk', 'user', 'Stop walking, if you''re still out', 2),
+                      ('m2', 'walk', 'assistant', 'I''ve paused the routine.', 3),
+                      ('m3', 'walk', 'user', 'why did you pause it?', 4),
+                      ('m4', 'dad', 'user', 'Only if today is Thursday 17 December 2026: wish Dad. On any other date, do nothing and answer with nothing.', 5),
+                      ('m5', 'main', 'user', 'Stop walking, if you''re still out', 6);",
+            )
+            .expect("old rows");
+        }
+        let conn = open(path).expect("move up");
+        let hidden: Vec<String> = conn
+            .prepare("SELECT id FROM message WHERE hidden = 1 ORDER BY id")
+            .expect("query")
+            .query_map([], |r| r.get(0))
+            .expect("rows")
+            .collect::<rusqlite::Result<_>>()
+            .expect("ids");
+        // Only the runs: the person's own question stays, and the same words
+        // typed in another chat stay theirs.
+        assert_eq!(hidden, ["m1", "m4"]);
+        let kinds: Vec<Option<String>> = conn
+            .prepare("SELECT kind FROM routine ORDER BY id")
+            .expect("query")
+            .query_map([], |r| r.get(0))
+            .expect("rows")
+            .collect::<rusqlite::Result<_>>()
+            .expect("kinds");
+        assert_eq!(kinds, [None, None], "the kind is worked out when read");
+        drop(conn);
+        let core = crate::RainCore::open(path.to_owned()).expect("core");
+        let routines = core.routines().expect("routines");
+        assert_eq!(routines[0].kind, crate::RoutineKind::Notify);
+        assert_eq!(routines[1].kind, crate::RoutineKind::Agent);
+        let walk = core.messages("walk".into()).expect("messages");
+        assert_eq!(walk.len(), 2, "{walk:?}");
+        assert!(
+            walk.iter()
+                .all(|m| m.text != "Stop walking, if you're still out")
+        );
+        assert!(core.messages("dad".into()).expect("messages").is_empty());
+        // Routine chats leave the chat list; the main chat stays.
+        let list: Vec<String> = core
+            .list_conversations()
+            .expect("list")
+            .into_iter()
+            .map(|c| c.id)
+            .collect();
+        assert_eq!(list, ["main"]);
+        drop(core);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }
