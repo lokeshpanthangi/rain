@@ -27,10 +27,9 @@ pub(crate) fn filing_tools() -> Vec<rain_llm::Tool> {
     vec![
         assist::tool(
             SAVE_BILL,
-            "Put a bill, subscription renewal, card due, EMI, premium or recharge the person \
-             tells you about on their Bills list, with a heads-up before the day. If the list \
-             already has that payee near that day, the two are kept as one. Only writes the \
-             person's own list on this phone; it never pays.",
+            "Put a bill, renewal, card due, EMI, premium or recharge the person mentions on their \
+             Bills list, with a heads-up before the day. The same payee near that day is kept as \
+             one. Never pays.",
             json!({
                 "type": "object",
                 "properties": {
@@ -57,10 +56,8 @@ pub(crate) fn filing_tools() -> Vec<rain_llm::Tool> {
         ),
         assist::tool(
             SAVE_TRIP,
-            "Put a train or flight the person tells you about on their Trips list, with a \
-             \"leave by\" heads-up. If the list already has the same train or flight on that \
-             day (from a booking text or mail), it is updated, not added again. Only writes the \
-             person's own list; it never books.",
+            "Put a train or flight the person mentions on their Trips list, with a \"leave by\" \
+             heads-up. The same one on that day is updated, not added twice. Never books.",
             json!({
                 "type": "object",
                 "properties": {

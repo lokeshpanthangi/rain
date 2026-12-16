@@ -1179,12 +1179,11 @@ pub(crate) fn place_tools() -> Vec<Tool> {
         ),
         tool(
             PLAN_ROUTE,
-            "Plan a trip from where the person is now through places, and show it on the map in \
-             RAIN. Use it when they want to get errands done, or ask for a route or a map. RAIN \
-             picks the nearest place of each kind and the shortest order. For to-dos that need a \
-             place (list_tasks shows it), pass each as a stop with its task_id. When they change \
-             their mind (\"only groceries now\"), call it again with the new stops. By default the \
-             route ends at their saved home.",
+            "Plan a route from where the person is through places and show it on RAIN's map, for \
+             errands or when they ask for a route or map. RAIN picks the nearest place of each \
+             kind and the shortest order. Pass to-dos that need a place (list_tasks shows it) as \
+             stops with their task_id. When they change their mind, call it again. Ends at their \
+             saved home by default.",
             json!({
                 "type": "object",
                 "properties": {

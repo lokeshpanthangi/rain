@@ -845,9 +845,9 @@ impl RainCore {
 pub(crate) fn trips_tool() -> rain_llm::Tool {
     crate::assist::tool(
         crate::assist::UPCOMING_TRIPS,
-        "List the person's upcoming trains and flights, read from booking texts and mail: \
-         PNR, times, seats, when to leave, and live flight status when they added a flight \
-         data key. Train status is never live. It only reads; it books nothing.",
+        "List upcoming trains and flights from booking texts and mail: PNR, times, seats, when to \
+         leave, and live flight status with a flight data key. Train status is never live. Reads \
+         only.",
         serde_json::json!({ "type": "object", "properties": {} }),
     )
 }

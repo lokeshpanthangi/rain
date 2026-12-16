@@ -550,7 +550,10 @@ fn turns_alternate_even_after_a_failed_reply() {
     .expect("send");
     let (_, turns) = local.seen.lock().expect("lock").clone().expect("called");
     assert_eq!(turns.len(), 1);
-    assert_eq!(turns[0].text, "first\n\nsecond");
+    // Both messages, each with when it was sent.
+    let text = &turns[0].text;
+    assert!(text.starts_with("first\n\n[Sent "), "{text}");
+    assert!(text.contains("]\n\nsecond\n\n[Sent "), "{text}");
 }
 
 // --- memory ------------------------------------------------------------------------
@@ -1203,6 +1206,135 @@ fn the_person_names_their_assistant_and_the_model_is_told() {
 }
 
 #[test]
+fn a_long_chat_on_the_phone_stays_within_what_its_model_reads() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create");
+    let echo = ModelChoice {
+        provider: Provider::Echo,
+        model: String::new(),
+        api_key: None,
+        base_url: None,
+    };
+    for i in 0..10 {
+        core.send_message(
+            chat.id.clone(),
+            format!("note{i} {}", "y".repeat(2_000)),
+            echo.clone(),
+            Arc::new(Collect::default()),
+            None,
+            None,
+            vec![],
+        )
+        .expect("send");
+    }
+    let local = Arc::new(FakeLocal {
+        available: true,
+        seen: Mutex::new(None),
+    });
+    let on_device = ModelChoice {
+        provider: Provider::OnDevice,
+        model: String::new(),
+        api_key: None,
+        base_url: None,
+    };
+    core.send_message(
+        chat.id,
+        "what now?".into(),
+        on_device,
+        Arc::new(Collect::default()),
+        Some(local.clone()),
+        None,
+        vec![],
+    )
+    .expect("send");
+    let (_, turns) = local.seen.lock().expect("lock").clone().expect("called");
+    // The phone model summed up the older notes (its stand-in answers
+    // "From the phone"), and what it reads fits its 4,096 tokens.
+    assert!(
+        turns[0]
+            .text
+            .starts_with("[Earlier in this chat, summed up:\nFrom the phone"),
+        "{}",
+        turns[0].text
+    );
+    assert!(turns.last().expect("last").text.starts_with("what now?"));
+    let chars: usize = turns.iter().map(|t| t.text.len()).sum();
+    assert!(chars < 9_000, "{chars}");
+    assert!(!turns.iter().any(|t| t.text.contains("note0 ")));
+}
+
+#[test]
+fn a_long_chat_gets_its_older_messages_summed_up_and_keeps_the_newest_whole() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create");
+    let echo = ModelChoice {
+        provider: Provider::Echo,
+        model: String::new(),
+        api_key: None,
+        base_url: None,
+    };
+    // Thirteen long messages and their echoes: about 260,000 characters.
+    for i in 0..13 {
+        core.send_message(
+            chat.id.clone(),
+            format!("note{i} {}", "x".repeat(10_000)),
+            echo.clone(),
+            Arc::new(Collect::default()),
+            None,
+            None,
+            vec![],
+        )
+        .expect("send");
+    }
+    let (base, server) = serve_many(vec![
+        (
+            "200 OK",
+            "text/event-stream",
+            text_reply("Nani shared thirteen long notes."),
+        ),
+        ("200 OK", "text/event-stream", text_reply("Got it.")),
+        ("200 OK", "text/event-stream", text_reply("Still here.")),
+    ]);
+    for text in ["what did I send?", "and now?"] {
+        core.send_message(
+            chat.id.clone(),
+            text.into(),
+            home_model(&base),
+            Arc::new(Collect::default()),
+            None,
+            None,
+            vec![],
+        )
+        .expect("send");
+    }
+    let requests = server.join().expect("server");
+    // First the older messages are summed up, then the chat goes out with
+    // the summary and only the newest messages whole.
+    assert!(
+        requests[0].contains("Older messages to fold in"),
+        "{}",
+        &requests[0][..400]
+    );
+    assert!(requests[0].contains("note0 "));
+    for chat_request in &requests[1..] {
+        assert!(chat_request.contains("Nani shared thirteen long notes."));
+        assert!(!chat_request.contains("note0 "));
+        assert!(chat_request.contains("note12 "));
+        assert!(chat_request.len() < 130_000, "{}", chat_request.len());
+    }
+    // The next message reuses the summary: no second summing up, and the
+    // start of the chat reads the same, so a provider's cache can hit it.
+    let first = requests[1].find("what did I send?").expect("first");
+    let second = requests[2].find("what did I send?").expect("second");
+    assert_eq!(
+        requests[1][..first].len() - requests[1][..first].find("\"messages\"").expect("m"),
+        requests[2][..second].len() - requests[2][..second].find("\"messages\"").expect("m")
+    );
+    // Every message is still in the chat.
+    assert_eq!(core.messages(chat.id).expect("messages").len(), 30);
+}
+
+#[test]
 fn the_model_sets_a_reminder_in_local_time_and_the_app_hears_of_it() {
     let (core, _dir) = core();
     core.set_clock("Asia/Kolkata".into(), 330);
@@ -1233,8 +1365,9 @@ fn the_model_sets_a_reminder_in_local_time_and_the_app_hears_of_it() {
     )
     .expect("send");
     let requests = server.join().expect("server");
-    // The model knows when and where now is, and has the tools.
-    assert!(requests[0].contains("It is now"), "{}", requests[0]);
+    // The model knows when and where now is (from when the message was
+    // sent), and has the tools.
+    assert!(requests[0].contains("[Sent "), "{}", requests[0]);
     assert!(requests[0].contains("Asia/Kolkata, UTC+05:30"));
     assert!(requests[0].contains(r#""name":"set_reminder""#));
     assert!(requests[0].contains(r#""name":"remember""#));
@@ -2701,10 +2834,10 @@ fn the_instructions_hold_the_time_and_a_map_of_the_tools() {
     ] {
         assert!(request.contains(part), "missing {part}: {request}");
     }
-    // The time is the last thing in the instructions.
-    let map = request.find("# What you can do here").expect("map");
-    let time = request.find("It is now ").expect("time");
-    assert!(time > map);
+    // The time rides on the person's message, not in the instructions, so
+    // the instructions stay the same from one message to the next.
+    assert!(!request.contains("It is now "), "{request}");
+    assert!(request.contains("[Sent "), "{request}");
     assert!(request.contains("Asia/Kolkata, UTC+05:30"));
 }
 

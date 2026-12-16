@@ -501,14 +501,12 @@ pub(crate) fn tools(can_run: bool) -> Vec<rain_llm::Tool> {
     if can_run {
         list.push(assist::tool(
             RUN,
-            "Run Python or JavaScript in RAIN's walled-off code box on the phone: a skill's own \
-             script (`path`) or code you write (`code`). Python has common libraries (numpy, \
-             pandas, Pillow, matplotlib and others load as imported); the skill's files are at \
-             /skill, read-only, and files saved in /out come back to the chat. `INPUT` holds \
-             `input`. JavaScript gets `input` and `files` (the skill's files by path, as text), \
-             and `save(name, text)`. Print what you want back. There is no internet in the box. \
-             Rust, Go or C run only as a ready-built WebAssembly file loaded by JavaScript. The \
-             first Python run downloads Python once (about 12 MB).",
+            "Run Python or JavaScript in RAIN's walled-off code box: a skill's script (`path`) or \
+             your own `code`. Python has common libraries (numpy, pandas, Pillow, matplotlib); \
+             skill files are at /skill, read-only; files saved in /out come back to the chat; \
+             `INPUT` holds `input`. JavaScript gets `input`, `files` (skill files by path) and \
+             `save(name, text)`. Print what you want back. No internet. Other languages only as \
+             ready-built WebAssembly. The first Python run downloads about 12 MB once.",
             json!({
                 "type": "object",
                 "properties": {

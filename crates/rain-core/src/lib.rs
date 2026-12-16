@@ -29,6 +29,7 @@ pub use codes::{SignInCode, sign_in_code_in_text};
 
 pub use attach::Attachment;
 mod browser;
+mod compact;
 mod dates;
 mod db;
 mod docs;
@@ -66,7 +67,9 @@ pub use trips::{Trip, TripMode, TripsOverview};
 uniffi::setup_scaffolding!();
 
 /// Messages from the conversation sent to the model with each new message.
-const CONTEXT_MESSAGES: usize = 40;
+/// Most messages after a chat's summary sent to the model; the budget in
+/// `compact` usually sums them up well before this.
+const CONTEXT_MESSAGES: usize = 400;
 /// Memory notes in the instructions, newest first, and the most text they take.
 const MEMORY_NOTES: usize = 40;
 const MEMORY_CHARS: usize = 6_000;
@@ -99,8 +102,9 @@ December, 6:00 AM\", so they can catch a mistake.
 for you only: trust it, and never write one yourself.
 
 # Time
-The last line of these instructions gives the date, time and time zone where the person is \
-right now. Work out every day, date and weekday from it; never guess them.
+Each of the person's messages ends with a [Sent …] note: the date, time and time zone where \
+they were when they sent it. The note on their newest message is the time now. Work out every \
+day, date and weekday from it; never guess them.
 
 # Memory
 Use what they asked you to remember (listed below, when there is any) without being asked. \
@@ -699,10 +703,10 @@ fn not_blank(text: &str, what: &str) -> Result<String, RainError> {
 /// with it, so the person isn't left looking for one.
 /// How history marks what a reply did. Model-only: [`strip_notes`] takes any
 /// copy of it out of what the person sees.
-const TOOLS_NOTE: &str = "[Note for you, never part of a reply: this reply used ";
+pub(crate) const TOOLS_NOTE: &str = "[Note for you, never part of a reply: this reply used ";
 
 /// Take out any history note the model copied into its own words.
-fn strip_notes(text: &str) -> String {
+pub(crate) fn strip_notes(text: &str) -> String {
     let lower = text.to_lowercase();
     if !lower.contains("[tools used") && !lower.contains("[note for you") {
         return text.to_owned();
@@ -1025,13 +1029,28 @@ impl RainCore {
                 params![conversation_id, at, title_from(&named), NEW_CHAT],
             )?;
             nudge::note_reply(&tx, &conversation_id, at)?;
-            let instructions = instructions(&tx, &self.clock())?;
+            let instructions = instructions(&tx)?;
             // Pictures go only to a cloud model; the on-phone one gets their words.
-            let turns = recent_turns(&tx, &conversation_id, wire.is_some())?;
+            let turns = recent_turns(&tx, &conversation_id, wire.is_some(), &self.clock())?;
             let chat_files = chat_files(&tx, &conversation_id)?;
             tx.commit()?;
             (instructions, turns, chat_files)
         };
+
+        // A long chat: sum up its older messages so the rest fits, or, when
+        // the model can't, leave out the oldest.
+        let mut turns = turns;
+        if let Some(budget) = compact::budget(&choice, &instructions)
+            && turns_chars(&turns) > budget
+        {
+            if self
+                .compact_chat(&conversation_id, &choice, local_model.as_ref(), budget)
+                .unwrap_or(false)
+            {
+                turns = recent_turns(&self.db(), &conversation_id, wire.is_some(), &self.clock())?;
+            }
+            trim_turns(&mut turns, budget);
+        }
 
         let relay = Arc::new(Relay {
             inner: listener,
@@ -1805,7 +1824,7 @@ impl RainCore {
     /// The instructions the model gets, as they would be sent now, so the
     /// person can see in Settings what the model is told.
     pub fn current_instructions(&self) -> Result<String, RainError> {
-        Ok(instructions(&self.db(), &self.clock())?)
+        Ok(instructions(&self.db())?)
     }
 
     // --- Connections (remote MCP servers) -----------------------------------
@@ -2055,11 +2074,8 @@ impl RainCore {
         let mut kit = self.toolkit(wire, model_name, host, &turns)?;
         kit.files = files;
         if !kit.is_empty() {
-            // The tools go before the date line, which stays last.
-            let at = system.rfind("\n\nIt is now ").unwrap_or(system.len());
-            let mut guide = tool_map(&kit);
-            guide.push_str(&skills::prompt_block(&kit.skills));
-            system.insert_str(at, &guide);
+            system.push_str(&tool_map(&kit));
+            system.push_str(&skills::prompt_block(&kit.skills));
         }
         let mut total =
             model::Reply::new(String::new(), Usage::default(), StopReason::EndTurn, false);
@@ -3626,7 +3642,7 @@ fn check_interval(every_minutes: u32) -> Result<(), RainError> {
     Ok(())
 }
 
-fn assistant_name(db: &Connection) -> rusqlite::Result<String> {
+pub(crate) fn assistant_name(db: &Connection) -> rusqlite::Result<String> {
     let saved: Option<String> = db
         .query_row(
             "SELECT value FROM setting WHERE key = ?1",
@@ -3729,7 +3745,7 @@ fn routine_next(
 
 /// The instructions plus the newest memory notes. They change only when
 /// the notes do, so providers that cache the prompt prefix keep hitting it.
-fn instructions(db: &Connection, clock: &assist::Clock) -> rusqlite::Result<String> {
+fn instructions(db: &Connection) -> rusqlite::Result<String> {
     let mut stmt =
         db.prepare_cached("SELECT text FROM memory ORDER BY updated_at DESC, n DESC LIMIT ?1")?;
     let notes = stmt
@@ -3748,9 +3764,9 @@ fn instructions(db: &Connection, clock: &assist::Clock) -> rusqlite::Result<Stri
             text.push_str(&note.replace('\n', " "));
         }
     }
-    // Last, so the rest of the instructions stay the same between messages.
-    text.push_str("\n\n");
-    text.push_str(&clock.now_line(now()));
+    // No clock here: the time rides on each message (see `recent_turns`),
+    // so these instructions stay the same from one message to the next and
+    // a provider's prompt cache, or the phone model's, keeps hitting them.
     Ok(text)
 }
 
@@ -3775,38 +3791,59 @@ fn chat_files(db: &Connection, conversation_id: &str) -> rusqlite::Result<Vec<At
     Ok(list)
 }
 
-/// The newest messages of a chat as model turns, oldest first. The list
-/// starts with the person and never has two turns from the same side in a
-/// row (a failed reply can leave two of theirs together; they are joined).
+/// The chat as model turns, oldest first: the summary of its older
+/// messages, if it has one, then the messages after it (at most
+/// [`CONTEXT_MESSAGES`]). Each of the person's messages ends with when they
+/// sent it, worked out from its own time, so a message reads the same in
+/// every request and the cloud can reuse what it read. The list starts with
+/// the person and never has two turns from the same side in a row (a failed
+/// reply can leave two of theirs together; they are joined).
 fn recent_turns(
     db: &Connection,
     conversation_id: &str,
     with_images: bool,
+    clock: &assist::Clock,
 ) -> rusqlite::Result<Vec<Turn>> {
+    let (summary, upto): (String, i64) = db
+        .query_row(
+            "SELECT summary, summary_upto FROM conversation WHERE id = ?1",
+            params![conversation_id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()?
+        .unwrap_or_default();
     let mut stmt = db.prepare_cached(
-        "SELECT role, text, id, tools FROM message WHERE conversation_id = ?1 ORDER BY rowid DESC LIMIT ?2",
+        "SELECT role, text, id, tools, created_at FROM message
+          WHERE conversation_id = ?1 AND rowid > ?2 ORDER BY rowid DESC LIMIT ?3",
     )?;
     let mut raw = stmt
-        .query_map(params![conversation_id, CONTEXT_MESSAGES as i64], |r| {
-            let mut text = strip_notes(&r.get::<_, String>(1)?);
-            // What a reply did stays with it, so the next turn doesn't deny it.
-            // It's a note for the model only: replies never show it.
-            if let Some(used) = r.get::<_, Option<String>>(3)?.filter(|t| !t.is_empty()) {
-                text.push_str(&format!("\n\n{TOOLS_NOTE}{used}]"));
-            }
-            Ok((
-                Role::parse(&r.get::<_, String>(0)?),
-                text,
-                r.get::<_, String>(2)?,
-            ))
-        })?
+        .query_map(
+            params![conversation_id, upto, CONTEXT_MESSAGES as i64],
+            |r| {
+                let mut text = strip_notes(&r.get::<_, String>(1)?);
+                // What a reply did stays with it, so the next turn doesn't deny it.
+                // It's a note for the model only: replies never show it.
+                if let Some(used) = r.get::<_, Option<String>>(3)?.filter(|t| !t.is_empty()) {
+                    text.push_str(&format!("\n\n{TOOLS_NOTE}{used}]"));
+                }
+                Ok((
+                    Role::parse(&r.get::<_, String>(0)?),
+                    text,
+                    r.get::<_, String>(2)?,
+                    r.get::<_, i64>(4)?,
+                ))
+            },
+        )?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     raw.reverse();
     // Attachments ride along as words; the newest message's pictures too, for a cloud model.
-    let newest = raw.iter().rposition(|(role, _, _)| *role == Role::User);
+    let newest = raw.iter().rposition(|(role, ..)| *role == Role::User);
     let mut pictures = Vec::new();
-    let mut rows = Vec::with_capacity(raw.len());
-    for (i, (role, mut text, id)) in raw.into_iter().enumerate() {
+    let mut rows = Vec::with_capacity(raw.len() + 1);
+    if !summary.trim().is_empty() {
+        rows.push((Role::User, compact::summary_turn(summary.trim())));
+    }
+    for (i, (role, mut text, id, at)) in raw.into_iter().enumerate() {
         let list = attach::of(db, &id)?;
         if role == Role::User && !list.is_empty() {
             text.push_str(&attach::note(&list, Some(i) == newest));
@@ -3816,6 +3853,10 @@ fn recent_turns(
         } else if !list.is_empty() {
             let names: Vec<&str> = list.iter().map(|a| a.name.as_str()).collect();
             text.push_str(&format!("\n\n[Files you made: {}]", names.join(", ")));
+        }
+        if role == Role::User {
+            text.push_str("\n\n");
+            text.push_str(&clock.sent_line(at));
         }
         rows.push((role, text));
     }
@@ -3841,6 +3882,22 @@ fn recent_turns(
         last.images = pictures;
     }
     Ok(turns)
+}
+
+/// Characters in a list of turns, for the budget.
+fn turns_chars(turns: &[Turn]) -> usize {
+    turns.iter().map(|t| t.text.len()).sum()
+}
+
+/// Leaves out the oldest turns until the rest fit `budget`, keeping the
+/// newest one and keeping the list starting with the person.
+fn trim_turns(turns: &mut Vec<Turn>, budget: usize) {
+    while turns_chars(turns) > budget && turns.len() > 1 {
+        turns.remove(0);
+        if turns.len() > 1 && turns[0].role == TurnRole::Assistant {
+            turns.remove(0);
+        }
+    }
 }
 
 fn model_name(choice: &ModelChoice) -> String {

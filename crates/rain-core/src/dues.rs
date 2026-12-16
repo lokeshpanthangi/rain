@@ -874,10 +874,8 @@ impl RainCore {
 pub(crate) fn bills_tool() -> rain_llm::Tool {
     crate::assist::tool(
         crate::assist::UPCOMING_BILLS,
-        "List the bills, subscription renewals, credit card dues, EMIs and premiums coming \
-         up, read from the person's texts and mail and from payments that repeat: name, day, \
-         amount and where each was seen. Use it for questions like \"what renews this week\" \
-         or \"when is my card bill due\". It only reads; it never pays.",
+        "List coming bills, renewals, card dues, EMIs and premiums from texts, mail and repeat \
+         payments: name, day, amount, where seen. Reads only; never pays.",
         serde_json::json!({ "type": "object", "properties": {} }),
     )
 }

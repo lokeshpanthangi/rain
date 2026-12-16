@@ -391,12 +391,14 @@ mod engine {
     use std::path::{Path, PathBuf};
     use std::sync::{Mutex, OnceLock};
 
+    use llama_cpp_2::context::LlamaContext;
     use llama_cpp_2::context::params::LlamaContextParams;
     use llama_cpp_2::llama_backend::LlamaBackend;
     use llama_cpp_2::llama_batch::LlamaBatch;
     use llama_cpp_2::model::LlamaModel;
     use llama_cpp_2::model::params::LlamaModelParams;
     use llama_cpp_2::sampling::LlamaSampler;
+    use llama_cpp_2::token::LlamaToken;
 
     use super::{Entry, prompt};
     use crate::ChatTurn;
@@ -409,8 +411,22 @@ mod engine {
     const MAX_REPLY: usize = 1_024;
 
     static BACKEND: OnceLock<Result<LlamaBackend, String>> = OnceLock::new();
+    /// The model and what it last read, kept between replies so the next
+    /// reply reads only what's new (the chat's start, the instructions and
+    /// earlier messages, stays in the context's memory).
+    struct Loaded {
+        // Fields drop in order: the context borrows the model, so it goes first.
+        ctx: Option<LlamaContext<'static>>,
+        /// The tokens the context holds, in order.
+        cached: Vec<LlamaToken>,
+        path: PathBuf,
+        model: Box<LlamaModel>,
+    }
+
     /// One model in memory at a time; replies take turns.
-    static LOADED: Mutex<Option<(PathBuf, LlamaModel)>> = Mutex::new(None);
+    static LOADED: Mutex<Option<Loaded>> = Mutex::new(None);
+    /// Tokens the last reply reused from the one before (for tests).
+    pub static LAST_REUSED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
     fn backend() -> Result<&'static LlamaBackend, String> {
         BACKEND
@@ -426,9 +442,24 @@ mod engine {
 
     pub fn unload(path: &Path) {
         let mut loaded = LOADED.lock().unwrap_or_else(|p| p.into_inner());
-        if loaded.as_ref().is_some_and(|(p, _)| p == path) {
+        if loaded.as_ref().is_some_and(|l| l.path == path) {
             *loaded = None;
         }
+    }
+
+    /// Threads for writing the reply and for reading the prompt. Writing is
+    /// limited by memory speed, so the phone's few big cores do it best;
+    /// reading uses more.
+    fn threads() -> (i32, i32) {
+        let cores = std::thread::available_parallelism()
+            .map(|n| n.get())
+            .unwrap_or(4);
+        ((cores / 2).clamp(2, 4) as i32, cores.clamp(2, 8) as i32)
+    }
+
+    /// How many tokens at the start the two lists share.
+    fn shared(a: &[LlamaToken], b: &[LlamaToken]) -> usize {
+        a.iter().zip(b).take_while(|(x, y)| x == y).count()
     }
 
     pub fn run(
@@ -439,29 +470,41 @@ mod engine {
         on_piece: &mut dyn FnMut(&str) -> bool,
     ) -> Result<(), String> {
         let backend = backend()?;
-        let mut loaded = LOADED.lock().unwrap_or_else(|p| p.into_inner());
-        if loaded.as_ref().is_none_or(|(p, _)| p != path) {
-            *loaded = None; // free the old one first: phones have little memory
+        let mut guard = LOADED.lock().unwrap_or_else(|p| p.into_inner());
+        if guard.as_ref().is_none_or(|l| l.path != path) {
+            *guard = None; // free the old one first: phones have little memory
             let params = LlamaModelParams::default();
             let model = LlamaModel::load_from_file(backend, path, &params)
                 .map_err(|e| format!("Couldn't load {}: {e}", entry.name))?;
-            *loaded = Some((path.to_owned(), model));
+            *guard = Some(Loaded {
+                ctx: None,
+                cached: Vec::new(),
+                path: path.to_owned(),
+                model: Box::new(model),
+            });
         }
-        let Some((_, model)) = loaded.as_ref() else {
+        let Some(loaded) = guard.as_mut() else {
             return Err("The model isn't loaded.".into());
         };
-
-        let threads = std::thread::available_parallelism()
-            .map(|n| n.get().clamp(2, 8) as i32)
-            .unwrap_or(4);
-        let params = LlamaContextParams::default()
-            .with_n_ctx(NonZeroU32::new(CONTEXT))
-            .with_n_batch(512)
-            .with_n_threads(threads)
-            .with_n_threads_batch(threads);
-        let mut ctx = model
-            .new_context(backend, params)
-            .map_err(|e| format!("Couldn't start {}: {e}", entry.name))?;
+        if loaded.ctx.is_none() {
+            let (threads, batch_threads) = threads();
+            let params = LlamaContextParams::default()
+                .with_n_ctx(NonZeroU32::new(CONTEXT))
+                .with_n_batch(512)
+                .with_n_threads(threads)
+                .with_n_threads_batch(batch_threads);
+            // SAFETY: the model is boxed, so it stays at one address while
+            // `Loaded` lives, and `ctx` is declared before `model`, so the
+            // context is dropped (and is never moved out) before the model.
+            let ptr: *const LlamaModel = &raw const *loaded.model;
+            let model: &'static LlamaModel = unsafe { &*ptr };
+            let ctx = model
+                .new_context(backend, params)
+                .map_err(|e| format!("Couldn't start {}: {e}", entry.name))?;
+            loaded.ctx = Some(ctx);
+            loaded.cached.clear();
+        }
+        let model: &LlamaModel = &loaded.model;
         let vocab = model.vocab();
 
         // Drop the oldest turns until the chat and a reply fit.
@@ -480,9 +523,27 @@ mod engine {
             tokens.drain(..tokens.len() - room);
         }
 
+        let Some(ctx) = loaded.ctx.as_mut() else {
+            return Err("The model isn't loaded.".into());
+        };
+        // Reuse what the context already read; at least the last token is
+        // read again, so there's something to write the reply from.
+        let mut keep = shared(&loaded.cached, &tokens).min(tokens.len() - 1);
+        let removed = keep > 0
+            && ctx
+                .clear_kv_cache_seq(Some(0), Some(keep as u32), None)
+                .unwrap_or(false);
+        if !removed {
+            // Some models (Qwen3.5's mixed layers) can't drop just the end.
+            ctx.clear_kv_cache();
+            keep = 0;
+        }
+        loaded.cached.truncate(keep);
+        LAST_REUSED.store(keep, std::sync::atomic::Ordering::Relaxed);
+
         let mut batch = LlamaBatch::new(512, 1);
         let last = tokens.len() - 1;
-        for chunk_start in (0..tokens.len()).step_by(512) {
+        for chunk_start in (keep..tokens.len()).step_by(512) {
             batch.clear();
             let end = (chunk_start + 512).min(tokens.len());
             for (i, token) in tokens[chunk_start..end].iter().enumerate() {
@@ -491,8 +552,12 @@ mod engine {
                     .add(*token, pos as i32, &[0], pos == last)
                     .map_err(|e| e.to_string())?;
             }
-            ctx.decode(&mut batch)
-                .map_err(|e| format!("The model stopped: {e}"))?;
+            if let Err(e) = ctx.decode(&mut batch) {
+                loaded.cached.clear();
+                ctx.clear_kv_cache();
+                return Err(format!("The model stopped: {e}"));
+            }
+            loaded.cached.extend_from_slice(&tokens[chunk_start..end]);
         }
 
         let seed = std::time::SystemTime::now()
@@ -511,7 +576,7 @@ mod engine {
         let mut piece = Vec::with_capacity(16);
         let mut pending: Vec<u8> = Vec::new();
         for pos in (tokens.len() as i32..).take(MAX_REPLY) {
-            let token = sampler.sample(&ctx, batch.n_tokens() - 1);
+            let token = sampler.sample(ctx, batch.n_tokens() - 1);
             sampler.accept(token);
             if vocab.is_eog(token) {
                 break;
@@ -535,8 +600,12 @@ mod engine {
             batch
                 .add(token, pos, &[0], true)
                 .map_err(|e| e.to_string())?;
-            ctx.decode(&mut batch)
-                .map_err(|e| format!("The model stopped: {e}"))?;
+            if let Err(e) = ctx.decode(&mut batch) {
+                loaded.cached.clear();
+                ctx.clear_kv_cache();
+                return Err(format!("The model stopped: {e}"));
+            }
+            loaded.cached.push(token);
         }
         Ok(())
     }
@@ -574,6 +643,47 @@ mod tests {
         ChatTurn {
             role,
             text: text.into(),
+        }
+    }
+
+    /// Run with a small ChatML model (CI uses SmolLM2 135M):
+    /// `RAIN_TEST_GGUF=model.gguf cargo test -p rain-core keeps_what_it_read -- --ignored`.
+    #[cfg(any(target_arch = "aarch64", target_arch = "x86_64"))]
+    #[test]
+    #[ignore]
+    fn the_engine_keeps_what_it_read_between_replies() {
+        use std::sync::atomic::Ordering;
+        let path =
+            std::path::PathBuf::from(std::env::var("RAIN_TEST_GGUF").expect("RAIN_TEST_GGUF"));
+        let entry = entry("qwen3.5-4b").expect("a ChatML entry");
+        let instructions = "You are a kind, brief helper on a phone. ".repeat(30);
+        let mut turns = vec![turn(Role::User, "Say hello in five words.")];
+        let mut timings = Vec::new();
+        // A long chat: past the context, the oldest turns give way and the
+        // engine starts over without failing.
+        for round in 0..24 {
+            let mut reply = String::new();
+            let started = std::time::Instant::now();
+            engine::run(&path, entry, &instructions, &turns, &mut |piece| {
+                reply.push_str(piece);
+                reply.len() < 300
+            })
+            .expect("reply");
+            timings.push(started.elapsed());
+            let reused = engine::LAST_REUSED.load(Ordering::Relaxed);
+            println!(
+                "round {round}: reused {reused} tokens, {:?}",
+                timings[round]
+            );
+            if (1..6).contains(&round) {
+                // The instructions and the chat so far were read once only.
+                assert!(reused > 200, "round {round} reused {reused}");
+            }
+            turns.push(turn(Role::Assistant, reply.trim()));
+            turns.push(turn(
+                Role::User,
+                &format!("Thanks. Now tell me one fact about the number {round}, please, in a sentence or two."),
+            ));
         }
     }
 
