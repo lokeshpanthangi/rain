@@ -33,6 +33,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.hasScrollAction
@@ -676,7 +677,8 @@ class UiTour {
                 field.performTextInput("https://www.example.com/a/very/long/address/that/goes/on/and/on?with=words&and=more")
                 settle()
                 val box = bounds(field)
-                val cancel = bounds(text("Cancel"))
+                // The browser is the last root; the Connections screen behind it has a Cancel too.
+                val cancel = bounds(compose.onAllNodesWithText("Cancel").onLast())
                 // The browser is a dialog, a second root, so the screen width comes from the phone.
                 val wide = compose.activity.resources.displayMetrics.widthPixels.toFloat()
                 // Only Cancel and the bar's edges may share the row with the box.
@@ -686,7 +688,7 @@ class UiTour {
                 check(box.height <= 80 * compose.density.density * 1.6f) { "The address box is ${box.height} high while typing: it wraps" }
                 check(count("Hand back") == 0) { "The buttons should give the address the bar while typing" }
             } finally {
-                if (count("Cancel") > 0 && count("Hand back") == 0) text("Cancel").performClick()
+                if (count("Hand back") == 0) compose.onAllNodesWithText("Cancel").onLast().performClick()
                 compose.waitUntil(5_000) { !keyboardUp() }
             }
             waitFor("Hand back")
