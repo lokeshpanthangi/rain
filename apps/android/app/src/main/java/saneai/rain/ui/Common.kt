@@ -59,6 +59,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -253,7 +254,11 @@ fun GroupLabel(text: String) {
         text,
         color = Rain.ink2,
         fontSize = 15.sp,
-        modifier = Modifier.padding(start = 18.dp, top = 14.dp, bottom = 6.dp),
+        // A heading of its own, so screen readers and searches find it
+        // in the list rather than folded into the page around it.
+        modifier = Modifier
+            .padding(start = 18.dp, top = 14.dp, bottom = 6.dp)
+            .semantics(mergeDescendants = true) { heading() },
     )
 }
 
