@@ -93,7 +93,12 @@ adb install -r "$FULL_APK" && adb install -r "$FULL_TEST"
 adb shell pm clear "$APP" >/dev/null
 adb shell pm grant "$APP" android.permission.READ_SMS
 adb emu sms send 5550100 "Airtel: your bill of Rs 649 is due on 20 Dec." || true
-sleep 5
+# Wait until the text is in the phone's inbox; the emulator can be slow to file it.
+for i in $(seq 1 30); do
+  adb shell content query --uri content://sms/inbox --projection body 2>/dev/null | grep -q Airtel && break
+  [ "$i" = 15 ] && { adb emu sms send 5550100 "Airtel: your bill of Rs 649 is due on 20 Dec." || true; }
+  sleep 2
+done
 adb shell cmd role add-role-holder android.app.role.ASSISTANT "$APP" 2>&1
 adb logcat -c
 timeout 180 adb shell am instrument -w -e class saneai.rain.AssistantRole#holds \

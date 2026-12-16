@@ -724,9 +724,11 @@ class UiTour {
         }
         step("settings-rainmo") {
             reveal("Memory tidy (RAINMO)")
-            reveal("Tidy memory")
+            reveal("15 min")
             text("15 min").performClick()
-            waitFor("Every 15 minutes")
+            val app = compose.activity.application as RainApp
+            compose.waitUntil(10_000) { runCatching { app.core.rainmoSettings().everyMinutes == 15u }.getOrDefault(false) }
+            reveal("Only while charging")
         }
         step("settings-on-its-own") {
             reveal("Message me on my own")
