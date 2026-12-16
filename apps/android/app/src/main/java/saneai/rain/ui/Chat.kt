@@ -119,7 +119,7 @@ import uniffi.rain_core.Attachment
 import saneai.rain.Attachments
 import uniffi.rain_core.Role
 import uniffi.rain_core.Remembered
-import uniffi.rain_core.Job
+import uniffi.rain_core.Job as HelperJob
 import uniffi.rain_core.JobStatus
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -211,7 +211,7 @@ class ChatController(private val app: RainApp, private val scope: CoroutineScope
     }
 
     /** Background jobs in this chat that haven't finished, for their cards. */
-    val jobs = mutableStateListOf<Job>()
+    val jobs = mutableStateListOf<HelperJob>()
 
     /** A first message is making its new space right now. */
     private var making by mutableStateOf(false)
@@ -365,7 +365,7 @@ class ChatController(private val app: RainApp, private val scope: CoroutineScope
             if (conversationId == id) {
                 jobs.clear()
                 // Oldest first; a finished one's report is in the chat instead.
-                jobs += got.filter { it.status != JobStatus.DONE }.reversed()
+                jobs.addAll(got.filter { it.status != JobStatus.DONE }.reversed())
             }
         }
     }
@@ -384,14 +384,14 @@ class ChatController(private val app: RainApp, private val scope: CoroutineScope
         }
     }
 
-    fun stopJob(job: Job) {
+    fun stopJob(job: HelperJob) {
         scope.launch {
             io { app.core.stopJob(job.id) }.onFailure { error = it.friendly() }
             loadJobs()
         }
     }
 
-    fun restartJob(job: Job) {
+    fun restartJob(job: HelperJob) {
         scope.launch {
             io { app.core.restartJob(job.id) }
                 .onSuccess { saneai.rain.JobWorker.start(app, job.id) }
@@ -1083,7 +1083,7 @@ private fun RememberedRow(note: Remembered, onUndo: () -> Unit) {
 
 /** A background job in this chat: what it's for, what it's doing, and Stop or Start again. */
 @Composable
-private fun JobCard(job: Job, name: String, onStop: () -> Unit, onRestart: () -> Unit) {
+private fun JobCard(job: HelperJob, name: String, onStop: () -> Unit, onRestart: () -> Unit) {
     val c = Rain.c
     val shape = RoundedCornerShape(22.dp)
     val going = job.status == JobStatus.STARTING || job.status == JobStatus.RUNNING

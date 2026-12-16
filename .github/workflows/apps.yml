@@ -43,7 +43,7 @@ jobs:
       # tiny open model (SmolLM2 135M, Apache 2.0) over a long chat.
       - name: On-phone engine with a long chat
         run: |
-          curl -sSfL -o "$RUNNER_TEMP/smol.gguf" \
+          curl -sSfL --retry 6 --retry-all-errors --retry-delay 20 -o "$RUNNER_TEMP/smol.gguf" \
             https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolve/main/SmolLM2-135M-Instruct-Q8_0.gguf
           RAIN_TEST_GGUF="$RUNNER_TEMP/smol.gguf" cargo test -p rain-core --lib keeps_what_it_read -- --ignored --nocapture
 
