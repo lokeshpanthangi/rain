@@ -10,6 +10,10 @@ name: Mira evals
 # one inside the test, and every order card is declined.
 
 on:
+  # Pushing to this branch starts a run with the defaults below (all cases,
+  # one run each, Haiku). Nothing else starts it.
+  push:
+    branches: [mira-evals-run]
   workflow_dispatch:
     inputs:
       cases:
@@ -36,24 +40,26 @@ jobs:
   evals:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    # The key can live in this environment or as a repository secret.
+    environment: RAIN_EVAL_ANTHROPIC_KEY
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Check the key is set
         env:
-          RAIN_EVAL_ANTHROPIC_KEY: ${{ secrets.RAIN_EVAL_ANTHROPIC_KEY }}
+          RAIN_EVAL_ANTHROPIC_KEY: ${{ secrets.RAIN_EVAL_ANTHROPIC_KEY || secrets.ANTHROPIC_API_KEY }}
         run: |
           if [ -z "$RAIN_EVAL_ANTHROPIC_KEY" ]; then
-            echo "::error::Add the repository secret RAIN_EVAL_ANTHROPIC_KEY first (Settings > Secrets and variables > Actions)."
+            echo "::error::No key found. Add RAIN_EVAL_ANTHROPIC_KEY (or ANTHROPIC_API_KEY) in the RAIN_EVAL_ANTHROPIC_KEY environment or as a repository secret."
             exit 1
           fi
       - name: Run the evals
         env:
-          RAIN_EVAL_ANTHROPIC_KEY: ${{ secrets.RAIN_EVAL_ANTHROPIC_KEY }}
-          CASES: ${{ inputs.cases }}
-          RUNS: ${{ inputs.runs }}
-          MODEL: ${{ inputs.model }}
+          RAIN_EVAL_ANTHROPIC_KEY: ${{ secrets.RAIN_EVAL_ANTHROPIC_KEY || secrets.ANTHROPIC_API_KEY }}
+          CASES: ${{ inputs.cases || '' }}
+          RUNS: ${{ inputs.runs || '1' }}
+          MODEL: ${{ inputs.model || 'claude-haiku-5-5' }}
         run: |
           args=(--live --model "$MODEL" --runs "$RUNS" --out evals/out)
           if [ -n "$CASES" ]; then args+=(--case "$CASES"); fi

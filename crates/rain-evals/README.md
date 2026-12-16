@@ -39,7 +39,9 @@ read from the `RAIN_EVAL_ANTHROPIC_KEY` environment variable and never
 printed or written down.
 
 In GitHub: add the repository secret `RAIN_EVAL_ANTHROPIC_KEY` (Settings >
-Secrets and variables > Actions), then run the "Mira evals" workflow by hand.
+Secrets and variables > Actions), or in the `RAIN_EVAL_ANTHROPIC_KEY` environment
+(`ANTHROPIC_API_KEY` there works too). Then run the "Mira evals" workflow by
+hand, or push to the `mira-evals-run` branch.
 It never runs on its own. Haiku is the default model; start with one run per
 case. The report shows what each run cost.
 
