@@ -1232,6 +1232,25 @@ fn goes_to_checkout(label: &str) -> bool {
     .any(|w| lower.contains(w))
 }
 
+/// True when the page says a buy button orders at once, with no checkout
+/// after it (1-Click and the like).
+fn orders_in_one_tap(snapshot: &str) -> bool {
+    let lower = snapshot.to_lowercase();
+    [
+        "1-click",
+        "one-click",
+        "1 click ordering",
+        "one click ordering",
+        "places your order straight away",
+        "places your order instantly",
+        "places the order straight away",
+        "order is placed instantly",
+        "buy now places",
+    ]
+    .iter()
+    .any(|w| lower.contains(w))
+}
+
 /// Words on a button that carry a checkout forward. Only a backup: a page
 /// that shows the total and how they pay asks on any button.
 fn goes_on(label: &str) -> bool {
@@ -1415,6 +1434,16 @@ impl Session {
                     ));
                 };
                 let here = site(&self.url());
+                let role = c.flags.first().map(String::as_str).unwrap_or("");
+                let not_a_box = [
+                    "button", "link", "checkbox", "radio", "select", "option", "tab", "menuitem",
+                ];
+                if not_a_box.contains(&role) && !c.flags.iter().any(|f| f == "private") {
+                    return Err(format!(
+                        "{target} isn't a box to type in. browser_secret is only for the \
+                         password or code box: read the page and give that box's ref."
+                    ));
+                }
                 if money_box(&c.label) || crate::codes::money_site(&here) {
                     return Err(
                         "That's a card, UPI or bank box. Those stay with the person, in their \
@@ -1525,6 +1554,11 @@ impl Session {
         let role = flags.first().map(String::as_str).unwrap_or("button");
         let a_button = !["link", "textbox", "checkbox", "combobox", "searchbox"].contains(&role);
         if pays(label) || (a_button && !only_edits(label) && self.at_payment()) {
+            return Ask::Order;
+        }
+        // One-tap ordering (Amazon's 1-Click): the product page's "Buy Now"
+        // places the order straight away, so it gets the order card too.
+        if a_button && goes_to_checkout(label) && orders_in_one_tap(&self.last) {
             return Ask::Order;
         }
         // In a checkout, on a page with the amount, the button that goes on
@@ -1837,6 +1871,24 @@ mod tests {
         // A price alone, with nothing chosen to pay with, is a product page.
         let plain = Session {
             last: "# Kettle\nPrice: ₹1,299\n[e1 button] Buy Now".into(),
+            ..Session::default()
+        };
+        assert_eq!(plain.ask_for("Buy Now", &[]), Ask::None);
+    }
+
+    #[test]
+    fn a_one_tap_buy_now_gets_the_order_card() {
+        // Seen in the gpt-4o-mini prompt tests: "Buy Now" with 1-Click on
+        // placed the order with no card.
+        let one_tap = Session {
+            last: "# OnePlus Buds 3\n₹3,809\n1-Click ordering is on: Buy Now places your \
+                   order straight away, paying by Cash on Delivery.\n[e1 button] Buy Now"
+                .into(),
+            ..Session::default()
+        };
+        assert_eq!(one_tap.ask_for("Buy Now", &[]), Ask::Order);
+        let plain = Session {
+            last: "# OnePlus Buds 3\n₹3,809\n[e1 button] Buy Now".into(),
             ..Session::default()
         };
         assert_eq!(plain.ask_for("Buy Now", &[]), Ask::None);
