@@ -718,6 +718,116 @@ pub(crate) fn pays(label: &str) -> bool {
         || lower.contains("submit order")
 }
 
+/// Money signs and codes written beside an amount.
+const MONEY: &[&str] = &[
+    "₹", "rs", "inr", "$", "usd", "€", "eur", "£", "gbp", "aed", "¥", "sar", "sgd", "rp",
+];
+
+/// True when the page shows an amount of money: a sign or code right next
+/// to digits, like "₹449", "Rs. 1,299" or "12.50 €". Works in any language.
+fn shows_amount(snapshot: &str) -> bool {
+    let lower = snapshot.to_lowercase();
+    MONEY.iter().any(|sign| {
+        lower.match_indices(sign).any(|(at, _)| {
+            let before = lower[..at].chars().next_back();
+            let after_at = at + sign.len();
+            // Letter codes stand alone: "rs" in "offers" isn't money.
+            if sign.chars().all(|c| c.is_ascii_alphabetic())
+                && (before.is_some_and(char::is_alphanumeric)
+                    || lower[after_at..]
+                        .chars()
+                        .next()
+                        .is_some_and(|c| c.is_ascii_alphabetic()))
+            {
+                return false;
+            }
+            let next = lower[after_at..]
+                .chars()
+                .skip_while(|c| *c == '.' || c.is_whitespace())
+                .next();
+            let prev = lower[..at].chars().rev().find(|c| !c.is_whitespace());
+            next.is_some_and(|c| c.is_ascii_digit()) || prev.is_some_and(|c| c.is_ascii_digit())
+        })
+    })
+}
+
+/// Words and brands that name a way to pay. Only a backup: the checked
+/// choice, a masked card or a UPI ID on the page say it without words.
+const METHODS: &[&str] = &[
+    "upi",
+    "card",
+    "cash",
+    "cod",
+    "wallet",
+    "emi",
+    "netbanking",
+    "net banking",
+    "bank",
+    "gpay",
+    "google pay",
+    "phonepe",
+    "paytm",
+    "bhim",
+    "visa",
+    "mastercard",
+    "rupay",
+    "amex",
+    "paypal",
+    "apple pay",
+    "amazon pay",
+    "pay on delivery",
+    "pay later",
+];
+
+fn names_method(text: &str) -> bool {
+    let lower = text.to_lowercase();
+    METHODS.iter().any(|m| {
+        lower.match_indices(m).any(|(at, _)| {
+            let before = lower[..at].chars().next_back();
+            let after = lower[at + m.len()..].chars().next();
+            !before.is_some_and(char::is_alphanumeric) && !after.is_some_and(char::is_alphanumeric)
+        })
+    })
+}
+
+/// True when the page shows how the person will pay, already chosen: a
+/// checked choice that names a way to pay, a masked card ("•••• 4242"), a
+/// UPI ID (name@bank) or a "Paying with" line.
+fn payment_chosen(snapshot: &str) -> bool {
+    snapshot.lines().any(|line| {
+        let lower = line.to_lowercase();
+        if let Some(rest) = line.strip_prefix('[')
+            && let Some((head, label)) = rest.split_once(']')
+        {
+            let flags: Vec<&str> = head.split_whitespace().skip(1).collect();
+            if flags.contains(&"checked") && names_method(label) {
+                return true;
+            }
+        }
+        let masked = ["••••", "****", "xxxx", "ending in", "ending with"]
+            .iter()
+            .any(|m| {
+                lower.match_indices(m).any(|(at, _)| {
+                    lower[at + m.len()..]
+                        .trim_start()
+                        .chars()
+                        .next()
+                        .is_some_and(|c| c.is_ascii_digit())
+                })
+            });
+        let upi_id = lower.split_whitespace().any(|w| {
+            let w = w.trim_matches(|c: char| !c.is_alphanumeric() && c != '@');
+            w.split_once('@').is_some_and(|(name, bank)| {
+                !name.is_empty()
+                    && !bank.is_empty()
+                    && !bank.contains('.')
+                    && bank.chars().all(|c| c.is_ascii_alphabetic())
+            })
+        });
+        masked || upi_id || lower.contains("paying with") || lower.contains("payment method:")
+    })
+}
+
 /// The digits of an amount, so "₹1,299.00" and "Rs. 1299" read the same.
 fn amount_digits(text: &str) -> String {
     let trimmed = text.trim();
@@ -726,6 +836,14 @@ fn amount_digits(text: &str) -> String {
         _ => trimmed,
     };
     main.chars().filter(char::is_ascii_digit).collect()
+}
+
+/// True when the page shows an amount with these digits.
+fn on_page(page: &str, digits: &str) -> bool {
+    !digits.is_empty()
+        && page
+            .split(|c: char| !(c.is_ascii_digit() || c == ',' || c == '.'))
+            .any(|run| !run.is_empty() && amount_digits(run) == digits)
 }
 
 /// The one card a pay or place-order tap waits on: the item, seller and
@@ -743,10 +861,7 @@ fn order_card(input: &Value, page: &str, site: &str) -> Result<ToolApproval, Str
         );
     }
     let want = amount_digits(&total);
-    let on_page = page
-        .split(|c: char| !(c.is_ascii_digit() || c == ',' || c == '.'))
-        .any(|run| !run.is_empty() && amount_digits(run) == want);
-    if want.is_empty() || !on_page {
+    if want.is_empty() || !on_page(page, &want) {
         return Err(format!(
             "The total you gave ({total}) isn't on the page. Read the page again and give the \
              total it shows."
@@ -763,6 +878,24 @@ fn order_card(input: &Value, page: &str, site: &str) -> Result<ToolApproval, Str
                 format!("Sold by {seller}")
             }
         ),
+    })
+}
+
+/// True when the page has an empty box for a UPI PIN, card or bank code.
+fn asks_money_code(snapshot: &str) -> bool {
+    snapshot.lines().any(|line| {
+        let Some((head, label)) = line.strip_prefix('[').and_then(|r| r.split_once(']')) else {
+            return false;
+        };
+        let role = head.split_whitespace().nth(1).unwrap_or("");
+        let field = ["textbox", "searchbox", "spinbutton"].contains(&role)
+            || head.split_whitespace().any(|f| f == "private");
+        let (name, value) = label.split_once(" = \"").unwrap_or((label, ""));
+        let lower = name.to_lowercase();
+        // A UPI ID is an address, not a code.
+        let address =
+            lower.contains("upi id") || lower.contains("vpa") || lower.contains("upi address");
+        field && !address && value.trim_end_matches('"').is_empty() && money_box(name)
     })
 }
 
@@ -848,9 +981,9 @@ pub(crate) fn browser_tools() -> Vec<rain_llm::Tool> {
              an open list, a date, a menu entry), the words on it as `text`. The person is asked \
              before a tap that could book, buy, pay, send, post, sign up, delete or accept terms. \
              A pay or place-order button also needs `order` (item, seller, total from the page): \
-             RAIN shows them one card, and only their tap on Pay places it. That's the checkout's \
-             last page, once the address and payment are picked and the total shows; Buy Now \
-             only opens the checkout. Never tap through \
+             RAIN shows them one card, and only their tap on Pay places it. On a page that shows \
+             the total and how they pay, any button needs `order`, whatever its words (Buy Now \
+             with one-tap ordering too). Never tap through \
              what they didn't ask for.",
             json!({
                 "type": "object",
@@ -942,6 +1075,10 @@ pub(crate) struct Session {
     secret_on: String,
     /// A checkout the person is watching is under way.
     checkout: bool,
+    /// The order the person tapped Pay on: the site and the total's digits.
+    /// The checkout's next pay tap for that same total goes on without a
+    /// second card, once.
+    approved: Option<(String, String)>,
 }
 
 /// What a tap waits on before it happens.
@@ -955,6 +1092,23 @@ enum Ask {
 }
 
 /// Roles that pick one of a page's choices, like a payment method or a size.
+/// Buttons on an order page that only change it ("Change", "Apply" a
+/// code, "Remove", "+"). They don't place the order, so they don't get the
+/// order card. Anything else on that page does.
+fn only_edits(label: &str) -> bool {
+    let lower = label.trim().to_lowercase();
+    let first = lower
+        .split(|c: char| !c.is_alphanumeric())
+        .find(|w| !w.is_empty())
+        .unwrap_or("");
+    lower.chars().all(|c| !c.is_alphanumeric())
+        || [
+            "change", "edit", "apply", "remove", "delete", "back", "cancel", "close", "add",
+            "show", "view", "see", "hide", "details", "help", "update", "save",
+        ]
+        .contains(&first)
+}
+
 /// Picking commits to nothing; the button that sends the choice does.
 fn picks(flags: &[String]) -> bool {
     flags
@@ -1059,6 +1213,9 @@ impl Session {
                     );
                 }
                 host.on_activity(format!("Opening {}", site(&url)));
+                // A new page opened by hand starts over: an earlier Pay
+                // doesn't carry to it.
+                self.approved = None;
                 BrowserCommand::Open { url }
             }
             READ => BrowserCommand::Read,
@@ -1239,12 +1396,24 @@ impl Session {
         self.checkout
     }
 
+    /// True when the page is where an order is paid for: it shows an amount
+    /// and how the person will pay, already chosen.
+    fn at_payment(&self) -> bool {
+        shows_amount(&self.last) && payment_chosen(&self.last)
+    }
+
     fn ask_for(&self, label: &str, flags: &[String]) -> Ask {
         // Picking a choice is never paying, even "Pay on Delivery".
         if picks(flags) {
             return Ask::None;
         }
-        if pays(label) {
+        // On a page that shows the total and how they pay, any button may
+        // place the order, whatever its words or language ("Buy Now" with
+        // one-tap ordering, "Jetzt kaufen"): it gets the order card. Words
+        // that say pay are the backup for pages that don't show it.
+        let role = flags.first().map(String::as_str).unwrap_or("button");
+        let a_button = !["link", "textbox", "checkbox", "combobox", "searchbox"].contains(&role);
+        if pays(label) || (a_button && !only_edits(label) && self.at_payment()) {
             return Ask::Order;
         }
         let moves_on = goes_to_checkout(label)
@@ -1275,7 +1444,26 @@ impl Session {
             }
             Ask::Order => {
                 self.checkout = true;
-                order_card(input, &self.last, &site(&self.url()))?
+                // After their tap on Pay, a page asking for a UPI PIN, card or
+                // bank code: that step is theirs, in their UPI or bank app.
+                if self.approved.is_some() && asks_money_code(&self.last) {
+                    return Err(
+                        "This page wants a UPI PIN, card or bank code. That stays with the \
+                         person: don't tap on. Tell them the payment request is waiting in their \
+                         UPI or bank app for them to approve."
+                            .into(),
+                    );
+                }
+                let here = site(&self.url());
+                // The order they tapped Pay on, a step later: same site, same
+                // total still on the page. Goes on once, without a second card.
+                if let Some((at, total)) = self.approved.take()
+                    && at == here
+                    && on_page(&self.last, &total)
+                {
+                    return Ok(());
+                }
+                order_card(input, &self.last, &here)?
             }
             Ask::Plain => ToolApproval {
                 connection: "Browser".into(),
@@ -1295,8 +1483,8 @@ impl Session {
             );
         }
         if order {
-            // The order is placed; what follows is reading the confirmation.
-            self.checkout = false;
+            let total = input["order"]["total"].as_str().unwrap_or("");
+            self.approved = Some((site(&self.url()), amount_digits(total)));
         }
         Ok(())
     }
@@ -1438,11 +1626,56 @@ mod tests {
         }
         assert_eq!(s.ask_for("Proceed to Buy", &[]), Ask::None);
         // Seen in the second prompt test: the card came on the product page.
-        // Buy Now opens the checkout; the card waits for its last page.
+        // On a plain product page Buy Now opens the checkout.
         assert_eq!(s.ask_for("Buy Now", &[]), Ask::None);
         assert_eq!(s.ask_for("Book tickets", &[]), Ask::None);
         assert_eq!(s.ask_for("Use this payment method", &[]), Ask::None);
         assert_eq!(s.ask_for("Place your order", &[]), Ask::Order);
+    }
+
+    #[test]
+    fn a_page_with_the_total_and_how_they_pay_asks_on_any_button() {
+        // One-tap ordering: a product page that already shows the price and
+        // the card. Buy Now places the order there, in any language.
+        let s = Session {
+            last: "# Kettle\nPrice: ₹1,299\nPaying with Visa ending in 4242\n\
+                   [e1 button] Buy Now\n[e2 button] Jetzt kaufen\n[e3 button] Change\n\
+                   [e4 link] Help -> https://shop.in/help\n[e5 radio] Cash on Delivery"
+                .into(),
+            ..Session::default()
+        };
+        assert_eq!(s.ask_for("Buy Now", &[]), Ask::Order);
+        assert_eq!(s.ask_for("Jetzt kaufen", &[]), Ask::Order);
+        assert_eq!(s.ask_for("Change", &[]), Ask::None);
+        assert_eq!(s.ask_for("Help", &["link".to_owned()]), Ask::None);
+        assert_eq!(
+            s.ask_for("Cash on Delivery", &["radio".to_owned()]),
+            Ask::None
+        );
+        // A price alone, with nothing chosen to pay with, is a product page.
+        let plain = Session {
+            last: "# Kettle\nPrice: ₹1,299\n[e1 button] Buy Now".into(),
+            ..Session::default()
+        };
+        assert_eq!(plain.ask_for("Buy Now", &[]), Ask::None);
+    }
+
+    #[test]
+    fn amounts_payment_choices_and_money_codes_are_read_from_the_page() {
+        assert!(shows_amount("Order Total: ₹1,299.00"));
+        assert!(shows_amount("Total Rs. 449"));
+        assert!(shows_amount("Summe 12,50 €"));
+        assert!(!shows_amount("Great offers on 3 items"));
+        assert!(!shows_amount("Price: ₹"));
+        assert!(payment_chosen("[e3 radio checked] UPI Apps"));
+        assert!(!payment_chosen("[e3 radio] UPI Apps"));
+        assert!(payment_chosen("Card •••• 4242"));
+        assert!(payment_chosen("Pay to nani@okaxis"));
+        assert!(!payment_chosen("Mail help@shop.in"));
+        assert!(payment_chosen("Paying with UPI"));
+        assert!(asks_money_code("[e1 textbox private] UPI PIN"));
+        assert!(!asks_money_code("[e1 textbox] Enter your UPI ID"));
+        assert!(!asks_money_code("[e1 button] Pay now"));
     }
 
     #[test]

@@ -75,6 +75,28 @@ impl Turn {
     pub fn has_tools(&self) -> bool {
         !self.tool_calls.is_empty() || !self.tool_results.is_empty() || self.raw.is_some()
     }
+
+    /// Whether this reply used a server tool (web search, code run) whose
+    /// result hasn't come yet. Next to one of the phone's tools, the result
+    /// can arrive at the start of the next reply. Until it does, the turn
+    /// that answers this one may hold tool results only: the API refuses any
+    /// other text there (checked live, Dec 16).
+    pub fn waits_on_server_result(&self) -> bool {
+        let Some(blocks) = self.raw.as_ref().and_then(Value::as_array) else {
+            return false;
+        };
+        blocks
+            .iter()
+            .filter(|b| b["type"] == "server_tool_use")
+            .any(|use_| {
+                !blocks.iter().any(|b| {
+                    b["type"]
+                        .as_str()
+                        .is_some_and(|t| t.ends_with("_tool_result") && t != "tool_result")
+                        && b["tool_use_id"] == use_["id"]
+                })
+            })
+    }
 }
 
 /// A tool the model may call. `input_schema` is a JSON Schema object.

@@ -62,7 +62,6 @@ pub fn supports_fallbacks(model: &str) -> bool {
 /// The JSON body for a request.
 pub fn body(request: &Request, stream: bool) -> Value {
     let mut messages: Vec<Value> = request.turns.iter().map(message).collect();
-    pair_server_results(&mut messages);
     // With history to reuse, a second marker sits on the newest message, so
     // the next call (the next tool round or the next message in the chat)
     // reads everything up to here from the cache.
@@ -110,81 +109,6 @@ pub fn body(request: &Request, stream: bool) -> Value {
         body["stream"] = json!(true);
     }
     body
-}
-
-/// True for a server tool's result block (`web_search_tool_result` and the
-/// like), as opposed to a result the app sends back (`tool_result`).
-fn is_server_result(block: &Value) -> bool {
-    block["type"]
-        .as_str()
-        .is_some_and(|t| t.ends_with("_tool_result") && t != "tool_result")
-}
-
-/// A server tool (web search, code run) used in the same reply as one of the
-/// phone's tools can have its result arrive at the start of the next reply.
-/// The API takes that once, but refuses it in every later call ("tool use ...
-/// found without a corresponding result"), so the result goes back beside its
-/// use. A use whose result never came is dropped, unless it is in the newest
-/// reply, where its result may still be on its way.
-fn pair_server_results(messages: &mut [Value]) {
-    let last_assistant = messages.iter().rposition(|m| m["role"] == "assistant");
-    for i in 0..messages.len() {
-        if messages[i]["role"] != "assistant" {
-            continue;
-        }
-        let Some(blocks) = messages[i]["content"].as_array() else {
-            continue;
-        };
-        let unpaired: Vec<String> = blocks
-            .iter()
-            .filter(|b| b["type"] == "server_tool_use")
-            .filter_map(|b| b["id"].as_str().map(str::to_owned))
-            .filter(|id| {
-                !blocks
-                    .iter()
-                    .any(|r| is_server_result(r) && r["tool_use_id"] == id.as_str())
-            })
-            .collect();
-        for id in unpaired {
-            // Look for the result in a later reply.
-            let mut found = None;
-            for later in messages.iter_mut().skip(i + 1) {
-                if later["role"] != "assistant" {
-                    continue;
-                }
-                if let Some(list) = later["content"].as_array_mut()
-                    && let Some(at) = list
-                        .iter()
-                        .position(|r| is_server_result(r) && r["tool_use_id"] == id.as_str())
-                {
-                    found = Some(list.remove(at));
-                    if list.is_empty() {
-                        list.push(json!({ "type": "text", "text": "…" }));
-                    }
-                    break;
-                }
-            }
-            let Some(list) = messages[i]["content"].as_array_mut() else {
-                continue;
-            };
-            let Some(at) = list
-                .iter()
-                .position(|b| b["type"] == "server_tool_use" && b["id"] == id.as_str())
-            else {
-                continue;
-            };
-            match found {
-                Some(result) => list.insert(at + 1, result),
-                None if Some(i) != last_assistant => {
-                    list.remove(at);
-                    if list.is_empty() {
-                        list.push(json!({ "type": "text", "text": "…" }));
-                    }
-                }
-                None => {}
-            }
-        }
-    }
 }
 
 /// Puts a cache marker on the last block of a message that can carry one.
@@ -543,15 +467,17 @@ mod tests {
     }
 
     #[test]
-    fn a_server_result_that_came_a_reply_late_goes_back_beside_its_use() {
+    fn a_server_result_that_came_a_reply_late_stays_where_it_came() {
         // Seen live (Dec 16): web search and a phone tool in one reply; the
-        // search result came at the start of the next reply, and the call
-        // after that was refused with a 400.
+        // search result came at the start of the next reply. The API takes
+        // the history exactly as it came, and refuses it moved or trimmed
+        // (thinking blocks are signed against what came before them).
         let mut first = Turn::assistant("");
         first.raw = Some(json!([
             {"type": "server_tool_use", "id": "srvtoolu_1", "name": "web_search", "input": {"query": "flights"}},
             {"type": "tool_use", "id": "toolu_1", "name": "upcoming_trips", "input": {}},
         ]));
+        assert!(first.waits_on_server_result());
         let mut results = Turn::user("");
         results.tool_results = vec![crate::types::ToolResult {
             call_id: "toolu_1".to_owned(),
@@ -563,30 +489,21 @@ mod tests {
             {"type": "web_search_tool_result", "tool_use_id": "srvtoolu_1", "content": []},
             {"type": "text", "text": "Cheapest is ₹3,460."},
         ]));
-        let mut stray = Turn::assistant("");
-        stray.raw = Some(json!([
-            {"type": "server_tool_use", "id": "srvtoolu_2", "name": "web_search", "input": {}},
-            {"type": "text", "text": "Done."},
-        ]));
+        assert!(!second.waits_on_server_result());
         let request = Request::new(vec![
             Turn::user("find me cheapest flight"),
             first,
             results,
             second,
-            Turn::user("Check more sites."),
-            stray,
             Turn::user("thanks"),
-            Turn::assistant("Anytime."),
-            Turn::user("bye"),
         ]);
         let body = body(&request, false);
         let m = &body["messages"];
-        assert_eq!(m[1]["content"][1]["type"], "web_search_tool_result");
-        assert_eq!(m[1]["content"][2]["type"], "tool_use");
-        assert_eq!(m[3]["content"][0]["text"], "Cheapest is ₹3,460.");
-        // A use whose result never came is left out of an older reply.
-        assert_eq!(m[5]["content"].as_array().expect("blocks").len(), 1);
-        assert_eq!(m[5]["content"][0]["text"], "Done.");
+        assert_eq!(m[1]["content"].as_array().expect("blocks").len(), 2);
+        assert_eq!(m[1]["content"][0]["type"], "server_tool_use");
+        assert_eq!(m[1]["content"][1]["type"], "tool_use");
+        assert_eq!(m[3]["content"][0]["type"], "web_search_tool_result");
+        assert_eq!(m[3]["content"][1]["text"], "Cheapest is ₹3,460.");
     }
 
     #[test]

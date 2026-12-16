@@ -4464,3 +4464,92 @@ fn a_greeting_gets_no_offer_tacked_on() {
     server.join().expect("server");
     assert_eq!(reply.text, "Hey! What's up?");
 }
+
+#[test]
+fn a_message_sent_while_a_web_search_waits_joins_the_next_round() {
+    // Checked live (Dec 16): after a reply that used web search and a phone
+    // tool, the search result can come at the start of the next reply. The
+    // turn in between may hold tool results only, so the person's message
+    // waits a round instead of blanking the reply.
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create");
+    let both = [
+        r#"{"type":"message_start","message":{"usage":{"input_tokens":100,"output_tokens":1}}}"#,
+        r#"{"type":"content_block_start","index":0,"content_block":{"type":"server_tool_use","id":"srvtoolu_1","name":"web_search","input":{}}}"#,
+        r#"{"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"{\"query\":\"buses\"}"}}"#,
+        r#"{"type":"content_block_stop","index":0}"#,
+        r#"{"type":"content_block_start","index":1,"content_block":{"type":"tool_use","id":"toolu_1","name":"browser_open","input":{}}}"#,
+        r#"{"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"{\"url\":\"https://shop.example\"}"}}"#,
+        r#"{"type":"content_block_stop","index":1}"#,
+        r#"{"type":"message_delta","delta":{"stop_reason":"tool_use"},"usage":{"output_tokens":20}}"#,
+        r#"{"type":"message_stop"}"#,
+    ];
+    let late = [
+        r#"{"type":"message_start","message":{"usage":{"input_tokens":100,"output_tokens":1}}}"#,
+        r#"{"type":"content_block_start","index":0,"content_block":{"type":"web_search_tool_result","tool_use_id":"srvtoolu_1","content":[]}}"#,
+        r#"{"type":"content_block_stop","index":0}"#,
+        r#"{"type":"content_block_start","index":1,"content_block":{"type":"tool_use","id":"toolu_2","name":"browser_open","input":{}}}"#,
+        r#"{"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"{\"url\":\"https://shop.example/trains\"}"}}"#,
+        r#"{"type":"content_block_stop","index":1}"#,
+        r#"{"type":"message_delta","delta":{"stop_reason":"tool_use"},"usage":{"output_tokens":20}}"#,
+        r#"{"type":"message_stop"}"#,
+    ];
+    let done = [
+        r#"{"type":"message_start","message":{"usage":{"input_tokens":100,"output_tokens":1}}}"#,
+        r#"{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Buses and trains both."}}"#,
+        r#"{"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":5}}"#,
+        r#"{"type":"message_stop"}"#,
+    ];
+    let (base, server) = serve_many(vec![
+        ("200 OK", "text/event-stream", sse(&both)),
+        ("200 OK", "text/event-stream", sse(&late)),
+        ("200 OK", "text/event-stream", sse(&done)),
+    ]);
+    let host = Arc::new(Host {
+        allow: true,
+        page: Some("Cart".into()),
+        browse_ms: 1_500,
+        ..Host::default()
+    });
+    let first = {
+        let (core, chat, host, base) = (core.clone(), chat.id.clone(), host.clone(), base.clone());
+        std::thread::spawn(move || {
+            core.send_message(
+                chat,
+                "find buses on https://shop.example".into(),
+                claude(&base),
+                Arc::new(Collect::default()),
+                None,
+                Some(host),
+                vec![],
+            )
+        })
+    };
+    std::thread::sleep(std::time::Duration::from_millis(500));
+    core.send_message(
+        chat.id.clone(),
+        "and trains too".into(),
+        claude(&base),
+        Arc::new(Collect::default()),
+        None,
+        Some(host),
+        vec![],
+    )
+    .expect("second");
+    first.join().expect("thread").expect("first");
+    let requests = server.join().expect("server");
+    assert_eq!(requests.len(), 3);
+    assert!(!requests[1].contains("and trains too"), "{}", requests[1]);
+    assert!(requests[2].contains("and trains too"), "{}", requests[2]);
+    // History goes back exactly as it came: the late result stays at the
+    // start of the reply it came in.
+    let body = |r: &str| -> serde_json::Value {
+        serde_json::from_str(&r[r.find("\r\n\r\n").expect("body") + 4..]).expect("json")
+    };
+    let sent = body(&requests[2]);
+    let messages = sent["messages"].as_array().expect("messages");
+    let first_reply = &messages[1]["content"];
+    assert_eq!(first_reply[0]["type"], "server_tool_use");
+    assert_eq!(first_reply[1]["type"], "tool_use");
+    assert_eq!(messages[3]["content"][0]["type"], "web_search_tool_result");
+}

@@ -161,9 +161,10 @@ Stop and ask before anything that sends, books, posts, deletes, signs up or sign
 say exactly what it will do and to whom (for paying, the order card below is the ask). For a password or a sign-in code box, \
 call browser_secret: RAIN asks them in its own box and fills the page, and you never see it, \
 so don't ask them to type it or take over. To pay or place an order they asked for, fill the \
-cart, address and delivery, pick how to pay, then on the checkout's last page, where the total \
-shows, tap the pay or place-order button with `order` (item, seller, total from the page): RAIN \
-shows them one card and their tap on Pay is the yes. Buy Now only opens the checkout. Don't tell them to do these \
+cart, address and delivery, pick how to pay, then tap the pay or place-order button with \
+`order` (item, seller, total from the page): RAIN shows them one card and their tap on Pay is \
+the yes. On any page that shows the total and how they pay, every button needs `order`, Buy Now \
+included. Don't tell them to do these \
 steps themselves. On the way, make the small choices that fit what they said yourself (the first \
 show in the evening they named, seats together near the middle, standard delivery) and carry on \
 to the order card, which shows your choices: don't stop to ask about a show time, seat, size or \
@@ -2795,8 +2796,11 @@ impl RainCore {
                     total.cancelled = true;
                     break;
                 }
+                // A web search still waiting on its result takes only tool
+                // results back; what the person sent joins the next round.
+                let search_open = turns.last().is_some_and(Turn::waits_on_server_result);
                 let mut back = Turn::tool_results(results);
-                if let Some(inbox) = opts.inbox {
+                if let Some(inbox) = opts.inbox.filter(|_| !search_open) {
                     let more = inbox();
                     if !more.is_empty() {
                         back.text = if opts.job {
