@@ -5123,3 +5123,63 @@ fn the_cached_start_of_a_request_stays_the_same_across_turns_and_memory_saves() 
     assert!(three[2].contains("Sister is Asha"));
     assert!(!three[2].contains("My cat is Miso"), "{}", three[2]);
 }
+
+#[test]
+fn search_moves_to_the_next_site_when_duckduckgo_asks_for_a_person() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create").id;
+    let host = Arc::new(Host {
+        // DuckDuckGo's check page, then Google's results.
+        page: Some(
+            "Unfortunately, bots use DuckDuckGo too. Please complete the following challenge."
+                .into(),
+        ),
+        pages: pages(&[(
+            "https://www.google.com/search?q=monsoon",
+            "[e1 link] Monsoon - Wikipedia -> https://en.wikipedia.org/wiki/Monsoon\n\
+             [e2 link] Images -> https://www.google.com/search?q=monsoon&tbm=isch",
+        )]),
+        ..Host::default()
+    });
+    let ok = |body: String| ("200 OK", "text/event-stream", body);
+    let (base, server) = serve_many(vec![
+        ok(tool_call_reply("web_search", r#"{"query":"monsoon"}"#)),
+        ok(text_reply("Monsoon is a seasonal wind.")),
+    ]);
+    core.send_message(
+        chat,
+        "what is a monsoon".into(),
+        home_model(&base),
+        Arc::new(Collect::default()),
+        None,
+        Some(host.clone()),
+        vec![],
+    )
+    .expect("send");
+    let requests = server.join().expect("server");
+    let opened: Vec<String> = host
+        .browsed
+        .lock()
+        .expect("lock")
+        .iter()
+        .filter_map(|c| match c {
+            BrowserCommand::Open { url } => Some(url.clone()),
+            _ => None,
+        })
+        .collect();
+    assert!(
+        opened[0].starts_with("https://html.duckduckgo.com/"),
+        "{opened:?}"
+    );
+    assert!(
+        opened[1].starts_with("https://www.google.com/search"),
+        "{opened:?}"
+    );
+    // The results reach the model, without Google's own links.
+    assert!(
+        requests[1].contains("https://en.wikipedia.org/wiki/Monsoon"),
+        "{}",
+        requests[1]
+    );
+    assert!(!requests[1].contains("tbm=isch"), "{}", requests[1]);
+}

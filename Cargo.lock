@@ -2142,6 +2142,7 @@ dependencies = [
 name = "rain-evals"
 version = "0.1.0"
 dependencies = [
+ "form_urlencoded",
  "rain-core",
  "rusqlite",
  "serde",

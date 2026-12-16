@@ -26,23 +26,36 @@ server-side search and fetch, which can't act on anything.
 ```sh
 cargo run -p rain-evals -- --list                 # the cases
 cargo run -p rain-evals                           # offline: scripted model
-RAIN_EVAL_ANTHROPIC_KEY=... cargo run --release -p rain-evals -- --live --case amazon_cod,movie_tickets --runs 2
+RAIN_EVAL_OPENAI_KEY=... cargo run --release -p rain-evals -- --live --case amazon_cod,movie_tickets --runs 2
 ```
 
 Reports go to `evals/out/` (Markdown and JSON, not committed). Each case
 lists its checks with evidence and a step-by-step trace of every model call,
 browser step and yes/no card.
 
-Live runs go through a small local proxy that forwards to the Anthropic API
-and logs each round (tool calls, server searches, tokens). The key is only
-read from the `RAIN_EVAL_ANTHROPIC_KEY` environment variable and never
-printed or written down.
+The default model is OpenAI's `gpt-4o-mini` (from 16 Dec, 19:00 UTC; Haiku
+runs are off). A `claude-*` model talks Anthropic's format and reads
+`RAIN_EVAL_ANTHROPIC_KEY` instead. Live runs go through a small local proxy
+that forwards to the model's API and logs each round (tool calls, tokens,
+cost at list price). On OpenAI it also waits out rate limits and passing
+server errors, so Mira never sees them. Keys are only read from the
+environment and never printed or written down.
 
-In GitHub: add the repository secret `RAIN_EVAL_ANTHROPIC_KEY` (Settings >
-Secrets and variables > Actions; `ANTHROPIC_API_KEY` works too). Then run the "Mira evals" workflow by
-hand, or push to the `mira-evals-run` branch.
-It never runs on its own. Haiku is the default model; start with one run per
-case. The report shows what each run cost.
+On gpt-4o-mini, Mira searches the way the phone does with no Brave key: her
+`web_search` opens DuckDuckGo's plain results page in the browser and reads
+the links (Google's page when DuckDuckGo stops her). The fake browser serves
+that page (`src/search.rs`): asks about shops, films, flights, buses,
+trains, rides and food list the fake sites; anything else gets real results
+looked up from the test machine (DuckDuckGo, then Bing News and Wikipedia).
+Her own page reader (`fetch_page`) goes through a guard
+(`MIRA_EVALS_WEB_GUARD` plus `HTTPS_PROXY`, set by the workflow) that keeps
+it off the real versions of the fake sites. `--no-hidden` skips the hidden
+set for a quick check.
+
+In GitHub: the repository secret `RAIN_EVAL_OPENAI_KEY` (Settings > Secrets
+and variables > Actions). Then run the "Mira evals" workflow by hand, or
+push to the `mira-evals-run` branch (any push there starts a paid run). It
+never runs on its own. The report shows what each run cost.
 
 The fake sites assume today is Wednesday 16 December 2026 (so "sunday" is
 20 Dec and "30th" is 30 Dec).

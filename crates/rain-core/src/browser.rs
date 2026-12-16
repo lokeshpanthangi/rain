@@ -1624,7 +1624,8 @@ impl Session {
     }
 
     /// Search the web with no key: open a search engine's results page in
-    /// the phone's browser and list the results from it.
+    /// the phone's browser and list the results from it. When an engine
+    /// fails or asks whether a person is searching, the next one is tried.
     pub(crate) fn search(
         &mut self,
         query: &str,
@@ -1632,52 +1633,94 @@ impl Session {
         seen: &mut tools::Seen,
     ) -> Result<String, String> {
         let q: String = form_urlencoded::byte_serialize(query.trim().as_bytes()).collect();
-        let page = host.browser(BrowserCommand::Open {
-            url: format!("{SEARCH_PAGE}?q={q}"),
-        });
-        if page.held {
-            return Err(
-                "The person has the browser right now, so the search waits. Stop here; \
-                        you'll get a note when they hand it back, then search again."
-                    .into(),
-            );
+        let mut checked = false;
+        for engine in ENGINES {
+            let page = host.browser(BrowserCommand::Open {
+                url: format!("{}{q}", engine.page),
+            });
+            if page.held {
+                return Err(
+                    "The person has the browser right now, so the search waits. Stop here; \
+                            you'll get a note when they hand it back, then search again."
+                        .into(),
+                );
+            }
+            if page.error.as_deref().is_some_and(|e| !e.is_empty()) {
+                continue;
+            }
+            self.last = page.snapshot.clone();
+            self.url = page.url.clone();
+            if asks_if_human(&page.snapshot) {
+                checked = true;
+                continue;
+            }
+            let results = search_results(&page.snapshot, engine.own);
+            if results.is_empty() && !engine.last {
+                // A page with no results at all is often a blocked one.
+                continue;
+            }
+            let text = if results.is_empty() {
+                "No results.".to_owned()
+            } else {
+                results
+                    .iter()
+                    .enumerate()
+                    .map(|(i, r)| format!("{}. {}\n{}\n{}", i + 1, r.0, r.1, r.2))
+                    .collect::<Vec<_>>()
+                    .join("\n\n")
+            };
+            seen.add(&text);
+            return Ok(text);
         }
-        if let Some(e) = page.error.as_deref().filter(|e| !e.is_empty()) {
-            return Err(format!("The search didn't open: {e}"));
-        }
-        self.last = page.snapshot.clone();
-        self.url = page.url.clone();
-        if asks_if_human(&page.snapshot) {
-            return Err(
-                "The search site wants to check that a person is searching, and RAIN \
-                        doesn't answer those checks. Tell the person search is busy for a few \
-                        minutes, or that a Brave Search key in Connections makes search work \
-                        every time."
-                    .into(),
-            );
-        }
-        let results = search_results(&page.snapshot);
-        let text = if results.is_empty() {
-            "No results.".to_owned()
+        Err(if checked {
+            "The search sites want to check that a person is searching, and RAIN doesn't \
+             answer those checks. Open the site that would have the answer straight in the \
+             browser (for example amazon.in for a product, or a news site) and read it \
+             there. If you can't tell which site, tell the person search is busy for a few \
+             minutes, or that a Brave Search key in Connections makes search work every time."
         } else {
-            results
-                .iter()
-                .enumerate()
-                .map(|(i, r)| format!("{}. {}\n{}\n{}", i + 1, r.0, r.1, r.2))
-                .collect::<Vec<_>>()
-                .join("\n\n")
-        };
-        seen.add(&text);
-        Ok(text)
+            "Search didn't open. Open the site that would have the answer straight in the \
+             browser (for example amazon.in for a product, or a news site) and read it there, \
+             or tell the person search isn't working right now."
+        }
+        .into())
     }
 }
 
-/// DuckDuckGo's plain results page: no scripts needed, quick to read.
-const SEARCH_PAGE: &str = "https://html.duckduckgo.com/html/";
+/// A search site RAIN reads without a key: where its plain results page
+/// is, and the address ending its own links have (left out of results).
+struct Engine {
+    page: &'static str,
+    own: &'static [&'static str],
+    last: bool,
+}
 
-/// True for RAIN's own search results page, which counts as a search, not a page.
+/// DuckDuckGo's plain results page first: no scripts needed, quick to read.
+/// Google's basic page when DuckDuckGo stops RAIN.
+const ENGINES: &[Engine] = &[
+    Engine {
+        page: "https://html.duckduckgo.com/html/?q=",
+        own: &["duckduckgo.com"],
+        last: false,
+    },
+    Engine {
+        page: "https://www.google.com/search?hl=en&gbv=1&q=",
+        own: &[
+            "google.com",
+            "google.co.in",
+            "gstatic.com",
+            "googleusercontent.com",
+        ],
+        last: true,
+    },
+];
+
+/// True for RAIN's own search results pages, which count as searches, not pages.
 pub(crate) fn is_search_page(url: &str) -> bool {
-    url.starts_with(SEARCH_PAGE)
+    ENGINES.iter().any(|e| {
+        let base = e.page.split('?').next().unwrap_or(e.page);
+        url.starts_with(base)
+    })
 }
 const MAX_RESULTS: usize = 8;
 
@@ -1699,7 +1742,7 @@ fn asks_if_human(snapshot: &str) -> bool {
 
 /// Title, address and summary for each result on a results page snapshot:
 /// links that leave the search site, grouped by address, in page order.
-fn search_results(snapshot: &str) -> Vec<(String, String, String)> {
+fn search_results(snapshot: &str, own: &[&str]) -> Vec<(String, String, String)> {
     let mut out: Vec<(String, String, String)> = Vec::new();
     for line in snapshot.lines() {
         let Some(rest) = line.strip_prefix('[') else {
@@ -1715,7 +1758,12 @@ fn search_results(snapshot: &str) -> Vec<(String, String, String)> {
             continue;
         };
         let (label, url) = (label.trim(), url.trim());
-        if label.is_empty() || site(url).ends_with("duckduckgo.com") {
+        let host = site(url);
+        if label.is_empty()
+            || own
+                .iter()
+                .any(|o| host == *o || host.ends_with(&format!(".{o}")))
+        {
             continue;
         }
         let full = out.len() >= MAX_RESULTS;
@@ -1885,7 +1933,7 @@ mod tests {
                     [e4 link] A monsoon is a seasonal change in wind and rain. -> https://en.wikipedia.org/wiki/Monsoon\n\
                     [e5 link] Next -> https://html.duckduckgo.com/html/?q=monsoon&s=10\n\
                     [e6 link] Monsoon facts -> https://example.org/monsoon";
-        let r = search_results(snap);
+        let r = search_results(snap, &["duckduckgo.com"]);
         assert_eq!(r.len(), 2);
         assert_eq!(r[0].0, "Monsoon - Wikipedia");
         assert_eq!(r[0].1, "https://en.wikipedia.org/wiki/Monsoon");
