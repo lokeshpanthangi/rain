@@ -18,8 +18,28 @@
 <script>
   // RAIN's map. The app hands it the route as JSON through show(); nothing
   // about the person's to-dos goes to the map servers, only tile requests.
-  const map = new maplibregl.Map({container: "map", style: "style.json", center: [78.48, 17.39], zoom: 11,
-    attributionControl: {compact: true}, pitchWithRotate: false, dragRotate: false});
+  // Tells the app what the map did, so a blank map shows up in tests and on screen.
+  let said = "";
+  function report(state) {
+    if (state === said) return;
+    said = state;
+    if (window.RainMap) RainMap.state(state);
+  }
+  let map;
+  try {
+    map = new maplibregl.Map({container: "map", style: "style.json", center: [78.48, 17.39], zoom: 11,
+      attributionControl: {compact: true}, pitchWithRotate: false, dragRotate: false});
+  } catch (e) {
+    report("error: " + e.message);
+    throw e;
+  }
+  map.on("error", e => report("error: " + ((e && e.error && e.error.message) || "unknown")));
+  // Once the tiles in view are in: count what was painted from the map's own data.
+  map.on("idle", () => {
+    if (!ready) return;
+    const n = map.queryRenderedFeatures().filter(f => f.source === "om").length;
+    report(n > 0 ? "drawn " + n : "empty");
+  });
   let markers = [], ready = false, pending = null;
   const empty = {type: "Feature", geometry: {type: "LineString", coordinates: []}};
   map.on("load", () => {

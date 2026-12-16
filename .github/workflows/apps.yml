@@ -34,6 +34,11 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy -p rain-core -p rain-llm --all-targets -- -D warnings
       - run: cargo test -p rain-core -p rain-llm
+      # A style rule MapLibre rejects leaves the whole map blank on the phone.
+      - name: Map style is valid
+        run: |
+          npm i --no-save --silent --prefix scripts @maplibre/maplibre-gl-style-spec@27
+          node scripts/check-map-style.mjs
       # The on-phone engine keeps what it read between replies: checked with a
       # tiny open model (SmolLM2 135M, Apache 2.0) over a long chat.
       - name: On-phone engine with a long chat

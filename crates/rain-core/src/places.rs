@@ -487,10 +487,18 @@ impl RainCore {
     }
 
     fn saved_place(&self, name: &str) -> Result<Option<(String, GeoPoint)>, RainError> {
+        Ok(self.saved_place_full(name)?.map(|(n, at, _)| (n, at)))
+    }
+
+    /// A saved place with its address, if one is known.
+    fn saved_place_full(
+        &self,
+        name: &str,
+    ) -> Result<Option<(String, GeoPoint, String)>, RainError> {
         Ok(self
             .db()
             .query_row(
-                "SELECT name, lat, lon FROM saved_place WHERE name = ?1",
+                "SELECT name, lat, lon, address FROM saved_place WHERE name = ?1",
                 params![name.trim()],
                 |r| {
                     Ok((
@@ -499,10 +507,38 @@ impl RainCore {
                             lat: r.get(1)?,
                             lon: r.get(2)?,
                         },
+                        r.get::<_, String>(3)?,
                     ))
                 },
             )
             .optional()?)
+    }
+
+    /// The street and area at a point, by OpenStreetMap's reverse search.
+    fn address_at(&self, at: GeoPoint) -> Option<String> {
+        let base = self
+            .map_url(NOMINATIM_URL)
+            .unwrap_or_else(|| NOMINATIM.into());
+        let url = format!(
+            "{base}/reverse?lat={}&lon={}&format=jsonv2&zoom=18&addressdetails=1",
+            at.lat, at.lon
+        );
+        short_address(&get_json(&agent(), &url)?)
+    }
+
+    /// A saved place's address, looked up and kept when it was saved without one.
+    fn saved_address(&self, name: &str, at: GeoPoint, known: String) -> String {
+        if !known.is_empty() {
+            return known;
+        }
+        let Some(found) = self.address_at(at) else {
+            return String::new();
+        };
+        let _ = self.db().execute(
+            "UPDATE saved_place SET address = ?2 WHERE name = ?1",
+            params![name, found],
+        );
+        found
     }
 
     fn saved_places_line(&self) -> Result<String, RainError> {
@@ -751,10 +787,12 @@ impl RainCore {
                 task_id: task.as_ref().map(|t| t.0.clone()),
                 task_title: task.as_ref().map(|t| t.1.clone()),
             };
-            if let Some((name, at)) = self.saved_place(place).map_err(failed)? {
+            if let Some((name, at, address)) = self.saved_place_full(place).map_err(failed)? {
+                // The second line says where it is, never the name again.
+                let address = self.saved_address(&name, at, address);
                 options.push(vec![stop(&Found {
-                    name: name.clone(),
-                    what: name,
+                    what: saved_detail(&address),
+                    name,
                     at,
                 })]);
                 continue;
@@ -827,11 +865,14 @@ impl RainCore {
         let here = host.location();
         let (at, address) = match input["address"].as_str().map(str::trim) {
             Some(a) if !a.is_empty() => (self.geocode(a, here)?, a.to_owned()),
-            _ => (
-                here.ok_or("The phone can't tell where the person is, so ask for the address.")?,
-                String::new(),
-            ),
+            _ => {
+                let at = here
+                    .ok_or("The phone can't tell where the person is, so ask for the address.")?;
+                // Where they stand now, with the street it's on, so the map can say where.
+                (at, self.address_at(at).unwrap_or_default())
+            }
         };
+        let said = input["address"].as_str().map(str::trim).unwrap_or("");
         self.db()
             .execute(
                 "INSERT INTO saved_place (name, lat, lon, address) VALUES (?1, ?2, ?3, ?4)
@@ -840,11 +881,57 @@ impl RainCore {
                 params![name.to_lowercase(), at.lat, at.lon, address],
             )
             .map_err(|e| e.to_string())?;
-        Ok(if address.is_empty() {
+        Ok(if said.is_empty() && address.is_empty() {
             format!("Saved where they are now as \"{name}\".")
+        } else if said.is_empty() {
+            format!("Saved where they are now as \"{name}\" ({address}).")
         } else {
             format!("Saved \"{name}\" at {address}.")
         })
+    }
+}
+
+/// The second line under a saved place on the map: its address, or that it's saved.
+pub(crate) fn saved_detail(address: &str) -> String {
+    if address.trim().is_empty() {
+        "A place you saved".into()
+    } else {
+        address.trim().to_owned()
+    }
+}
+
+/// "12, Road No. 2, Gowlidoddy, Hyderabad" from a reverse search's answer:
+/// the street, the area and the town, as people say an address.
+pub(crate) fn short_address(body: &Value) -> Option<String> {
+    let a = &body["address"];
+    let pick = |keys: &[&str]| keys.iter().find_map(|k| a[*k].as_str()).map(str::to_owned);
+    let street = pick(&["road", "pedestrian", "footway", "street"]).map(|road| {
+        match a["house_number"].as_str() {
+            Some(n) => format!("{n}, {road}"),
+            None => road,
+        }
+    });
+    let parts: Vec<String> = [
+        street,
+        pick(&["neighbourhood", "suburb", "quarter", "hamlet"]),
+        pick(&["city", "town", "village", "city_district", "county"]),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    let mut out: Vec<String> = Vec::new();
+    for p in parts {
+        if !out.iter().any(|o| o.eq_ignore_ascii_case(&p)) {
+            out.push(p);
+        }
+    }
+    if out.is_empty() {
+        body["display_name"]
+            .as_str()
+            .map(|d| d.split(", ").take(3).collect::<Vec<_>>().join(", "))
+            .filter(|d| !d.is_empty())
+    } else {
+        Some(out.join(", "))
     }
 }
 
@@ -1296,6 +1383,26 @@ mod tests {
         };
         assert_eq!(dedup(found, near).len(), 2);
         assert!(read_elements(&json!({"remark": "error"}), "x").is_none());
+    }
+
+    #[test]
+    fn a_saved_place_shows_its_street_not_its_name_twice() {
+        let body = serde_json::json!({
+            "display_name": "Road No. 2, Gowlidoddy, Serilingampalle, Hyderabad, Telangana, 500032, India",
+            "address": {"road": "Road No. 2", "neighbourhood": "Gowlidoddy", "city": "Hyderabad",
+                        "state": "Telangana", "postcode": "500032"}
+        });
+        assert_eq!(
+            short_address(&body).as_deref(),
+            Some("Road No. 2, Gowlidoddy, Hyderabad")
+        );
+        let only = serde_json::json!({"display_name": "Gachibowli, Hyderabad, Telangana, India", "address": {}});
+        assert_eq!(
+            short_address(&only).as_deref(),
+            Some("Gachibowli, Hyderabad, Telangana")
+        );
+        assert_eq!(saved_detail(""), "A place you saved");
+        assert_eq!(saved_detail(" Road No. 2 "), "Road No. 2");
     }
 
     #[test]

@@ -560,6 +560,10 @@ class UiTour {
             waitFor("More Supermarket")
             waitFor("For \"Buy groceries\"")
             text("Route").assertIsDisplayed()
+            // The map itself must paint streets, not just a grey card.
+            compose.waitUntil(60_000) { Maps.drawn.value.startsWith("drawn") || Maps.drawn.value.startsWith("error") }
+            check(Maps.drawn.value.startsWith("drawn")) { "The map drew nothing: ${Maps.drawn.value}" }
+            android.util.Log.i("UiTour", "DID map ${Maps.drawn.value}")
         }
         step("map-drop-stop") {
             compose.onNodeWithContentDescription("Take Cult Gym off the route").performClick()

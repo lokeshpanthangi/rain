@@ -2,7 +2,10 @@ package saneai.rain.ui
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.util.Log
+import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -59,6 +62,7 @@ fun MapSheet(app: RainApp) {
     val showing by Maps.showing.collectAsState()
     if (!showing) return
     val plan by Maps.plan.collectAsState()
+    val drawn by Maps.drawn.collectAsState()
     val context = LocalContext.current
     val web = remember {
         val loader = WebViewAssetLoader.Builder().addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(context)).build()
@@ -78,15 +82,29 @@ fun MapSheet(app: RainApp) {
                     return true
                 }
             }
+            // The page's console goes to the phone's log, so a map that fails says why.
+            webChromeClient = object : WebChromeClient() {
+                override fun onConsoleMessage(message: ConsoleMessage): Boolean {
+                    Log.i("RAIN-MAP", "${message.messageLevel()} ${message.message()}")
+                    return true
+                }
+            }
             addJavascriptInterface(
                 object {
                     @JavascriptInterface
                     fun ready() {
                         post { evaluateJavascript("show(${Maps.json(Maps.plan.value)})", null) }
                     }
+
+                    @JavascriptInterface
+                    fun state(what: String) {
+                        Log.i("RAIN-MAP", what)
+                        Maps.drawn.value = what
+                    }
                 },
                 "RainMap",
             )
+            Maps.drawn.value = ""
             loadUrl("https://appassets.androidplatform.net/assets/map/index.html")
         }
     }
@@ -119,6 +137,15 @@ fun MapSheet(app: RainApp) {
                     .semantics { contentDescription = "Map of the route" },
             ) {
                 AndroidView(factory = { web }, modifier = Modifier.fillMaxSize())
+                // The stops and Google Maps still work without the drawing; say so plainly.
+                if (drawn.startsWith("error")) {
+                    Text(
+                        "The map couldn't load just now. The stops below and Google Maps still work.",
+                        color = Rain.muted,
+                        fontSize = 14.sp,
+                        modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                    )
+                }
             }
             plan?.let { p ->
                 Column(

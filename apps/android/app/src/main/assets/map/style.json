@@ -124,66 +124,92 @@
    "paint": {
     "line-color": "#d2d5ce",
     "line-width": [
-     "match",
+     "interpolate",
      [
-      "get",
-      "class"
+      "exponential",
+      1.4
      ],
      [
-      "motorway",
-      "trunk",
-      "primary"
+      "zoom"
      ],
+     8,
      [
-      "interpolate",
+      "match",
       [
-       "exponential",
-       1.4
+       "get",
+       "class"
       ],
       [
-       "zoom"
+       "motorway",
+       "trunk",
+       "primary"
       ],
-      6,
-      1,
-      12,
-      5,
-      18,
-      26
-     ],
-     [
-      "secondary",
-      "tertiary"
-     ],
-     [
-      "interpolate",
+      1.8,
       [
-       "exponential",
-       1.4
+       "secondary",
+       "tertiary"
       ],
-      [
-       "zoom"
-      ],
-      8,
       0.8,
-      12,
-      4,
-      18,
-      22
+      0
      ],
+     12,
      [
-      "interpolate",
+      "match",
       [
-       "exponential",
-       1.4
+       "get",
+       "class"
       ],
       [
-       "zoom"
+       "motorway",
+       "trunk",
+       "primary"
       ],
-      12,
-      1,
-      14,
-      3,
-      18,
+      5,
+      [
+       "secondary",
+       "tertiary"
+      ],
+      4,
+      1
+     ],
+     14,
+     [
+      "match",
+      [
+       "get",
+       "class"
+      ],
+      [
+       "motorway",
+       "trunk",
+       "primary"
+      ],
+      9,
+      [
+       "secondary",
+       "tertiary"
+      ],
+      7,
+      3
+     ],
+     18,
+     [
+      "match",
+      [
+       "get",
+       "class"
+      ],
+      [
+       "motorway",
+       "trunk",
+       "primary"
+      ],
+      26,
+      [
+       "secondary",
+       "tertiary"
+      ],
+      22,
       14
      ]
     ]
@@ -233,65 +259,91 @@
      "#ffffff"
     ],
     "line-width": [
-     "match",
+     "interpolate",
      [
-      "get",
-      "class"
+      "exponential",
+      1.4
      ],
      [
-      "motorway",
-      "trunk",
-      "primary"
+      "zoom"
      ],
+     8,
      [
-      "interpolate",
+      "match",
       [
-       "exponential",
-       1.4
+       "get",
+       "class"
       ],
       [
-       "zoom"
+       "motorway",
+       "trunk",
+       "primary"
       ],
-      6,
-      0.5,
-      12,
-      3.5,
-      18,
-      22
-     ],
-     [
-      "secondary",
-      "tertiary"
-     ],
-     [
-      "interpolate",
+      1.2,
       [
-       "exponential",
-       1.4
+       "secondary",
+       "tertiary"
       ],
-      [
-       "zoom"
-      ],
-      8,
       0.4,
-      12,
-      2.6,
-      18,
-      18
+      0
      ],
+     12,
      [
-      "interpolate",
+      "match",
       [
-       "exponential",
-       1.4
+       "get",
+       "class"
       ],
       [
-       "zoom"
+       "motorway",
+       "trunk",
+       "primary"
       ],
-      12,
-      0.5,
-      14,
-      2,
+      3.5,
+      [
+       "secondary",
+       "tertiary"
+      ],
+      2.6,
+      0.5
+     ],
+     14,
+     [
+      "match",
+      [
+       "get",
+       "class"
+      ],
+      [
+       "motorway",
+       "trunk",
+       "primary"
+      ],
+      6.5,
+      [
+       "secondary",
+       "tertiary"
+      ],
+      5,
+      2
+     ],
+     18,
+     [
+      "match",
+      [
+       "get",
+       "class"
+      ],
+      [
+       "motorway",
+       "trunk",
+       "primary"
+      ],
+      22,
+      [
+       "secondary",
+       "tertiary"
+      ],
       18,
       11
      ]

@@ -152,6 +152,13 @@ object Maps {
     val showing = MutableStateFlow(false)
     val plan = MutableStateFlow<RoutePlan?>(null)
 
+    /**
+     * What the map page says it did: "" while it starts, "drawn N" once it
+     * painted N streets, buildings or places, "empty" when it painted none,
+     * or "error: …". The screen tests wait for "drawn".
+     */
+    val drawn = MutableStateFlow("")
+
     /** Reads the saved route. Off the main thread. */
     fun load(app: RainApp) {
         plan.value = runCatching { app.core.route() }.getOrNull()

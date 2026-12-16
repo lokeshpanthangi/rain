@@ -35,3 +35,4 @@ rain.toml
 # The release key is never committed by accident.
 apps/android/signing/*.p12
 apps/android/signing/signing.properties
+node_modules/
