@@ -1,0 +1,19 @@
+name: Map services check
+on:
+  push:
+    paths: [.github/workflows/map-check.yml]
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask each free map service once
+        run: |
+          UA="RAIN-app-check (github.com/lokeshpanthangi/rain)"
+          echo "== OpenFreeMap style"; curl -s -A "$UA" https://tiles.openfreemap.org/styles/positron | head -c 1500; echo
+          echo "== OpenFreeMap tiles json"; curl -s -A "$UA" https://tiles.openfreemap.org/planet | head -c 800; echo
+          echo "== Overpass"; curl -s -A "$UA" --data-urlencode 'data=[out:json][timeout:20];(nwr["shop"="supermarket"](around:2500,17.3850,78.4867);nwr["leisure"="fitness_centre"](around:2500,17.3850,78.4867););out center 6;' https://overpass-api.de/api/interpreter | head -c 2500; echo
+          echo "== OSRM car"; curl -s -A "$UA" "https://routing.openstreetmap.de/routed-car/route/v1/driving/78.4867,17.3850;78.4900,17.3950;78.4700,17.4000?overview=full&geometries=geojson" | head -c 1200; echo
+          echo "== OSRM bike"; curl -s -A "$UA" -o /dev/null -w "%{http_code}\n" "https://routing.openstreetmap.de/routed-bike/route/v1/driving/78.4867,17.3850;78.4900,17.3950?overview=false"
+          echo "== OSRM foot"; curl -s -A "$UA" -o /dev/null -w "%{http_code}\n" "https://routing.openstreetmap.de/routed-foot/route/v1/driving/78.4867,17.3850;78.4900,17.3950?overview=false"
+          echo "== Nominatim"; curl -s -A "$UA" "https://nominatim.openstreetmap.org/search?q=Gachibowli%20Hyderabad&format=jsonv2&limit=1" | head -c 600; echo
+          echo "== play-services-location"; curl -s https://dl.google.com/android/maven2/com/google/android/gms/play-services-location/maven-metadata.xml | grep -o "<release>[^<]*"
