@@ -486,7 +486,7 @@ fn render(a: &Args, units: &[Unit], outcomes: &[Outcome], hidden_note: Option<&s
         use std::sync::atomic::Ordering::Relaxed;
         let _ = writeln!(
             s,
-            "Waited out {} rate limits or server errors ({} s). Real searches: {} from DuckDuckGo, {} from Bing News and Wikipedia, {} with nothing found.\n",
+            "Waited out {} rate limits or server errors ({} s). Real searches: {} from DuckDuckGo or Bing, {} from Bing News and Wikipedia, {} with nothing found.\n",
             proxy::RATE_WAITS.load(Relaxed),
             proxy::RATE_WAIT_SECS.load(Relaxed),
             search::FROM_DDG.load(Relaxed),
