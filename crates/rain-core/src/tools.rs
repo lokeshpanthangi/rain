@@ -548,7 +548,13 @@ pub(crate) fn decode(text: &str) -> String {
     while let Some(amp) = rest.find('&') {
         out.push_str(&rest[..amp]);
         rest = &rest[amp..];
-        let end = rest[..rest.len().min(12)].find(';');
+        // Within the first 12 bytes, counted on character edges: a page's
+        // "&" can sit right before a multi-byte letter or dash.
+        let end = rest
+            .char_indices()
+            .take_while(|(i, _)| *i < 12)
+            .find(|(_, c)| *c == ';')
+            .map(|(i, _)| i);
         let Some(end) = end else {
             out.push('&');
             rest = &rest[1..];
@@ -656,6 +662,17 @@ pub(crate) fn read_on(id: &str, max: usize) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn an_ampersand_before_a_long_dash_reads_without_a_crash() {
+        // Seen in a prompt test on a shop page: "Buds & — 40% off".
+        assert_eq!(
+            decode("Buds &—— 40% off &amp; more"),
+            "Buds &—— 40% off & more"
+        );
+        assert_eq!(decode("a &—b;"), "a &—b;");
+    }
+
     use super::*;
 
     #[test]

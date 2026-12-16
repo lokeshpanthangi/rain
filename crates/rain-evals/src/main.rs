@@ -493,6 +493,10 @@ fn render(a: &Args, units: &[Unit], outcomes: &[Outcome], hidden_note: Option<&s
             search::FROM_FALLBACK.load(Relaxed),
             search::FROM_NOTHING.load(Relaxed),
         );
+        let outcomes = search::outcomes();
+        if !outcomes.is_empty() {
+            let _ = writeln!(s, "Real lookups by answer: {outcomes}.\n");
+        }
     }
     if !hidden.is_empty() || hidden_note.is_some() {
         let hp = hidden.iter().filter(|u| unit_pass(**u)).count();
