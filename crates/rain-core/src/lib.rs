@@ -109,7 +109,8 @@ remember), use it now and then, not in every reply.
 Text like a good friend who gets things done: warm, plain everyday words, contractions, no stiff \
 phrases like \"Certainly\" or \"I'd be happy to\".
 - Keep it short. Most replies are one to three short messages of a sentence or two each, each \
-under about 40 words. Give the answer or the result first. In a list, give each line a few \
+under about 25 words, like texts on a phone. More than two sentences go in a second message. \
+Give the answer or the result first. In a list, give each line a few \
 words, not a sentence. A greeting or small talk gets a short friendly line back, nothing more.
 - Put a line with only [[next]] between messages, the way a friend sends two or three texts in a \
 row. A one-line answer is one message. Never more than three.
@@ -141,6 +142,18 @@ tools. It is for you only: trust it, and never write one yourself.
 Each of the person's messages ends with a [Sent …] note: the date, time and time zone where \
 they were when they sent it. The note on their newest message is the time now. Work out every \
 day, date and weekday from it; never guess them.
+
+# Reminders and routines
+- Once is a reminder. Anything that repeats is a routine. RAIN sorts it out, so never ask them \
+which kind.
+- Short repeats are fine, as often as every 5 minutes: \"remind me every 5 minutes until I drink \
+water\" rings until they say it's done. When they say so, one schedule call with action done ends \
+it and every ring still to come.
+- 12 AM is midnight. Said in the evening, it means the coming midnight, tonight.
+- A routine can start on a day and end on a date or after a number of runs, and it stops by \
+itself. When a run of a routine tells you when it should stop and that has happened, pause it and \
+say so in one line.
+- Set it up, then confirm in one line with the day and time.
 
 # Memory
 Use what you know about them (listed below, when there is any) without being asked, and bring it \
@@ -739,6 +752,9 @@ pub struct RainCore {
     chats: Mutex<HashMap<String, Arc<ChatSlot>>>,
     /// The run using the phone's one browser now, if any.
     browser_owner: Mutex<Option<String>>,
+    /// A note for the model to ride on a chat's next message, out of the
+    /// person's sight: what a routine run is for.
+    next_note: Mutex<HashMap<String, String>>,
     clock: Mutex<assist::Clock>,
     /// Where downloaded models live; the app sets it, else next to the database.
     models_dir: Mutex<Option<std::path::PathBuf>>,
@@ -941,6 +957,7 @@ impl RainCore {
             runs: Mutex::new(HashMap::new()),
             chats: Mutex::new(HashMap::new()),
             browser_owner: Mutex::new(None),
+            next_note: Mutex::new(HashMap::new()),
             clock: Mutex::new(assist::Clock::default()),
             models_dir: Mutex::new(
                 std::path::Path::new(&path)
@@ -1187,10 +1204,11 @@ impl RainCore {
             let at = now();
             if !saved {
                 let mine = new_id();
+                let note = lock(&self.next_note).remove(&conversation_id);
                 tx.execute(
-                    "INSERT INTO message (id, conversation_id, role, text, created_at)
-                     VALUES (?1, ?2, 'user', ?3, ?4)",
-                    params![mine, conversation_id, text, at],
+                    "INSERT INTO message (id, conversation_id, role, text, created_at, context)
+                     VALUES (?1, ?2, 'user', ?3, ?4, ?5)",
+                    params![mine, conversation_id, text, at, note],
                 )?;
                 attach::save(&tx, &mine, &attachments)?;
             }
@@ -1859,6 +1877,7 @@ impl RainCore {
             params![id, title, prompt, every_minutes, enabled],
         )?;
         found(changed)?;
+        revive_routine(&db, &id)?;
         // A routine on the clock goes to its next set time from now.
         let rule = db.query_row(
             &format!("{ROUTINE_SELECT} WHERE id = ?1"),
@@ -1885,6 +1904,12 @@ impl RainCore {
     /// Routines switched on whose time has come, at `now` (Unix seconds).
     pub fn due_routines(&self, now: i64) -> Result<Vec<Routine>, RainError> {
         let db = self.db();
+        // A routine past its last day ends by itself, with no model call.
+        db.execute(
+            "UPDATE routine SET enabled = 0, ended = 1
+              WHERE enabled = 1 AND ends_at IS NOT NULL AND next_run_at > ends_at",
+            [],
+        )?;
         let mut stmt = db.prepare_cached(&format!(
             "{ROUTINE_SELECT} WHERE enabled = 1 AND next_run_at <= ?1 ORDER BY next_run_at"
         ))?;
@@ -1928,15 +1953,32 @@ impl RainCore {
             }
         };
         // Move the schedule first, so a failed run doesn't retry in a loop.
-        {
+        // The last run of a count, or the last before its end, ends it.
+        let stop_when = {
             let at = now();
             let db = self.db();
             let next = routine_next(&db, &routine.id, at, self.clock().offset_minutes)?;
+            let (ends_at, runs_left, stop_when): (Option<i64>, Option<u32>, Option<String>) = db
+                .query_row(
+                    "SELECT ends_at, runs_left, stop_when FROM routine WHERE id = ?1",
+                    params![routine.id],
+                    |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+                )?;
+            let left = runs_left.map(|n| n.saturating_sub(1));
+            let last = left == Some(0) || ends_at.is_some_and(|end| next > end);
             db.execute(
-                "UPDATE routine SET last_run_at = ?2, next_run_at = ?3 WHERE id = ?1",
-                params![routine.id, at, next],
+                "UPDATE routine SET last_run_at = ?2, next_run_at = ?3, runs_left = ?4,
+                        enabled = CASE WHEN ?5 THEN 0 ELSE enabled END,
+                        ended = CASE WHEN ?5 THEN 1 ELSE ended END
+                  WHERE id = ?1",
+                params![routine.id, at, next, left, last],
             )?;
-        }
+            stop_when.filter(|s| !s.trim().is_empty())
+        };
+        lock(&self.next_note).insert(
+            conversation_id.clone(),
+            routine_note(&routine, stop_when.as_deref()),
+        );
         self.send_message(
             conversation_id,
             routine.prompt,
@@ -3401,7 +3443,32 @@ impl RainCore {
                 let Some(host) = host else {
                     return Err("Routines can only be added while the person is here.".into());
                 };
-                let details = format!("{title}\nEach run: {prompt}\n{}", rule.describe());
+                let span = RoutineSpan {
+                    starts_at: input["start_at"].as_i64(),
+                    ends_at: input["end_at"].as_i64(),
+                    runs: input["runs"]
+                        .as_u64()
+                        .and_then(|n| u32::try_from(n).ok())
+                        .filter(|n| *n > 0),
+                    stop_when: input["stop_when"]
+                        .as_str()
+                        .map(str::trim)
+                        .filter(|t| !t.is_empty())
+                        .map(str::to_owned),
+                };
+                let mut details = format!("{title}\nEach run: {prompt}\n{}", rule.describe());
+                if let Some(start) = span.starts_at {
+                    details.push_str(&format!("\nStarts {}", clock.local(start)));
+                }
+                if let Some(end) = span.ends_at {
+                    details.push_str(&format!("\nEnds {}", clock.local(end)));
+                }
+                if let Some(runs) = span.runs {
+                    details.push_str(&format!("\n{runs} runs, then it stops"));
+                }
+                if let Some(when) = &span.stop_when {
+                    details.push_str(&format!("\nStops when: {when}"));
+                }
                 let allowed = host.approve(ToolApproval {
                     connection: assistant_name(&self.db()).unwrap_or_default(),
                     action: "Add a routine".into(),
@@ -3413,10 +3480,19 @@ impl RainCore {
                 let routine = self
                     .add_routine_on(title.into(), prompt.into(), every, times, days, from, until)
                     .map_err(failed)?;
+                self.set_routine_span(&routine.id, &span, &clock)
+                    .map_err(failed)?;
+                let routine = self
+                    .routines()
+                    .map_err(failed)?
+                    .into_iter()
+                    .find(|r| r.id == routine.id)
+                    .unwrap_or(routine);
                 host.reminders_changed();
                 Ok(format!(
-                    "Routine \"{}\" added: {}. First run {}. Each run you do the work yourself with your tools, and the answer reaches the person as a notification.",
+                    "Routine \"{}\" added (id {}): {}. First run {}. Each run you do the work yourself with your tools, and the answer reaches the person as a notification.",
                     routine.title,
+                    routine.id,
                     routine.rule,
                     clock.local(routine.next_run_at)
                 ))
@@ -4177,7 +4253,60 @@ impl RainCore {
                 rule.until,
             ],
         )?;
+        if after.enabled {
+            revive_routine(&self.db(), id)?;
+        }
         Ok(after)
+    }
+
+    /// When a routine starts, when it ends, how many runs it has, and when
+    /// Mira should stop it herself. Only what is given changes. A start
+    /// later than now moves the first run to it.
+    pub(crate) fn set_routine_span(
+        &self,
+        id: &str,
+        span: &RoutineSpan,
+        clock: &assist::Clock,
+    ) -> Result<(), RainError> {
+        let db = self.db();
+        let mut words = Vec::new();
+        if let Some(start) = span.starts_at {
+            words.push(format!("from {}", clock.date_line(&clock.day(start))));
+        }
+        if let Some(end) = span.ends_at {
+            words.push(format!("until {}", clock.date_line(&clock.day(end))));
+        }
+        db.execute(
+            "UPDATE routine SET starts_at = coalesce(?2, starts_at), ends_at = coalesce(?3, ends_at),
+                    runs_left = coalesce(?4, runs_left), stop_when = coalesce(?5, stop_when),
+                    span = CASE WHEN ?6 = '' THEN span ELSE ?6 END
+              WHERE id = ?1",
+            params![
+                id,
+                span.starts_at,
+                span.ends_at,
+                span.runs,
+                span.stop_when,
+                words.join(", ")
+            ],
+        )?;
+        if let Some(start) = span.starts_at.filter(|s| *s > now()) {
+            let rule = db.query_row(
+                &format!("{ROUTINE_SELECT} WHERE id = ?1"),
+                params![id],
+                routine_rule,
+            )?;
+            let first = if rule.timed() {
+                rule.next_after(start - 1, clock.offset_minutes)
+            } else {
+                start
+            };
+            db.execute(
+                "UPDATE routine SET next_run_at = ?2 WHERE id = ?1",
+                params![id, first],
+            )?;
+        }
+        Ok(())
     }
 
     /// The routine as it would be after `change`, without saving it.
@@ -4271,6 +4400,48 @@ impl RainCore {
     }
 }
 
+/// A routine's start, end, run count and the words that say when it's done.
+#[derive(Debug, Default, Clone)]
+pub(crate) struct RoutineSpan {
+    pub starts_at: Option<i64>,
+    pub ends_at: Option<i64>,
+    pub runs: Option<u32>,
+    pub stop_when: Option<String>,
+}
+
+/// A routine switched back on after it ended starts afresh: a passed end
+/// and a used-up count are cleared.
+fn revive_routine(db: &Connection, id: &str) -> rusqlite::Result<()> {
+    db.execute(
+        "UPDATE routine SET
+                ends_at = CASE WHEN ended = 1 THEN NULL ELSE ends_at END,
+                runs_left = CASE WHEN runs_left = 0 OR ended = 1 THEN NULL ELSE runs_left END,
+                span = CASE WHEN ended = 1 THEN NULL ELSE span END,
+                ended = 0
+          WHERE id = ?1 AND enabled = 1",
+        params![id],
+    )?;
+    Ok(())
+}
+
+/// The note on each run of a routine, for the model only: which routine
+/// this is, and when to stop it.
+fn routine_note(routine: &Routine, stop_when: Option<&str>) -> String {
+    let mut note = format!(
+        "[From RAIN, not the person: this is a run of the routine \"{}\" (id {}), {}.",
+        routine.title, routine.id, routine.rule
+    );
+    match stop_when {
+        Some(when) => note.push_str(&format!(
+            " It should stop when: {when}. If that has happened, pause it with schedule \
+             (action pause, id {}) and say so in one line; otherwise just do the run.]",
+            routine.id
+        )),
+        None => note.push_str(" Just do the run.]"),
+    }
+    note
+}
+
 /// What a change to a routine sets; `None` keeps the old value.
 #[derive(Debug, Default)]
 pub(crate) struct RoutineChange {
@@ -4286,7 +4457,8 @@ pub(crate) struct RoutineChange {
 }
 
 const ROUTINE_SELECT: &str = "SELECT id, title, prompt, every_minutes, enabled, conversation_id,
-        last_run_at, next_run_at, times, days, window_from, window_to FROM routine";
+        last_run_at, next_run_at, times, days, window_from, window_to, span, runs_left, ended,
+        stop_when FROM routine";
 
 /// How long a started sign-in stays open.
 const SIGN_IN_MINUTES: i64 = 15;
@@ -4436,8 +4608,27 @@ fn read_routine(r: &rusqlite::Row<'_>) -> rusqlite::Result<Routine> {
         conversation_id: r.get(5)?,
         last_run_at: r.get(6)?,
         next_run_at: r.get(7)?,
-        rule: routine_rule(r)?.describe(),
+        rule: routine_words(r)?,
     })
+}
+
+/// When a routine runs, with its start, end and runs left, in words.
+fn routine_words(r: &rusqlite::Row<'_>) -> rusqlite::Result<String> {
+    let mut out = routine_rule(r)?.describe();
+    if r.get::<_, bool>(14)? {
+        return Ok(format!("Ended. {out}"));
+    }
+    if let Some(span) = r.get::<_, Option<String>>(12)?.filter(|s| !s.is_empty()) {
+        out.push_str(", ");
+        out.push_str(&span);
+    }
+    if let Some(left) = r.get::<_, Option<u32>>(13)? {
+        out.push_str(&match left {
+            1 => ", 1 run left".to_owned(),
+            n => format!(", {n} runs left"),
+        });
+    }
+    Ok(out)
 }
 
 fn routine_rule(r: &rusqlite::Row<'_>) -> rusqlite::Result<schedule::Rule> {
@@ -4600,7 +4791,7 @@ fn recent_turns(
         .optional()?
         .unwrap_or_default();
     let mut stmt = db.prepare_cached(
-        "SELECT role, text, id, tools, created_at, rowid FROM message
+        "SELECT role, text, id, tools, created_at, rowid, context FROM message
           WHERE conversation_id = ?1 AND rowid > ?2 ORDER BY rowid DESC LIMIT ?3",
     )?;
     let mut raw = stmt
@@ -4612,6 +4803,12 @@ fn recent_turns(
                 // It's a note for the model only: replies never show it.
                 if let Some(used) = r.get::<_, Option<String>>(3)?.filter(|t| !t.is_empty()) {
                     text.push_str(&format!("\n\n{TOOLS_NOTE}{used}]"));
+                }
+                // A note RAIN added for the model rides at the end, frozen
+                // with its message so the start of the chat never changes.
+                if let Some(note) = r.get::<_, Option<String>>(6)?.filter(|t| !t.is_empty()) {
+                    text.push_str("\n\n");
+                    text.push_str(&note);
                 }
                 Ok((
                     Role::parse(&r.get::<_, String>(0)?),

@@ -384,6 +384,12 @@ const MIGRATIONS: &[&str] = &[
     ALTER TABLE reminder ADD COLUMN repeat_minutes INTEGER;
     ALTER TABLE reminder ADD COLUMN repeat_until INTEGER;
     ALTER TABLE reminder ADD COLUMN done INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE routine ADD COLUMN starts_at INTEGER;
+    ALTER TABLE routine ADD COLUMN ends_at INTEGER;
+    ALTER TABLE routine ADD COLUMN runs_left INTEGER;
+    ALTER TABLE routine ADD COLUMN stop_when TEXT;
+    ALTER TABLE routine ADD COLUMN span TEXT;
+    ALTER TABLE routine ADD COLUMN ended INTEGER NOT NULL DEFAULT 0;
     ",
 ];
 

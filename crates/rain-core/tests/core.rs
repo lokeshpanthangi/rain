@@ -4691,3 +4691,167 @@ fn forgetting_everything_needs_the_persons_yes_on_a_card() {
     assert_eq!(yes.asked.lock().expect("lock").len(), 1);
     assert!(core.memory_notes().expect("notes").is_empty());
 }
+
+/// Adds a routine through the schedule tool, with the person's yes.
+fn add_routine_by_chat(core: &RainCore, call: &str) -> Vec<String> {
+    let chat = core.create_conversation().expect("create");
+    let (base, server) = serve_many(vec![
+        (
+            "200 OK",
+            "text/event-stream",
+            tool_call_reply("schedule", call),
+        ),
+        ("200 OK", "text/event-stream", text_reply("Set.")),
+    ]);
+    let yes = Arc::new(Host {
+        allow: true,
+        ..Host::default()
+    });
+    core.send_message(
+        chat.id,
+        "set it up".into(),
+        home_model(&base),
+        Arc::new(Collect::default()),
+        None,
+        Some(yes),
+        vec![],
+    )
+    .expect("send");
+    server.join().expect("server")
+}
+
+fn run_once(core: &RainCore, id: &str, reply: String) -> Vec<String> {
+    let (base, server) = serve_many(vec![("200 OK", "text/event-stream", reply)]);
+    core.run_routine(
+        id.into(),
+        home_model(&base),
+        Arc::new(Collect::default()),
+        None,
+        Some(Arc::new(Host::default())),
+    )
+    .expect("run");
+    server.join().expect("server")
+}
+
+#[test]
+fn a_routine_with_a_count_ends_itself_after_its_last_run() {
+    let (core, _dir) = core();
+    let requests = add_routine_by_chat(
+        &core,
+        r#"{"action":"add","type":"routine","text":"Market","prompt":"Check the Nifty.","repeat":"every 15 minutes","count":"2 times"}"#,
+    );
+    assert!(requests[1].contains("added (id"), "{}", requests[1]);
+    let routine = core.routines().expect("routines").remove(0);
+    assert!(routine.rule.contains("2 runs left"), "{}", routine.rule);
+    run_once(&core, &routine.id, text_reply("Up 1%."));
+    let after = core.routines().expect("routines").remove(0);
+    assert!(after.enabled);
+    assert!(after.rule.contains("1 run left"), "{}", after.rule);
+    run_once(&core, &routine.id, text_reply("Flat."));
+    let ended = core.routines().expect("routines").remove(0);
+    assert!(!ended.enabled);
+    assert!(ended.rule.starts_with("Ended"), "{}", ended.rule);
+    // Switched back on, it starts afresh.
+    core.update_routine(
+        ended.id.clone(),
+        ended.title.clone(),
+        ended.prompt.clone(),
+        ended.every_minutes,
+        true,
+    )
+    .expect("resume");
+    let back = core.routines().expect("routines").remove(0);
+    assert!(
+        back.enabled && !back.rule.contains("Ended"),
+        "{}",
+        back.rule
+    );
+}
+
+#[test]
+fn a_routine_past_its_end_date_ends_with_no_model_call() {
+    let (core, _dir) = core();
+    add_routine_by_chat(
+        &core,
+        r#"{"action":"add","prompt":"Check the parcel.","repeat":"every hour","until":"in 20 min"}"#,
+    );
+    let routine = core.routines().expect("routines").remove(0);
+    assert!(routine.enabled);
+    // Its next run is after its end, so it ends rather than runs.
+    assert!(
+        core.due_routines(unix_now() + 7200)
+            .expect("due")
+            .is_empty()
+    );
+    let ended = core.routines().expect("routines").remove(0);
+    assert!(!ended.enabled);
+    assert!(ended.rule.starts_with("Ended"), "{}", ended.rule);
+}
+
+#[test]
+fn a_start_day_holds_the_first_run_back() {
+    let (core, _dir) = core();
+    core.set_clock("Asia/Kolkata".into(), 330);
+    let start = india_day(3);
+    add_routine_by_chat(
+        &core,
+        &format!(
+            r#"{{"action":"add","prompt":"Plan the week.","repeat":"daily","times":["08:00"],"start":"{start}"}}"#
+        ),
+    );
+    let routine = core.routines().expect("routines").remove(0);
+    // 08:00 in India on the start day.
+    let days_ahead = (routine.next_run_at - unix_now()) / 86_400;
+    assert!((2..=3).contains(&days_ahead), "{days_ahead}");
+    assert_eq!(routine.next_run_at % 86_400, 2 * 3600 + 30 * 60);
+    assert!(routine.rule.contains("from "), "{}", routine.rule);
+}
+
+#[test]
+fn each_run_names_its_routine_and_mira_can_pause_it_when_its_end_has_come() {
+    let (core, _dir) = core();
+    add_routine_by_chat(
+        &core,
+        r#"{"action":"add","text":"Ravi","prompt":"Check whether Ravi replied.","repeat":"every hour","until":"he replies"}"#,
+    );
+    let routine = core.routines().expect("routines").remove(0);
+    let pause = tool_call_reply(
+        "schedule",
+        &format!(r#"{{"action":"pause","id":"{}"}}"#, routine.id),
+    );
+    let (base, server) = serve_many(vec![
+        ("200 OK", "text/event-stream", pause),
+        (
+            "200 OK",
+            "text/event-stream",
+            text_reply("He replied, so I stopped checking."),
+        ),
+    ]);
+    let message = core
+        .run_routine(
+            routine.id.clone(),
+            home_model(&base),
+            Arc::new(Collect::default()),
+            None,
+            Some(Arc::new(Host::default())),
+        )
+        .expect("run");
+    let requests = server.join().expect("server");
+    // The run tells the model which routine this is and when it stops.
+    assert!(
+        requests[0].contains("this is a run of the routine"),
+        "{}",
+        requests[0]
+    );
+    assert!(requests[0].contains(&routine.id));
+    assert!(requests[0].contains("It should stop when: he replies"));
+    // Pausing needs no card, and the person never sees the note.
+    assert!(!core.routines().expect("routines")[0].enabled);
+    let chat = core.routines().expect("routines")[0]
+        .conversation_id
+        .clone()
+        .expect("chat");
+    let shown = core.messages(chat).expect("messages");
+    assert!(shown.iter().all(|m| !m.text.contains("From RAIN")));
+    assert_eq!(message.text, "He replied, so I stopped checking.");
+}

@@ -191,7 +191,10 @@ fn schedule_tool(events: bool, bills: bool) -> Tool {
              most often).\n\
              - `when` is plain words: \"tomorrow 9am\", \"tmrw 6\", \"in 20 min\", \"friday 7pm\", \
              \"from 12 AM\". 12 AM is midnight. No time means 9 AM tomorrow.\n\
-             - `repeat` like \"every 5 minutes\", \"daily\"; `until` like \"done\" or \"2 AM\".\n\
+             - `repeat` like \"every 5 minutes\", \"daily\". A routine can have a `start` (\"from \
+             Monday\"), an end in `until` (\"31 Dec\", \"2 AM\", \"done\") or a `count` (\"5 times\"); it \
+             stops by itself at its end. For an end only you can judge (\"until he replies\"), put it \
+             in `stop_when`: each run tells you, and you pause it (action pause) once it's met.\n\
              - `ring`: true for an alarm that rings in the Clock app (within 24 hours).\n\
              - list: by `type` and `from`/`to`; nothing given is the next 7 days.\n\
              - done: they did it. It ends a repeat and every ring still to come, in one step.\n\
@@ -206,13 +209,16 @@ fn schedule_tool(events: bool, bills: bool) -> Tool {
         json!({
             "type": "object",
             "properties": {
-                "action": { "type": "string", "enum": ["add", "list", "change", "delete", "done"] },
+                "action": { "type": "string", "enum": ["add", "list", "change", "pause", "resume", "delete", "done"] },
                 "type": { "type": "string", "enum": types },
                 "id": { "type": "string", "description": "change, delete, done: the item's id from a list" },
                 "text": { "type": "string", "description": "What it's about, short, like \"Wish Ravi\" or \"Airtel\"" },
                 "when": { "type": "string" },
                 "repeat": { "type": "string" },
                 "until": { "type": "string" },
+                "start": { "type": "string", "description": "routine: the first day, like \"monday\"" },
+                "count": { "type": "integer", "description": "routine: how many times, then it stops" },
+                "stop_when": { "type": "string", "description": "routine: when it should stop, in words, like \"he replies\"" },
                 "ring": { "type": "boolean" },
                 "prompt": { "type": "string", "description": "routine: the work you do each time, as an instruction to yourself" },
                 "days": { "type": "array", "items": { "type": "string" }, "description": "routine: only these days, like [\"mon\",\"fri\"]" },
@@ -645,6 +651,52 @@ impl RainCore {
         };
         let days = list_of("days");
         let times = list_of("times");
+        // A routine's start, end, run count and the words that end it.
+        let start_at = text(input, &["start", "starting", "begin", "from_day"])
+            .and_then(|w| day_start(&w, &clock, at).or_else(|| when::parse(&w, &clock, at)))
+            .or_else(|| {
+                when_words
+                    .as_deref()
+                    .and_then(|w| when::parse(w, &clock, at))
+                    .filter(|t| *t > at + 86_400)
+                    .and_then(|t| clock.day_start(&clock.day(t)))
+            });
+        let runs = input
+            .get("count")
+            .or_else(|| input.get("runs"))
+            .and_then(|v| {
+                v.as_u64()
+                    .and_then(|n| u32::try_from(n).ok())
+                    .or_else(|| v.as_str().and_then(when::count))
+            })
+            .or_else(|| repeat_words.as_deref().and_then(when::count))
+            .or_else(|| until_words.as_deref().and_then(when::count))
+            .filter(|n| *n > 0);
+        let mut stop_when = text(input, &["stop_when", "stop_if", "done_when"]);
+        let end_at = until_words.as_deref().and_then(|w| {
+            if when::count(w).is_some() {
+                return None;
+            }
+            let end = when::end_of(w, &clock, at, start_at.unwrap_or(at));
+            if end.is_none() && stop_when.is_none() && !when::says_done(w) {
+                stop_when = Some(w.to_owned());
+            }
+            end
+        });
+        let span = |args: &mut Map<String, Value>| {
+            if let Some(t) = start_at {
+                args.insert("start_at".into(), json!(t));
+            }
+            if let Some(t) = end_at {
+                args.insert("end_at".into(), json!(t));
+            }
+            if let Some(n) = runs {
+                args.insert("runs".into(), json!(n));
+            }
+            if let Some(w) = &stop_when {
+                args.insert("stop_when".into(), json!(w));
+            }
+        };
         let mut act = word(input, &["action", "do", "op"]).and_then(|w| act_of(&w));
         let mut kind = word(input, &["type", "kind_of", "category"]).and_then(|w| kind_of(&w));
         if word(input, &["type"]).as_deref() == Some("alarm")
@@ -801,6 +853,7 @@ impl RainCore {
                     if repeat.is_none() && times.is_empty() {
                         args.insert("every_minutes".into(), json!(1440));
                     }
+                    span(&mut args);
                     return run(vec![narrow("add_routine", Value::Object(args))], kit);
                 }
                 let Some(text) = words else {
@@ -824,6 +877,9 @@ impl RainCore {
                     }
                     if !days.is_empty() {
                         args["days"] = json!(days);
+                    }
+                    if let Some(map) = args.as_object_mut() {
+                        span(map);
                     }
                     return run(vec![narrow("add_routine", args)], kit);
                 }
@@ -856,6 +912,10 @@ impl RainCore {
                     every
                 };
                 let until = match until_words.as_deref() {
+                    _ if runs.is_some() => Until::At(
+                        start + (i64::from(runs.unwrap_or(1)) - 1) * i64::from(every) * 60 + 1,
+                    ),
+                    Some(_) if end_at.is_some() => Until::At(end_at.unwrap_or(start)),
                     Some(w) => when::until(&format!("until {w}"), &clock, at, start),
                     None => when_words
                         .as_deref()
@@ -1060,7 +1120,44 @@ impl RainCore {
                                 }
                             }
                         }
-                        run(vec![narrow("change_routine", args)], kit)
+                        let has_span = start_at.is_some()
+                            || end_at.is_some()
+                            || runs.is_some()
+                            || stop_when.is_some();
+                        let only_span = args.as_object().is_some_and(|m| m.len() == 1);
+                        let (out, calls) = if only_span && has_span {
+                            match self
+                                .routines()
+                                .map(|all| all.into_iter().find(|r| r.id == item))
+                            {
+                                Ok(Some(r)) => {
+                                    (ok(id, format!("Routine \"{}\" changed.", r.title)), vec![])
+                                }
+                                _ => {
+                                    return (
+                                        fix(
+                                            id,
+                                            "There is no routine with that id. List them first.",
+                                        ),
+                                        vec![],
+                                    );
+                                }
+                            }
+                        } else {
+                            run(vec![narrow("change_routine", args)], kit)
+                        };
+                        if !out.is_error && has_span {
+                            let span = crate::RoutineSpan {
+                                starts_at: start_at,
+                                ends_at: end_at,
+                                runs,
+                                stop_when: stop_when.clone(),
+                            };
+                            if let Err(err) = self.set_routine_span(&item, &span, &clock) {
+                                return (fix(id, &plain(err)), calls);
+                            }
+                        }
+                        (out, calls)
                     }
                 }
             }

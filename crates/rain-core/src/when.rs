@@ -442,10 +442,7 @@ pub(crate) fn until(text: &str, clock: &Clock, now: i64, start: i64) -> Until {
         return Until::Never;
     };
     let rest = text[i..].split_once(' ').map_or("", |(_, r)| r).trim();
-    let done_words = [
-        "done", "i say", "i'm done", "im done", "stop", "i tell", "finished", "i do it", "i've",
-    ];
-    if rest.is_empty() || done_words.iter().any(|w| rest.starts_with(w)) {
+    if rest.is_empty() || says_done(rest) {
         return Until::Done;
     }
     match parse(rest, clock, now) {
@@ -453,6 +450,84 @@ pub(crate) fn until(text: &str, clock: &Clock, now: i64, start: i64) -> Until {
         Some(t) => Until::At(t + 86_400),
         None => Until::Done,
     }
+}
+
+/// Whether an end in words is the person saying they're done.
+pub(crate) fn says_done(text: &str) -> bool {
+    const DONE: [&str; 9] = [
+        "done", "i say", "i'm done", "im done", "stop", "i tell", "finished", "i do it", "i've",
+    ];
+    let text = normalize(text);
+    let text = text
+        .trim_start_matches("until ")
+        .trim_start_matches("till ")
+        .trim();
+    text.is_empty() || DONE.iter().any(|w| text.starts_with(w))
+}
+
+/// A run count in words: "5 times", "3 runs", "x4", "for 10 days" with a
+/// daily repeat is left to the end date instead.
+pub(crate) fn count(text: &str) -> Option<u32> {
+    let text = normalize(text);
+    let words: Vec<&str> = text.split_whitespace().collect();
+    for (i, w) in words.iter().enumerate() {
+        let n = w
+            .trim_start_matches('x')
+            .parse::<u32>()
+            .ok()
+            .or_else(|| number_word(w));
+        let next = words.get(i + 1).copied().unwrap_or("");
+        if let Some(n) = n
+            && (next.starts_with("time") || next.starts_with("run") || w.starts_with('x'))
+            && n > 0
+        {
+            return Some(n);
+        }
+        if matches!(*w, "once") {
+            return Some(1);
+        }
+        if matches!(*w, "twice") {
+            return Some(2);
+        }
+    }
+    None
+}
+
+fn number_word(w: &str) -> Option<u32> {
+    const WORDS: [&str; 12] = [
+        "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+        "eleven",
+    ];
+    WORDS.iter().position(|x| *x == w).map(|i| i as u32)
+}
+
+/// When something ends, from words like "31 Dec", "friday" or "2 AM": a
+/// day with no time ends at that day's close. `None` when the words are
+/// no time at all, like "he replies".
+pub(crate) fn end_of(text: &str, clock: &Clock, now: i64, start: i64) -> Option<i64> {
+    let words = normalize(text);
+    let words = words
+        .trim_start_matches("until ")
+        .trim_start_matches("till ")
+        .trim_start_matches("by ")
+        .trim();
+    if words.is_empty() {
+        return None;
+    }
+    let t = parse(words, clock, now)?;
+    let has_time = words.contains(':')
+        || words.contains("am")
+        || words.contains("pm")
+        || words.contains("noon")
+        || words.contains("midnight")
+        || words.contains("tonight")
+        || words.starts_with("in ");
+    let t = if has_time {
+        t
+    } else {
+        clock.day_start(&clock.day(t)).map_or(t, |d| d + 86_399)
+    };
+    Some(if t > start { t } else { t + 86_400 })
 }
 
 #[cfg(test)]
@@ -553,6 +628,26 @@ mod tests {
             parse("whenever", &clock, at_local("2026-12-16 10:00")),
             None
         );
+    }
+
+    #[test]
+    fn counts_and_end_days() {
+        assert_eq!(count("5 times"), Some(5));
+        assert_eq!(count("for three runs"), Some(3));
+        assert_eq!(count("x4"), Some(4));
+        assert_eq!(count("twice"), Some(2));
+        assert_eq!(count("every 5 minutes"), None);
+        let clock = ist();
+        let now = at_local("2026-12-16 10:00");
+        assert_eq!(
+            end_of("until 31 Dec", &clock, now, now).map(|t| clock.local(t)),
+            Some(clock.local(at_local("2026-12-31 23:59") + 59))
+        );
+        assert_eq!(
+            end_of("2 AM", &clock, now, now),
+            Some(at_local("2026-12-17 02:00"))
+        );
+        assert_eq!(end_of("he replies", &clock, now, now), None);
     }
 
     #[test]
