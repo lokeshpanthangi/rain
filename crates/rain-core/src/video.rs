@@ -26,12 +26,10 @@ const MAX_BYTES: u64 = 4 * 1024 * 1024;
 pub(crate) fn watch_tool() -> Tool {
     Tool {
         name: WATCH.into(),
-        description: "Watch or read a video link the person shared: YouTube (videos, \
-                      Shorts, live) and Instagram reels. For YouTube you get the title, \
-                      channel, description and the spoken words, or with the person's \
-                      Gemini key, an answer from watching the video itself. For Instagram \
-                      you get the caption and who posted it. Use it whenever a message \
-                      has such a link, then answer from what it returns."
+        description: "Read a video link: YouTube (videos, Shorts, live) gives title, channel, \
+                      description and spoken words, or with their Gemini key an answer from the \
+                      video itself; Instagram reels give the caption and poster. Use it whenever a \
+                      message has such a link."
             .into(),
         input_schema: json!({
             "type": "object",

@@ -315,6 +315,13 @@ const MIGRATIONS: &[&str] = &[
         day     TEXT NOT NULL
     );
     ",
+    // 14: a long chat keeps a short summary of its older messages, so the
+    // model reads that plus the newest messages instead of a sliding window.
+    // `summary_upto` is the rowid of the last message the summary covers.
+    "
+    ALTER TABLE conversation ADD COLUMN summary TEXT NOT NULL DEFAULT '';
+    ALTER TABLE conversation ADD COLUMN summary_upto INTEGER NOT NULL DEFAULT 0;
+    ",
 ];
 
 /// Open (or create) the database at `path` and bring its schema up to date.

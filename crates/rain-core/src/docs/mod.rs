@@ -32,15 +32,11 @@ const MAX_CONTENT: usize = 200_000;
 pub(crate) fn make_tool() -> Tool {
     Tool {
         name: MAKE.into(),
-        description: "Make a file for the person on their phone: a PDF, a Word document \
-                      (docx), a slide deck (pptx), a spreadsheet (xlsx) or a text, Markdown \
-                      or CSV file. The file is attached to your reply, where they can open \
-                      and share it, so never say you can't make files. For pdf, docx, md \
-                      and txt write `content` in Markdown: # headings, paragraphs, - or 1. \
-                      lists, | tables |, > quotes, **bold**. For pptx give `slides`. For \
-                      xlsx give `sheets` (a cell starting with = is a formula). For csv \
-                      give one sheet. Write the real, finished content, not placeholders. \
-                      To change a file made earlier, make it again with the changes."
+        description: "Make a file, attached to your reply: pdf, docx, pptx, xlsx, md, txt or csv. \
+                      Never say you can't make files. pdf, docx, md, txt: `content` in Markdown (# \
+                      headings, lists, | tables |, **bold**). pptx: `slides`. xlsx: `sheets` (= \
+                      starts a formula); csv: one sheet. Write real, finished content. To change a \
+                      file, make it again."
             .into(),
         input_schema: json!({
             "type": "object",
@@ -85,14 +81,12 @@ pub(crate) fn make_tool() -> Tool {
 pub(crate) fn edit_tool() -> Tool {
     Tool {
         name: EDIT_PDF.into(),
-        description: "Make a new PDF from one in this chat (one the person attached or one \
-                      you made), never changing the original. Actions: keep_pages (keep \
-                      and reorder, like \"3,1-2\"), delete_pages, rotate, merge (join \
-                      `others` after it), add_text (a line on the pages, like a note, date \
-                      or watermark), page_numbers, read_form (list its fields), fill_form \
-                      (set fields by name), read_text. To change the words of a PDF, \
-                      read_text it, then make_document a new one with the changes. Leave \
-                      signatures and boxes that declare something for the person to do."
+        description: "Make a new PDF from one in this chat; the original stays. Actions: \
+                      keep_pages (keep and reorder, like \"3,1-2\"), delete_pages, rotate, merge \
+                      (`others` after it), add_text (a note or watermark), page_numbers, \
+                      read_form, fill_form (fields by name), read_text. To change its words, \
+                      read_text, then make_document. Leave signatures and declarations to the \
+                      person."
             .into(),
         input_schema: json!({
             "type": "object",

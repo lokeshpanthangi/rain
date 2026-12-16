@@ -21,12 +21,9 @@ const MAX_SIDE: u32 = 4096;
 pub(crate) fn tool() -> Tool {
     Tool {
         name: MAKE_IMAGE.into(),
-        description: "Make a picture for the person as a PNG file on their phone: a chart, a \
-                      card, a poster, a diagram, a label, an icon or a simple illustration. \
-                      Write it as SVG with a viewBox; text, shapes, gradients and paths all \
-                      work. The PNG is attached to your reply, where they can see, open and \
-                      share it. Only say a picture is made or attached after this tool \
-                      returns it."
+        description: "Make a PNG picture, attached to your reply: a chart, card, poster, diagram, \
+                      label, icon or simple illustration. Write SVG with a viewBox. Only say it's \
+                      made after this returns."
             .into(),
         input_schema: json!({
             "type": "object",

@@ -61,7 +61,15 @@ pub fn supports_fallbacks(model: &str) -> bool {
 
 /// The JSON body for a request.
 pub fn body(request: &Request, stream: bool) -> Value {
-    let messages: Vec<Value> = request.turns.iter().map(message).collect();
+    let mut messages: Vec<Value> = request.turns.iter().map(message).collect();
+    // With history to reuse, a second marker sits on the newest message, so
+    // the next call (the next tool round or the next message in the chat)
+    // reads everything up to here from the cache.
+    if messages.len() > 1
+        && let Some(last) = messages.last_mut()
+    {
+        mark_for_cache(last);
+    }
     let mut body = json!({
         "model": request.model,
         "max_tokens": request.max_tokens,
@@ -101,6 +109,27 @@ pub fn body(request: &Request, stream: bool) -> Value {
         body["stream"] = json!(true);
     }
     body
+}
+
+/// Puts a cache marker on the last block of a message that can carry one.
+fn mark_for_cache(message: &mut Value) {
+    let marker = json!({ "type": "ephemeral" });
+    match &mut message["content"] {
+        Value::String(text) if !text.is_empty() => {
+            message["content"] = json!([{ "type": "text", "text": text, "cache_control": marker }]);
+        }
+        Value::Array(blocks) => {
+            if let Some(block) = blocks.iter_mut().rev().find(|b| {
+                matches!(
+                    b["type"].as_str(),
+                    Some("text" | "image" | "tool_result" | "tool_use" | "document")
+                ) && !(b["type"] == "text" && b["text"].as_str().is_some_and(str::is_empty))
+            }) {
+                block["cache_control"] = marker;
+            }
+        }
+        _ => {}
+    }
 }
 
 /// One message. Plain text stays a string; tool rounds become blocks.
@@ -417,6 +446,24 @@ mod tests {
         assert_eq!(body["fallbacks"], "default");
         assert_eq!(body["stream"], true);
         assert!(body.get("temperature").is_none());
+    }
+
+    #[test]
+    fn the_newest_message_of_a_longer_chat_is_marked_for_the_cache() {
+        let request = Request::new(vec![
+            Turn::user("first"),
+            Turn::assistant("ok"),
+            Turn::user("second"),
+        ])
+        .with_system("Be brief.");
+        let body = body(&request, false);
+        assert_eq!(body["messages"][0]["content"], "first");
+        assert_eq!(
+            body["messages"][2]["content"][0],
+            json!({"type": "text", "text": "second", "cache_control": {"type": "ephemeral"}})
+        );
+        // Two markers in all: the system text and the newest message.
+        assert_eq!(body.to_string().matches("cache_control").count(), 2);
     }
 
     #[test]

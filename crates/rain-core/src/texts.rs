@@ -1123,10 +1123,9 @@ impl RainCore {
 pub(crate) fn spend_tool() -> rain_llm::Tool {
     assist::tool(
         assist::SPEND_SUMMARY,
-        "Sum up the person's spending and money in, read from bank, card and UPI text \
-         messages on their phone: totals, categories and each payment. Use it for questions \
-         like \"my spend summary\" or \"how much did I spend on food this month\". It only \
-         sees money that sent a text.",
+        "Sum up spending and money in from bank, card and UPI texts: totals, categories and each \
+         payment, for questions like \"how much did I spend on food this month\". Sees only money \
+         that sent a text.",
         serde_json::json!({
             "type": "object",
             "properties": {

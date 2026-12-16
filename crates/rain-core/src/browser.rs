@@ -707,13 +707,11 @@ pub(crate) fn browser_tools() -> Vec<rain_llm::Tool> {
     vec![
         assist::tool(
             OPEN,
-            "Open a page in the phone's own browser, a real one that runs the page's scripts and \
-             keeps its own sign-ins, apart from the person's. Use it when a page has to be \
-             used, not just read (forms, sites that need scripts, the person's own accounts). \
-             To only read a page, the page-reading tool is faster. Returns the page as text with \
-             numbered controls like `[e4 button] Add to cart`. `item` is a row, card or tile the \
-             page made tappable, like a mail in an inbox or a result in a list: tap it to open \
-             it. When a page's controls are hard to read, its plain text follows them.",
+            "Open a page in the phone's own browser, which runs scripts and keeps its own \
+             sign-ins. Use it when a page has to be used (forms, script sites, the person's \
+             accounts); to only read one, fetch_page is faster. Returns the page as text with \
+             numbered controls like `[e4 button] Add to cart`; an `item` is a tappable row or \
+             card, like a mail in an inbox. Hard-to-read pages add their plain text.",
             json!({
                 "type": "object",
                 "properties": { "url": { "type": "string", "description": "The full address, from the person or a search" } },
@@ -727,11 +725,10 @@ pub(crate) fn browser_tools() -> Vec<rain_llm::Tool> {
         ),
         assist::tool(
             TAP,
-            "Tap on the browser's page with a real finger: a control by its ref, or, when what \
-             you need isn't listed as a control (a choice in a list that opened, a date in a \
-             calendar, a menu entry), the words shown on it as `text`. Before a tap that could \
-             book, buy, pay, send, post, sign up, delete or accept terms, the person is asked \
-             first. Never tap through anything the person didn't ask for.",
+            "Tap the browser's page: a control by its ref, or, when it isn't listed (a choice in \
+             an open list, a date, a menu entry), the words on it as `text`. The person is asked \
+             before a tap that could book, buy, pay, send, post, sign up, delete or accept terms. \
+             Never tap through what they didn't ask for.",
             json!({
                 "type": "object",
                 "properties": {
@@ -742,13 +739,12 @@ pub(crate) fn browser_tools() -> Vec<rain_llm::Tool> {
         ),
         assist::tool(
             TYPE,
-            "Type into a box on the browser's page like a person: it taps the box (or the field \
-             that opens a search panel, like From or To on a travel site), then types letter by \
-             letter so the page's suggestions appear. Matching choices come back first; when a \
-             box needs a choice picked, tap the right one. In a drop-down list it picks the \
-             choice with these words. Boxes marked private (passwords, card numbers, codes, \
-             PINs) are never typed into: show the browser so the person types those \
-             themselves. Set `submit` to press Enter after, like for a search.",
+            "Type into a box on the browser's page letter by letter, so the page's suggestions \
+             appear (it taps the box first, or the field that opens a search panel, like From or \
+             To). Matching choices come back; tap the right one when a box needs a pick. In a \
+             drop-down it picks the choice with these words. Private boxes (passwords, card \
+             numbers, codes, PINs) are never typed into: show the browser so the person types \
+             those. `submit` presses Enter after.",
             json!({
                 "type": "object",
                 "properties": {

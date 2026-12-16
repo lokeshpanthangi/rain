@@ -88,6 +88,35 @@ impl Clock {
         line
     }
 
+    /// The note at the end of each of the person's messages: when they sent
+    /// it, in their time. It is worked out from the message's own time, so
+    /// an old message reads the same in every request and providers that
+    /// cache the start of a request keep hitting it.
+    pub fn sent_line(&self, at: i64) -> String {
+        let sign = if self.offset_minutes < 0 { '-' } else { '+' };
+        let off = self.offset_minutes.unsigned_abs();
+        let mut line = format!(
+            "[Sent {} where the person is ({}, UTC{sign}{:02}:{:02}).",
+            self.local(at),
+            self.zone,
+            off / 60,
+            off % 60
+        );
+        let hour = (at + i64::from(self.offset_minutes) * 60).rem_euclid(86_400) / 3600;
+        if hour < 4 {
+            let morning = self.local(at);
+            let day = morning
+                .rsplit_once(", ")
+                .map_or(morning.as_str(), |(d, _)| d);
+            line.push_str(&format!(
+                " It was after midnight, so \"tomorrow\" or \"in the morning\" in this message means \
+                 that coming morning, {day}, not the day after. Say the day back so they can correct it."
+            ));
+        }
+        line.push(']');
+        line
+    }
+
     /// The person's local day for `at`, as `YYYY-MM-DD`.
     pub fn day(&self, at: i64) -> String {
         let local = at + i64::from(self.offset_minutes) * 60;
@@ -307,10 +336,9 @@ pub(crate) fn reminder_tools() -> Vec<Tool> {
     vec![
         tool(
             SET_REMINDER,
-            "Set a one-off reminder: the phone shows a notification with `text` at `at`, in the \
-             person's local time. It does no work; for anything that repeats or needs you to \
-             do something, use add_routine. For a loose time pick one and say it back: morning 09:00, \
-             noon 12:00, afternoon 15:00, evening 18:00, tonight 20:00.",
+            "Set a one-off reminder: a notification with `text` at `at`, local time. It does no \
+             work; for repeats or work, use add_routine. For a loose time pick one and say it \
+             back: morning 09:00, noon 12:00, afternoon 15:00, evening 18:00, tonight 20:00.",
             json!({
                 "type": "object",
                 "properties": {
@@ -322,9 +350,9 @@ pub(crate) fn reminder_tools() -> Vec<Tool> {
         ),
         tool(
             SET_ALARM,
-            "Set a real alarm in the phone's Clock app: it rings at `at` like any alarm the person \
-             sets. Use it to wake them up or whenever they say alarm. Only up to 24 hours ahead; for \
-             later, set a reminder and tell them it's a notification, not an alarm. Say back the day and time.",
+            "Set a real alarm in the phone's Clock app, for waking up or whenever they say alarm. \
+             Up to 24 hours ahead; for later, set a reminder and say it's a notification. Say back \
+             the day and time.",
             json!({
                 "type": "object",
                 "properties": {
@@ -355,15 +383,12 @@ pub(crate) fn routine_tools() -> Vec<Tool> {
     vec![
         tool(
             ADD_ROUTINE,
-            "Add a routine: at each run YOU wake up, do `prompt` with all your tools (search, \
-             mail, calendar, browser, tasks) and the person gets your answer as a notification. \
-             Use it for anything that repeats and needs work done, such as \"check my mail \
-             every 2 hours in office hours\" or \"news brief at 8:00 on weekdays\". Set the \
-             schedule with `times` (set times of day), or `every_minutes` (15 at least) \
-             optionally inside `between`, and `days` to keep it to some weekdays. Times are the \
-             person's local time. The person is asked to allow it first. Never say routines \
-             can't do this, and don't offer reminders in place of a routine. To change a \
-             routine they already have, use change_routine, never a second routine.",
+            "Add a routine: at each run YOU do `prompt` with all your tools and the person gets \
+             your answer as a notification. For anything that repeats and needs work, like \"check \
+             my mail every 2 hours in office hours\". Schedule with `times`, or `every_minutes` \
+             (15 at least) inside optional `between`, and `days`; all local time. The person is \
+             asked first. Never say routines can't do this or offer a reminder instead. To change \
+             one, use change_routine.",
             json!({
                 "type": "object",
                 "properties": {
@@ -388,11 +413,10 @@ pub(crate) fn routine_tools() -> Vec<Tool> {
         ),
         tool(
             CHANGE_ROUTINE,
-            "Change a routine the person already has: its name, what it does at each run, \
-             when it runs, or pause and resume it with `enabled`. Give its `id` from \
-             list_routines and only what changes; the rest stays. \"Also remind me to stretch\" \
-             means a new `prompt` that keeps the old work and adds the new. The person is asked \
-             to allow a change to what it does or when; pausing and resuming need no ask.",
+            "Change a routine: name, what it does, when it runs, or pause and resume with \
+             `enabled`. Give its `id` from list_routines and only what changes. \"Also remind me \
+             to stretch\" means a new `prompt` that keeps the old work too. Changing what or when \
+             is asked first; pausing isn't.",
             json!({
                 "type": "object",
                 "properties": {
@@ -453,9 +477,9 @@ pub(crate) fn task_tools() -> Vec<Tool> {
     vec![
         tool(
             ADD_TASK,
-            "Add a to-do to the person's Tasks list. Use it when they ask you to note, track or \
-             remember to do something. `due` is optional: a local day as YYYY-MM-DD, or a day \
-             and time as YYYY-MM-DD HH:MM. Tasks due today show in their day brief.",
+            "Add a to-do to the person's Tasks list when they ask to note, track or remember to do \
+             something. `due` is optional: YYYY-MM-DD or YYYY-MM-DD HH:MM, local. Tasks due today \
+             show in their day brief.",
             json!({
                 "type": "object",
                 "properties": {
@@ -489,10 +513,9 @@ pub(crate) fn app_tools() -> Vec<Tool> {
     vec![
         tool(
             SEARCH_MAIL,
-            "Search the person's connected mail (Gmail or Outlook) and get the newest matching \
-             messages: id, sender, subject, date and a short preview. Leave `query` empty for the \
-             newest mail. To read or sum up a mail, pass its id to read_mail. Reading only; \
-             RAIN can't send mail.",
+            "Search the person's connected mail (Gmail or Outlook): id, sender, subject, date and \
+             a preview of the newest matches; empty `query` gives the newest. Pass an id to \
+             read_mail to read one. Reading only; RAIN can't send mail.",
             json!({
                 "type": "object",
                 "properties": {
