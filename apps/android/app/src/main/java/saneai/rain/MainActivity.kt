@@ -333,7 +333,7 @@ private enum class Screen(val label: String) {
     Chat("Chat"),
     Today("Today"),
     Tasks("Tasks"),
-    Routines("Routines"),
+    Routines("Scheduled"),
     Memory("Memory"),
     Skills("Skills"),
     Connections("Connections"),
@@ -614,7 +614,7 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
             rows = listOf(
                 saneai.rain.ui.AddRow(saneai.rain.ui.RainIcons.Apps, "Connections", "Mail, calendar and the apps $name can use") { screen = Screen.Connections },
                 saneai.rain.ui.AddRow(saneai.rain.ui.RainIcons.Skills, "Skills", "Steps $name follows for jobs you ask for again") { screen = Screen.Skills },
-                saneai.rain.ui.AddRow(saneai.rain.ui.RainIcons.Routines, "Routines", "Work $name does on a schedule") { screen = Screen.Routines },
+                saneai.rain.ui.AddRow(saneai.rain.ui.RainIcons.Routines, "Scheduled", "Nudges and work $name does on a schedule") { screen = Screen.Routines },
                 saneai.rain.ui.AddRow(saneai.rain.ui.RainIcons.Chat, "New chat", "Start fresh in this space") { screen = Screen.Chat; chat.startNew() },
             ),
         )

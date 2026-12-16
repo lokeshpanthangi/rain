@@ -51,7 +51,7 @@ internal fun setupAsks(context: Context, name: String): List<Ask> {
     fun has(p: String) = ContextCompat.checkSelfPermission(context, p) == PackageManager.PERMISSION_GRANTED
     return buildList {
         if (Build.VERSION.SDK_INT >= 33) {
-            add(Ask("notes", "Notifications", "So reminders, routines and $name's messages reach you.", RainIcons.Bell, Manifest.permission.POST_NOTIFICATIONS, has(Manifest.permission.POST_NOTIFICATIONS)))
+            add(Ask("notes", "Notifications", "So reminders, scheduled tasks and $name's messages reach you.", RainIcons.Bell, Manifest.permission.POST_NOTIFICATIONS, has(Manifest.permission.POST_NOTIFICATIONS)))
         }
         add(Ask("mic", "Microphone", "So you can talk to $name instead of typing.", RainIcons.Mic, Manifest.permission.RECORD_AUDIO, has(Manifest.permission.RECORD_AUDIO)))
         add(Ask("calendar", "Calendar", "So your day brief lists today's events. Read only.", RainIcons.Calendar, Manifest.permission.READ_CALENDAR, has(Manifest.permission.READ_CALENDAR)))

@@ -169,7 +169,7 @@ private fun Welcome(onStart: () -> Unit) {
             )
             Gap(if (short) 16.dp else 24.dp)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Promise(RainIcons.Lock, "Stays on this phone", "Your chats, memory and routines never leave it.", tiny)
+                Promise(RainIcons.Lock, "Stays on this phone", "Your chats, memory and scheduled tasks never leave it.", tiny)
                 Promise(RainIcons.CheckCircle, "Asks before it acts", "Anything that sends, pays or deletes waits for your yes.", tiny)
                 Promise(RainIcons.Mic, "Talk or type", "Speak to it and hear replies, with your phone's own voice.", tiny)
             }

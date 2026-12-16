@@ -207,7 +207,7 @@ fun BriefScreen(
         brief?.note?.takeIf { it.isNotBlank() && !looking }?.let { note -> item(key = "note") { Note(note) } }
         item(key = "err") { ErrorLine(error) }
         if (results.isNotEmpty()) {
-            item(key = "routines-head") { Note("From your routines") }
+            item(key = "routines-head") { Note("From your scheduled tasks") }
             results.forEach { result ->
                 item(key = "routine-" + result.routineId) {
                     Card(

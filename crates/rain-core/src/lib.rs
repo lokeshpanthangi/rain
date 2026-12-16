@@ -150,6 +150,8 @@ which kind.
 - Short repeats are fine, as often as every 5 minutes: \"remind me every 5 minutes until I drink \
 water\" rings until they say it's done. When they say so, one schedule call with action done ends \
 it and every ring still to come.
+- The person sees routines on the Scheduled page. When you talk to them, call one a scheduled \
+task, never a routine.
 - 12 AM is midnight. Said in the evening, it means the coming midnight, tonight.
 - A routine is notify (it just sends them its line, no work from you) or agent (you do work each \
 run, like checking mail or prices). A plain nudge, like \"stop walking\", is notify.
@@ -228,7 +230,7 @@ of what you'll do and what they'll tap, and offer to start.";
 /// The groups the tool map shows, by the names of their tools.
 const TOOL_GROUPS: &[(&str, &[&str])] = &[
     (
-        "Reminders, routines, tasks, bills, trips and the calendar",
+        "Reminders, scheduled tasks, to-dos, bills, trips and the calendar",
         &["schedule"],
     ),
     ("Memory", &["memory"]),
@@ -2075,8 +2077,8 @@ impl RainCore {
         from: Option<String>,
         until: Option<String>,
     ) -> Result<Routine, RainError> {
-        let title = not_blank(&title, "A routine name")?;
-        let prompt = not_blank(&prompt, "What the routine asks")?;
+        let title = not_blank(&title, "A name for the scheduled task")?;
+        let prompt = not_blank(&prompt, "What the scheduled task does")?;
         let every_minutes = if times.is_empty() {
             every_minutes
         } else {
@@ -2151,8 +2153,8 @@ impl RainCore {
         every_minutes: u32,
         enabled: bool,
     ) -> Result<(), RainError> {
-        let title = not_blank(&title, "A routine name")?;
-        let prompt = not_blank(&prompt, "What the routine asks")?;
+        let title = not_blank(&title, "A name for the scheduled task")?;
+        let prompt = not_blank(&prompt, "What the scheduled task does")?;
         check_interval(every_minutes)?;
         let db = self.db();
         let changed = db.execute(
@@ -3888,7 +3890,7 @@ impl RainCore {
                 }
                 let allowed = host.approve(ToolApproval {
                     connection: assistant_name(&self.db()).unwrap_or_default(),
-                    action: "Add a routine".into(),
+                    action: "Add a scheduled task".into(),
                     details,
                 });
                 if !allowed {
@@ -4015,7 +4017,7 @@ impl RainCore {
                     );
                     let allowed = host.approve(ToolApproval {
                         connection: assistant_name(&self.db()).unwrap_or_default(),
-                        action: "Change a routine".into(),
+                        action: "Change a scheduled task".into(),
                         details,
                     });
                     if !allowed {
@@ -4051,7 +4053,7 @@ impl RainCore {
                 };
                 let allowed = host.approve(ToolApproval {
                     connection: assistant_name(&self.db()).unwrap_or_default(),
-                    action: "Delete a routine".into(),
+                    action: "Delete a scheduled task".into(),
                     details: format!("{}\nEach run: {}\n{}", r.title, r.prompt, r.rule),
                 });
                 if !allowed {
@@ -4763,11 +4765,11 @@ impl RainCore {
                 reason: "There is no routine with that id.".into(),
             })?;
         let title = match &change.title {
-            Some(t) => not_blank(t, "A routine name")?,
+            Some(t) => not_blank(t, "A name for the scheduled task")?,
             None => old.title.clone(),
         };
         let prompt = match &change.prompt {
-            Some(t) => not_blank(t, "What the routine asks")?,
+            Some(t) => not_blank(t, "What the scheduled task does")?,
             None => old.prompt.clone(),
         };
         let bad = |what: &str| RainError::InvalidInput {
@@ -5069,7 +5071,9 @@ fn exists(db: &Connection, conversation_id: &str) -> Result<(), RainError> {
 fn check_interval(every_minutes: u32) -> Result<(), RainError> {
     if every_minutes < MIN_ROUTINE_MINUTES {
         return Err(RainError::InvalidInput {
-            reason: format!("A routine can run every {MIN_ROUTINE_MINUTES} minutes at most."),
+            reason: format!(
+                "A scheduled task can run every {MIN_ROUTINE_MINUTES} minutes at most."
+            ),
         });
     }
     Ok(())

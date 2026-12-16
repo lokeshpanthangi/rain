@@ -95,7 +95,7 @@ fun RoutinesScreen(app: RainApp, name: String, top: Dp, bottom: Dp, onOpen: (Str
     }
 
     PageList(top, bottom) {
-            item { Note("$name runs these in the background and tells you with a notification. Each routine keeps its own chat: Open chat shows it. Reminders you ask for show here until they go off.") }
+            item { Note("$name runs these in the background and tells you with a notification. Each one keeps its own chat: Open chat shows it. Reminders you ask for show here until they go off.") }
             item {
                 Card {
                     OutlinedTextField(
@@ -128,7 +128,7 @@ fun RoutinesScreen(app: RainApp, name: String, top: Dp, bottom: Dp, onOpen: (Str
                             )
                         }
                     }
-                    PrimaryButton("Add routine", onClick = {
+                    PrimaryButton("Add scheduled task", onClick = {
                         val t = title.trim()
                         val p = prompt.trim()
                         title = ""
@@ -158,11 +158,11 @@ fun RoutinesScreen(app: RainApp, name: String, top: Dp, bottom: Dp, onOpen: (Str
                         }
                     }
                 }
-                item { Note("Routines") }
+                item { Note("Scheduled tasks") }
             }
             val list = routines.orEmpty()
             if (routines != null && list.isEmpty()) {
-                item { Note("No routines yet.") }
+                item { Note("Nothing scheduled yet.") }
             }
             items(list, key = { it.id }) { routine ->
                 Card {

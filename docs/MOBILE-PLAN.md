@@ -472,6 +472,11 @@ now").
   routine in the last day (core `routine_results`), and tapping one opens
   its chat to answer. A card waiting for a yes already shows over any
   screen while RAIN is open.
+- Rename (Nani, Dec 17 1:05 AM IST, "Anything works"): the Routines tab and
+  page are now "Scheduled", and one item is "a scheduled task" wherever the
+  person reads it (the page, Today, the yes card, settings, onboarding, the
+  notification channel). Mira's prompt tells her to say "scheduled task",
+  never "routine". Code, tables and tool fields keep the word routine.
 - Tests: `a_routine_whose_words_read_like_a_command_gets_a_nudge_and_stays_on`
   (fails on the old code), `a_notify_routine_sends_its_line_with_no_model_call`,
   `older_routines_are_notify_when_they_only_nudge`.

@@ -438,7 +438,7 @@ class UiTour {
                 .performTouchInput { swipeUp(durationMillis = 400) }
             compose.waitUntil(10_000) { countDesc("Browser") == 1 }
             // Icons only in the bottom bar: no tab names written out.
-            check(count("Today") == 0 && count("Routines") == 0) { "The tabs show names" }
+            check(count("Today") == 0 && count("Scheduled") == 0) { "The tabs show names" }
             // Nothing on the right of the top bar any more.
             check(countDesc("Connections") == 1 && countDesc("Settings") == 1) { "The top bar lost Connections or Settings" }
         }
@@ -470,14 +470,14 @@ class UiTour {
             waitFor("Your day")
         }
         step("routines") {
-            compose.waitUntil(10_000) { countDesc("Routines") > 0 }
-            val routines = tab("Routines")
+            compose.waitUntil(10_000) { countDesc("Scheduled") > 0 }
+            val routines = tab("Scheduled")
             compose.mainClock.autoAdvance = false
             routines.performClick()
             compose.mainClock.advanceTimeBy(140)
             shot("routines-mid-slide")
             compose.mainClock.autoAdvance = true
-            waitFor("Add routine")
+            waitFor("Add scheduled task")
             reveal("Call the bank")
         }
         step("routines-lower") {
@@ -811,7 +811,7 @@ class UiTour {
         step("chat-attach-menu") {
             compose.onNodeWithContentDescription("Add to chat").performClick()
             waitFor("Add to chat")
-            waitFor("Routines")
+            waitFor("Scheduled")
             waitFor("Files")
             waitFor("Camera")
             waitFor("Photos")

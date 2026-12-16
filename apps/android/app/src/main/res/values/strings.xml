@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">RAIN</string>
-    <string name="routines_channel">Routines</string>
-    <string name="routines_channel_about">A note when a routine has an answer for you.</string>
+    <string name="routines_channel">Scheduled</string>
+    <string name="routines_channel_about">A note when a scheduled task has something for you.</string>
     <string name="widget_description">Today\'s to-do list, with a tick on each and Ask.</string>
 </resources>

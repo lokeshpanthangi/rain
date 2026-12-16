@@ -1643,7 +1643,7 @@ fn a_routine_from_chat_needs_the_persons_yes() {
     assert!(core.routines().expect("routines").is_empty());
     let asked = host.asked.lock().expect("lock");
     assert_eq!(asked.len(), 1);
-    assert_eq!(asked[0].action, "Add a routine");
+    assert_eq!(asked[0].action, "Add a scheduled task");
     assert!(asked[0].details.contains("Every day"));
     drop(asked);
 
@@ -2972,7 +2972,7 @@ fn the_instructions_hold_the_time_and_a_map_of_the_tools() {
         "# Time",
         "# Memory",
         "# What you can do here",
-        "- Reminders, routines, tasks, bills, trips and the calendar: schedule",
+        "- Reminders, scheduled tasks, to-dos, bills, trips and the calendar: schedule",
         "- Memory: memory",
         "# Ask first",
         "never fill a bank, UPI or card code",
@@ -3038,7 +3038,7 @@ fn mira_changes_pauses_and_deletes_routines_instead_of_adding_twins() {
     assert!(told.contains("Drink water and stretch"), "{told}");
     let asked = host.asked.lock().expect("lock");
     assert_eq!(asked.len(), 1);
-    assert_eq!(asked[0].action, "Change a routine");
+    assert_eq!(asked[0].action, "Change a scheduled task");
     assert!(
         asked[0].details.contains("After: Drink water and stretch"),
         "{}",
@@ -3086,7 +3086,7 @@ fn mira_changes_pauses_and_deletes_routines_instead_of_adding_twins() {
     one_tool_turn(&core, &host, "delete_routine", &call);
     assert_eq!(
         host.asked.lock().expect("lock")[0].action,
-        "Delete a routine"
+        "Delete a scheduled task"
     );
     assert!(core.routines().expect("list").is_empty());
 }

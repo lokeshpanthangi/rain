@@ -428,7 +428,7 @@ fun SettingsContent(
         item { GroupLabel("Privacy") }
         item {
             Group {
-                GroupRow("Everything stays on this phone", "Chats, memory and routines live here. There is no RAIN server.", RainIcons.Lock)
+                GroupRow("Everything stays on this phone", "Chats, memory and scheduled tasks live here. There is no RAIN server.", RainIcons.Lock)
                 RowLine()
                 GroupRow(
                     "What $name is told",
@@ -498,7 +498,7 @@ private fun InTheBackground(app: RainApp, name: String) {
     }
     Note(
         "$name doesn't stay running and shows no notification while it waits. The phone wakes it for " +
-            "reminders, routines and your morning brief. Check-ins may come a few minutes late when the phone is resting.",
+            "reminders, scheduled tasks and your morning brief. Check-ins may come a few minutes late when the phone is resting.",
         Modifier.padding(start = 18.dp, top = 6.dp),
     )
 }
