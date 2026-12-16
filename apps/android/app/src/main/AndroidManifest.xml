@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- To reach the cloud model, web pages and the connections the person picks. RAIN has no server. -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -12,6 +13,8 @@
          set again after a restart. On Android 11 and older a run right after an alarm may
          show a brief silent note, which needs FOREGROUND_SERVICE. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!-- Background jobs: longer work the assistant does while the person keeps chatting. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
@@ -151,6 +154,17 @@
         <receiver
             android:name=".ReminderReceiver"
             android:exported="false" />
+
+        <!-- Stop on a background job's notification. -->
+        <receiver
+            android:name=".JobStop"
+            android:exported="false" />
+
+        <!-- WorkManager's own service runs background jobs as data work. -->
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
 
         <receiver
             android:name=".WakeReceiver"

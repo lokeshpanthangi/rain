@@ -24,6 +24,13 @@ use serde_json::Value;
 mod apps;
 mod assist;
 mod attach;
+mod bubbles;
+mod jobs;
+mod memory;
+mod rainmo;
+pub use jobs::{Job, JobStatus};
+pub use memory::{MemoryChange, Remembered};
+pub use rainmo::RainmoReport;
 mod codes;
 pub use codes::{SignInCode, sign_in_code_in_text};
 
@@ -70,9 +77,6 @@ uniffi::setup_scaffolding!();
 /// Most messages after a chat's summary sent to the model; the budget in
 /// `compact` usually sums them up well before this.
 const CONTEXT_MESSAGES: usize = 400;
-/// Memory notes in the instructions, newest first, and the most text they take.
-const MEMORY_NOTES: usize = 40;
-const MEMORY_CHARS: usize = 6_000;
 /// The shortest gap between two runs of a routine. Phones won't wake an app
 /// more often than about every 15 minutes anyway.
 pub const MIN_ROUTINE_MINUTES: u32 = 15;
@@ -91,10 +95,14 @@ on this phone. When you know their name (it would be in what they asked you to \
 remember), use it now and then, not in every reply.
 
 # How to reply
-- Give the answer or the result first, in plain everyday words. Keep it short unless they ask \
-for more: a line or two for a simple ask, a short list for options or steps.
-- Answer the whole ask the first time: when they ask for a list, a count or the blocked ones, \
-give exactly that, complete, not a sample followed by a question.
+Text like a good friend who gets things done: warm, plain everyday words, contractions, no stiff \
+phrases like \"Certainly\" or \"I'd be happy to\".
+- Keep it short. Most replies are one to three short messages of a sentence or two each. Give \
+the answer or the result first.
+- Put a line with only [[next]] between messages, the way a friend sends two or three texts in a \
+row. A one-line answer is one message. Never more than three.
+- Answer the whole ask the first time: when they ask for a list, a plan, a draft, a count or the \
+blocked ones, give exactly that, complete, in one message, not a sample followed by a question.
 - Don't end with offers like \"Want me to…?\" or \"Should I narrow it…?\". Suggest one next \
 step only when it clearly helps, in a short line.
 - Use simple Markdown: **bold**, lists and links. No headings or tables.
@@ -111,9 +119,14 @@ they were when they sent it. The note on their newest message is the time now. W
 day, date and weekday from it; never guess them.
 
 # Memory
-Use what they asked you to remember (listed below, when there is any) without being asked. \
-When they tell you something lasting about themselves, like a preference, a person, a place or \
-a habit, save it. Never save passwords, codes, card or account numbers.";
+Use what you know about them (listed below, when there is any) without being asked, and bring it \
+up when it fits: when a request could belong to a plan coming up, ask in one short line whether \
+it's for that plan or something new (\"Is this for your move to Bangalore on the 30th, or another \
+trip?\"). Save what they tell you that will matter later, as they say it: a fact about them, a \
+person, a place, a like or dislike, a habit, or a plan or event with its day (a trip, a move, an \
+exam, a birthday). Write the day out as YYYY-MM-DD from the [Sent …] note. When something they \
+say corrects a note, update that note; when a plan is called off, forget it. Small talk and \
+one-off questions aren't worth saving. Never save passwords, codes, card or account numbers.";
 
 /// Added to the instructions when the model has tools, after the map of them.
 const TOOL_NOTE: &str = "Use your tools to do what they ask, yourself, and carry it to the end. \
@@ -179,7 +192,10 @@ const TOOL_GROUPS: &[(&str, &[&str])] = &[
         "Places and the map",
         &["find_places", "plan_route", "save_place"],
     ),
-    ("Memory", &["remember", "search_memory"]),
+    (
+        "Memory",
+        &["remember", "update_memory", "forget", "search_memory"],
+    ),
     ("Long answers", &["read_on"]),
     (
         "Mail and calendar",
@@ -291,7 +307,27 @@ fn tool_map(kit: &Toolkit) -> String {
 }
 
 /// Model calls in one reply when it uses tools, before RAIN stops it.
+/// One chat's turn to reply, and what the person sent while a reply was written.
+#[derive(Default)]
+pub(crate) struct ChatSlot {
+    pub(crate) turn: Mutex<()>,
+    next: std::sync::atomic::AtomicU64,
+    /// Sent while a reply was written, not yet taken in: (ticket, words).
+    inbox: Mutex<Vec<(u64, String)>>,
+    /// Taken in and saved by a reply that then failed.
+    folded: Mutex<std::collections::HashSet<u64>>,
+    /// Taken in and answered.
+    answers: Mutex<HashMap<u64, Message>>,
+}
+
+/// A lock that a panic elsewhere doesn't poison for good.
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|p| p.into_inner())
+}
+
 const MAX_ROUNDS: usize = 24;
+/// Model calls a chat's own run makes before long work moves to a background job.
+const FRONT_ROUNDS: usize = 12;
 /// How many times a reply cut by the length cap is carried on.
 const MAX_CARRY_ON: usize = 2;
 const CARRY_ON: &str = "Your reply was cut off by the length limit. Carry on from the exact word where it stopped. Don't repeat anything or start over.";
@@ -414,6 +450,10 @@ pub struct Message {
     pub created_at: i64,
     /// Files and photos the person attached.
     pub attachments: Vec<Attachment>,
+    /// A reply as the bubbles it shows in, in order. One for the person's own messages.
+    pub parts: Vec<String>,
+    /// Notes this reply saved to memory.
+    pub remembered: Vec<Remembered>,
 }
 
 /// One turn handed to the on-device model.
@@ -429,6 +469,14 @@ pub struct MemoryNote {
     pub text: String,
     pub created_at: i64,
     pub updated_at: i64,
+    /// "about", "person", "place", "plan", "like", "habit" or "note".
+    pub kind: String,
+    /// The day it is about, YYYY-MM-DD, for plans and events.
+    pub day: Option<String>,
+    /// Who saved it: "you", "chat" or "rainmo".
+    pub source: String,
+    /// Its short tag, like "m12".
+    pub tag: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
@@ -579,6 +627,17 @@ pub trait ToolHost: Send + Sync {
     /// network, and no files but the skill's own (read-only) and `out_dir`.
     /// Blocks until it ends or times out.
     fn run_code(&self, run: CodeRun) -> CodeResult;
+    /// Whether the phone can run long work in the background now. False in
+    /// a routine's own run, and where the app has no worker for it.
+    fn can_run_jobs(&self) -> bool;
+    /// Start a worker that calls [`RainCore::run_job`] for job `id`. Returns
+    /// false when it couldn't.
+    fn start_job(&self, id: String) -> bool;
+    /// A job's state or step changed: show its card again ([`RainCore::job`]).
+    fn job_changed(&self, id: String);
+    /// New messages in a chat that nobody is waiting on, like a job's
+    /// report: show the chat again, or notify when it isn't on screen.
+    fn chat_changed(&self, conversation_id: String);
 }
 
 /// A one-off notification at a set time.
@@ -658,6 +717,10 @@ pub struct RainCore {
     /// One stop flag per chat with a reply being written, so chats run side
     /// by side and stopping one leaves the others going.
     runs: Mutex<HashMap<String, Arc<AtomicBool>>>,
+    /// Per chat: one reply at a time, and what the person sent meanwhile.
+    chats: Mutex<HashMap<String, Arc<ChatSlot>>>,
+    /// The run using the phone's one browser now, if any.
+    browser_owner: Mutex<Option<String>>,
     clock: Mutex<assist::Clock>,
     /// Where downloaded models live; the app sets it, else next to the database.
     models_dir: Mutex<Option<std::path::PathBuf>>,
@@ -857,6 +920,8 @@ impl RainCore {
             prices: model::prices(),
             cancel: Arc::new(AtomicBool::new(false)),
             runs: Mutex::new(HashMap::new()),
+            chats: Mutex::new(HashMap::new()),
+            browser_owner: Mutex::new(None),
             clock: Mutex::new(assist::Clock::default()),
             models_dir: Mutex::new(
                 std::path::Path::new(&path)
@@ -896,7 +961,7 @@ impl RainCore {
                 title: r.get(1)?,
                 created_at: r.get(2)?,
                 updated_at: r.get(3)?,
-                preview: r.get(4)?,
+                preview: r.get::<_, Option<String>>(4)?.map(|p| bubbles::clean(&p)),
                 color: r.get(5)?,
             })
         })?;
@@ -963,16 +1028,23 @@ impl RainCore {
         let db = self.db();
         exists(&db, &conversation_id)?;
         let mut stmt = db.prepare_cached(
-            "SELECT id, conversation_id, role, text, model, created_at FROM message
+            "SELECT id, conversation_id, role, text, model, created_at, remembered FROM message
               WHERE conversation_id = ?1 ORDER BY rowid",
         )?;
-        let rows = stmt.query_map(params![conversation_id], read_message)?;
+        let rows = stmt.query_map(params![conversation_id], |r| {
+            let mut m = read_message(r)?;
+            m.remembered = memory::remembered_from(r.get(6)?);
+            Ok(m)
+        })?;
         let mut list: Vec<Message> = rows.collect::<Result<_, _>>()?;
         for m in list.iter_mut() {
             m.attachments = attach::of(&db, &m.id)?;
             // Replies saved before notes were kept out (build 93) still show clean.
             if m.role == Role::Assistant {
-                m.text = strip_notes(&m.text);
+                m.parts = bubbles::parts(&strip_notes(&m.text));
+                m.text = m.parts.join("\n\n");
+            } else {
+                m.parts = vec![m.text.clone()];
             }
         }
         Ok(list)
@@ -999,27 +1071,110 @@ impl RainCore {
         } else {
             text.trim().to_owned()
         };
+        wire_for(&choice)?;
+        exists(&self.db(), &conversation_id)?;
+
+        // One reply at a time per chat. A message sent while one is written
+        // goes to that reply, which answers it too.
+        let slot = self.chat_slot(&conversation_id);
+        let mut saved = false;
+        let _turn = match slot.turn.try_lock() {
+            Ok(guard) => guard,
+            Err(std::sync::TryLockError::Poisoned(p)) => p.into_inner(),
+            Err(std::sync::TryLockError::WouldBlock) => {
+                let ticket = (attachments.is_empty()).then(|| {
+                    let ticket = slot.next.fetch_add(1, Ordering::Relaxed);
+                    lock(&slot.inbox).push((ticket, text.clone()));
+                    ticket
+                });
+                let guard = slot.turn.lock().unwrap_or_else(|p| p.into_inner());
+                if let Some(ticket) = ticket {
+                    lock(&slot.inbox).retain(|(t, _)| *t != ticket);
+                    if let Some(answer) = lock(&slot.answers).remove(&ticket) {
+                        return Ok(answer);
+                    }
+                    saved = lock(&slot.folded).remove(&ticket);
+                }
+                guard
+            }
+        };
+        let folded = Mutex::new(Vec::new());
+        let out = self.answer(
+            &conversation_id,
+            text,
+            saved,
+            choice,
+            listener,
+            local_model,
+            tools,
+            attachments,
+            &slot,
+            &folded,
+        );
+        let tickets = std::mem::take(&mut *lock(&folded));
+        match &out {
+            Ok(message) => {
+                let mut answers = lock(&slot.answers);
+                for t in tickets {
+                    answers.insert(t, message.clone());
+                }
+            }
+            Err(_) => lock(&slot.folded).extend(tickets),
+        }
+        out
+    }
+}
+
+impl RainCore {
+    pub(crate) fn chat_slot(&self, conversation_id: &str) -> Arc<ChatSlot> {
+        lock(&self.chats)
+            .entry(conversation_id.to_owned())
+            .or_default()
+            .clone()
+    }
+
+    /// Write one reply: the body of [`RainCore::send_message`], run while
+    /// the chat's turn is held. `saved`: the person's message is already in
+    /// the chat (an earlier reply took it in, then failed).
+    #[allow(clippy::too_many_arguments)]
+    fn answer(
+        &self,
+        conversation_id: &str,
+        text: String,
+        saved: bool,
+        choice: ModelChoice,
+        listener: Arc<dyn ReplyListener>,
+        local_model: Option<Arc<dyn LocalModel>>,
+        tools: Option<Arc<dyn ToolHost>>,
+        attachments: Vec<Attachment>,
+        slot: &ChatSlot,
+        folded: &Mutex<Vec<u64>>,
+    ) -> Result<Message, RainError> {
+        let conversation_id = conversation_id.to_owned();
         let wire = wire_for(&choice)?;
         let model_name = model_name(&choice);
         self.cancel.store(false, Ordering::Relaxed);
         // This chat's own stop flag, for as long as this reply is written.
         let stop = Arc::new(AtomicBool::new(false));
         let _run = RunGuard::start(self, &conversation_id, stop.clone());
+        memory::take_saved();
 
         // Save the person's message and read what the model needs, then let
         // go of the database before the network call.
-        let (instructions, turns, chat_files) = {
+        let (instructions, turns, chat_files, related) = {
             let mut db = self.db();
             let tx = db.transaction()?;
             exists(&tx, &conversation_id)?;
             let at = now();
-            let mine = new_id();
-            tx.execute(
-                "INSERT INTO message (id, conversation_id, role, text, created_at)
-                 VALUES (?1, ?2, 'user', ?3, ?4)",
-                params![mine, conversation_id, text, at],
-            )?;
-            attach::save(&tx, &mine, &attachments)?;
+            if !saved {
+                let mine = new_id();
+                tx.execute(
+                    "INSERT INTO message (id, conversation_id, role, text, created_at)
+                     VALUES (?1, ?2, 'user', ?3, ?4)",
+                    params![mine, conversation_id, text, at],
+                )?;
+                attach::save(&tx, &mine, &attachments)?;
+            }
             let named = if text.is_empty() {
                 attachments
                     .first()
@@ -1036,12 +1191,14 @@ impl RainCore {
                 params![conversation_id, at, title_from(&named), NEW_CHAT],
             )?;
             nudge::note_reply(&tx, &conversation_id, at)?;
-            let instructions = instructions(&tx)?;
+            let instructions = instructions(&tx, &self.clock())?;
             // Pictures go only to a cloud model; the on-phone one gets their words.
             let turns = recent_turns(&tx, &conversation_id, wire.is_some(), &self.clock())?;
             let chat_files = chat_files(&tx, &conversation_id)?;
+            // Older notes that this message may touch, beyond those always shown.
+            let related = memory::related(&tx, &text, &self.clock().day(now()))?;
             tx.commit()?;
-            (instructions, turns, chat_files)
+            (instructions, turns, chat_files, related)
         };
 
         // A long chat: sum up its older messages so the rest fits, or, when
@@ -1058,6 +1215,12 @@ impl RainCore {
             }
             trim_turns(&mut turns, budget);
         }
+        if !related.is_empty()
+            && let Some(last) = turns.last_mut()
+            && last.role == TurnRole::User
+        {
+            last.text.push_str(&related);
+        }
 
         let relay = Arc::new(Relay {
             inner: listener,
@@ -1066,6 +1229,44 @@ impl RainCore {
         let mut made = Vec::new();
         let reply = match wire {
             Some(wire) => {
+                // What the person sends while this reply is written joins it.
+                let take_in = || -> Vec<String> {
+                    let pending = std::mem::take(&mut *lock(&slot.inbox));
+                    if pending.is_empty() {
+                        return Vec::new();
+                    }
+                    let mut db = self.db();
+                    let Ok(tx) = db.transaction() else {
+                        lock(&slot.inbox).extend(pending);
+                        return Vec::new();
+                    };
+                    let at = now();
+                    for (_, words) in &pending {
+                        let _ = tx.execute(
+                            "INSERT INTO message (id, conversation_id, role, text, created_at)
+                             VALUES (?1, ?2, 'user', ?3, ?4)",
+                            params![new_id(), conversation_id, words, at],
+                        );
+                    }
+                    let _ = tx.execute(
+                        "UPDATE conversation SET updated_at = ?2 WHERE id = ?1",
+                        params![conversation_id, at],
+                    );
+                    if tx.commit().is_err() {
+                        lock(&slot.inbox).extend(pending);
+                        return Vec::new();
+                    }
+                    lock(folded).extend(pending.iter().map(|(t, _)| *t));
+                    pending.into_iter().map(|(_, w)| w).collect()
+                };
+                let opts = RunOpts {
+                    max_rounds: MAX_ROUNDS,
+                    owner: conversation_id.clone(),
+                    chat: Some(conversation_id.clone()),
+                    job: false,
+                    inbox: Some(&take_in),
+                    checkpoint: None,
+                };
                 let (reply, files) = self.converse(
                     &wire,
                     &model_name,
@@ -1074,6 +1275,7 @@ impl RainCore {
                     relay.as_ref(),
                     tools.as_deref(),
                     chat_files,
+                    &opts,
                 )?;
                 made = files;
                 reply
@@ -1157,14 +1359,18 @@ impl RainCore {
             }
         }
         let used_tools = (!names.is_empty()).then(|| names.join(", "));
+        let remembered = memory::take_saved();
+        let parts = bubbles::parts(&reply.text);
         let message = Message {
             id: new_id(),
             conversation_id: conversation_id.clone(),
             role: Role::Assistant,
-            text: reply.text,
+            text: parts.join("\n\n"),
             model: Some(model_name.clone()),
             created_at: at,
             attachments: made,
+            parts,
+            remembered,
         };
         let cost = match choice.provider {
             Provider::Echo | Provider::OnDevice => Some(0),
@@ -1173,15 +1379,16 @@ impl RainCore {
         let mut db = self.db();
         let tx = db.transaction()?;
         tx.execute(
-            "INSERT INTO message (id, conversation_id, role, text, model, created_at, tools)
-             VALUES (?1, ?2, 'assistant', ?3, ?4, ?5, ?6)",
+            "INSERT INTO message (id, conversation_id, role, text, model, created_at, tools, remembered)
+             VALUES (?1, ?2, 'assistant', ?3, ?4, ?5, ?6, ?7)",
             params![
                 message.id,
                 conversation_id,
-                message.text,
+                reply.text,
                 message.model,
                 at,
-                used_tools
+                used_tools,
+                memory::remembered_column(&message.remembered)
             ],
         )?;
         attach::save(&tx, &message.id, &message.attachments)?;
@@ -1210,7 +1417,10 @@ impl RainCore {
         tx.commit()?;
         Ok(message)
     }
+}
 
+#[uniffi::export]
+impl RainCore {
     /// Up to three short things the person might say next, for chips under
     /// the last reply. Written by the person's model from the last exchange;
     /// empty when there's no model, or nothing natural to suggest.
@@ -1248,6 +1458,7 @@ impl RainCore {
                 _ => return Vec::new(),
             }
         };
+        let answered = bubbles::clean(&strip_notes(&answered));
         let clip = |t: &str, n: usize| t.chars().take(n).collect::<String>();
         let system = "You suggest what the person might tap to reply next in a chat with their assistant. \
             Give up to three replies, one per line, each 2 to 6 words, in the person's own voice and language. \
@@ -1273,8 +1484,11 @@ impl RainCore {
     /// Stop every reply being written now, if any. What arrived is kept.
     pub fn cancel(&self) {
         self.cancel.store(true, Ordering::Relaxed);
-        for flag in self.runs().values() {
-            flag.store(true, Ordering::Relaxed);
+        // Background jobs go on; each has its own Stop.
+        for (key, flag) in self.runs().iter() {
+            if !key.starts_with("job:") {
+                flag.store(true, Ordering::Relaxed);
+            }
         }
     }
 
@@ -1287,7 +1501,11 @@ impl RainCore {
 
     /// Chats with a reply being written now.
     pub fn running_conversations(&self) -> Vec<String> {
-        self.runs().keys().cloned().collect()
+        self.runs()
+            .keys()
+            .filter(|k| !k.starts_with("job:"))
+            .cloned()
+            .collect()
     }
 
     // --- Memory -------------------------------------------------------------
@@ -1295,42 +1513,44 @@ impl RainCore {
     /// Notes, newest first.
     pub fn memory_notes(&self) -> Result<Vec<MemoryNote>, RainError> {
         let db = self.db();
-        let mut stmt = db.prepare_cached(
-            "SELECT id, text, created_at, updated_at FROM memory ORDER BY updated_at DESC, n DESC",
-        )?;
-        let rows = stmt.query_map([], read_note)?;
+        let mut stmt = db.prepare_cached(&format!(
+            "{} ORDER BY updated_at DESC, n DESC",
+            memory::NOTE_SELECT
+        ))?;
+        let rows = stmt.query_map([], memory::read_note)?;
         Ok(rows.collect::<Result<_, _>>()?)
     }
 
+    /// A note the person typed on the Memory screen, kept as they wrote it.
     pub fn add_memory(&self, text: String) -> Result<MemoryNote, RainError> {
         let text = not_blank(&text, "A note")?;
         let at = now();
-        let note = MemoryNote {
-            id: new_id(),
-            text,
-            created_at: at,
-            updated_at: at,
-        };
-        self.db().execute(
-            "INSERT INTO memory (id, text, created_at, updated_at) VALUES (?1, ?2, ?3, ?3)",
-            params![note.id, note.text, at],
+        let id = new_id();
+        let db = self.db();
+        db.execute(
+            "INSERT INTO memory (id, text, created_at, updated_at, source) VALUES (?1, ?2, ?3, ?3, ?4)",
+            params![id, text, at, memory::BY_YOU],
         )?;
-        Ok(note)
+        db.execute(
+            "INSERT INTO memory_change (memory_id, action, after, by, at)
+             VALUES (?1, 'added', json_object('text', ?2, 'kind', 'note', 'source', ?3, 'created_at', ?4), ?3, ?4)",
+            params![id, text, memory::BY_YOU, at],
+        )?;
+        Ok(db.query_row(
+            &format!("{} WHERE id = ?1", memory::NOTE_SELECT),
+            params![id],
+            memory::read_note,
+        )?)
     }
 
     pub fn update_memory(&self, id: String, text: String) -> Result<(), RainError> {
         let text = not_blank(&text, "A note")?;
-        let changed = self.db().execute(
-            "UPDATE memory SET text = ?2, updated_at = ?3 WHERE id = ?1",
-            params![id, text, now()],
-        )?;
+        let changed = memory::change(&self.db(), &id, &text, None, None, memory::BY_YOU)?;
         found(changed)
     }
 
     pub fn delete_memory(&self, id: String) -> Result<(), RainError> {
-        let changed = self
-            .db()
-            .execute("DELETE FROM memory WHERE id = ?1", params![id])?;
+        let changed = memory::forget(&self.db(), &id, memory::BY_YOU)?;
         found(changed)
     }
 
@@ -1342,12 +1562,12 @@ impl RainCore {
         };
         let db = self.db();
         let mut stmt = db.prepare_cached(
-            "SELECT m.id, m.text, m.created_at, m.updated_at
+            "SELECT m.id, m.text, m.created_at, m.updated_at, m.kind, m.day, m.source, m.n
                FROM memory_search s JOIN memory m ON m.n = s.rowid
               WHERE memory_search MATCH ?1
               ORDER BY bm25(memory_search) LIMIT 50",
         )?;
-        let rows = stmt.query_map(params![fts], read_note)?;
+        let rows = stmt.query_map(params![fts], memory::read_note)?;
         Ok(rows.collect::<Result<_, _>>()?)
     }
 
@@ -1831,7 +2051,7 @@ impl RainCore {
     /// The instructions the model gets, as they would be sent now, so the
     /// person can see in Settings what the model is told.
     pub fn current_instructions(&self) -> Result<String, RainError> {
-        Ok(instructions(&self.db())?)
+        Ok(instructions(&self.db(), &self.clock())?)
     }
 
     // --- Connections (remote MCP servers) -----------------------------------
@@ -2050,6 +2270,46 @@ struct Toolkit {
     /// The person's skills that are on, and where they live.
     skills: Vec<Skill>,
     skills_dir: Option<std::path::PathBuf>,
+    /// Who this run is, for the browser lease: the chat's id, or "job:<id>".
+    owner: String,
+    /// The chat this run answers in, for starting background jobs.
+    chat: Option<String>,
+}
+
+/// How one run of the model goes.
+pub(crate) struct RunOpts<'a> {
+    /// Most model calls in a row.
+    pub max_rounds: usize,
+    /// Who runs: the chat's id, or "job:<id>".
+    pub owner: String,
+    /// The chat's own run, which may hand long work to a background job.
+    pub chat: Option<String>,
+    /// A background job: no jobs of its own.
+    pub job: bool,
+    /// What the person (or Mira, for a job) sent while the run worked.
+    pub inbox: Option<&'a dyn Fn() -> Vec<String>>,
+    /// Called with every turn so far after each tool round.
+    #[allow(clippy::type_complexity)]
+    pub checkpoint: Option<&'a dyn Fn(&[Turn])>,
+}
+
+/// Gives the phone's one browser back when a run ends.
+struct Lease<'a> {
+    core: &'a RainCore,
+    owner: String,
+}
+
+impl Drop for Lease<'_> {
+    fn drop(&mut self) {
+        let mut held = self
+            .core
+            .browser_owner
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
+        if held.as_deref() == Some(self.owner.as_str()) {
+            *held = None;
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -2077,9 +2337,36 @@ impl RainCore {
         relay: &dyn ReplyListener,
         host: Option<&dyn ToolHost>,
         files: Vec<Attachment>,
+        opts: &RunOpts<'_>,
     ) -> Result<(model::Reply, Vec<Attachment>), RainError> {
         let mut kit = self.toolkit(wire, model_name, host, &turns)?;
         kit.files = files;
+        kit.owner = opts.owner.clone();
+        kit.chat = opts.chat.clone();
+        let _lease = Lease {
+            core: self,
+            owner: opts.owner.clone(),
+        };
+        let can_hand_off = !opts.job
+            && opts.chat.is_some()
+            && host.is_some_and(|h| h.can_run_jobs())
+            && !kit.is_empty();
+        if can_hand_off {
+            kit.tools.extend(jobs::tools());
+        }
+        let max_rounds = if can_hand_off {
+            opts.max_rounds.min(FRONT_ROUNDS)
+        } else {
+            opts.max_rounds
+        };
+        let mut asked = String::new();
+        if let Some(last) = turns
+            .iter()
+            .rev()
+            .find(|t| t.role == TurnRole::User && t.tool_results.is_empty())
+        {
+            asked = last.text.clone();
+        }
         if !kit.is_empty() {
             system.push_str(&tool_map(&kit));
             system.push_str(&skills::prompt_block(&kit.skills));
@@ -2090,7 +2377,7 @@ impl RainCore {
         // A reply cut by the length cap goes on where it stopped, twice at most.
         let mut carried = 0;
         let mut carrying = false;
-        for round in 0..MAX_ROUNDS {
+        for round in 0..max_rounds {
             let mut request = Request::new(turns.clone()).with_system(system.clone());
             request.model = model_name.to_owned();
             request.max_tokens = 8_000;
@@ -2163,7 +2450,7 @@ impl RainCore {
             }
             let wants_tools = reply.stop == StopReason::ToolUse && !reply.tool_calls.is_empty();
             let cut = reply.stop == StopReason::MaxTokens && reply.tool_calls.is_empty();
-            if cut && !reply.text.is_empty() && carried < MAX_CARRY_ON && round + 1 < MAX_ROUNDS {
+            if cut && !reply.text.is_empty() && carried < MAX_CARRY_ON && round + 1 < max_rounds {
                 carried += 1;
                 carrying = true;
                 turns.push(Turn::assistant(reply.text.clone()));
@@ -2182,7 +2469,38 @@ impl RainCore {
             if !wants_tools && reply.stop != StopReason::Paused {
                 break;
             }
-            if round + 1 == MAX_ROUNDS {
+            if round + 1 == max_rounds && can_hand_off {
+                // Long work: a background job carries on, and the chat is free again.
+                let done: Vec<String> = total
+                    .tool_calls
+                    .iter()
+                    .chain(reply.tool_calls.iter())
+                    .map(|c| c.name.clone())
+                    .collect();
+                let note = match (opts.chat.as_deref(), host) {
+                    (Some(chat), Some(host)) => {
+                        match self.hand_off(chat, &asked, &total.text, &done, host) {
+                            Ok(_) => {
+                                "This needs a few more steps, so I'm carrying on in the background. I'll tell you as soon as it's done."
+                            }
+                            Err(_) => {
+                                "(I stopped after using tools many times in a row. Ask me to carry on if you'd like.)"
+                            }
+                        }
+                    }
+                    _ => {
+                        "(I stopped after using tools many times in a row. Ask me to carry on if you'd like.)"
+                    }
+                };
+                if !total.text.is_empty() {
+                    total.text.push_str(&format!("\n{}\n", bubbles::NEXT));
+                    relay.on_text(format!("\n{}\n", bubbles::NEXT));
+                }
+                total.text.push_str(note);
+                relay.on_text(note.into());
+                break;
+            }
+            if round + 1 == max_rounds {
                 let note = "(I stopped after using tools many times in a row. Ask me to carry on if you'd like.)";
                 if !total.text.is_empty() {
                     total.text.push_str("\n\n");
@@ -2213,7 +2531,30 @@ impl RainCore {
                     total.cancelled = true;
                     break;
                 }
-                turns.push(Turn::tool_results(results));
+                let mut back = Turn::tool_results(results);
+                if let Some(inbox) = opts.inbox {
+                    let more = inbox();
+                    if !more.is_empty() {
+                        back.text = if opts.job {
+                            format!(
+                                "[Mira passed this on from the person: {}]",
+                                more.join(" / ")
+                            )
+                        } else {
+                            format!(
+                                "[While you worked, the person sent: {}. Answer it too, in this reply.]",
+                                more.iter()
+                                    .map(|m| format!("\"{m}\""))
+                                    .collect::<Vec<_>>()
+                                    .join(", then ")
+                            )
+                        };
+                    }
+                }
+                turns.push(back);
+                if let Some(checkpoint) = opts.checkpoint {
+                    checkpoint(&turns);
+                }
             }
         }
         Ok((total, kit.made))
@@ -2365,6 +2706,25 @@ impl RainCore {
         if browser::is_browser_tool(&call.name)
             && let Some(host) = host.filter(|h| h.has_browser())
         {
+            {
+                let mut held = self.browser_owner.lock().unwrap_or_else(|p| p.into_inner());
+                match held.as_deref() {
+                    Some(other) if other != kit.owner && !kit.owner.is_empty() => {
+                        let why = if other.starts_with("job:") {
+                            "The phone's browser is busy with a background job right now."
+                        } else {
+                            "The phone's browser is busy with another chat right now."
+                        };
+                        return result(
+                            format!(
+                                "{why} Use web_search or fetch_page instead, or say you'll do this once it's free."
+                            ),
+                            true,
+                        );
+                    }
+                    _ => *held = Some(kit.owner.clone()),
+                }
+            }
             return match kit.browser.run(&call.name, input, host, &mut kit.seen) {
                 Ok(text) => result(text, false),
                 Err(reason) => result(reason, true),
@@ -2476,6 +2836,15 @@ impl RainCore {
                         result(text, false)
                     }
                     Err(reason) => result(reason, true),
+                }
+            }
+            name if jobs::is_job_tool(name) && kit.tools.iter().any(|t| t.name == name) => {
+                match (kit.chat.clone(), host) {
+                    (Some(chat), Some(host)) => match self.run_job_tool(name, input, &chat, host) {
+                        Ok(text) => result(text, false),
+                        Err(reason) => result(reason, true),
+                    },
+                    _ => result("Background jobs can't start here.".into(), true),
                 }
             }
             name if assist::is_builtin(name) && kit.tools.iter().any(|t| t.name == name) => {
@@ -2839,11 +3208,13 @@ impl RainCore {
                 host.reminders_changed();
                 Ok(format!("Routine \"{}\" deleted.", r.title))
             }
-            assist::REMEMBER => {
-                let text = text_of("text")?;
-                activity("Saving to memory");
-                self.add_memory(text.into()).map_err(failed)?;
-                Ok("Saved to memory.".into())
+            assist::REMEMBER | assist::UPDATE_MEMORY | assist::FORGET => {
+                activity(if name == assist::FORGET {
+                    "Forgetting a note"
+                } else {
+                    "Saving to memory"
+                });
+                memory::run_tool(self, name, input)
             }
             assist::READ_ON => {
                 let id = text_of("id")?;
@@ -2863,7 +3234,10 @@ impl RainCore {
                 Ok(notes
                     .iter()
                     .take(10)
-                    .map(|n| format!("- {}", n.text.replace('\n', " ")))
+                    .map(|n| match &n.day {
+                        Some(d) => format!("- [{}] {d}: {}", n.tag, n.text.replace('\n', " ")),
+                        None => format!("- [{}] {}", n.tag, n.text.replace('\n', " ")),
+                    })
                     .collect::<Vec<_>>()
                     .join("\n"))
             }
@@ -3707,15 +4081,8 @@ fn read_message(r: &rusqlite::Row<'_>) -> rusqlite::Result<Message> {
         model: r.get(4)?,
         created_at: r.get(5)?,
         attachments: Vec::new(),
-    })
-}
-
-fn read_note(r: &rusqlite::Row<'_>) -> rusqlite::Result<MemoryNote> {
-    Ok(MemoryNote {
-        id: r.get(0)?,
-        text: r.get(1)?,
-        created_at: r.get(2)?,
-        updated_at: r.get(3)?,
+        parts: Vec::new(),
+        remembered: Vec::new(),
     })
 }
 
@@ -3760,28 +4127,12 @@ fn routine_next(
 
 /// The instructions plus the newest memory notes. They change only when
 /// the notes do, so providers that cache the prompt prefix keep hitting it.
-fn instructions(db: &Connection) -> rusqlite::Result<String> {
-    let mut stmt =
-        db.prepare_cached("SELECT text FROM memory ORDER BY updated_at DESC, n DESC LIMIT ?1")?;
-    let notes = stmt
-        .query_map(params![MEMORY_NOTES as i64], |r| r.get::<_, String>(0))?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
+fn instructions(db: &Connection, clock: &assist::Clock) -> rusqlite::Result<String> {
     let mut text = format!("You are {}, {INSTRUCTIONS}", assistant_name(db)?);
-    if !notes.is_empty() {
-        text.push_str("\n\nThings this person asked you to remember:");
-        let mut used = 0;
-        for note in notes {
-            used += note.len();
-            if used > MEMORY_CHARS {
-                break;
-            }
-            text.push_str("\n- ");
-            text.push_str(&note.replace('\n', " "));
-        }
-    }
-    // No clock here: the time rides on each message (see `recent_turns`),
-    // so these instructions stay the same from one message to the next and
-    // a provider's prompt cache, or the phone model's, keeps hitting them.
+    text.push_str(&memory::prompt_block(db, &clock.day(now()), clock)?);
+    // No clock here but the day: the time rides on each message (see
+    // `recent_turns`), so these instructions stay the same through the day
+    // and a provider's prompt cache, or the phone model's, keeps hitting them.
     Ok(text)
 }
 

@@ -937,6 +937,9 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
      */
     func addMcpServer(name: String, url: String, token: String?, host: ToolHost) throws  -> McpServer
     
+    /**
+     * A note the person typed on the Memory screen, kept as they wrote it.
+     */
     func addMemory(text: String) throws  -> MemoryNote
     
     /**
@@ -1248,6 +1251,56 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
     func setDuePaid(tools: ToolHost, key: String, paid: Bool) throws 
     
     /**
+     * One job.
+     */
+    func job(id: String) throws  -> Job
+    
+    /**
+     * Background jobs, newest first: in one chat, or in all of them.
+     */
+    func jobs(conversationId: String?) throws  -> [Job]
+    
+    /**
+     * Jobs that should be running but aren't: the phone restarted, or the
+     * app was closed. The app starts each one again.
+     */
+    func jobsToResume() throws  -> [String]
+    
+    /**
+     * Start a stopped or failed job again, where it left off. The app then
+     * runs it with [`RainCore::run_job`].
+     */
+    func restartJob(id: String) throws  -> Job
+    
+    /**
+     * Run a job until it's done, stopped or fails, then tell the person in
+     * its chat. Blocks; the app calls it on a worker that may run for a
+     * long time. Needs a cloud model, since the phone's own can't use tools.
+     */
+    func runJob(id: String, choice: ModelChoice, localModel: LocalModel?, host: ToolHost) throws  -> Job
+    
+    /**
+     * Stop a job. It keeps what it did, and can start again.
+     */
+    func stopJob(id: String) throws 
+    
+    /**
+     * Changes to memory, newest first.
+     */
+    func memoryChanges(limit: UInt32) throws  -> [MemoryChange]
+    
+    /**
+     * Save a note with its kind and the day it is about (YYYY-MM-DD), as
+     * the person typed it on the Memory screen.
+     */
+    func saveMemory(text: String, kind: String, day: String?) throws  -> MemoryNote
+    
+    /**
+     * Put a note back the way it was before change `n`.
+     */
+    func undoMemoryChange(n: Int64) throws 
+    
+    /**
      * The chat RAIN's own messages go to, if there's one yet.
      */
     func checkInsConversation() throws  -> String?
@@ -1354,6 +1407,29 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
     func tasks(includeDone: Bool) throws  -> [TodoTask]
     
     func updateTask(id: String, title: String, notes: String, dueDay: String?, dueAt: Int64?) throws  -> TodoTask
+    
+    /**
+     * One RAINMO pass: read the chats since the last pass and tidy memory.
+     * Blocks while the model works. Safe to call often: with nothing new,
+     * it returns at once.
+     */
+    func rainmoPass(choice: ModelChoice, localModel: LocalModel?) throws  -> RainmoReport
+    
+    /**
+     * How RAINMO runs, for Settings and for scheduling its passes.
+     */
+    func rainmoSettings() throws  -> RainmoSettings
+    
+    /**
+     * Messages RAINMO hasn't read yet.
+     */
+    func rainmoWaiting() throws  -> UInt32
+    
+    /**
+     * Set how often RAINMO runs (0 is off, or 5, 15, 30, 60 minutes) and
+     * whether it waits for Wi-Fi or charging.
+     */
+    func setRainmo(everyMinutes: UInt32, wifiOnly: Bool, chargingOnly: Bool) throws 
     
     /**
      * Spending and money in for `period`, from bank and UPI texts.
@@ -1471,6 +1547,9 @@ open func addMcpServer(name: String, url: String, token: String?, host: ToolHost
 })
 }
     
+    /**
+     * A note the person typed on the Memory screen, kept as they wrote it.
+     */
 open func addMemory(text: String)throws  -> MemoryNote  {
     return try  FfiConverterTypeMemoryNote_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
         uniffiCallStatus in
@@ -2310,6 +2389,130 @@ open func setDuePaid(tools: ToolHost, key: String, paid: Bool)throws   {try rust
 }
     
     /**
+     * One job.
+     */
+open func job(id: String)throws  -> Job  {
+    return try  FfiConverterTypeJob_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_job(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Background jobs, newest first: in one chat, or in all of them.
+     */
+open func jobs(conversationId: String?)throws  -> [Job]  {
+    return try  FfiConverterSequenceTypeJob.lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_jobs(
+            self.uniffiCloneHandle(),
+        FfiConverterOptionString.lower(conversationId),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Jobs that should be running but aren't: the phone restarted, or the
+     * app was closed. The app starts each one again.
+     */
+open func jobsToResume()throws  -> [String]  {
+    return try  FfiConverterSequenceString.lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_jobs_to_resume(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Start a stopped or failed job again, where it left off. The app then
+     * runs it with [`RainCore::run_job`].
+     */
+open func restartJob(id: String)throws  -> Job  {
+    return try  FfiConverterTypeJob_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_restart_job(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Run a job until it's done, stopped or fails, then tell the person in
+     * its chat. Blocks; the app calls it on a worker that may run for a
+     * long time. Needs a cloud model, since the phone's own can't use tools.
+     */
+open func runJob(id: String, choice: ModelChoice, localModel: LocalModel?, host: ToolHost)throws  -> Job  {
+    return try  FfiConverterTypeJob_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_run_job(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),
+        FfiConverterTypeModelChoice_lower(choice),
+        FfiConverterOptionTypeLocalModel.lower(localModel),
+        FfiConverterTypeToolHost_lower(host),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Stop a job. It keeps what it did, and can start again.
+     */
+open func stopJob(id: String)throws   {try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_stop_job(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Changes to memory, newest first.
+     */
+open func memoryChanges(limit: UInt32)throws  -> [MemoryChange]  {
+    return try  FfiConverterSequenceTypeMemoryChange.lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_memory_changes(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt32.lower(limit),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Save a note with its kind and the day it is about (YYYY-MM-DD), as
+     * the person typed it on the Memory screen.
+     */
+open func saveMemory(text: String, kind: String, day: String?)throws  -> MemoryNote  {
+    return try  FfiConverterTypeMemoryNote_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_save_memory(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(text),
+        FfiConverterString.lower(kind),
+        FfiConverterOptionString.lower(day),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Put a note back the way it was before change `n`.
+     */
+open func undoMemoryChange(n: Int64)throws   {try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_undo_memory_change(
+            self.uniffiCloneHandle(),
+        FfiConverterInt64.lower(n),uniffiCallStatus
+    )
+}
+}
+    
+    /**
      * The chat RAIN's own messages go to, if there's one yet.
      */
 open func checkInsConversation()throws  -> String?  {
@@ -2605,6 +2808,61 @@ open func updateTask(id: String, title: String, notes: String, dueDay: String?, 
         FfiConverterOptionInt64.lower(dueAt),uniffiCallStatus
     )
 })
+}
+    
+    /**
+     * One RAINMO pass: read the chats since the last pass and tidy memory.
+     * Blocks while the model works. Safe to call often: with nothing new,
+     * it returns at once.
+     */
+open func rainmoPass(choice: ModelChoice, localModel: LocalModel?)throws  -> RainmoReport  {
+    return try  FfiConverterTypeRainmoReport_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_rainmo_pass(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeModelChoice_lower(choice),
+        FfiConverterOptionTypeLocalModel.lower(localModel),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * How RAINMO runs, for Settings and for scheduling its passes.
+     */
+open func rainmoSettings()throws  -> RainmoSettings  {
+    return try  FfiConverterTypeRainmoSettings_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_rainmo_settings(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Messages RAINMO hasn't read yet.
+     */
+open func rainmoWaiting()throws  -> UInt32  {
+    return try  FfiConverterUInt32.lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_rainmo_waiting(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Set how often RAINMO runs (0 is off, or 5, 15, 30, 60 minutes) and
+     * whether it waits for Wi-Fi or charging.
+     */
+open func setRainmo(everyMinutes: UInt32, wifiOnly: Bool, chargingOnly: Bool)throws   {try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_set_rainmo(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt32.lower(everyMinutes),
+        FfiConverterBool.lower(wifiOnly),
+        FfiConverterBool.lower(chargingOnly),uniffiCallStatus
+    )
+}
 }
     
     /**
@@ -3022,6 +3280,29 @@ public protocol ToolHost: AnyObject, Sendable {
      */
     func runCode(run: CodeRun)  -> CodeResult
     
+    /**
+     * Whether the phone can run long work in the background now. False in
+     * a routine's own run, and where the app has no worker for it.
+     */
+    func canRunJobs()  -> Bool
+    
+    /**
+     * Start a worker that calls [`RainCore::run_job`] for job `id`. Returns
+     * false when it couldn't.
+     */
+    func startJob(id: String)  -> Bool
+    
+    /**
+     * A job's state or step changed: show its card again ([`RainCore::job`]).
+     */
+    func jobChanged(id: String) 
+    
+    /**
+     * New messages in a chat that nobody is waiting on, like a job's
+     * report: show the chat again, or notify when it isn't on screen.
+     */
+    func chatChanged(conversationId: String) 
+    
 }
 /**
  * What the core needs from the app to use tools: the phone's secure store
@@ -3253,6 +3534,58 @@ open func runCode(run: CodeRun) -> CodeResult  {
         FfiConverterTypeCodeRun_lower(run),uniffiCallStatus
     )
 })
+}
+    
+    /**
+     * Whether the phone can run long work in the background now. False in
+     * a routine's own run, and where the app has no worker for it.
+     */
+open func canRunJobs() -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_toolhost_can_run_jobs(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Start a worker that calls [`RainCore::run_job`] for job `id`. Returns
+     * false when it couldn't.
+     */
+open func startJob(id: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_toolhost_start_job(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * A job's state or step changed: show its card again ([`RainCore::job`]).
+     */
+open func jobChanged(id: String)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_toolhost_job_changed(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * New messages in a chat that nobody is waiting on, like a job's
+     * report: show the chat again, or notify when it isn't on screen.
+     */
+open func chatChanged(conversationId: String)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_toolhost_chat_changed(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(conversationId),uniffiCallStatus
+    )
+}
 }
     
 
@@ -3608,6 +3941,107 @@ fileprivate struct UniffiCallbackInterfaceToolHost {
 
             
             let writeReturn = { uniffiOutReturn.pointee = FfiConverterTypeCodeResult_lower($0) }
+            uniffiTraitInterfaceCall(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn
+            )
+        },
+        canRunJobs: { (
+            uniffiHandle: UInt64,
+            uniffiOutReturn: UnsafeMutablePointer<Int8>,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+
+            let makeCall: @Sendable () throws -> Bool = {
+                () throws -> Bool in
+                guard let uniffiObj = try? FfiConverterTypeToolHost.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return uniffiObj.canRunJobs(
+                )
+            }
+
+            
+            let writeReturn = { uniffiOutReturn.pointee = FfiConverterBool.lower($0) }
+            uniffiTraitInterfaceCall(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn
+            )
+        },
+        startJob: { (
+            uniffiHandle: UInt64,
+            id: RustBuffer,
+            uniffiOutReturn: UnsafeMutablePointer<Int8>,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+            nonisolated(unsafe) let id = id
+
+            let makeCall: @Sendable () throws -> Bool = {
+                () throws -> Bool in
+                guard let uniffiObj = try? FfiConverterTypeToolHost.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return uniffiObj.startJob(
+                     id: try FfiConverterString.lift(id)
+                )
+            }
+
+            
+            let writeReturn = { uniffiOutReturn.pointee = FfiConverterBool.lower($0) }
+            uniffiTraitInterfaceCall(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn
+            )
+        },
+        jobChanged: { (
+            uniffiHandle: UInt64,
+            id: RustBuffer,
+            uniffiOutReturn: UnsafeMutableRawPointer,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+            nonisolated(unsafe) let id = id
+
+            let makeCall: @Sendable () throws -> () = {
+                () throws -> () in
+                guard let uniffiObj = try? FfiConverterTypeToolHost.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return uniffiObj.jobChanged(
+                     id: try FfiConverterString.lift(id)
+                )
+            }
+
+            
+            let writeReturn = { () }
+            uniffiTraitInterfaceCall(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn
+            )
+        },
+        chatChanged: { (
+            uniffiHandle: UInt64,
+            conversationId: RustBuffer,
+            uniffiOutReturn: UnsafeMutableRawPointer,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+            nonisolated(unsafe) let conversationId = conversationId
+
+            let makeCall: @Sendable () throws -> () = {
+                () throws -> () in
+                guard let uniffiObj = try? FfiConverterTypeToolHost.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return uniffiObj.chatChanged(
+                     conversationId: try FfiConverterString.lift(conversationId)
+                )
+            }
+
+            
+            let writeReturn = { () }
             uniffiTraitInterfaceCall(
                 callStatus: uniffiCallStatus,
                 makeCall: makeCall,
@@ -4856,6 +5290,125 @@ public func FfiConverterTypeGeoPoint_lift(_ buf: RustBuffer) throws -> GeoPoint 
 
 
 /**
+ * A background job, for its card in the chat.
+ */
+public struct Job: Equatable, Hashable {
+    public var id: String
+    /**
+     * What the job and the model call it: "j3".
+     */
+    public var tag: String
+    public var conversationId: String
+    /**
+     * What it's for, in a few words.
+     */
+    public var goal: String
+    public var status: JobStatus
+    /**
+     * What it's doing now, like "Reading redbus.in".
+     */
+    public var step: String
+    /**
+     * Tool rounds so far.
+     */
+    public var rounds: UInt32
+    /**
+     * What came of it, or why it failed.
+     */
+    public var result: String?
+    public var createdAt: Int64
+    public var updatedAt: Int64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, 
+        /**
+         * What the job and the model call it: "j3".
+         */tag: String, conversationId: String, 
+        /**
+         * What it's for, in a few words.
+         */goal: String, status: JobStatus, 
+        /**
+         * What it's doing now, like "Reading redbus.in".
+         */step: String, 
+        /**
+         * Tool rounds so far.
+         */rounds: UInt32, 
+        /**
+         * What came of it, or why it failed.
+         */result: String?, createdAt: Int64, updatedAt: Int64) {
+        self.id = id
+        self.tag = tag
+        self.conversationId = conversationId
+        self.goal = goal
+        self.status = status
+        self.step = step
+        self.rounds = rounds
+        self.result = result
+        self.createdAt = createdAt
+        self.updatedAt = updatedAt
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension Job: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeJob: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Job {
+        return
+            try Job(
+                id: FfiConverterString.read(from: &buf), 
+                tag: FfiConverterString.read(from: &buf), 
+                conversationId: FfiConverterString.read(from: &buf), 
+                goal: FfiConverterString.read(from: &buf), 
+                status: FfiConverterTypeJobStatus.read(from: &buf), 
+                step: FfiConverterString.read(from: &buf), 
+                rounds: FfiConverterUInt32.read(from: &buf), 
+                result: FfiConverterOptionString.read(from: &buf), 
+                createdAt: FfiConverterInt64.read(from: &buf), 
+                updatedAt: FfiConverterInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: Job, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.tag, into: &buf)
+        FfiConverterString.write(value.conversationId, into: &buf)
+        FfiConverterString.write(value.goal, into: &buf)
+        FfiConverterTypeJobStatus.write(value.status, into: &buf)
+        FfiConverterString.write(value.step, into: &buf)
+        FfiConverterUInt32.write(value.rounds, into: &buf)
+        FfiConverterOptionString.write(value.result, into: &buf)
+        FfiConverterInt64.write(value.createdAt, into: &buf)
+        FfiConverterInt64.write(value.updatedAt, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeJob_lift(_ buf: RustBuffer) throws -> Job {
+    return try FfiConverterTypeJob.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeJob_lower(_ value: Job) -> RustBuffer {
+    return FfiConverterTypeJob.lower(value)
+}
+
+
+/**
  * A remote MCP server the person connected.
  */
 public struct McpServer: Equatable, Hashable {
@@ -4944,19 +5497,150 @@ public func FfiConverterTypeMcpServer_lift(_ buf: RustBuffer) throws -> McpServe
 }
 
 
+/**
+ * One change to memory, newest first on the Memory screen.
+ */
+public struct MemoryChange: Equatable, Hashable {
+    public var n: Int64
+    public var memoryId: String
+    /**
+     * "added", "changed" or "forgot".
+     */
+    public var action: String
+    /**
+     * The note's words before and after, where there were any.
+     */
+    public var before: String?
+    public var after: String?
+    /**
+     * "you", "chat" or "rainmo".
+     */
+    public var by: String
+    public var at: Int64
+    public var undone: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(n: Int64, memoryId: String, 
+        /**
+         * "added", "changed" or "forgot".
+         */action: String, 
+        /**
+         * The note's words before and after, where there were any.
+         */before: String?, after: String?, 
+        /**
+         * "you", "chat" or "rainmo".
+         */by: String, at: Int64, undone: Bool) {
+        self.n = n
+        self.memoryId = memoryId
+        self.action = action
+        self.before = before
+        self.after = after
+        self.by = by
+        self.at = at
+        self.undone = undone
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension MemoryChange: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeMemoryChange: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> MemoryChange {
+        return
+            try MemoryChange(
+                n: FfiConverterInt64.read(from: &buf), 
+                memoryId: FfiConverterString.read(from: &buf), 
+                action: FfiConverterString.read(from: &buf), 
+                before: FfiConverterOptionString.read(from: &buf), 
+                after: FfiConverterOptionString.read(from: &buf), 
+                by: FfiConverterString.read(from: &buf), 
+                at: FfiConverterInt64.read(from: &buf), 
+                undone: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: MemoryChange, into buf: inout [UInt8]) {
+        FfiConverterInt64.write(value.n, into: &buf)
+        FfiConverterString.write(value.memoryId, into: &buf)
+        FfiConverterString.write(value.action, into: &buf)
+        FfiConverterOptionString.write(value.before, into: &buf)
+        FfiConverterOptionString.write(value.after, into: &buf)
+        FfiConverterString.write(value.by, into: &buf)
+        FfiConverterInt64.write(value.at, into: &buf)
+        FfiConverterBool.write(value.undone, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMemoryChange_lift(_ buf: RustBuffer) throws -> MemoryChange {
+    return try FfiConverterTypeMemoryChange.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeMemoryChange_lower(_ value: MemoryChange) -> RustBuffer {
+    return FfiConverterTypeMemoryChange.lower(value)
+}
+
+
 public struct MemoryNote: Equatable, Hashable {
     public var id: String
     public var text: String
     public var createdAt: Int64
     public var updatedAt: Int64
+    /**
+     * "about", "person", "place", "plan", "like", "habit" or "note".
+     */
+    public var kind: String
+    /**
+     * The day it is about, YYYY-MM-DD, for plans and events.
+     */
+    public var day: String?
+    /**
+     * Who saved it: "you", "chat" or "rainmo".
+     */
+    public var source: String
+    /**
+     * Its short tag, like "m12".
+     */
+    public var tag: String
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(id: String, text: String, createdAt: Int64, updatedAt: Int64) {
+    public init(id: String, text: String, createdAt: Int64, updatedAt: Int64, 
+        /**
+         * "about", "person", "place", "plan", "like", "habit" or "note".
+         */kind: String, 
+        /**
+         * The day it is about, YYYY-MM-DD, for plans and events.
+         */day: String?, 
+        /**
+         * Who saved it: "you", "chat" or "rainmo".
+         */source: String, 
+        /**
+         * Its short tag, like "m12".
+         */tag: String) {
         self.id = id
         self.text = text
         self.createdAt = createdAt
         self.updatedAt = updatedAt
+        self.kind = kind
+        self.day = day
+        self.source = source
+        self.tag = tag
     }
 
     
@@ -4978,7 +5662,11 @@ public struct FfiConverterTypeMemoryNote: FfiConverterRustBuffer {
                 id: FfiConverterString.read(from: &buf), 
                 text: FfiConverterString.read(from: &buf), 
                 createdAt: FfiConverterInt64.read(from: &buf), 
-                updatedAt: FfiConverterInt64.read(from: &buf)
+                updatedAt: FfiConverterInt64.read(from: &buf), 
+                kind: FfiConverterString.read(from: &buf), 
+                day: FfiConverterOptionString.read(from: &buf), 
+                source: FfiConverterString.read(from: &buf), 
+                tag: FfiConverterString.read(from: &buf)
         )
     }
 
@@ -4987,6 +5675,10 @@ public struct FfiConverterTypeMemoryNote: FfiConverterRustBuffer {
         FfiConverterString.write(value.text, into: &buf)
         FfiConverterInt64.write(value.createdAt, into: &buf)
         FfiConverterInt64.write(value.updatedAt, into: &buf)
+        FfiConverterString.write(value.kind, into: &buf)
+        FfiConverterOptionString.write(value.day, into: &buf)
+        FfiConverterString.write(value.source, into: &buf)
+        FfiConverterString.write(value.tag, into: &buf)
     }
 }
 
@@ -5020,6 +5712,14 @@ public struct Message: Equatable, Hashable {
      * Files and photos the person attached.
      */
     public var attachments: [Attachment]
+    /**
+     * A reply as the bubbles it shows in, in order. One for the person's own messages.
+     */
+    public var parts: [String]
+    /**
+     * Notes this reply saved to memory.
+     */
+    public var remembered: [Remembered]
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -5029,7 +5729,13 @@ public struct Message: Equatable, Hashable {
          */model: String?, createdAt: Int64, 
         /**
          * Files and photos the person attached.
-         */attachments: [Attachment]) {
+         */attachments: [Attachment], 
+        /**
+         * A reply as the bubbles it shows in, in order. One for the person's own messages.
+         */parts: [String], 
+        /**
+         * Notes this reply saved to memory.
+         */remembered: [Remembered]) {
         self.id = id
         self.conversationId = conversationId
         self.role = role
@@ -5037,6 +5743,8 @@ public struct Message: Equatable, Hashable {
         self.model = model
         self.createdAt = createdAt
         self.attachments = attachments
+        self.parts = parts
+        self.remembered = remembered
     }
 
     
@@ -5061,7 +5769,9 @@ public struct FfiConverterTypeMessage: FfiConverterRustBuffer {
                 text: FfiConverterString.read(from: &buf), 
                 model: FfiConverterOptionString.read(from: &buf), 
                 createdAt: FfiConverterInt64.read(from: &buf), 
-                attachments: FfiConverterSequenceTypeAttachment.read(from: &buf)
+                attachments: FfiConverterSequenceTypeAttachment.read(from: &buf), 
+                parts: FfiConverterSequenceString.read(from: &buf), 
+                remembered: FfiConverterSequenceTypeRemembered.read(from: &buf)
         )
     }
 
@@ -5073,6 +5783,8 @@ public struct FfiConverterTypeMessage: FfiConverterRustBuffer {
         FfiConverterOptionString.write(value.model, into: &buf)
         FfiConverterInt64.write(value.createdAt, into: &buf)
         FfiConverterSequenceTypeAttachment.write(value.attachments, into: &buf)
+        FfiConverterSequenceString.write(value.parts, into: &buf)
+        FfiConverterSequenceTypeRemembered.write(value.remembered, into: &buf)
     }
 }
 
@@ -5656,6 +6368,241 @@ public func FfiConverterTypePlaceFence_lift(_ buf: RustBuffer) throws -> PlaceFe
 #endif
 @Sendable public func FfiConverterTypePlaceFence_lower(_ value: PlaceFence) -> RustBuffer {
     return FfiConverterTypePlaceFence.lower(value)
+}
+
+
+/**
+ * What one pass did.
+ */
+public struct RainmoReport: Equatable, Hashable {
+    /**
+     * False when there was nothing new to read, or no model, or a pass was
+     * already running.
+     */
+    public var ran: Bool
+    /**
+     * Messages read.
+     */
+    public var read: UInt32
+    /**
+     * What changed, in words, like "Added: Moving to Bangalore on Dec 30".
+     */
+    public var changes: [String]
+    /**
+     * More messages wait for the next pass.
+     */
+    public var more: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * False when there was nothing new to read, or no model, or a pass was
+         * already running.
+         */ran: Bool, 
+        /**
+         * Messages read.
+         */read: UInt32, 
+        /**
+         * What changed, in words, like "Added: Moving to Bangalore on Dec 30".
+         */changes: [String], 
+        /**
+         * More messages wait for the next pass.
+         */more: Bool) {
+        self.ran = ran
+        self.read = read
+        self.changes = changes
+        self.more = more
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension RainmoReport: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeRainmoReport: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> RainmoReport {
+        return
+            try RainmoReport(
+                ran: FfiConverterBool.read(from: &buf), 
+                read: FfiConverterUInt32.read(from: &buf), 
+                changes: FfiConverterSequenceString.read(from: &buf), 
+                more: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: RainmoReport, into buf: inout [UInt8]) {
+        FfiConverterBool.write(value.ran, into: &buf)
+        FfiConverterUInt32.write(value.read, into: &buf)
+        FfiConverterSequenceString.write(value.changes, into: &buf)
+        FfiConverterBool.write(value.more, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRainmoReport_lift(_ buf: RustBuffer) throws -> RainmoReport {
+    return try FfiConverterTypeRainmoReport.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeRainmoReport_lower(_ value: RainmoReport) -> RustBuffer {
+    return FfiConverterTypeRainmoReport.lower(value)
+}
+
+
+/**
+ * How RAINMO runs, for Settings.
+ */
+public struct RainmoSettings: Equatable, Hashable {
+    /**
+     * Minutes between passes: 0 (off), 5, 15, 30 or 60.
+     */
+    public var everyMinutes: UInt32
+    public var wifiOnly: Bool
+    public var chargingOnly: Bool
+    /**
+     * When the last pass ran, unix seconds.
+     */
+    public var lastRun: Int64?
+    /**
+     * Changes the last pass made.
+     */
+    public var lastChanges: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * Minutes between passes: 0 (off), 5, 15, 30 or 60.
+         */everyMinutes: UInt32, wifiOnly: Bool, chargingOnly: Bool, 
+        /**
+         * When the last pass ran, unix seconds.
+         */lastRun: Int64?, 
+        /**
+         * Changes the last pass made.
+         */lastChanges: UInt32) {
+        self.everyMinutes = everyMinutes
+        self.wifiOnly = wifiOnly
+        self.chargingOnly = chargingOnly
+        self.lastRun = lastRun
+        self.lastChanges = lastChanges
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension RainmoSettings: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeRainmoSettings: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> RainmoSettings {
+        return
+            try RainmoSettings(
+                everyMinutes: FfiConverterUInt32.read(from: &buf), 
+                wifiOnly: FfiConverterBool.read(from: &buf), 
+                chargingOnly: FfiConverterBool.read(from: &buf), 
+                lastRun: FfiConverterOptionInt64.read(from: &buf), 
+                lastChanges: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: RainmoSettings, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.everyMinutes, into: &buf)
+        FfiConverterBool.write(value.wifiOnly, into: &buf)
+        FfiConverterBool.write(value.chargingOnly, into: &buf)
+        FfiConverterOptionInt64.write(value.lastRun, into: &buf)
+        FfiConverterUInt32.write(value.lastChanges, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRainmoSettings_lift(_ buf: RustBuffer) throws -> RainmoSettings {
+    return try FfiConverterTypeRainmoSettings.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeRainmoSettings_lower(_ value: RainmoSettings) -> RustBuffer {
+    return FfiConverterTypeRainmoSettings.lower(value)
+}
+
+
+/**
+ * A note a reply saved, for the "Remembered" line under it.
+ */
+public struct Remembered: Equatable, Hashable {
+    public var id: String
+    public var text: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, text: String) {
+        self.id = id
+        self.text = text
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension Remembered: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeRemembered: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Remembered {
+        return
+            try Remembered(
+                id: FfiConverterString.read(from: &buf), 
+                text: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: Remembered, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.text, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRemembered_lift(_ buf: RustBuffer) throws -> Remembered {
+    return try FfiConverterTypeRemembered.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeRemembered_lower(_ value: Remembered) -> RustBuffer {
+    return FfiConverterTypeRemembered.lower(value)
 }
 
 
@@ -7896,6 +8843,102 @@ public func FfiConverterTypeDueKind_lift(_ buf: RustBuffer) throws -> DueKind {
 
 
 /**
+ * Where a background job stands.
+ */
+
+public enum JobStatus: Equatable, Hashable {
+    
+    /**
+     * Waiting for the phone to start it.
+     */
+    case starting
+    case running
+    /**
+     * Stopped by the person; it can start again where it left off.
+     */
+    case stopped
+    case done
+    case failed
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension JobStatus: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeJobStatus: FfiConverterRustBuffer {
+    typealias SwiftType = JobStatus
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> JobStatus {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .starting
+        
+        case 2: return .running
+        
+        case 3: return .stopped
+        
+        case 4: return .done
+        
+        case 5: return .failed
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: JobStatus, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .starting:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .running:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .stopped:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .done:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .failed:
+            writeInt(&buf, Int32(5))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeJobStatus_lift(_ buf: RustBuffer) throws -> JobStatus {
+    return try FfiConverterTypeJobStatus.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeJobStatus_lower(_ value: JobStatus) -> RustBuffer {
+    return FfiConverterTypeJobStatus.lower(value)
+}
+
+
+
+/**
  * Where a reply comes from.
  */
 
@@ -9042,6 +10085,31 @@ fileprivate struct FfiConverterSequenceTypeGeoPoint: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeJob: FfiConverterRustBuffer {
+    typealias SwiftType = [Job]
+
+    public static func write(_ value: [Job], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeJob.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [Job] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [Job]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeJob.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeMcpServer: FfiConverterRustBuffer {
     typealias SwiftType = [McpServer]
 
@@ -9059,6 +10127,31 @@ fileprivate struct FfiConverterSequenceTypeMcpServer: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeMcpServer.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeMemoryChange: FfiConverterRustBuffer {
+    typealias SwiftType = [MemoryChange]
+
+    public static func write(_ value: [MemoryChange], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeMemoryChange.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [MemoryChange] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [MemoryChange]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeMemoryChange.read(from: &buf))
         }
         return seq
     }
@@ -9184,6 +10277,31 @@ fileprivate struct FfiConverterSequenceTypePlaceFence: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypePlaceFence.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeRemembered: FfiConverterRustBuffer {
+    typealias SwiftType = [Remembered]
+
+    public static func write(_ value: [Remembered], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeRemembered.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [Remembered] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [Remembered]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeRemembered.read(from: &buf))
         }
         return seq
     }
@@ -9656,7 +10774,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_rain_core_checksum_method_raincore_add_mcp_server() != 38619) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_rain_core_checksum_method_raincore_add_memory() != 16962) {
+    if (uniffi_rain_core_checksum_method_raincore_add_memory() != 61673) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_add_reminder() != 22008) {
@@ -9845,6 +10963,33 @@ private let initializationResult: InitializationResult = {
     if (uniffi_rain_core_checksum_method_raincore_set_due_paid() != 61181) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_rain_core_checksum_method_raincore_job() != 44055) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_jobs() != 38126) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_jobs_to_resume() != 8669) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_restart_job() != 44463) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_run_job() != 29072) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_stop_job() != 36017) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_memory_changes() != 2197) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_save_memory() != 60862) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_undo_memory_change() != 19211) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_rain_core_checksum_method_raincore_check_ins_conversation() != 55782) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -9914,6 +11059,18 @@ private let initializationResult: InitializationResult = {
     if (uniffi_rain_core_checksum_method_raincore_update_task() != 20125) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_rain_core_checksum_method_raincore_rainmo_pass() != 43318) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_rainmo_settings() != 24692) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_rainmo_waiting() != 55367) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_set_rainmo() != 40794) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_rain_core_checksum_method_raincore_spend_summary() != 6494) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -9969,6 +11126,18 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_toolhost_run_code() != 11166) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_toolhost_can_run_jobs() != 5199) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_toolhost_start_job() != 21281) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_toolhost_job_changed() != 43172) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_toolhost_chat_changed() != 28022) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_constructor_raincore_open() != 36938) {

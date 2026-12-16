@@ -322,6 +322,47 @@ const MIGRATIONS: &[&str] = &[
     ALTER TABLE conversation ADD COLUMN summary TEXT NOT NULL DEFAULT '';
     ALTER TABLE conversation ADD COLUMN summary_upto INTEGER NOT NULL DEFAULT 0;
     ",
+    // 15: memory notes get a kind and the day they are about, so plans stay
+    // in view until they pass; every change is logged so it can be undone.
+    // A reply keeps the notes it saved, for the "Remembered" line under it.
+    "
+    ALTER TABLE memory ADD COLUMN kind TEXT NOT NULL DEFAULT 'note';
+    ALTER TABLE memory ADD COLUMN day TEXT;
+    ALTER TABLE memory ADD COLUMN source TEXT NOT NULL DEFAULT 'you';
+    CREATE TABLE memory_change (
+        n          INTEGER PRIMARY KEY,
+        memory_id  TEXT NOT NULL,
+        action     TEXT NOT NULL,
+        before     TEXT,
+        after      TEXT,
+        by         TEXT NOT NULL,
+        at         INTEGER NOT NULL,
+        undone     INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX memory_change_by_time ON memory_change (at);
+    ALTER TABLE message ADD COLUMN remembered TEXT;
+    ",
+    // 16: background jobs. A job keeps its own turns after every step, so it
+    // can stop and start again, even after the app was closed.
+    "
+    CREATE TABLE job (
+        id              TEXT PRIMARY KEY,
+        conversation_id TEXT NOT NULL REFERENCES conversation (id) ON DELETE CASCADE,
+        goal            TEXT NOT NULL,
+        brief           TEXT NOT NULL,
+        status          TEXT NOT NULL,
+        step            TEXT NOT NULL DEFAULT '',
+        rounds          INTEGER NOT NULL DEFAULT 0,
+        turns           TEXT,
+        result          TEXT,
+        made            TEXT NOT NULL DEFAULT '[]',
+        reported        INTEGER NOT NULL DEFAULT 0,
+        inbox           TEXT NOT NULL DEFAULT '',
+        created_at      INTEGER NOT NULL,
+        updated_at      INTEGER NOT NULL
+    );
+    CREATE INDEX job_by_conversation ON job (conversation_id);
+    ",
 ];
 
 /// Open (or create) the database at `path` and bring its schema up to date.

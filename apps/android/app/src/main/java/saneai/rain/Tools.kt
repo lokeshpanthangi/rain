@@ -30,7 +30,12 @@ class AskFirst(val request: ToolApproval) {
  * person's yes for actions, and what's happening now. One for the screens;
  * routines in the background use [quiet], which never allows an action.
  */
-class AppTools(private val app: RainApp, private val background: Boolean = false) : ToolHost {
+class AppTools(
+    private val app: RainApp,
+    private val background: Boolean = false,
+    /** A background job: it asks for a yes like the chat, but has no browser of its own. */
+    private val job: Boolean = false,
+) : ToolHost {
     override fun secret(name: String): String? = app.keys.get(name)
 
     override fun saveSecret(name: String, value: String?) = app.keys.put(name, value)
@@ -39,6 +44,7 @@ class AppTools(private val app: RainApp, private val background: Boolean = false
         if (background) return false
         val ask = AskFirst(request)
         pending.value = ask
+        if (job) Jobs.askingNote(app)
         return try {
             // No answer in five minutes counts as no.
             ask.answer.get(5, TimeUnit.MINUTES)
@@ -50,7 +56,7 @@ class AppTools(private val app: RainApp, private val background: Boolean = false
     }
 
     override fun onActivity(text: String) {
-        if (!background) activity.value = text
+        if (!background && !job) activity.value = text
     }
 
     override fun remindersChanged() {
@@ -61,7 +67,7 @@ class AppTools(private val app: RainApp, private val background: Boolean = false
     /** A real alarm in the phone's Clock app. Not from a routine: the phone won't open
      *  another app from the background, so those use a reminder instead. */
     override fun setAlarm(hour: UByte, minute: UByte, label: String): Boolean {
-        if (background) return false
+        if (background || job) return false
         val intent = android.content.Intent(android.provider.AlarmClock.ACTION_SET_ALARM)
             .putExtra(android.provider.AlarmClock.EXTRA_HOUR, hour.toInt())
             .putExtra(android.provider.AlarmClock.EXTRA_MINUTES, minute.toInt())
@@ -77,14 +83,27 @@ class AppTools(private val app: RainApp, private val background: Boolean = false
         if (Phone.canReadTexts(app)) Phone.texts(app, since, limit.toInt()) else emptyList()
 
     // Only with the person there to watch and take over, never in the background.
-    override fun hasBrowser(): Boolean = !background
+    override fun hasBrowser(): Boolean = !background && !job
+
+    // Long work from the chat goes to a background job; a routine or a job doesn't start more.
+    override fun canRunJobs(): Boolean = !background && !job
+
+    override fun startJob(id: String): Boolean {
+        if (background || job) return false
+        JobWorker.start(app, id)
+        return true
+    }
+
+    override fun jobChanged(id: String) = Jobs.changed()
+
+    override fun chatChanged(conversationId: String) = Jobs.reported(app, conversationId)
 
     override fun browser(command: BrowserCommand): BrowserPage = Browser.run(app, command)
 
     override fun runCode(run: CodeRun): CodeResult = CodeBox.run(app, run)
 
     // A routine running in the background reads the last known place only.
-    override fun location(): GeoPoint? = Places.here(app, fresh = !background)
+    override fun location(): GeoPoint? = Places.here(app, fresh = !background && !job)
 
     override fun routeReady() {
         Maps.load(app)

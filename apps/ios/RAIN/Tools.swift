@@ -100,6 +100,15 @@ final class AppTools: ToolHost, @unchecked Sendable {
 
     func runCode(run: CodeRun) -> CodeResult { CodeBox.shared.run(run) }
 
+    /// Background helpers run on Android first; the iPhone keeps long work in the chat.
+    func canRunJobs() -> Bool { false }
+
+    func startJob(id: String) -> Bool { false }
+
+    func jobChanged(id: String) {}
+
+    func chatChanged(conversationId: String) {}
+
     func onActivity(text: String) {
         guard !background else { return }
         DispatchQueue.main.async { MainActor.assumeIsolated { Asking.shared.doing = text } }

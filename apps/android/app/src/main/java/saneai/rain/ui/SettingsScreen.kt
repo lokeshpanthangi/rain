@@ -11,6 +11,10 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import saneai.rain.RoutineWorker
 import saneai.rain.Reminders
+import saneai.rain.Rainmo
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import uniffi.rain_core.RainmoSettings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -387,6 +391,8 @@ fun SettingsContent(
         }
         item { GroupLabel("In the background") }
         item { InTheBackground(app, name) }
+        item { GroupLabel("Memory tidy (RAINMO)") }
+        item { MemoryTidy(app, name) }
         item { GroupLabel("$name starts the talk") }
         item { OnItsOwn(app, name) }
         item { PlaceNudges(app, name) }
@@ -668,4 +674,57 @@ private fun PlaceNudges(app: RainApp, name: String) {
             },
         )
     }
+}
+
+
+/**
+ * RAINMO, RAIN's memory tidy: how often a model reads new chats and keeps
+ * memory clean. Every change it makes shows on the Memory screen with Undo.
+ */
+@Composable
+private fun MemoryTidy(app: RainApp, name: String) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var s by remember { mutableStateOf<RainmoSettings?>(null) }
+    LaunchedEffect(Unit) { io { app.core.rainmoSettings() }.onSuccess { s = it } }
+    val now = s ?: return
+
+    fun save(every: UInt = now.everyMinutes, wifi: Boolean = now.wifiOnly, charging: Boolean = now.chargingOnly) {
+        s = now.copy(everyMinutes = every, wifiOnly = wifi, chargingOnly = charging)
+        scope.launch {
+            io { app.core.setRainmo(every, wifi, charging); app.core.rainmoSettings() }.onSuccess {
+                s = it
+                Rainmo.schedule(context)
+            }
+        }
+    }
+
+    Group {
+        GroupRow(
+            "Tidy memory",
+            if (now.everyMinutes == 0u) "Off" else "Every ${now.everyMinutes} minutes",
+            RainIcons.Memory,
+        ) {}
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            listOf(0u, 5u, 15u, 30u, 60u).forEach { n ->
+                Chip(if (n == 0u) "Off" else "$n min", now.everyMinutes == n) { save(every = n) }
+            }
+        }
+        if (now.everyMinutes != 0u) {
+            RowLine()
+            ToggleRow("Only on Wi-Fi", now.wifiOnly, { save(wifi = it) }, icon = RainIcons.Globe)
+            RowLine()
+            ToggleRow("Only while charging", now.chargingOnly, { save(charging = it) }, icon = RainIcons.Gauge)
+        }
+    }
+    val last = now.lastRun?.let { "Last tidy ${whenText(it)}: ${if (now.lastChanges == 0u) "nothing to change" else "${now.lastChanges} changes"}. " }.orEmpty()
+    Note(
+        last + "A model reads your new messages and saves only what you said: plans, people, places and likes. " +
+            "A correction replaces the old note, and nothing is saved twice. Every change shows in Memory, with Undo. " +
+            "5 minutes works while $name is open; closed, the phone runs it every 15 minutes at most.",
+        Modifier.padding(start = 18.dp, top = 6.dp),
+    )
 }

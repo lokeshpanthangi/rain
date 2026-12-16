@@ -583,6 +583,12 @@ class UiTour {
             text("Memory").performClick()
             waitFor("Search notes")
         }
+        step("memory-changes") {
+            text("Changes").performClick()
+            compose.waitUntil(10_000) { count("Undo") + count("No changes yet.") > 0 }
+            text("Notes").performClick()
+            waitFor("Search notes")
+        }
         step("skills") {
             compose.onNodeWithContentDescription("Spaces").performClick()
             waitFor("Skills")
@@ -715,6 +721,12 @@ class UiTour {
         }
         step("settings-background") {
             reveal("In the background")
+        }
+        step("settings-rainmo") {
+            reveal("Memory tidy (RAINMO)")
+            reveal("Tidy memory")
+            text("15 min").performClick()
+            waitFor("Every 15 minutes")
         }
         step("settings-on-its-own") {
             reveal("Message me on my own")

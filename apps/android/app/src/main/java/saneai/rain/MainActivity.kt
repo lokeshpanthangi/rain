@@ -192,8 +192,14 @@ class MainActivity : ComponentActivity() {
         handleAssist(intent)
     }
 
+    override fun onPause() {
+        super.onPause()
+        Jobs.visible = false
+    }
+
     override fun onResume() {
         super.onResume()
+        Jobs.visible = true
         Phone.checkAssistantRole(application as RainApp)
         // Keeps the place circles near where the phone is; at most every three hours.
         kotlin.concurrent.thread(name = "rain-fences") { Places.syncFences(application as RainApp) }
@@ -399,6 +405,17 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
                 chat.open(open.removePrefix("chat:"))
                 screen = Screen.Chat
             }
+        }
+    }
+
+    // Background jobs: their cards follow them, and a report shows as it lands.
+    LaunchedEffect(Unit) { Jobs.tick.collect { chat.loadJobs() } }
+    LaunchedEffect(Unit) { Jobs.chats.collect { id -> if (id == chat.conversationId) chat.refresh(id) } }
+    // RAINMO every 5 minutes runs only while RAIN is open; Android wakes background work every 15 at most.
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(5 * 60 * 1000L)
+            if (Jobs.visible && Rainmo.everyMinutes(app) == 5) Rainmo.pass(app)
         }
     }
 

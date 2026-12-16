@@ -756,6 +756,18 @@ internal interface UniffiCallbackInterfaceToolHostMethod11 : com.sun.jna.Callbac
 internal interface UniffiCallbackInterfaceToolHostMethod12 : com.sun.jna.Callback {
     fun callback(`uniffiHandle`: Long,`run`: RustBuffer.ByValue,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,)
 }
+internal interface UniffiCallbackInterfaceToolHostMethod13 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`uniffiOutReturn`: ByteByReference,uniffiCallStatus: UniffiRustCallStatus,)
+}
+internal interface UniffiCallbackInterfaceToolHostMethod14 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`id`: RustBuffer.ByValue,`uniffiOutReturn`: ByteByReference,uniffiCallStatus: UniffiRustCallStatus,)
+}
+internal interface UniffiCallbackInterfaceToolHostMethod15 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`id`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
+}
+internal interface UniffiCallbackInterfaceToolHostMethod16 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`conversationId`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
+}
 @Structure.FieldOrder("uniffiFree", "uniffiClone", "isAvailable", "generate")
 internal open class UniffiVTableCallbackInterfaceLocalModel(
     @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
@@ -797,7 +809,7 @@ internal open class UniffiVTableCallbackInterfaceReplyListener(
     }
 
 }
-@Structure.FieldOrder("uniffiFree", "uniffiClone", "secret", "saveSecret", "approve", "onActivity", "remindersChanged", "setAlarm", "canReadTexts", "textMessages", "hasBrowser", "location", "routeReady", "browser", "runCode")
+@Structure.FieldOrder("uniffiFree", "uniffiClone", "secret", "saveSecret", "approve", "onActivity", "remindersChanged", "setAlarm", "canReadTexts", "textMessages", "hasBrowser", "location", "routeReady", "browser", "runCode", "canRunJobs", "startJob", "jobChanged", "chatChanged")
 internal open class UniffiVTableCallbackInterfaceToolHost(
     @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
     @JvmField internal var `uniffiClone`: UniffiCallbackInterfaceClone? = null,
@@ -814,6 +826,10 @@ internal open class UniffiVTableCallbackInterfaceToolHost(
     @JvmField internal var `routeReady`: UniffiCallbackInterfaceToolHostMethod10? = null,
     @JvmField internal var `browser`: UniffiCallbackInterfaceToolHostMethod11? = null,
     @JvmField internal var `runCode`: UniffiCallbackInterfaceToolHostMethod12? = null,
+    @JvmField internal var `canRunJobs`: UniffiCallbackInterfaceToolHostMethod13? = null,
+    @JvmField internal var `startJob`: UniffiCallbackInterfaceToolHostMethod14? = null,
+    @JvmField internal var `jobChanged`: UniffiCallbackInterfaceToolHostMethod15? = null,
+    @JvmField internal var `chatChanged`: UniffiCallbackInterfaceToolHostMethod16? = null,
 ) : Structure() {
     class UniffiByValue(
         `uniffiFree`: UniffiCallbackInterfaceFree? = null,
@@ -831,7 +847,11 @@ internal open class UniffiVTableCallbackInterfaceToolHost(
         `routeReady`: UniffiCallbackInterfaceToolHostMethod10? = null,
         `browser`: UniffiCallbackInterfaceToolHostMethod11? = null,
         `runCode`: UniffiCallbackInterfaceToolHostMethod12? = null,
-    ): UniffiVTableCallbackInterfaceToolHost(`uniffiFree`,`uniffiClone`,`secret`,`saveSecret`,`approve`,`onActivity`,`remindersChanged`,`setAlarm`,`canReadTexts`,`textMessages`,`hasBrowser`,`location`,`routeReady`,`browser`,`runCode`,), Structure.ByValue
+        `canRunJobs`: UniffiCallbackInterfaceToolHostMethod13? = null,
+        `startJob`: UniffiCallbackInterfaceToolHostMethod14? = null,
+        `jobChanged`: UniffiCallbackInterfaceToolHostMethod15? = null,
+        `chatChanged`: UniffiCallbackInterfaceToolHostMethod16? = null,
+    ): UniffiVTableCallbackInterfaceToolHost(`uniffiFree`,`uniffiClone`,`secret`,`saveSecret`,`approve`,`onActivity`,`remindersChanged`,`setAlarm`,`canReadTexts`,`textMessages`,`hasBrowser`,`location`,`routeReady`,`browser`,`runCode`,`canRunJobs`,`startJob`,`jobChanged`,`chatChanged`,), Structure.ByValue
 
    internal fun uniffiSetValue(other: UniffiVTableCallbackInterfaceToolHost) {
         `uniffiFree` = other.`uniffiFree`
@@ -849,6 +869,10 @@ internal open class UniffiVTableCallbackInterfaceToolHost(
         `routeReady` = other.`routeReady`
         `browser` = other.`browser`
         `runCode` = other.`runCode`
+        `canRunJobs` = other.`canRunJobs`
+        `startJob` = other.`startJob`
+        `jobChanged` = other.`jobChanged`
+        `chatChanged` = other.`chatChanged`
     }
 
 }
@@ -1037,6 +1061,24 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_set_due_paid(
     ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_job(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_jobs(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_jobs_to_resume(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_restart_job(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_run_job(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_stop_job(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_memory_changes(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_save_memory(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_undo_memory_change(
+    ): Int
     external fun uniffi_rain_core_checksum_method_raincore_check_ins_conversation(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_nudge_check(
@@ -1083,6 +1125,14 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_update_task(
     ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_rainmo_pass(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_rainmo_settings(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_rainmo_waiting(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_set_rainmo(
+    ): Int
     external fun uniffi_rain_core_checksum_method_raincore_spend_summary(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_texts_overview(
@@ -1120,6 +1170,14 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_rain_core_checksum_method_toolhost_browser(
     ): Int
     external fun uniffi_rain_core_checksum_method_toolhost_run_code(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_toolhost_can_run_jobs(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_toolhost_start_job(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_toolhost_job_changed(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_toolhost_chat_changed(
     ): Int
     external fun uniffi_rain_core_checksum_constructor_raincore_open(
     ): Int
@@ -1291,6 +1349,24 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_rain_core_fn_method_raincore_set_due_paid(`ptr`: Long,`tools`: Long,`key`: RustBuffer.ByValue,`paid`: Byte,uniffi_out_err: Pointer, 
     ): Unit
+    external fun uniffi_rain_core_fn_method_raincore_job(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_jobs(`ptr`: Long,`conversationId`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_jobs_to_resume(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_restart_job(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_run_job(`ptr`: Long,`id`: RustBuffer.ByValue,`choice`: RustBuffer.ByValue,`localModel`: RustBuffer.ByValue,`host`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_stop_job(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_rain_core_fn_method_raincore_memory_changes(`ptr`: Long,`limit`: Int,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_save_memory(`ptr`: Long,`text`: RustBuffer.ByValue,`kind`: RustBuffer.ByValue,`day`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_undo_memory_change(`ptr`: Long,`n`: Long,uniffi_out_err: Pointer, 
+    ): Unit
     external fun uniffi_rain_core_fn_method_raincore_check_ins_conversation(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_nudge_check(`ptr`: Long,`choice`: RustBuffer.ByValue,`localModel`: RustBuffer.ByValue,`tools`: RustBuffer.ByValue,`phone`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1337,6 +1413,14 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_update_task(`ptr`: Long,`id`: RustBuffer.ByValue,`title`: RustBuffer.ByValue,`notes`: RustBuffer.ByValue,`dueDay`: RustBuffer.ByValue,`dueAt`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_rainmo_pass(`ptr`: Long,`choice`: RustBuffer.ByValue,`localModel`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_rainmo_settings(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_rainmo_waiting(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): Int
+    external fun uniffi_rain_core_fn_method_raincore_set_rainmo(`ptr`: Long,`everyMinutes`: Int,`wifiOnly`: Byte,`chargingOnly`: Byte,uniffi_out_err: Pointer, 
+    ): Unit
     external fun uniffi_rain_core_fn_method_raincore_spend_summary(`ptr`: Long,`tools`: Long,`period`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_texts_overview(`ptr`: Long,`tools`: Long,`days`: Int,uniffi_out_err: Pointer, 
@@ -1387,6 +1471,14 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_toolhost_run_code(`ptr`: Long,`run`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_toolhost_can_run_jobs(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): Byte
+    external fun uniffi_rain_core_fn_method_toolhost_start_job(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Byte
+    external fun uniffi_rain_core_fn_method_toolhost_job_changed(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_rain_core_fn_method_toolhost_chat_changed(`ptr`: Long,`conversationId`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
     external fun uniffi_rain_core_fn_func_code_box_page(uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_func_code_box_python_file_allowed(`name`: RustBuffer.ByValue,`lock`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1585,7 +1677,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_rain_core_checksum_method_raincore_add_mcp_server() and 0xFFFF) != 38619) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_rain_core_checksum_method_raincore_add_memory() and 0xFFFF) != 16962) {
+    if ((lib.uniffi_rain_core_checksum_method_raincore_add_memory() and 0xFFFF) != 61673) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_add_reminder() and 0xFFFF) != 22008) {
@@ -1774,6 +1866,33 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_rain_core_checksum_method_raincore_set_due_paid() and 0xFFFF) != 61181) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_job() and 0xFFFF) != 44055) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_jobs() and 0xFFFF) != 38126) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_jobs_to_resume() and 0xFFFF) != 8669) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_restart_job() and 0xFFFF) != 44463) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_run_job() and 0xFFFF) != 29072) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_stop_job() and 0xFFFF) != 36017) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_memory_changes() and 0xFFFF) != 2197) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_save_memory() and 0xFFFF) != 60862) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_undo_memory_change() and 0xFFFF) != 19211) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_rain_core_checksum_method_raincore_check_ins_conversation() and 0xFFFF) != 55782) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1843,6 +1962,18 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_rain_core_checksum_method_raincore_update_task() and 0xFFFF) != 20125) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_rainmo_pass() and 0xFFFF) != 43318) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_rainmo_settings() and 0xFFFF) != 24692) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_rainmo_waiting() and 0xFFFF) != 55367) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_set_rainmo() and 0xFFFF) != 40794) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_rain_core_checksum_method_raincore_spend_summary() and 0xFFFF) != 6494) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1898,6 +2029,18 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_toolhost_run_code() and 0xFFFF) != 11166) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_toolhost_can_run_jobs() and 0xFFFF) != 5199) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_toolhost_start_job() and 0xFFFF) != 21281) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_toolhost_job_changed() and 0xFFFF) != 43172) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_toolhost_chat_changed() and 0xFFFF) != 28022) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_constructor_raincore_open() and 0xFFFF) != 36938) {
@@ -2798,6 +2941,9 @@ public interface RainCoreInterface {
      */
     fun `addMcpServer`(`name`: kotlin.String, `url`: kotlin.String, `token`: kotlin.String?, `host`: ToolHost): McpServer
     
+    /**
+     * A note the person typed on the Memory screen, kept as they wrote it.
+     */
     fun `addMemory`(`text`: kotlin.String): MemoryNote
     
     /**
@@ -3109,6 +3255,56 @@ public interface RainCoreInterface {
     fun `setDuePaid`(`tools`: ToolHost, `key`: kotlin.String, `paid`: kotlin.Boolean)
     
     /**
+     * One job.
+     */
+    fun `job`(`id`: kotlin.String): Job
+    
+    /**
+     * Background jobs, newest first: in one chat, or in all of them.
+     */
+    fun `jobs`(`conversationId`: kotlin.String?): List<Job>
+    
+    /**
+     * Jobs that should be running but aren't: the phone restarted, or the
+     * app was closed. The app starts each one again.
+     */
+    fun `jobsToResume`(): List<kotlin.String>
+    
+    /**
+     * Start a stopped or failed job again, where it left off. The app then
+     * runs it with [`RainCore::run_job`].
+     */
+    fun `restartJob`(`id`: kotlin.String): Job
+    
+    /**
+     * Run a job until it's done, stopped or fails, then tell the person in
+     * its chat. Blocks; the app calls it on a worker that may run for a
+     * long time. Needs a cloud model, since the phone's own can't use tools.
+     */
+    fun `runJob`(`id`: kotlin.String, `choice`: ModelChoice, `localModel`: LocalModel?, `host`: ToolHost): Job
+    
+    /**
+     * Stop a job. It keeps what it did, and can start again.
+     */
+    fun `stopJob`(`id`: kotlin.String)
+    
+    /**
+     * Changes to memory, newest first.
+     */
+    fun `memoryChanges`(`limit`: kotlin.UInt): List<MemoryChange>
+    
+    /**
+     * Save a note with its kind and the day it is about (YYYY-MM-DD), as
+     * the person typed it on the Memory screen.
+     */
+    fun `saveMemory`(`text`: kotlin.String, `kind`: kotlin.String, `day`: kotlin.String?): MemoryNote
+    
+    /**
+     * Put a note back the way it was before change `n`.
+     */
+    fun `undoMemoryChange`(`n`: kotlin.Long)
+    
+    /**
      * The chat RAIN's own messages go to, if there's one yet.
      */
     fun `checkInsConversation`(): kotlin.String?
@@ -3215,6 +3411,29 @@ public interface RainCoreInterface {
     fun `tasks`(`includeDone`: kotlin.Boolean): List<TodoTask>
     
     fun `updateTask`(`id`: kotlin.String, `title`: kotlin.String, `notes`: kotlin.String, `dueDay`: kotlin.String?, `dueAt`: kotlin.Long?): TodoTask
+    
+    /**
+     * One RAINMO pass: read the chats since the last pass and tidy memory.
+     * Blocks while the model works. Safe to call often: with nothing new,
+     * it returns at once.
+     */
+    fun `rainmoPass`(`choice`: ModelChoice, `localModel`: LocalModel?): RainmoReport
+    
+    /**
+     * How RAINMO runs, for Settings and for scheduling its passes.
+     */
+    fun `rainmoSettings`(): RainmoSettings
+    
+    /**
+     * Messages RAINMO hasn't read yet.
+     */
+    fun `rainmoWaiting`(): kotlin.UInt
+    
+    /**
+     * Set how often RAINMO runs (0 is off, or 5, 15, 30, 60 minutes) and
+     * whether it waits for Wi-Fi or charging.
+     */
+    fun `setRainmo`(`everyMinutes`: kotlin.UInt, `wifiOnly`: kotlin.Boolean, `chargingOnly`: kotlin.Boolean)
     
     /**
      * Spending and money in for `period`, from bank and UPI texts.
@@ -3381,6 +3600,9 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
     
 
     
+    /**
+     * A note the person typed on the Memory screen, kept as they wrote it.
+     */
     @Throws(RainException::class)override fun `addMemory`(`text`: kotlin.String): MemoryNote {
             return FfiConverterTypeMemoryNote.lift(
     callWithHandle {
@@ -4523,6 +4745,175 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
 
     
     /**
+     * One job.
+     */
+    @Throws(RainException::class)override fun `job`(`id`: kotlin.String): Job {
+            return FfiConverterTypeJob.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_job(
+        it,
+        
+        FfiConverterString.lower(`id`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Background jobs, newest first: in one chat, or in all of them.
+     */
+    @Throws(RainException::class)override fun `jobs`(`conversationId`: kotlin.String?): List<Job> {
+            return FfiConverterSequenceTypeJob.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_jobs(
+        it,
+        
+        FfiConverterOptionalString.lower(`conversationId`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Jobs that should be running but aren't: the phone restarted, or the
+     * app was closed. The app starts each one again.
+     */
+    @Throws(RainException::class)override fun `jobsToResume`(): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_jobs_to_resume(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Start a stopped or failed job again, where it left off. The app then
+     * runs it with [`RainCore::run_job`].
+     */
+    @Throws(RainException::class)override fun `restartJob`(`id`: kotlin.String): Job {
+            return FfiConverterTypeJob.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_restart_job(
+        it,
+        
+        FfiConverterString.lower(`id`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Run a job until it's done, stopped or fails, then tell the person in
+     * its chat. Blocks; the app calls it on a worker that may run for a
+     * long time. Needs a cloud model, since the phone's own can't use tools.
+     */
+    @Throws(RainException::class)override fun `runJob`(`id`: kotlin.String, `choice`: ModelChoice, `localModel`: LocalModel?, `host`: ToolHost): Job {
+            return FfiConverterTypeJob.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_run_job(
+        it,
+        
+        FfiConverterString.lower(`id`),
+        FfiConverterTypeModelChoice.lower(`choice`),
+        FfiConverterOptionalTypeLocalModel.lower(`localModel`),
+        FfiConverterTypeToolHost.lower(`host`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Stop a job. It keeps what it did, and can start again.
+     */
+    @Throws(RainException::class)override fun `stopJob`(`id`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_stop_job(
+        it,
+        
+        FfiConverterString.lower(`id`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Changes to memory, newest first.
+     */
+    @Throws(RainException::class)override fun `memoryChanges`(`limit`: kotlin.UInt): List<MemoryChange> {
+            return FfiConverterSequenceTypeMemoryChange.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_memory_changes(
+        it,
+        
+        FfiConverterUInt.lower(`limit`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Save a note with its kind and the day it is about (YYYY-MM-DD), as
+     * the person typed it on the Memory screen.
+     */
+    @Throws(RainException::class)override fun `saveMemory`(`text`: kotlin.String, `kind`: kotlin.String, `day`: kotlin.String?): MemoryNote {
+            return FfiConverterTypeMemoryNote.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_save_memory(
+        it,
+        
+        FfiConverterString.lower(`text`),
+        FfiConverterString.lower(`kind`),
+        FfiConverterOptionalString.lower(`day`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Put a note back the way it was before change `n`.
+     */
+    @Throws(RainException::class)override fun `undoMemoryChange`(`n`: kotlin.Long)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_undo_memory_change(
+        it,
+        
+        FfiConverterLong.lower(`n`),_status)
+}
+    }
+    
+    
+
+    
+    /**
      * The chat RAIN's own messages go to, if there's one yet.
      */
     @Throws(RainException::class)override fun `checkInsConversation`(): kotlin.String? {
@@ -4932,6 +5323,81 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
     }
     )
     }
+    
+
+    
+    /**
+     * One RAINMO pass: read the chats since the last pass and tidy memory.
+     * Blocks while the model works. Safe to call often: with nothing new,
+     * it returns at once.
+     */
+    @Throws(RainException::class)override fun `rainmoPass`(`choice`: ModelChoice, `localModel`: LocalModel?): RainmoReport {
+            return FfiConverterTypeRainmoReport.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_rainmo_pass(
+        it,
+        
+        FfiConverterTypeModelChoice.lower(`choice`),
+        FfiConverterOptionalTypeLocalModel.lower(`localModel`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * How RAINMO runs, for Settings and for scheduling its passes.
+     */
+    @Throws(RainException::class)override fun `rainmoSettings`(): RainmoSettings {
+            return FfiConverterTypeRainmoSettings.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_rainmo_settings(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Messages RAINMO hasn't read yet.
+     */
+    @Throws(RainException::class)override fun `rainmoWaiting`(): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_rainmo_waiting(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Set how often RAINMO runs (0 is off, or 5, 15, 30, 60 minutes) and
+     * whether it waits for Wi-Fi or charging.
+     */
+    @Throws(RainException::class)override fun `setRainmo`(`everyMinutes`: kotlin.UInt, `wifiOnly`: kotlin.Boolean, `chargingOnly`: kotlin.Boolean)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_set_rainmo(
+        it,
+        
+        FfiConverterUInt.lower(`everyMinutes`),
+        FfiConverterBoolean.lower(`wifiOnly`),
+        FfiConverterBoolean.lower(`chargingOnly`),_status)
+}
+    }
+    
     
 
     
@@ -5588,6 +6054,29 @@ public interface ToolHost {
      */
     fun `runCode`(`run`: CodeRun): CodeResult
     
+    /**
+     * Whether the phone can run long work in the background now. False in
+     * a routine's own run, and where the app has no worker for it.
+     */
+    fun `canRunJobs`(): kotlin.Boolean
+    
+    /**
+     * Start a worker that calls [`RainCore::run_job`] for job `id`. Returns
+     * false when it couldn't.
+     */
+    fun `startJob`(`id`: kotlin.String): kotlin.Boolean
+    
+    /**
+     * A job's state or step changed: show its card again ([`RainCore::job`]).
+     */
+    fun `jobChanged`(`id`: kotlin.String)
+    
+    /**
+     * New messages in a chat that nobody is waiting on, like a job's
+     * report: show the chat again, or notify when it isn't on screen.
+     */
+    fun `chatChanged`(`conversationId`: kotlin.String)
+    
     companion object
 }
 
@@ -5929,6 +6418,74 @@ open class ToolHostImpl: Disposable, AutoCloseable, ToolHost
     
 
     
+    /**
+     * Whether the phone can run long work in the background now. False in
+     * a routine's own run, and where the app has no worker for it.
+     */override fun `canRunJobs`(): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_toolhost_can_run_jobs(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Start a worker that calls [`RainCore::run_job`] for job `id`. Returns
+     * false when it couldn't.
+     */override fun `startJob`(`id`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_toolhost_start_job(
+        it,
+        
+        FfiConverterString.lower(`id`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * A job's state or step changed: show its card again ([`RainCore::job`]).
+     */override fun `jobChanged`(`id`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_toolhost_job_changed(
+        it,
+        
+        FfiConverterString.lower(`id`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * New messages in a chat that nobody is waiting on, like a job's
+     * report: show the chat again, or notify when it isn't on screen.
+     */override fun `chatChanged`(`conversationId`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_toolhost_chat_changed(
+        it,
+        
+        FfiConverterString.lower(`conversationId`),_status)
+}
+    }
+    
+    
+
+    
 
     
 
@@ -6101,6 +6658,53 @@ internal object uniffiCallbackInterfaceToolHost {
             uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
         }
     }
+    internal object `canRunJobs`: UniffiCallbackInterfaceToolHostMethod13 {
+        override fun callback(`uniffiHandle`: Long,`uniffiOutReturn`: ByteByReference,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeToolHost.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`canRunJobs`(
+                )
+            }
+            val writeReturn = { value: kotlin.Boolean -> uniffiOutReturn.setValue(FfiConverterBoolean.lower(value)) }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
+    internal object `startJob`: UniffiCallbackInterfaceToolHostMethod14 {
+        override fun callback(`uniffiHandle`: Long,`id`: RustBuffer.ByValue,`uniffiOutReturn`: ByteByReference,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeToolHost.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`startJob`(
+                    FfiConverterString.lift(`id`),
+                )
+            }
+            val writeReturn = { value: kotlin.Boolean -> uniffiOutReturn.setValue(FfiConverterBoolean.lower(value)) }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
+    internal object `jobChanged`: UniffiCallbackInterfaceToolHostMethod15 {
+        override fun callback(`uniffiHandle`: Long,`id`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeToolHost.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`jobChanged`(
+                    FfiConverterString.lift(`id`),
+                )
+            }
+            val writeReturn = { _: Unit -> Unit }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
+    internal object `chatChanged`: UniffiCallbackInterfaceToolHostMethod16 {
+        override fun callback(`uniffiHandle`: Long,`conversationId`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeToolHost.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`chatChanged`(
+                    FfiConverterString.lift(`conversationId`),
+                )
+            }
+            val writeReturn = { _: Unit -> Unit }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
 
     internal object uniffiFree: UniffiCallbackInterfaceFree {
         override fun callback(handle: Long) {
@@ -6130,6 +6734,10 @@ internal object uniffiCallbackInterfaceToolHost {
         `routeReady`,
         `browser`,
         `runCode`,
+        `canRunJobs`,
+        `startJob`,
+        `jobChanged`,
+        `chatChanged`,
     )
 
     // Registers the foreign callback with the Rust side.
@@ -7058,6 +7666,102 @@ public object FfiConverterTypeGeoPoint: FfiConverterRustBuffer<GeoPoint> {
 
 
 /**
+ * A background job, for its card in the chat.
+ */
+data class Job (
+    var `id`: kotlin.String
+    , 
+    /**
+     * What the job and the model call it: "j3".
+     */
+    var `tag`: kotlin.String
+    , 
+    var `conversationId`: kotlin.String
+    , 
+    /**
+     * What it's for, in a few words.
+     */
+    var `goal`: kotlin.String
+    , 
+    var `status`: JobStatus
+    , 
+    /**
+     * What it's doing now, like "Reading redbus.in".
+     */
+    var `step`: kotlin.String
+    , 
+    /**
+     * Tool rounds so far.
+     */
+    var `rounds`: kotlin.UInt
+    , 
+    /**
+     * What came of it, or why it failed.
+     */
+    var `result`: kotlin.String?
+    , 
+    var `createdAt`: kotlin.Long
+    , 
+    var `updatedAt`: kotlin.Long
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeJob: FfiConverterRustBuffer<Job> {
+    override fun read(buf: ByteBuffer): Job {
+        return Job(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterTypeJobStatus.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterLong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Job) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`tag`) +
+            FfiConverterString.allocationSize(value.`conversationId`) +
+            FfiConverterString.allocationSize(value.`goal`) +
+            FfiConverterTypeJobStatus.allocationSize(value.`status`) +
+            FfiConverterString.allocationSize(value.`step`) +
+            FfiConverterUInt.allocationSize(value.`rounds`) +
+            FfiConverterOptionalString.allocationSize(value.`result`) +
+            FfiConverterLong.allocationSize(value.`createdAt`) +
+            FfiConverterLong.allocationSize(value.`updatedAt`)
+    )
+
+    override fun write(value: Job, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`tag`, buf)
+            FfiConverterString.write(value.`conversationId`, buf)
+            FfiConverterString.write(value.`goal`, buf)
+            FfiConverterTypeJobStatus.write(value.`status`, buf)
+            FfiConverterString.write(value.`step`, buf)
+            FfiConverterUInt.write(value.`rounds`, buf)
+            FfiConverterOptionalString.write(value.`result`, buf)
+            FfiConverterLong.write(value.`createdAt`, buf)
+            FfiConverterLong.write(value.`updatedAt`, buf)
+    }
+}
+
+
+
+/**
  * A remote MCP server the person connected.
  */
 data class McpServer (
@@ -7129,6 +7833,86 @@ public object FfiConverterTypeMcpServer: FfiConverterRustBuffer<McpServer> {
 
 
 
+/**
+ * One change to memory, newest first on the Memory screen.
+ */
+data class MemoryChange (
+    var `n`: kotlin.Long
+    , 
+    var `memoryId`: kotlin.String
+    , 
+    /**
+     * "added", "changed" or "forgot".
+     */
+    var `action`: kotlin.String
+    , 
+    /**
+     * The note's words before and after, where there were any.
+     */
+    var `before`: kotlin.String?
+    , 
+    var `after`: kotlin.String?
+    , 
+    /**
+     * "you", "chat" or "rainmo".
+     */
+    var `by`: kotlin.String
+    , 
+    var `at`: kotlin.Long
+    , 
+    var `undone`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMemoryChange: FfiConverterRustBuffer<MemoryChange> {
+    override fun read(buf: ByteBuffer): MemoryChange {
+        return MemoryChange(
+            FfiConverterLong.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: MemoryChange) = (
+            FfiConverterLong.allocationSize(value.`n`) +
+            FfiConverterString.allocationSize(value.`memoryId`) +
+            FfiConverterString.allocationSize(value.`action`) +
+            FfiConverterOptionalString.allocationSize(value.`before`) +
+            FfiConverterOptionalString.allocationSize(value.`after`) +
+            FfiConverterString.allocationSize(value.`by`) +
+            FfiConverterLong.allocationSize(value.`at`) +
+            FfiConverterBoolean.allocationSize(value.`undone`)
+    )
+
+    override fun write(value: MemoryChange, buf: ByteBuffer) {
+            FfiConverterLong.write(value.`n`, buf)
+            FfiConverterString.write(value.`memoryId`, buf)
+            FfiConverterString.write(value.`action`, buf)
+            FfiConverterOptionalString.write(value.`before`, buf)
+            FfiConverterOptionalString.write(value.`after`, buf)
+            FfiConverterString.write(value.`by`, buf)
+            FfiConverterLong.write(value.`at`, buf)
+            FfiConverterBoolean.write(value.`undone`, buf)
+    }
+}
+
+
+
 data class MemoryNote (
     var `id`: kotlin.String
     , 
@@ -7137,6 +7921,26 @@ data class MemoryNote (
     var `createdAt`: kotlin.Long
     , 
     var `updatedAt`: kotlin.Long
+    , 
+    /**
+     * "about", "person", "place", "plan", "like", "habit" or "note".
+     */
+    var `kind`: kotlin.String
+    , 
+    /**
+     * The day it is about, YYYY-MM-DD, for plans and events.
+     */
+    var `day`: kotlin.String?
+    , 
+    /**
+     * Who saved it: "you", "chat" or "rainmo".
+     */
+    var `source`: kotlin.String
+    , 
+    /**
+     * Its short tag, like "m12".
+     */
+    var `tag`: kotlin.String
     
 ){
     
@@ -7157,6 +7961,10 @@ public object FfiConverterTypeMemoryNote: FfiConverterRustBuffer<MemoryNote> {
             FfiConverterString.read(buf),
             FfiConverterLong.read(buf),
             FfiConverterLong.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
         )
     }
 
@@ -7164,7 +7972,11 @@ public object FfiConverterTypeMemoryNote: FfiConverterRustBuffer<MemoryNote> {
             FfiConverterString.allocationSize(value.`id`) +
             FfiConverterString.allocationSize(value.`text`) +
             FfiConverterLong.allocationSize(value.`createdAt`) +
-            FfiConverterLong.allocationSize(value.`updatedAt`)
+            FfiConverterLong.allocationSize(value.`updatedAt`) +
+            FfiConverterString.allocationSize(value.`kind`) +
+            FfiConverterOptionalString.allocationSize(value.`day`) +
+            FfiConverterString.allocationSize(value.`source`) +
+            FfiConverterString.allocationSize(value.`tag`)
     )
 
     override fun write(value: MemoryNote, buf: ByteBuffer) {
@@ -7172,6 +7984,10 @@ public object FfiConverterTypeMemoryNote: FfiConverterRustBuffer<MemoryNote> {
             FfiConverterString.write(value.`text`, buf)
             FfiConverterLong.write(value.`createdAt`, buf)
             FfiConverterLong.write(value.`updatedAt`, buf)
+            FfiConverterString.write(value.`kind`, buf)
+            FfiConverterOptionalString.write(value.`day`, buf)
+            FfiConverterString.write(value.`source`, buf)
+            FfiConverterString.write(value.`tag`, buf)
     }
 }
 
@@ -7197,6 +8013,16 @@ data class Message (
      * Files and photos the person attached.
      */
     var `attachments`: List<Attachment>
+    , 
+    /**
+     * A reply as the bubbles it shows in, in order. One for the person's own messages.
+     */
+    var `parts`: List<kotlin.String>
+    , 
+    /**
+     * Notes this reply saved to memory.
+     */
+    var `remembered`: List<Remembered>
     
 ){
     
@@ -7220,6 +8046,8 @@ public object FfiConverterTypeMessage: FfiConverterRustBuffer<Message> {
             FfiConverterOptionalString.read(buf),
             FfiConverterLong.read(buf),
             FfiConverterSequenceTypeAttachment.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterSequenceTypeRemembered.read(buf),
         )
     }
 
@@ -7230,7 +8058,9 @@ public object FfiConverterTypeMessage: FfiConverterRustBuffer<Message> {
             FfiConverterString.allocationSize(value.`text`) +
             FfiConverterOptionalString.allocationSize(value.`model`) +
             FfiConverterLong.allocationSize(value.`createdAt`) +
-            FfiConverterSequenceTypeAttachment.allocationSize(value.`attachments`)
+            FfiConverterSequenceTypeAttachment.allocationSize(value.`attachments`) +
+            FfiConverterSequenceString.allocationSize(value.`parts`) +
+            FfiConverterSequenceTypeRemembered.allocationSize(value.`remembered`)
     )
 
     override fun write(value: Message, buf: ByteBuffer) {
@@ -7241,6 +8071,8 @@ public object FfiConverterTypeMessage: FfiConverterRustBuffer<Message> {
             FfiConverterOptionalString.write(value.`model`, buf)
             FfiConverterLong.write(value.`createdAt`, buf)
             FfiConverterSequenceTypeAttachment.write(value.`attachments`, buf)
+            FfiConverterSequenceString.write(value.`parts`, buf)
+            FfiConverterSequenceTypeRemembered.write(value.`remembered`, buf)
     }
 }
 
@@ -7691,6 +8523,176 @@ public object FfiConverterTypePlaceFence: FfiConverterRustBuffer<PlaceFence> {
             FfiConverterDouble.write(value.`lat`, buf)
             FfiConverterDouble.write(value.`lon`, buf)
             FfiConverterUInt.write(value.`radiusM`, buf)
+    }
+}
+
+
+
+/**
+ * What one pass did.
+ */
+data class RainmoReport (
+    /**
+     * False when there was nothing new to read, or no model, or a pass was
+     * already running.
+     */
+    var `ran`: kotlin.Boolean
+    , 
+    /**
+     * Messages read.
+     */
+    var `read`: kotlin.UInt
+    , 
+    /**
+     * What changed, in words, like "Added: Moving to Bangalore on Dec 30".
+     */
+    var `changes`: List<kotlin.String>
+    , 
+    /**
+     * More messages wait for the next pass.
+     */
+    var `more`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeRainmoReport: FfiConverterRustBuffer<RainmoReport> {
+    override fun read(buf: ByteBuffer): RainmoReport {
+        return RainmoReport(
+            FfiConverterBoolean.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: RainmoReport) = (
+            FfiConverterBoolean.allocationSize(value.`ran`) +
+            FfiConverterUInt.allocationSize(value.`read`) +
+            FfiConverterSequenceString.allocationSize(value.`changes`) +
+            FfiConverterBoolean.allocationSize(value.`more`)
+    )
+
+    override fun write(value: RainmoReport, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`ran`, buf)
+            FfiConverterUInt.write(value.`read`, buf)
+            FfiConverterSequenceString.write(value.`changes`, buf)
+            FfiConverterBoolean.write(value.`more`, buf)
+    }
+}
+
+
+
+/**
+ * How RAINMO runs, for Settings.
+ */
+data class RainmoSettings (
+    /**
+     * Minutes between passes: 0 (off), 5, 15, 30 or 60.
+     */
+    var `everyMinutes`: kotlin.UInt
+    , 
+    var `wifiOnly`: kotlin.Boolean
+    , 
+    var `chargingOnly`: kotlin.Boolean
+    , 
+    /**
+     * When the last pass ran, unix seconds.
+     */
+    var `lastRun`: kotlin.Long?
+    , 
+    /**
+     * Changes the last pass made.
+     */
+    var `lastChanges`: kotlin.UInt
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeRainmoSettings: FfiConverterRustBuffer<RainmoSettings> {
+    override fun read(buf: ByteBuffer): RainmoSettings {
+        return RainmoSettings(
+            FfiConverterUInt.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterOptionalLong.read(buf),
+            FfiConverterUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: RainmoSettings) = (
+            FfiConverterUInt.allocationSize(value.`everyMinutes`) +
+            FfiConverterBoolean.allocationSize(value.`wifiOnly`) +
+            FfiConverterBoolean.allocationSize(value.`chargingOnly`) +
+            FfiConverterOptionalLong.allocationSize(value.`lastRun`) +
+            FfiConverterUInt.allocationSize(value.`lastChanges`)
+    )
+
+    override fun write(value: RainmoSettings, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`everyMinutes`, buf)
+            FfiConverterBoolean.write(value.`wifiOnly`, buf)
+            FfiConverterBoolean.write(value.`chargingOnly`, buf)
+            FfiConverterOptionalLong.write(value.`lastRun`, buf)
+            FfiConverterUInt.write(value.`lastChanges`, buf)
+    }
+}
+
+
+
+/**
+ * A note a reply saved, for the "Remembered" line under it.
+ */
+data class Remembered (
+    var `id`: kotlin.String
+    , 
+    var `text`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeRemembered: FfiConverterRustBuffer<Remembered> {
+    override fun read(buf: ByteBuffer): Remembered {
+        return Remembered(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Remembered) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`text`)
+    )
+
+    override fun write(value: Remembered, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`text`, buf)
     }
 }
 
@@ -9542,6 +10544,52 @@ public object FfiConverterTypeDueKind: FfiConverterRustBuffer<DueKind> {
 
 
 /**
+ * Where a background job stands.
+ */
+
+enum class JobStatus {
+    
+    /**
+     * Waiting for the phone to start it.
+     */
+    STARTING,
+    RUNNING,
+    /**
+     * Stopped by the person; it can start again where it left off.
+     */
+    STOPPED,
+    DONE,
+    FAILED;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeJobStatus: FfiConverterRustBuffer<JobStatus> {
+    override fun read(buf: ByteBuffer) = try {
+        JobStatus.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: JobStatus) = 4UL
+
+    override fun write(value: JobStatus, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
  * Where a reply comes from.
  */
 
@@ -10596,6 +11644,34 @@ public object FfiConverterSequenceTypeGeoPoint: FfiConverterRustBuffer<List<GeoP
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeJob: FfiConverterRustBuffer<List<Job>> {
+    override fun read(buf: ByteBuffer): List<Job> {
+        val len = buf.getInt()
+        return List<Job>(len) {
+            FfiConverterTypeJob.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<Job>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeJob.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<Job>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeJob.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeMcpServer: FfiConverterRustBuffer<List<McpServer>> {
     override fun read(buf: ByteBuffer): List<McpServer> {
         val len = buf.getInt()
@@ -10614,6 +11690,34 @@ public object FfiConverterSequenceTypeMcpServer: FfiConverterRustBuffer<List<Mcp
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeMcpServer.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeMemoryChange: FfiConverterRustBuffer<List<MemoryChange>> {
+    override fun read(buf: ByteBuffer): List<MemoryChange> {
+        val len = buf.getInt()
+        return List<MemoryChange>(len) {
+            FfiConverterTypeMemoryChange.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<MemoryChange>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeMemoryChange.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<MemoryChange>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeMemoryChange.write(it, buf)
         }
     }
 }
@@ -10754,6 +11858,34 @@ public object FfiConverterSequenceTypePlaceFence: FfiConverterRustBuffer<List<Pl
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypePlaceFence.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeRemembered: FfiConverterRustBuffer<List<Remembered>> {
+    override fun read(buf: ByteBuffer): List<Remembered> {
+        val len = buf.getInt()
+        return List<Remembered>(len) {
+            FfiConverterTypeRemembered.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<Remembered>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeRemembered.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<Remembered>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeRemembered.write(it, buf)
         }
     }
 }

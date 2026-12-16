@@ -18,6 +18,8 @@ pub(crate) const CHANGE_ROUTINE: &str = "change_routine";
 pub(crate) const DELETE_ROUTINE: &str = "delete_routine";
 pub(crate) const REMEMBER: &str = "remember";
 pub(crate) const SEARCH_MEMORY: &str = "search_memory";
+pub(crate) const UPDATE_MEMORY: &str = "update_memory";
+pub(crate) const FORGET: &str = "forget";
 pub(crate) const READ_ON: &str = "read_on";
 pub(crate) const ADD_TASK: &str = "add_task";
 pub(crate) const LIST_TASKS: &str = "list_tasks";
@@ -454,12 +456,42 @@ pub(crate) fn memory_tools() -> Vec<Tool> {
     vec![
         tool(
             REMEMBER,
-            "Save a short note to the person's memory. Use it when they ask you to remember \
-             something. Notes are shown to you in every chat.",
+            "Save one thing to the person's memory, in a short line in your own words: a fact about \
+             them, a person in their life, a place, a like or dislike, a habit, or a plan or event \
+             with its day (a trip, a move, an exam, a birthday). Save as they tell you, and when they \
+             ask you to remember something. A note that repeats or corrects one already saved \
+             replaces it. Notes are shown to you in every chat.",
             json!({
                 "type": "object",
-                "properties": { "text": { "type": "string" } },
+                "properties": {
+                    "text": { "type": "string", "description": "The note, like \"Moving from Hyderabad to Bangalore\" or \"Sister Priya lives in Pune\"" },
+                    "kind": { "type": "string", "enum": ["about", "person", "place", "plan", "like", "habit", "note"] },
+                    "day": { "type": "string", "description": "For a plan or event: the day it happens, YYYY-MM-DD, local" }
+                },
                 "required": ["text"]
+            }),
+        ),
+        tool(
+            UPDATE_MEMORY,
+            "Change a saved note when what they say corrects or adds to it, by its [m…] tag.",
+            json!({
+                "type": "object",
+                "properties": {
+                    "ref": { "type": "string", "description": "The note's tag, like m12" },
+                    "text": { "type": "string", "description": "The note as it should read now" },
+                    "kind": { "type": "string", "enum": ["about", "person", "place", "plan", "like", "habit", "note"] },
+                    "day": { "type": "string", "description": "YYYY-MM-DD, local, when it is about a day" }
+                },
+                "required": ["ref", "text"]
+            }),
+        ),
+        tool(
+            FORGET,
+            "Forget a saved note, by its [m…] tag: when they ask, or a plan is called off.",
+            json!({
+                "type": "object",
+                "properties": { "ref": { "type": "string", "description": "The note's tag, like m12" } },
+                "required": ["ref"]
             }),
         ),
         tool(
@@ -573,6 +605,8 @@ pub(crate) fn is_builtin(name: &str) -> bool {
         DELETE_ROUTINE,
         REMEMBER,
         SEARCH_MEMORY,
+        UPDATE_MEMORY,
+        FORGET,
         READ_ON,
         ADD_TASK,
         LIST_TASKS,

@@ -8,7 +8,8 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 
 use rain_core::{
-    ChatTurn, LocalModel, ModelChoice, Provider, RainCore, RainError, ReplyListener, Role,
+    ChatTurn, JobStatus, LocalModel, ModelChoice, Provider, RainCore, RainError, ReplyListener,
+    Role,
 };
 
 // --- helpers -----------------------------------------------------------------
@@ -762,6 +763,12 @@ struct Host {
     /// Where the phone is, when the test gives it.
     here: Option<GeoPoint>,
     routes_shown: Mutex<u32>,
+    /// Whether background jobs can start, and the ones asked for.
+    jobs_on: bool,
+    jobs: Mutex<Vec<String>>,
+    /// How long the browser takes, to test what happens meanwhile.
+    browse_ms: u64,
+    chats_changed: Mutex<Vec<String>>,
 }
 
 impl ToolHost for Host {
@@ -818,6 +825,7 @@ impl ToolHost for Host {
     }
     fn browser(&self, command: BrowserCommand) -> BrowserPage {
         self.browsed.lock().expect("lock").push(command);
+        std::thread::sleep(std::time::Duration::from_millis(self.browse_ms));
         BrowserPage {
             url: "https://shop.example/cart".into(),
             title: "Cart".into(),
@@ -835,6 +843,20 @@ impl ToolHost for Host {
             error: None,
             made: vec![out.to_string_lossy().into_owned()],
         }
+    }
+    fn can_run_jobs(&self) -> bool {
+        self.jobs_on
+    }
+    fn start_job(&self, id: String) -> bool {
+        self.jobs.lock().expect("lock").push(id);
+        self.jobs_on
+    }
+    fn job_changed(&self, _id: String) {}
+    fn chat_changed(&self, conversation_id: String) {
+        self.chats_changed
+            .lock()
+            .expect("lock")
+            .push(conversation_id);
     }
 }
 
@@ -1559,7 +1581,7 @@ fn the_model_can_save_and_find_memory_notes() {
     // Without the app there are no reminder tools, but memory still works.
     assert!(!requests[0].contains("set_reminder"));
     assert!(
-        requests[2].contains("- Likes jasmine tea"),
+        requests[2].contains("] Likes jasmine tea"),
         "{}",
         requests[2]
     );
@@ -3071,4 +3093,364 @@ fn mira_plans_a_route_through_errands_and_nudges_near_a_place_once_a_day() {
         core.place_fences(here).expect("fences").is_empty(),
         "done to-dos aren't watched"
     );
+}
+
+// --- 1.0.3: bubbles, memory that uses plans, RAINMO, jobs, messages mid-reply
+
+#[test]
+fn replies_come_in_short_bubbles() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create");
+    let (base, server) = serve_many(vec![(
+        "200 OK",
+        "text/event-stream",
+        text_reply("Hey!\n[[next]]\nWhat's up?"),
+    )]);
+    let reply = core
+        .send_message(
+            chat.id.clone(),
+            "hi".into(),
+            home_model(&base),
+            Arc::new(Collect::default()),
+            None,
+            None,
+            vec![],
+        )
+        .expect("send");
+    server.join().expect("server");
+    assert_eq!(
+        reply.parts,
+        vec!["Hey!".to_owned(), "What's up?".to_owned()]
+    );
+    let saved = core.messages(chat.id).expect("messages");
+    assert_eq!(saved[1].parts, reply.parts);
+    assert!(!saved[1].text.contains("[[next]]"));
+}
+
+#[test]
+fn a_plan_in_memory_comes_up_in_a_new_chat() {
+    let (core, _dir) = core();
+    let day = day_after_tomorrow_in_india();
+    core.save_memory(
+        "Moving from Hyderabad to Bangalore".into(),
+        "plan".into(),
+        Some(day.clone()),
+    )
+    .expect("save");
+    let chat = core.create_conversation().expect("create");
+    let (base, server) = serve_many(vec![(
+        "200 OK",
+        "text/event-stream",
+        text_reply("For your move to Bangalore, or another trip?"),
+    )]);
+    core.send_message(
+        chat.id,
+        "buses?".into(),
+        home_model(&base),
+        Arc::new(Collect::default()),
+        None,
+        None,
+        vec![],
+    )
+    .expect("send");
+    let requests = server.join().expect("server");
+    assert!(requests[0].contains("Coming up:"), "{}", requests[0]);
+    assert!(requests[0].contains("Moving from Hyderabad to Bangalore"));
+}
+
+#[test]
+fn a_reply_shows_what_it_remembered_and_it_can_be_undone() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create");
+    let (base, server) = serve_many(vec![
+        (
+            "200 OK",
+            "text/event-stream",
+            tool_call_reply(
+                "remember",
+                r#"{"text":"Moving to Bangalore","kind":"plan","day":"2026-12-30"}"#,
+            ),
+        ),
+        ("200 OK", "text/event-stream", text_reply("Got it!")),
+    ]);
+    let reply = core
+        .send_message(
+            chat.id.clone(),
+            "I'm moving to Bangalore on Dec 30".into(),
+            home_model(&base),
+            Arc::new(Collect::default()),
+            None,
+            None,
+            vec![],
+        )
+        .expect("send");
+    server.join().expect("server");
+    assert_eq!(reply.remembered.len(), 1);
+    assert_eq!(
+        core.messages(chat.id).expect("messages")[1].remembered,
+        reply.remembered
+    );
+    let notes = core.memory_notes().expect("notes");
+    assert_eq!(notes[0].kind, "plan");
+    assert_eq!(notes[0].day.as_deref(), Some("2026-12-30"));
+    let changes = core.memory_changes(10).expect("changes");
+    assert_eq!(changes[0].action, "added");
+    core.undo_memory_change(changes[0].n).expect("undo");
+    assert!(core.memory_notes().expect("notes").is_empty());
+    assert!(core.memory_changes(10).expect("changes")[0].undone);
+}
+
+#[test]
+fn a_repeat_or_correction_changes_the_old_note() {
+    let (core, _dir) = core();
+    core.save_memory("Moving to Bangalore on Dec 30".into(), "plan".into(), None)
+        .expect("save");
+    core.save_memory("Moving to Bangalore on Dec 31".into(), "plan".into(), None)
+        .expect("save");
+    let notes = core.memory_notes().expect("notes");
+    assert_eq!(notes.len(), 1);
+    assert_eq!(notes[0].text, "Moving to Bangalore on Dec 31");
+}
+
+#[test]
+fn a_message_sent_mid_reply_joins_that_reply() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create");
+    let (base, server) = serve_many(vec![
+        (
+            "200 OK",
+            "text/event-stream",
+            tool_call_reply("browser_open", r#"{"url":"https://shop.example"}"#),
+        ),
+        (
+            "200 OK",
+            "text/event-stream",
+            text_reply("Buses and trains both."),
+        ),
+    ]);
+    let host = Arc::new(Host {
+        allow: true,
+        page: Some("Cart".into()),
+        browse_ms: 1_500,
+        ..Host::default()
+    });
+    let first = {
+        let (core, chat, host, base) = (core.clone(), chat.id.clone(), host.clone(), base.clone());
+        std::thread::spawn(move || {
+            core.send_message(
+                chat,
+                "find buses on https://shop.example".into(),
+                home_model(&base),
+                Arc::new(Collect::default()),
+                None,
+                Some(host),
+                vec![],
+            )
+        })
+    };
+    std::thread::sleep(std::time::Duration::from_millis(500));
+    let second = core
+        .send_message(
+            chat.id.clone(),
+            "and trains too".into(),
+            home_model(&base),
+            Arc::new(Collect::default()),
+            None,
+            Some(host),
+            vec![],
+        )
+        .expect("second");
+    let first = first.join().expect("thread").expect("first");
+    let requests = server.join().expect("server");
+    assert_eq!(requests.len(), 2);
+    assert!(
+        requests[1].contains("While you worked, the person sent"),
+        "{}",
+        requests[1]
+    );
+    assert!(requests[1].contains("and trains too"));
+    assert_eq!(first.id, second.id);
+    let saved = core.messages(chat.id).expect("messages");
+    let words: Vec<&str> = saved.iter().map(|m| m.text.as_str()).collect();
+    assert_eq!(
+        words,
+        vec![
+            "find buses on https://shop.example",
+            "and trains too",
+            "Buses and trains both."
+        ]
+    );
+}
+
+#[test]
+fn long_work_goes_to_a_background_job_that_reports_back() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create");
+    let host = Arc::new(Host {
+        jobs_on: true,
+        ..Host::default()
+    });
+    let (base, server) = serve_many(vec![
+        (
+            "200 OK",
+            "text/event-stream",
+            tool_call_reply(
+                "start_job",
+                r#"{"goal":"Buses to Bangalore","brief":"Compare buses Hyderabad to Bangalore on Dec 30"}"#,
+            ),
+        ),
+        (
+            "200 OK",
+            "text/event-stream",
+            text_reply("On it, I'll tell you when it's done."),
+        ),
+    ]);
+    core.send_message(
+        chat.id.clone(),
+        "compare every bus to Bangalore".into(),
+        home_model(&base),
+        Arc::new(Collect::default()),
+        None,
+        Some(host.clone()),
+        vec![],
+    )
+    .expect("send");
+    let requests = server.join().expect("server");
+    assert!(requests[0].contains(r#""name":"start_job""#));
+    let id = host.jobs.lock().expect("lock")[0].clone();
+    let jobs = core.jobs(Some(chat.id.clone())).expect("jobs");
+    assert_eq!(jobs[0].status, JobStatus::Starting);
+    assert_eq!(jobs[0].goal, "Buses to Bangalore");
+
+    let (base, server) = serve_many(vec![
+        (
+            "200 OK",
+            "text/event-stream",
+            text_reply("Three buses: A at 900, B at 1100."),
+        ),
+        (
+            "200 OK",
+            "text/event-stream",
+            text_reply("Found three buses!\n[[next]]\nA is cheapest at 900."),
+        ),
+    ]);
+    let job = core
+        .run_job(id, home_model(&base), None, host.clone())
+        .expect("run");
+    let requests = server.join().expect("server");
+    assert!(requests[0].contains("background job"), "{}", requests[0]);
+    assert!(requests[0].contains("Compare buses Hyderabad to Bangalore"));
+    assert!(requests[1].contains("A note from your background job"));
+    assert_eq!(job.status, JobStatus::Done);
+    assert!(
+        job.result
+            .as_deref()
+            .unwrap_or_default()
+            .contains("Three buses")
+    );
+    let saved = core.messages(chat.id.clone()).expect("messages");
+    let last = saved.last().expect("report");
+    assert_eq!(last.parts.len(), 2);
+    assert_eq!(host.chats_changed.lock().expect("lock")[0], chat.id);
+}
+
+#[test]
+fn a_job_stops_and_starts_again() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create");
+    let host = Arc::new(Host {
+        jobs_on: true,
+        ..Host::default()
+    });
+    let (base, server) = serve_many(vec![
+        (
+            "200 OK",
+            "text/event-stream",
+            tool_call_reply("start_job", r#"{"goal":"Research","brief":"Look into it"}"#),
+        ),
+        ("200 OK", "text/event-stream", text_reply("Started.")),
+    ]);
+    core.send_message(
+        chat.id.clone(),
+        "research this".into(),
+        home_model(&base),
+        Arc::new(Collect::default()),
+        None,
+        Some(host.clone()),
+        vec![],
+    )
+    .expect("send");
+    server.join().expect("server");
+    let id = host.jobs.lock().expect("lock")[0].clone();
+    core.stop_job(id.clone()).expect("stop");
+    assert_eq!(
+        core.job(id.clone()).expect("job").status,
+        JobStatus::Stopped
+    );
+    // A stopped job doesn't run until it's started again.
+    assert_eq!(
+        core.run_job(id.clone(), echo(), None, host.clone())
+            .expect("run")
+            .status,
+        JobStatus::Stopped
+    );
+    assert_eq!(
+        core.restart_job(id.clone()).expect("restart").status,
+        JobStatus::Starting
+    );
+    assert_eq!(core.jobs_to_resume().expect("resume"), vec![id]);
+}
+
+#[test]
+fn rainmo_keeps_only_what_the_person_said() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create");
+    let (base, server) = serve_many(vec![(
+        "200 OK",
+        "text/event-stream",
+        text_reply("Nice, Bangalore!"),
+    )]);
+    core.send_message(
+        chat.id,
+        "I'm moving from hyd to bangalore on 30 dec".into(),
+        home_model(&base),
+        Arc::new(Collect::default()),
+        None,
+        None,
+        vec![],
+    )
+    .expect("send");
+    server.join().expect("server");
+    assert_eq!(core.rainmo_waiting().expect("waiting"), 2);
+
+    let answer = r#"{"changes":[{"op":"add","kind":"plan","day":"2026-12-30","text":"Moving from Hyderabad to Bangalore","quote":"moving from hyd to bangalore"},{"op":"add","kind":"like","text":"Loves Bangalore weather","quote":"bangalore weather is the best"}]}"#;
+    let (base, server) = serve_many(vec![("200 OK", "text/event-stream", text_reply(answer))]);
+    let report = core.rainmo_pass(home_model(&base), None).expect("pass");
+    let requests = server.join().expect("server");
+    assert!(requests[0].contains("moving from hyd to bangalore"));
+    assert!(report.ran);
+    assert_eq!(
+        report.changes,
+        vec!["Added: Moving from Hyderabad to Bangalore".to_owned()]
+    );
+    let notes = core.memory_notes().expect("notes");
+    assert_eq!(notes.len(), 1);
+    assert_eq!(notes[0].source, "rainmo");
+    assert_eq!(notes[0].day.as_deref(), Some("2026-12-30"));
+    // Nothing new: the next pass doesn't call a model.
+    assert_eq!(core.rainmo_waiting().expect("waiting"), 0);
+    assert!(!core.rainmo_pass(home_model(&base), None).expect("pass").ran);
+}
+
+#[test]
+fn rainmo_is_set_in_settings() {
+    let (core, _dir) = core();
+    assert_eq!(core.rainmo_settings().expect("settings").every_minutes, 30);
+    core.set_rainmo(5, true, false).expect("set");
+    let s = core.rainmo_settings().expect("settings");
+    assert_eq!(
+        (s.every_minutes, s.wifi_only, s.charging_only),
+        (5, true, false)
+    );
+    assert!(core.set_rainmo(7, false, false).is_err());
 }

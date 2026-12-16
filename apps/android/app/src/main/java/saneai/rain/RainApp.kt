@@ -43,7 +43,10 @@ class RainApp : Application() {
             NotificationChannel(Places.CHANNEL, "Near a place", NotificationManager.IMPORTANCE_DEFAULT)
                 .apply { description = "When you pass a place a to-do needs, once a day at most, outside your quiet hours." },
         )
+        Jobs.channel(this)
         RoutineWorker.schedule(this)
+        Rainmo.schedule(this)
+        kotlin.concurrent.thread(name = "rain-jobs") { JobWorker.resume(this) }
         Wake.clearOld(this)
         Reminders.channel(this)
         syncClock()
