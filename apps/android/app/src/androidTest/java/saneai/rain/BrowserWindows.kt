@@ -47,6 +47,12 @@ class BrowserWindows {
         var shown = Browser.run(context, BrowserCommand.Open(showtimes))
         assertTrue("$mode: showtimes open, ${shown.error}", shown.snapshot.contains("Book 02:05 PM"))
         shown = Browser.run(context, BrowserCommand.Tap("text:Book 02:05 PM"))
+        // The new window can take a moment over the network.
+        repeat(10) {
+            if (shown.url.startsWith("https://example.com/")) return@repeat
+            Thread.sleep(1_000)
+            shown = Browser.run(context, BrowserCommand.Read)
+        }
         Log.i("RAIN-WINDOWS", "$mode window.open -> ${shown.url} ${shown.error}")
         assertTrue("$mode: window.open went to ${shown.url}", shown.url.startsWith("https://example.com/"))
 

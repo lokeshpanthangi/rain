@@ -232,11 +232,20 @@ class UiTour {
         for ((i, h) in order) {
             if (h < 200f) continue
             repeat(2) { pass ->
-                repeat(16) {
+                // Long pages (Settings grew with place nudges) take many
+                // swipes on a big, low-density screen; stop at the end.
+                var stuck = 0
+                repeat(48) {
                     if (count(text) > 0 && onScreen(text)) return true
+                    if (stuck >= 2) return@repeat
                     val by = if (pass == 0) h * 0.6f else -h * 0.6f
+                    val before = runCatching { lists[i].fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value() }
+                        .getOrNull()
                     runCatching { lists[i].performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, by) } }
                     compose.waitForIdle()
+                    val after = runCatching { lists[i].fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value() }
+                        .getOrNull()
+                    stuck = if (before != null && before == after) stuck + 1 else 0
                 }
             }
         }
