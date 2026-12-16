@@ -200,7 +200,7 @@ fun BriefScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    CurlMark(22.dp, motion = if (looking) MarkMotion.Thinking else MarkMotion.Still)
+                    RainMark(22.dp, mood = if (looking) Mood.Thinking else Mood.Ready, moving = looking)
                     Text(
                         if (looking) "Looking at your day…" else "Look again",
                         color = Rain.ink,

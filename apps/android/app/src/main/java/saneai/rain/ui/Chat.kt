@@ -754,6 +754,7 @@ fun ChatPane(
                             line = line,
                             app = app,
                             status = if (asking != null) "Waiting for your yes" else doing ?: "$name is thinking",
+                            mood = if (asking != null) Mood.Waiting else if (doing != null) Mood.Working else Mood.Thinking,
                             onForget = { note -> chat.forgetRemembered(line, note) },
                         )
                     }
@@ -798,7 +799,7 @@ private fun EmptyChat(chat: ChatController, name: String, top: Dp, bottom: Dp) {
                 .padding(horizontal = 24.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.Center,
         ) {
-            CurlMark(56.dp, motion = MarkMotion.Idle)
+            RainMark(56.dp, mood = Mood.Ready)
             Gap(20.dp)
             Text("What should $name do?", style = MaterialTheme.typography.headlineMedium, color = Rain.ink)
             Gap(8.dp)
@@ -989,11 +990,11 @@ private fun kindOf(item: Attachment): String {
 
 /**
  * A reply: just the words, with no name or mark above them (Nani, Dec 16).
- * While nothing has come yet, the thinking Curl and what is happening show
+ * While nothing has come yet, the Companion and what is happening show
  * in the reply's place; they fold away as the words open.
  */
 @Composable
-private fun Reply(line: Line, app: RainApp, status: String, onForget: ((Remembered) -> Unit)? = null) {
+private fun Reply(line: Line, app: RainApp, status: String, mood: Mood = Mood.Thinking, onForget: ((Remembered) -> Unit)? = null) {
     val waiting = line.live && line.text.isEmpty()
     val reduced = LocalReducedMotion.current
     Column(Modifier.fillMaxWidth()) {
@@ -1007,7 +1008,7 @@ private fun Reply(line: Line, app: RainApp, status: String, onForget: ((Remember
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                CurlMark(22.dp, motion = MarkMotion.Thinking)
+                RainMark(22.dp, mood = mood)
                 Muse(status)
             }
         }
@@ -1103,7 +1104,7 @@ private fun JobCard(job: HelperJob, name: String, onStop: () -> Unit, onRestart:
             .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (going) CurlMark(20.dp, motion = MarkMotion.Thinking)
+            if (going) RainMark(20.dp, mood = Mood.Working)
             Column(Modifier.weight(1f)) {
                 Text(job.goal, color = c.ink, fontWeight = Heavy, fontSize = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 val line = when (job.status) {

@@ -83,6 +83,85 @@ impl Progress {
     }
 }
 
+/// The pages one reply has landed on, each counted once.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct Viewed {
+    pages: Vec<(String, String)>,
+}
+
+/// How the hand-off brief heads the list of pages, and finds it again.
+const VIEWED_HEAD: &str = "Pages already opened in the chat. They count toward the number asked \
+for, so don't start the search over: build on these, open new ones, and reopen one only to read \
+a detail you need for the answer.";
+
+/// The most pages a brief lists.
+const VIEWED_MOST: usize = 50;
+
+impl Viewed {
+    /// Notes a page; true when it's new. The same address twice, or with only
+    /// a different `#part`, counts once.
+    pub(crate) fn add(&mut self, url: &str, title: &str) -> bool {
+        let key = url
+            .split('#')
+            .next()
+            .unwrap_or("")
+            .trim()
+            .trim_end_matches('/');
+        if key.is_empty() || !key.starts_with("http") {
+            return false;
+        }
+        if self.pages.iter().any(|(u, _)| u == key) {
+            return false;
+        }
+        self.pages.push((key.to_owned(), title.trim().to_owned()));
+        true
+    }
+
+    /// Whether this address was opened, written any way (with or without
+    /// "www.", a slash at the end or tracking tags).
+    pub(crate) fn opened(&self, url: &str) -> bool {
+        let want = crate::sources::normal(url);
+        self.pages
+            .iter()
+            .any(|(u, _)| crate::sources::normal(u) == want)
+    }
+
+    /// The list a hand-off leaves in a job's brief.
+    pub(crate) fn brief_block(&self) -> String {
+        if self.pages.is_empty() {
+            return String::new();
+        }
+        let mut out = format!("\n\n{VIEWED_HEAD}\n");
+        for (url, title) in self.pages.iter().take(VIEWED_MOST) {
+            let title: String = title.chars().take(90).collect();
+            if title.is_empty() {
+                out.push_str(&format!("- {url}\n"));
+            } else {
+                out.push_str(&format!("- {title} | {url}\n"));
+            }
+        }
+        out
+    }
+
+    /// Reads the list back in the job, so those pages don't count twice.
+    pub(crate) fn from_brief(brief: &str) -> Viewed {
+        let mut seen = Viewed::default();
+        if let Some(at) = brief.find(VIEWED_HEAD) {
+            for line in brief[at + VIEWED_HEAD.len()..].lines() {
+                let Some(item) = line.strip_prefix("- ") else {
+                    if line.trim().is_empty() {
+                        continue;
+                    }
+                    break;
+                };
+                let (title, url) = item.rsplit_once(" | ").unwrap_or(("", item));
+                seen.add(url.trim(), title);
+            }
+        }
+        seen
+    }
+}
+
 impl Goal {
     pub(crate) fn met(&self, done: &Progress) -> bool {
         done.checked() >= self.target && done.pages >= self.pages
@@ -104,8 +183,9 @@ impl Goal {
         format!(
             "[A check from RAIN, not from the person: they asked you to check {}; so far {} \
              searches and {} pages opened ({} of {} checked). Next: {next}. Keep going with your \
-             tools until you reach {}. Don't ask whether to go on and don't answer yet. Don't \
-             mention this note.]",
+             tools until you reach {}. Don't ask whether to go on and don't answer yet. They \
+             haven't seen your answer above, so never mention, correct or apologise for it. \
+             Don't mention this note.]",
             self.target,
             done.searches,
             done.pages,
@@ -376,8 +456,43 @@ pub(crate) fn asks_to_look(asked: &str) -> bool {
 /// The note when a reply asks whether to do the looking it was asked for.
 pub(crate) const DO_IT: &str = "[A check from RAIN, not from the person: you ended by asking \
 whether to open, check or search something, but they already asked you to do this work. Do it \
-now with your tools, then give the finished answer. Don't ask again, and don't mention this \
-note.]";
+now with your tools, then give the finished answer. Don't ask again. They haven't seen your \
+answer above, so never mention, correct or apologise for it, and don't mention this note.]";
+
+/// Sends an answer back when its pick comes from a search result whose page
+/// was never opened: prices and stock in snippets are often out of date.
+pub(crate) fn open_pick(url: &str) -> String {
+    format!(
+        "[A check from RAIN, not from the person: your pick links to {url}, but that page was \
+         never opened, only seen in search results. Open it now (fetch it, or open it in the \
+         browser), check the price, rating and that it's in stock, then give the finished \
+         answer from what the page says. They haven't seen your answer above, so never \
+         mention, correct or apologise for it, and don't mention this note.]"
+    )
+}
+
+/// Addresses that the model's own fetch tool opened, in one reply's raw content.
+pub(crate) fn fetched_in_raw(raw: &Value, out: &mut Vec<String>) {
+    match raw {
+        Value::Object(map) => {
+            let kind = map.get("type").and_then(Value::as_str).unwrap_or("");
+            let name = map.get("name").and_then(Value::as_str).unwrap_or("");
+            if kind == "server_tool_use" && name == "web_fetch" {
+                if let Some(u) = map
+                    .get("input")
+                    .and_then(|i| i.get("url"))
+                    .and_then(Value::as_str)
+                {
+                    out.push(u.to_owned());
+                }
+            } else {
+                map.values().for_each(|v| fetched_in_raw(v, out));
+            }
+        }
+        Value::Array(items) => items.iter().for_each(|v| fetched_in_raw(v, out)),
+        _ => {}
+    }
+}
 
 /// Whether a reply ends by offering to do more looking ("Shall I open the
 /// Flipkart page?") rather than doing it. Offers to buy, book, pay or send
@@ -417,9 +532,72 @@ pub(crate) fn ends_with_look_offer(reply: &str) -> bool {
     ])
 }
 
+/// The reply without a closing offer to do more ("Want me to set up a
+/// checklist?"), which the instructions rule out and small models still add.
+/// Offers to buy, book, pay or send stay: those wait for the person's yes.
+/// None when there is nothing to drop, or the offer is the whole reply.
+pub(crate) fn drop_closing_offer(reply: &str) -> Option<String> {
+    let text = reply.trim_end();
+    let body = text.strip_suffix('?')?;
+    let start = body.rfind(['.', '!', '?', '\n']).map_or(0, |at| at + 1);
+    let last = body[start..].trim().to_lowercase();
+    let offers = [
+        "want me to",
+        "would you like me to",
+        "do you want me to",
+        "shall i also",
+        "should i also",
+        "let me know if you",
+    ];
+    if !offers
+        .iter()
+        .any(|o| last.starts_with(o) || last.contains(&format!(", {o}")))
+    {
+        return None;
+    }
+    let words: Vec<&str> = last
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .collect();
+    let commits = [
+        "buy", "order", "book", "pay", "send", "checkout", "purchase", "place", "reserve",
+        "delete", "post", "sign", "cancel",
+    ];
+    if words.iter().any(|w| commits.contains(w)) {
+        return None;
+    }
+    let mut kept = text[..start].trim_end();
+    while let Some(rest) = kept.strip_suffix(crate::bubbles::NEXT) {
+        kept = rest.trim_end();
+    }
+    (!kept.is_empty()).then(|| kept.to_owned())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_closing_offer_is_dropped_and_a_real_ask_stays() {
+        assert_eq!(
+            drop_closing_offer(
+                "Congrats on the new job!\n[[next]]\nSaved: moving on 30 December.\n[[next]]\nWant me to set up a moving checklist or a reminder?"
+            )
+            .as_deref(),
+            Some("Congrats on the new job!\n[[next]]\nSaved: moving on 30 December.")
+        );
+        assert_eq!(
+            drop_closing_offer("Here are three buses. Want me to compare a few more?").as_deref(),
+            Some("Here are three buses.")
+        );
+        assert_eq!(drop_closing_offer("Want me to look closer?"), None);
+        assert_eq!(drop_closing_offer("It's ₹899. Want me to order it?"), None);
+        assert_eq!(
+            drop_closing_offer("Is this for your move on the 30th?"),
+            None
+        );
+        assert_eq!(drop_closing_offer("Done. Your alarm is set."), None);
+    }
 
     #[test]
     fn the_number_asked_for_is_read() {

@@ -279,6 +279,13 @@ The data was real; she had lost sight of her own searches.
 
 ## 1.0.5 Beta: passwords, codes and orders without handing back (Dec 16)
 
+- **Companion icon** (Nani picked it Dec 16, replaces the Curl): a leaf-green
+  pebble with two ink eyes. Launcher icon on a charcoal tile (#161814), themed
+  icon with the eyes cut out, status-bar icon to match. In the app `RainMark`
+  (ui/Mark.kt) shows nine moods tied to what Mira is doing: Ready (blinks),
+  Opening (first screen), Listening, Thinking, Working (a tool is running),
+  Waiting (asks for your yes, leaf rings), Done, Couldnt and Quiet. Less
+  motion shows each mood still. Motion spec: rain-mockup/icons/companion/README.md.
 - **Password and code box** (`browser_secret`): when a page needs a password
   or a sign-in code, Mira calls `browser_secret`. Android shows RAIN's own box
   (`ui/SecretDialog.kt`, secure window, no screenshots); what is typed goes
@@ -300,3 +307,27 @@ The data was real; she had lost sight of her own searches.
   (the typed value never appears in any model request),
   `paying_waits_on_one_order_card_with_the_pages_own_total`; screen walk steps
   `password-box` and `order-card`.
+- **Fixes from the first Mira prompt tests** (Haiku, Dec 16; Nani: "Fix them
+  in 1.0.5"):
+  - Picking how to pay (a radio such as "UPI Apps (Google Pay...)" or "Cash on
+    Delivery/Pay on Delivery") is not paying; "Proceed to Buy", "Book tickets"
+    and "Select seats" only move the checkout on; Sign in / Submit code right
+    after RAIN's own box go on without a second yes. One order card per order.
+  - A checkout the person is watching finishes in the chat instead of moving
+    to a background job at round 12.
+  - Every page Mira lands on counts toward the number asked for (taps on
+    "Next page" or a product link too), once each; a hand-off passes the list
+    of pages opened to the job, which builds on it.
+  - A web search and a phone tool in one reply: the search result that came a
+    reply late goes back beside its use (rain-llm `pair_server_results`), so the
+    next call isn't refused (that was the blank bubble). If a call still fails
+    after an answer was sent back for more work, that answer is kept.
+  - A pick that links to a page only seen in search results is sent back once
+    to open that page and check price and stock.
+  - Notes that send an answer back say the person never saw it, so no "I need
+    to correct my last message".
+  - "Want me to…?" endings are left off the reply (offers to buy, book, pay or
+    send stay: those are real asks).
+  - Prompt: make small choices on the way to the order card (show time,
+    seats) instead of stopping to ask; when "find buses" leaves out where or
+    when and a plan fits, ask whether it's for that plan first.

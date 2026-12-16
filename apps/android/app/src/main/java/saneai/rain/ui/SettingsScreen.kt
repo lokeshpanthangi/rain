@@ -447,7 +447,7 @@ fun SettingsContent(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                CurlMark(28.dp, motion = MarkMotion.Still, color = Rain.muted)
+                RainMark(28.dp, moving = false, color = Rain.muted)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Wordmark(size = 16)
                     Text("by sane.ai", color = Rain.muted, fontSize = 14.sp)

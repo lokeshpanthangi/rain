@@ -157,7 +157,7 @@ private fun Welcome(onStart: () -> Unit) {
                 .padding(horizontal = 24.dp, vertical = if (short) 12.dp else 20.dp),
         ) {
             Spacer(Modifier.weight(0.6f))
-            CurlMark(if (tiny) 52.dp else if (short) 64.dp else 80.dp, motion = MarkMotion.Idle)
+            RainMark(if (tiny) 52.dp else if (short) 64.dp else 80.dp, mood = Mood.Opening)
             Gap(if (short) 14.dp else 22.dp)
             Wordmark(size = if (short) 38 else 46)
             Gap(8.dp)

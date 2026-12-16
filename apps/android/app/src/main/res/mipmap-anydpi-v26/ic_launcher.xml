@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The Curl on the stone tile. The layers are pictures, not drawn shapes, so
+<!-- The Companion on the charcoal tile. The layers are pictures, not drawn shapes, so
      every screen that shows the icon (installers and Play Protect included)
      can read them; mipmap-*dpi also holds plain square and round pictures. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">

@@ -773,6 +773,18 @@ struct Host {
     /// puts straight into the page.
     typed_secret: Option<String>,
     page_filled: Mutex<Vec<String>>,
+    /// Pages the browser goes through in turn, as (address, text); each
+    /// command but a password or code moves on to the next one.
+    pages: Mutex<std::collections::VecDeque<(String, String)>>,
+    current: Mutex<Option<(String, String)>>,
+}
+
+fn pages(list: &[(&str, &str)]) -> Mutex<std::collections::VecDeque<(String, String)>> {
+    Mutex::new(
+        list.iter()
+            .map(|(u, p)| ((*u).to_owned(), (*p).to_owned()))
+            .collect(),
+    )
 }
 
 impl ToolHost for Host {
@@ -819,7 +831,7 @@ impl ToolHost for Host {
         texts
     }
     fn has_browser(&self) -> bool {
-        self.page.is_some()
+        self.page.is_some() || !self.pages.lock().expect("lock").is_empty()
     }
     fn location(&self) -> Option<GeoPoint> {
         self.here
@@ -831,12 +843,34 @@ impl ToolHost for Host {
         if let (BrowserCommand::Secret { .. }, Some(value)) = (&command, &self.typed_secret) {
             self.page_filled.lock().expect("lock").push(value.clone());
         }
+        let secret = matches!(command, BrowserCommand::Secret { .. });
+        let search = matches!(&command, BrowserCommand::Open { url } if url.starts_with("https://html.duckduckgo.com/"));
         self.browsed.lock().expect("lock").push(command);
         std::thread::sleep(std::time::Duration::from_millis(self.browse_ms));
+        let mut current = self.current.lock().expect("lock");
+        // RAIN's own search opens its results page, which isn't one of the pages.
+        if search {
+            return BrowserPage {
+                title: "Search".into(),
+                url: "https://html.duckduckgo.com/html/".into(),
+                snapshot: self.page.clone().unwrap_or_default(),
+                error: None,
+                held: false,
+            };
+        }
+        if !secret && let Some(next) = self.pages.lock().expect("lock").pop_front() {
+            *current = Some(next);
+        }
+        let (url, snapshot) = current.clone().unwrap_or_else(|| {
+            (
+                "https://shop.example/cart".into(),
+                self.page.clone().unwrap_or_default(),
+            )
+        });
         BrowserPage {
-            url: "https://shop.example/cart".into(),
-            title: "Cart".into(),
-            snapshot: self.page.clone().unwrap_or_default(),
+            title: url.rsplit('/').next().unwrap_or("").to_owned(),
+            url,
+            snapshot,
             error: None,
             held: false,
         }
@@ -3710,6 +3744,11 @@ fn an_ask_for_a_number_of_sites_is_held_to_it() {
                 [e3 link] Allen Solly crew sweater ₹1,299 -> https://shop.example/c";
     let host = Arc::new(Host {
         page: Some(page.into()),
+        pages: pages(&[
+            ("https://shop.example/a", page),
+            ("https://shop.example/b", page),
+            ("https://shop.example/c", page),
+        ]),
         ..Host::default()
     });
     let open = |u: &str| tool_call_reply("browser_open", &format!(r#"{{"url":"{u}"}}"#));
@@ -3992,4 +4031,361 @@ fn paying_waits_on_one_order_card_with_the_pages_own_total() {
             target: "e3".into()
         })
     );
+}
+
+#[test]
+fn a_cash_on_delivery_order_takes_one_tap_and_finishes_in_the_chat() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create").id;
+    let call =
+        |name: &str, args: &str| ("200 OK", "text/event-stream", tool_call_reply(name, args));
+    let mut replies = vec![
+        call("browser_open", r#"{"url":"https://shop.example/cart"}"#),
+        call("browser_tap", r#"{"ref":"e1"}"#),
+        call("browser_secret", r#"{"ref":"e1","kind":"password"}"#),
+        call("browser_tap", r#"{"ref":"e2"}"#),
+        call("browser_secret", r#"{"ref":"e1","kind":"code"}"#),
+        call("browser_tap", r#"{"text":"Submit code"}"#),
+        call("browser_tap", r#"{"ref":"e1"}"#),
+        call(
+            "browser_tap",
+            r#"{"text":"Cash on Delivery/Pay on Delivery"}"#,
+        ),
+        call("browser_read", "{}"),
+        call("browser_tap", r#"{"ref":"e5"}"#),
+        call("browser_read", "{}"),
+        call("browser_read", "{}"),
+        call(
+            "browser_tap",
+            r#"{"ref":"e1","order":{"item":"Steel bottle, 1 l","seller":"Hydra Store","total":"₹1,299.00"}}"#,
+        ),
+    ];
+    replies.push((
+        "200 OK",
+        "text/event-stream",
+        text_reply("Your order is placed, paying cash on delivery."),
+    ));
+    let (base, server) = serve_many(replies);
+    let payment = "## Payment method\n[e1 radio] Credit or debit card\n[e2 radio] Net Banking\n\
+        [e3 radio] UPI Apps (Google Pay, PhonePe, Paytm and more)\n\
+        [e4 radio] Cash on Delivery/Pay on Delivery\n[e5 button] Use this payment method";
+    let host = Arc::new(Host {
+        allow: true,
+        jobs_on: true,
+        typed_secret: Some("hunter2".into()),
+        pages: pages(&[
+            (
+                "https://shop.example/cart",
+                "## Cart\nSteel bottle, 1 l\n[e1 button] Proceed to Buy",
+            ),
+            (
+                "https://shop.example/signin",
+                "## Sign in\n[e1 textbox private] Password\n[e2 button] Sign in",
+            ),
+            (
+                "https://shop.example/mfa",
+                "## Two-Step Verification\n[e1 textbox private] Enter OTP\n[e2 button] Submit code",
+            ),
+            (
+                "https://shop.example/address",
+                "## Delivery address\n[e1 button] Deliver to this address",
+            ),
+            ("https://shop.example/payment", payment),
+            ("https://shop.example/payment", payment),
+            ("https://shop.example/payment", payment),
+            (
+                "https://shop.example/review",
+                "## Review\nSteel bottle, 1 l\nSold by: Hydra Store\nPaying with Cash on Delivery\nOrder Total: ₹1,299.00\n[e1 button] Place your order",
+            ),
+            (
+                "https://shop.example/review",
+                "## Review\nOrder Total: ₹1,299.00\n[e1 button] Place your order",
+            ),
+            (
+                "https://shop.example/review",
+                "## Review\nOrder Total: ₹1,299.00\n[e1 button] Place your order",
+            ),
+            ("https://shop.example/done", "## Order placed, thank you"),
+        ]),
+        ..Host::default()
+    });
+    let reply = core
+        .send_message(
+            chat,
+            "Order the steel bottle at https://shop.example/cart, cash on delivery".into(),
+            home_model(&base),
+            Arc::new(Collect::default()),
+            None,
+            Some(host.clone()),
+            vec![],
+        )
+        .expect("send");
+    let requests = server.join().expect("server");
+    // Fourteen steps, all in the chat: a checkout they watch isn't moved away.
+    assert_eq!(requests.len(), 14);
+    assert!(host.jobs.lock().expect("lock").is_empty());
+    assert!(
+        reply.text.contains("Your order is placed"),
+        "{}",
+        reply.text
+    );
+    // Proceed, Sign in, Submit code and picking cash on delivery need no yes:
+    // the one card is the order itself.
+    let asked = host.asked.lock().expect("lock");
+    assert_eq!(asked.len(), 1, "{asked:?}");
+    assert_eq!(asked[0].connection, "Order");
+    assert_eq!(asked[0].action, "Pay ₹1,299.00");
+    let browsed = host.browsed.lock().expect("lock");
+    assert!(browsed.contains(&BrowserCommand::Tap {
+        target: "text:Cash on Delivery/Pay on Delivery".into()
+    }));
+    assert_eq!(
+        browsed.last(),
+        Some(&BrowserCommand::Tap {
+            target: "e1".into()
+        })
+    );
+}
+
+#[test]
+fn sign_in_without_a_password_from_rains_box_still_asks() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create").id;
+    let (base, server) = serve_many(vec![
+        (
+            "200 OK",
+            "text/event-stream",
+            tool_call_reply("browser_open", r#"{"url":"https://shop.example/signin"}"#),
+        ),
+        (
+            "200 OK",
+            "text/event-stream",
+            tool_call_reply("browser_tap", r#"{"ref":"e2"}"#),
+        ),
+        ("200 OK", "text/event-stream", text_reply("Stopped.")),
+    ]);
+    let host = Arc::new(Host {
+        page: Some("## Sign in\n[e1 textbox private] Password\n[e2 button] Sign in".into()),
+        ..Host::default()
+    });
+    core.send_message(
+        chat,
+        "Sign me in at https://shop.example/signin".into(),
+        home_model(&base),
+        Arc::new(Collect::default()),
+        None,
+        Some(host.clone()),
+        vec![],
+    )
+    .expect("send");
+    server.join().expect("server");
+    let asked = host.asked.lock().expect("lock");
+    assert_eq!(asked.len(), 1);
+    assert_eq!(asked[0].connection, "Browser");
+}
+
+#[test]
+fn every_page_she_lands_on_counts_and_a_job_carries_them_on() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create").id;
+    // Open a list, then tap through: product pages and "Next page" count,
+    // reading the same page again doesn't.
+    let mut replies = vec![(
+        "200 OK",
+        "text/event-stream",
+        tool_call_reply(
+            "browser_open",
+            r#"{"url":"https://shop.example/list?page=1"}"#,
+        ),
+    )];
+    for _ in 0..10 {
+        replies.push((
+            "200 OK",
+            "text/event-stream",
+            tool_call_reply("browser_tap", r#"{"ref":"e1"}"#),
+        ));
+    }
+    replies.push((
+        "200 OK",
+        "text/event-stream",
+        tool_call_reply("browser_read", "{}"),
+    ));
+    let (base, server) = serve_many(replies);
+    let mut list: Vec<(String, String)> = vec![(
+        "https://shop.example/list?page=1".into(),
+        "[e1 link] Next page".into(),
+    )];
+    for i in 0..10 {
+        list.push((
+            format!("https://shop.example/p/{i}"),
+            "[e1 link] Next".into(),
+        ));
+    }
+    let host = Arc::new(Host {
+        jobs_on: true,
+        pages: Mutex::new(list.into()),
+        ..Host::default()
+    });
+    let reply = core
+        .send_message(
+            chat,
+            "Check 30 bottles at https://shop.example/list?page=1 and find the best".into(),
+            home_model(&base),
+            Arc::new(Collect::default()),
+            None,
+            Some(host.clone()),
+            vec![],
+        )
+        .expect("send");
+    server.join().expect("server");
+    assert!(
+        reply.text.contains("carrying on in the background"),
+        "{}",
+        reply.text
+    );
+    let id = host.jobs.lock().expect("lock")[0].clone();
+    let (base, server) = serve_many(vec![(
+        "200 OK",
+        "text/event-stream",
+        tool_call_reply("web_search", r#"{"query":"bottle reviews"}"#),
+    )]);
+    let _ = core.run_job(id, home_model(&base), None, host.clone());
+    let requests = server.join().expect("server");
+    // Eleven distinct pages, each counted once, handed to the job.
+    assert!(
+        requests[0].contains("Already checked in the chat: 0 searches, 11 pages opened."),
+        "{}",
+        requests[0]
+    );
+    assert!(
+        requests[0].contains("Pages already opened in the chat"),
+        "{}",
+        requests[0]
+    );
+    assert!(
+        requests[0].contains("https://shop.example/p/9"),
+        "{}",
+        requests[0]
+    );
+}
+
+#[test]
+fn a_pick_seen_only_in_search_results_is_opened_before_the_answer() {
+    // Seen in the prompt tests: the pick came from search snippets, no page opened.
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create").id;
+    let page = "[e1 link] Roadster wool sweater ₹899 -> https://shop.example/a\n\
+                [e2 link] HRX knit sweater ₹1,099 -> https://shop.example/b\n\
+                [e3 link] Allen Solly crew sweater ₹1,299 -> https://shop.example/c\n\
+                [e4 link] Woodland wool sweater ₹1,199 -> https://shop.example/d";
+    let host = Arc::new(Host {
+        page: Some(page.into()),
+        pages: pages(&[
+            ("https://shop.example/a", page),
+            ("https://shop.example/b", page),
+            ("https://shop.example/c", page),
+            ("https://shop.example/d", page),
+        ]),
+        ..Host::default()
+    });
+    let open = |u: &str| tool_call_reply("browser_open", &format!(r#"{{"url":"{u}"}}"#));
+    let ok = |body: String| ("200 OK", "text/event-stream", body);
+    let (base, server) = serve_many(vec![
+        ok(tool_call_reply("web_search", r#"{"query":"wool sweater"}"#)),
+        ok(open("https://shop.example/a")),
+        ok(open("https://shop.example/b")),
+        ok(open("https://shop.example/c")),
+        ok(tool_call_reply(
+            "web_search",
+            r#"{"query":"wool sweater reviews"}"#,
+        )),
+        ok(text_reply(
+            "Get the Woodland wool sweater, ₹1,199: https://shop.example/d",
+        )),
+        ok(open("https://shop.example/d")),
+        ok(text_reply(
+            "Get the Woodland wool sweater, ₹1,199 and in stock: https://shop.example/d",
+        )),
+    ]);
+    let listener = Arc::new(Collect::default());
+    let reply = core
+        .send_message(
+            chat,
+            "Find me a wool sweater, search at least 5 sites and find the best one".into(),
+            home_model(&base),
+            listener.clone(),
+            None,
+            Some(host.clone()),
+            vec![],
+        )
+        .expect("send");
+    let requests = server.join().expect("server");
+    assert_eq!(requests.len(), 8);
+    assert!(requests[6].contains("never opened"), "{}", requests[6]);
+    assert!(reply.text.contains("in stock"), "{}", reply.text);
+}
+
+#[test]
+fn a_closing_offer_to_do_more_is_left_off() {
+    // Seen in the prompt tests: "Want me to set up a moving checklist?"
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create").id;
+    let (base, server) = serve_many(vec![(
+        "200 OK",
+        "text/event-stream",
+        text_reply(
+            "Congrats on the new job!\n[[next]]\nSaved: moving on Wednesday 30 December.\n[[next]]\nWant me to set up a moving checklist?",
+        ),
+    )]);
+    let reply = core
+        .send_message(
+            chat,
+            "btw im moving to bangalore on dec 30th".into(),
+            home_model(&base),
+            Arc::new(Collect::default()),
+            None,
+            None,
+            vec![],
+        )
+        .expect("send");
+    server.join().expect("server");
+    assert!(!reply.text.contains("Want me to"), "{}", reply.text);
+    assert!(reply.text.contains("Saved: moving"), "{}", reply.text);
+}
+
+#[test]
+fn a_failed_call_after_a_sent_back_answer_keeps_that_answer() {
+    // Seen in the prompt tests: a blank bubble when the call after a
+    // sent-back answer failed.
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create").id;
+    let host = Arc::new(Host {
+        page: Some("[e1 link] Roadster wool sweater ₹899 -> https://shop.example/a".into()),
+        ..Host::default()
+    });
+    let (base, server) = serve_many(vec![
+        (
+            "200 OK",
+            "text/event-stream",
+            text_reply("The Roadster wool sweater at ₹899 looks best."),
+        ),
+        (
+            "400 Bad Request",
+            "application/json",
+            r#"{"error":{"message":"messages.1: tool use without a result"}}"#.into(),
+        ),
+    ]);
+    let reply = core
+        .send_message(
+            chat,
+            "Find me a wool sweater, search at least 5 sites and find the best one".into(),
+            home_model(&base),
+            Arc::new(Collect::default()),
+            None,
+            Some(host),
+            vec![],
+        )
+        .expect("send");
+    server.join().expect("server");
+    assert_eq!(reply.text, "The Roadster wool sweater at ₹899 looks best.");
 }

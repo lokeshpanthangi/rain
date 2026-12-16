@@ -229,7 +229,8 @@ pub(crate) fn save(db: &Connection, conversation_id: &str, seen: &Seen, now: i64
 pub(crate) const SEARCH_FIRST: &str = "[A check from RAIN, not from the person: they asked for \
 sources or the news, and nothing was searched or opened in this reply. Search now with your \
 search tool (or open the pages), then answer from what you found, with only those links. Keep \
-it short. Don't mention this note.]";
+it short. They haven't seen your answer above, so never mention, correct or apologise for it, \
+and don't mention this note.]";
 
 /// What one reply did with its tools: kept with the reply so later turns,
 /// and the chat's summary, still know what was searched, opened and made.
