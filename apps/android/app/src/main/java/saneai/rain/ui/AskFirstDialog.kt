@@ -69,7 +69,7 @@ private fun actionTitle(action: String): String =
     action.replace('_', ' ').replace('-', ' ').trim().replaceFirstChar { it.uppercase() }
 
 /**
- * One card before an order is placed: the item, the seller and the total,
+ * One card before an order is placed: the item, the seller, how they pay and the total,
  * read from the page and checked against it. Only a tap on Pay places it.
  */
 @Composable
@@ -79,6 +79,7 @@ private fun OrderCard(action: String, details: String, pay: () -> Unit, notNow: 
     val seller = lines.firstOrNull { it.startsWith("Sold by") || it == "Seller not shown" }
     val total = lines.firstOrNull { it.startsWith("Total ") }?.removePrefix("Total ")
     val site = lines.firstOrNull { it.startsWith("On ") }
+    val method = lines.firstOrNull { it.startsWith("Pay with ") }
     Surface(color = Rain.s1, shape = RoundedCornerShape(30.dp)) {
         Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             WaitsForYou()
@@ -92,6 +93,7 @@ private fun OrderCard(action: String, details: String, pay: () -> Unit, notNow: 
             ) {
                 Text(item, color = Rain.ink, fontSize = 17.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 seller?.let { Text(it, color = Rain.muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                method?.let { Text(it, color = Rain.muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 total?.let { Text(it, color = Rain.ink, fontWeight = Heavy, fontSize = 28.sp) }
             }
             Text("RAIN places the order only after you tap Pay.", color = Rain.ink2, fontSize = 14.sp)

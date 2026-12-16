@@ -789,42 +789,60 @@ fn names_method(text: &str) -> bool {
     })
 }
 
-/// True when the page shows how the person will pay, already chosen: a
-/// checked choice that names a way to pay, a masked card ("•••• 4242"), a
-/// UPI ID (name@bank) or a "Paying with" line.
+/// True when the page shows how the person will pay, already chosen.
 fn payment_chosen(snapshot: &str) -> bool {
-    snapshot.lines().any(|line| {
+    page_method(snapshot).is_some()
+}
+
+/// How the person will pay, as the page shows it chosen: a checked choice
+/// that names a way to pay, a masked card ("•••• 4242"), a UPI ID
+/// (name@bank) or a "Paying with" line. Read from the page's state, so it
+/// works for any site.
+fn page_method(snapshot: &str) -> Option<String> {
+    let clip = |t: &str| short(t.trim().trim_end_matches(['.', ',']).trim());
+    for line in snapshot.lines() {
         let lower = line.to_lowercase();
         if let Some(rest) = line.strip_prefix('[')
             && let Some((head, label)) = rest.split_once(']')
         {
             let flags: Vec<&str> = head.split_whitespace().skip(1).collect();
             if flags.contains(&"checked") && names_method(label) {
-                return true;
+                return Some(clip(label.split(" -> ").next().unwrap_or(label)));
             }
         }
-        let masked = ["••••", "****", "xxxx", "ending in", "ending with"]
-            .iter()
-            .any(|m| {
-                lower.match_indices(m).any(|(at, _)| {
-                    lower[at + m.len()..]
-                        .trim_start()
-                        .chars()
-                        .next()
-                        .is_some_and(|c| c.is_ascii_digit())
-                })
-            });
-        let upi_id = lower.split_whitespace().any(|w| {
+        for m in ["••••", "****", "xxxx", "ending in", "ending with"] {
+            for (at, _) in lower.match_indices(m) {
+                let after = lower[at + m.len()..].trim_start();
+                let digits: String = after.chars().take_while(char::is_ascii_digit).collect();
+                if !digits.is_empty() {
+                    return Some(format!("Card ending {digits}"));
+                }
+            }
+        }
+        for w in lower.split_whitespace() {
             let w = w.trim_matches(|c: char| !c.is_alphanumeric() && c != '@');
-            w.split_once('@').is_some_and(|(name, bank)| {
+            if w.split_once('@').is_some_and(|(name, bank)| {
                 !name.is_empty()
                     && !bank.is_empty()
                     && !bank.contains('.')
                     && bank.chars().all(|c| c.is_ascii_alphabetic())
-            })
-        });
-        masked || upi_id || lower.contains("paying with") || lower.contains("payment method:")
-    })
+            }) {
+                return Some(format!("UPI {w}"));
+            }
+        }
+        for lead in ["paying with", "payment method:"] {
+            if let Some(at) = lower.find(lead) {
+                let rest = &line[at + lead.len()..];
+                let rest = if rest.trim().is_empty() {
+                    "the chosen method"
+                } else {
+                    rest
+                };
+                return Some(clip(rest));
+            }
+        }
+    }
+    None
 }
 
 /// The digits of an amount, so "₹1,299.00" and "Rs. 1299" read the same.
@@ -845,9 +863,26 @@ fn on_page(page: &str, digits: &str) -> bool {
             .any(|run| !run.is_empty() && amount_digits(run) == digits)
 }
 
+/// True when the page offers ways to pay to pick from: choices that name one.
+fn offers_methods(snapshot: &str) -> bool {
+    snapshot.lines().any(|line| {
+        line.strip_prefix('[')
+            .and_then(|rest| rest.split_once(']'))
+            .is_some_and(|(head, label)| {
+                let role = head.split_whitespace().nth(1).unwrap_or("");
+                ["radio", "option", "menuitemradio", "tab"].contains(&role) && names_method(label)
+            })
+    })
+}
+
 /// The one card a pay or place-order tap waits on: the item, seller and
 /// total as the model read them, checked against the page itself.
-fn order_card(input: &Value, page: &str, site: &str) -> Result<ToolApproval, String> {
+fn order_card(
+    input: &Value,
+    page: &str,
+    site: &str,
+    known: Option<&str>,
+) -> Result<ToolApproval, String> {
     let order = &input["order"];
     let field = |k: &str| order[k].as_str().map(str::trim).unwrap_or("").to_owned();
     let (item, seller, total) = (field("item"), field("seller"), field("total"));
@@ -866,11 +901,37 @@ fn order_card(input: &Value, page: &str, site: &str) -> Result<ToolApproval, Str
              total it shows."
         ));
     }
+    // The card can come early, but it can't be approved until how they pay
+    // is picked: on the page, or named in `pay_with` when this page has no
+    // choice of it (it comes on the next one).
+    let method = match page_method(page).or_else(|| known.map(str::to_owned)) {
+        Some(m) => m,
+        None if offers_methods(page) => {
+            return Err(
+                "This tap may place the order, and the page doesn't show how they'll pay yet. \
+                 Pick the way to pay on this page first (the one they asked for, or the one \
+                 already saved), then tap again with `order`."
+                    .into(),
+            );
+        }
+        None => {
+            let given = field("pay_with");
+            if given.is_empty() {
+                return Err(
+                    "This tap may place the order, and the page doesn't show how they'll pay. \
+                     Tap again with `order` and `pay_with`: how they'll pay, as they said or as \
+                     the page says (like UPI or a saved card). RAIN shows it on the card."
+                        .into(),
+                );
+            }
+            short(&given)
+        }
+    };
     Ok(ToolApproval {
         connection: "Order".into(),
         action: format!("Pay {total}"),
         details: format!(
-            "{item}\n{}\nTotal {total}\nOn {site}",
+            "{item}\n{}\nPay with {method}\nTotal {total}\nOn {site}",
             if seller.is_empty() {
                 "Seller not shown".to_owned()
             } else {
@@ -995,7 +1056,8 @@ pub(crate) fn browser_tools() -> Vec<rain_llm::Tool> {
                         "properties": {
                             "item": { "type": "string" },
                             "seller": { "type": "string" },
-                            "total": { "type": "string", "description": "The total to pay, as the page shows it, like ₹1,299" }
+                            "total": { "type": "string", "description": "The total to pay, as the page shows it, like ₹1,299" },
+                            "pay_with": { "type": "string", "description": "How they'll pay, when the page doesn't show it chosen" }
                         }
                     }
                 }
@@ -1074,11 +1136,16 @@ pub(crate) struct Session {
     secret_on: String,
     /// A checkout the person is watching is under way.
     checkout: bool,
-    /// The order the person tapped Pay on: the site and the total's digits.
-    /// The checkout's next pay tap for that same total goes on without a
-    /// second card, once.
-    approved: Option<(String, String)>,
+    /// The order the person tapped Pay on: the site, the total's digits and
+    /// when. Later taps in that checkout go on without a second card until
+    /// the total changes (or [`APPROVAL_HOLDS`] passes).
+    approved: Option<(String, String, i64)>,
+    /// How they pay, as this checkout last showed it picked.
+    method: Option<String>,
 }
+
+/// How long their tap on Pay holds for the same checkout and total.
+const APPROVAL_HOLDS: i64 = 15 * 60;
 
 /// What a tap waits on before it happens.
 #[derive(Debug, PartialEq)]
@@ -1100,12 +1167,19 @@ fn only_edits(label: &str) -> bool {
         .split(|c: char| !c.is_alphanumeric())
         .find(|w| !w.is_empty())
         .unwrap_or("");
-    lower.chars().all(|c| !c.is_alphanumeric())
-        || [
-            "change", "edit", "apply", "remove", "delete", "back", "cancel", "close", "add",
-            "show", "view", "see", "hide", "details", "help", "update", "save",
-        ]
-        .contains(&first)
+    // An icon with no words may be the pay button itself (a big arrow, a
+    // tick): only a close, back, plus or minus mark is surely an edit.
+    if lower.chars().all(|c| !c.is_alphanumeric()) {
+        return !lower.is_empty()
+            && lower
+                .chars()
+                .all(|c| c.is_whitespace() || "×✕✖✗←‹<+−-–".contains(c));
+    }
+    [
+        "change", "edit", "apply", "remove", "delete", "back", "cancel", "close", "add", "show",
+        "view", "see", "hide", "details", "help", "update", "save",
+    ]
+    .contains(&first)
 }
 
 /// Picking commits to nothing; the button that sends the choice does.
@@ -1139,6 +1213,23 @@ fn goes_to_checkout(label: &str) -> bool {
     ]
     .iter()
     .any(|w| lower.contains(w))
+}
+
+/// Words on a button that carry a checkout forward. Only a backup: a page
+/// that shows the total and how they pay asks on any button.
+fn goes_on(label: &str) -> bool {
+    let lower = label.to_lowercase();
+    let first = lower
+        .split(|c: char| !c.is_alphanumeric())
+        .find(|w| !w.is_empty())
+        .unwrap_or("");
+    [
+        "continue", "next", "proceed", "confirm", "book", "buy", "complete", "finish", "submit",
+        "done", "ok", "reserve", "checkout",
+    ]
+    .contains(&first)
+        || lower.contains('→')
+        || lower.contains('›')
 }
 
 /// Buttons that send a password or code the person just typed in RAIN's own
@@ -1215,6 +1306,7 @@ impl Session {
                 // A new page opened by hand starts over: an earlier Pay
                 // doesn't carry to it.
                 self.approved = None;
+                self.method = None;
                 BrowserCommand::Open { url }
             }
             READ => BrowserCommand::Read,
@@ -1351,6 +1443,9 @@ impl Session {
             });
         }
         self.last = page.snapshot.clone();
+        if let Some(m) = page_method(&self.last) {
+            self.method = Some(m);
+        }
         self.url = page.url.clone();
         self.title = page.title.clone();
         if name == SECRET {
@@ -1415,6 +1510,18 @@ impl Session {
         if pays(label) || (a_button && !only_edits(label) && self.at_payment()) {
             return Ask::Order;
         }
+        // In a checkout, on a page with the amount, the button that goes on
+        // may be the one that pays (a ticket site's "Continue" with a saved
+        // UPI): the card comes early. A plain "Proceed to checkout" only
+        // moves on.
+        if a_button
+            && self.checkout
+            && shows_amount(&self.last)
+            && !goes_to_checkout(label)
+            && (goes_on(label) || (!label.chars().any(char::is_alphanumeric) && !only_edits(label)))
+        {
+            return Ask::Order;
+        }
         let moves_on = goes_to_checkout(label)
             || (!self.secret_on.is_empty() && self.secret_on == self.url && sends_secret(label));
         if !moves_on && asks_first(label) {
@@ -1439,6 +1546,11 @@ impl Session {
                 if goes_to_checkout(label) && !picks(flags) {
                     self.checkout = true;
                 }
+                // Picking a way to pay: the card names it, even when the
+                // last page no longer shows it.
+                if picks(flags) && names_method(label) {
+                    self.method = Some(short(label.trim()));
+                }
                 return Ok(());
             }
             Ask::Order => {
@@ -1455,14 +1567,18 @@ impl Session {
                 }
                 let here = site(&self.url());
                 // The order they tapped Pay on, a step later: same site, same
-                // total still on the page. Goes on once, without a second card.
-                if let Some((at, total)) = self.approved.take()
-                    && at == here
-                    && on_page(&self.last, &total)
-                {
-                    return Ok(());
+                // total still on the page. Their yes holds until the total
+                // changes; a new total needs a new card.
+                if let Some((at, total, when)) = self.approved.clone() {
+                    if at == here
+                        && on_page(&self.last, &total)
+                        && crate::now() - when < APPROVAL_HOLDS
+                    {
+                        return Ok(());
+                    }
+                    self.approved = None;
                 }
-                order_card(input, &self.last, &here)?
+                order_card(input, &self.last, &here, self.method.as_deref())?
             }
             Ask::Plain => ToolApproval {
                 connection: "Browser".into(),
@@ -1483,7 +1599,7 @@ impl Session {
         }
         if order {
             let total = input["order"]["total"].as_str().unwrap_or("");
-            self.approved = Some((site(&self.url()), amount_digits(total)));
+            self.approved = Some((site(&self.url()), amount_digits(total), crate::now()));
         }
         Ok(())
     }
@@ -1657,6 +1773,62 @@ mod tests {
             ..Session::default()
         };
         assert_eq!(plain.ask_for("Buy Now", &[]), Ask::None);
+    }
+
+    #[test]
+    fn an_icon_only_pay_button_and_a_ticket_sites_continue_get_the_order_card() {
+        // Seen in the prompt tests: a big arrow with no words, and District's
+        // "Continue" with a saved UPI, both placed orders with no card.
+        let pay_page = Session {
+            last: "# Payment\nTotal ₹640\nPaying with UPI nani@okaxis\n[e1 button] \n\
+                   [e2 button] →\n[e3 button] ×"
+                .into(),
+            ..Session::default()
+        };
+        assert_eq!(pay_page.ask_for("", &[]), Ask::Order);
+        assert_eq!(pay_page.ask_for("→", &[]), Ask::Order);
+        // A close mark only edits the order.
+        assert_eq!(pay_page.ask_for("×", &[]), Ask::None);
+        let tickets = Session {
+            last: "# Review booking\n2 tickets\nAmount payable ₹640\n[e1 button] Continue".into(),
+            checkout: true,
+            ..Session::default()
+        };
+        assert_eq!(tickets.ask_for("Continue", &[]), Ask::Order);
+        assert_eq!(tickets.ask_for("Proceed to checkout", &[]), Ask::None);
+        // Outside a checkout, Continue only moves on.
+        let browsing = Session {
+            last: tickets.last.clone(),
+            ..Session::default()
+        };
+        assert_eq!(browsing.ask_for("Continue", &[]), Ask::None);
+    }
+
+    #[test]
+    fn an_early_card_waits_until_how_they_pay_is_known() {
+        let order = |pay: &str| serde_json::json!({"order": {"item": "2 tickets", "total": "₹640", "pay_with": pay}});
+        // Choices on the page and none picked: pick one first.
+        let choices = "Amount payable ₹640\n[e1 radio] UPI\n[e2 radio] Credit or debit card\n\
+                       [e3 button] Continue";
+        let err = order_card(&order(""), choices, "district.in", None).expect_err("no method");
+        assert!(err.contains("Pick the way to pay"), "{err}");
+        // A method picked a step earlier is remembered.
+        let card = order_card(&order(""), choices, "district.in", Some("UPI")).expect("card");
+        assert!(card.details.contains("Pay with UPI"), "{}", card.details);
+        // No choices on this page: the model names it, or is asked to.
+        let bare = "Amount payable ₹640\n[e1 button] Continue";
+        let err = order_card(&order(""), bare, "district.in", None).expect_err("no method");
+        assert!(err.contains("pay_with"), "{err}");
+        let card = order_card(&order("Saved UPI"), bare, "district.in", None).expect("card");
+        assert!(
+            card.details.contains("Pay with Saved UPI"),
+            "{}",
+            card.details
+        );
+        // A method checked on the page wins.
+        let picked = "Amount payable ₹640\n[e1 radio checked] UPI\n[e2 radio] Card";
+        let card = order_card(&order(""), picked, "district.in", None).expect("card");
+        assert!(card.details.contains("Pay with UPI"), "{}", card.details);
     }
 
     #[test]

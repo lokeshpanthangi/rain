@@ -4013,7 +4013,7 @@ fn paying_waits_on_one_order_card_with_the_pages_own_total() {
         tool_call_reply(
             "browser_tap",
             &format!(
-                r#"{{"ref":"e3","order":{{"item":"Steel bottle, 1 l","seller":"Hydra Store","total":"{total}"}}}}"#
+                r#"{{"ref":"e3","order":{{"item":"Steel bottle, 1 l","seller":"Hydra Store","total":"{total}","pay_with":"UPI"}}}}"#
             ),
         )
     };
@@ -4058,6 +4058,11 @@ fn paying_waits_on_one_order_card_with_the_pages_own_total() {
     assert_eq!(asked[0].connection, "Order");
     assert_eq!(asked[0].action, "Pay ₹1,299.00");
     assert!(asked[0].details.contains("Steel bottle, 1 l"));
+    assert!(
+        asked[0].details.contains("Pay with UPI"),
+        "{}",
+        asked[0].details
+    );
     assert!(asked[0].details.contains("Sold by Hydra Store"));
     assert!(asked[0].details.contains("On shop.example"));
     let browsed = host.browsed.lock().expect("lock");
@@ -4067,6 +4072,59 @@ fn paying_waits_on_one_order_card_with_the_pages_own_total() {
             target: "e3".into()
         })
     );
+}
+
+#[test]
+fn their_yes_on_the_order_card_holds_while_the_total_stays_the_same() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create");
+    let (base, server) = serve_many(vec![
+        (
+            "200 OK",
+            "text/event-stream",
+            tool_call_reply("browser_open", r#"{"url":"https://shop.example/cart"}"#),
+        ),
+        (
+            "200 OK",
+            "text/event-stream",
+            tool_call_reply(
+                "browser_tap",
+                r#"{"ref":"e3","order":{"item":"Steel bottle, 1 l","total":"₹1,299","pay_with":"UPI"}}"#,
+            ),
+        ),
+        // The page asks once more (a confirm step): same total, no new card.
+        (
+            "200 OK",
+            "text/event-stream",
+            tool_call_reply("browser_tap", r#"{"ref":"e3"}"#),
+        ),
+        ("200 OK", "text/event-stream", text_reply("Ordered.")),
+    ]);
+    let host = Arc::new(Host {
+        page: Some("# Checkout\nSteel bottle, 1 l\nTotal ₹1,299\n[e3 button] Place order".into()),
+        allow: true,
+        ..Host::default()
+    });
+    core.send_message(
+        chat.id,
+        "Buy the steel bottle at https://shop.example/cart".into(),
+        home_model(&base),
+        Arc::new(Collect::default()),
+        None,
+        Some(host.clone()),
+        vec![],
+    )
+    .expect("send");
+    server.join().expect("server");
+    assert_eq!(host.asked.lock().expect("lock").len(), 1);
+    let taps = host
+        .browsed
+        .lock()
+        .expect("lock")
+        .iter()
+        .filter(|c| matches!(c, BrowserCommand::Tap { .. }))
+        .count();
+    assert_eq!(taps, 2);
 }
 
 #[test]
