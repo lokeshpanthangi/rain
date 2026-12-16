@@ -102,7 +102,7 @@ times, and a test passes only if all three pass. Runs go in parallel
 (`--jobs`, 8 in CI).
 
 **Hidden set.** A second set of tests lives only as `hidden.sealed`,
-encrypted to a key that the workflow derives from the eval secret, so it
+encrypted to a key that the workflow derives from the RAIN_EVAL_OPENAI_KEY secret (since 16 Dec), so it
 can't be read from the repo or this branch. CI opens it into a temp file,
 runs it with `--hidden`, and deletes it. The report shows hidden tests only
 as H01, H02… with pass or fail and a short reason, and the JSON leaves them

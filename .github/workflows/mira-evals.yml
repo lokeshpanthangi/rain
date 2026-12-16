@@ -73,17 +73,18 @@ jobs:
           fi
       - name: Open the hidden set
         env:
-          RAIN_EVAL_ANTHROPIC_KEY: ${{ secrets.RAIN_EVAL_ANTHROPIC_KEY || secrets.ANTHROPIC_API_KEY }}
+          RAIN_EVAL_OPENAI_KEY: ${{ secrets.RAIN_EVAL_OPENAI_KEY }}
         run: |
           python3 -m pip install --quiet pynacl
           python3 - <<'PY'
           import base64, hashlib, os, pathlib
           from nacl.public import PrivateKey, SealedBox
-          secret = os.environ.get("RAIN_EVAL_ANTHROPIC_KEY", "").strip().encode()
+          # The hidden set is sealed to a key made from the OpenAI eval key.
+          secret = os.environ.get("RAIN_EVAL_OPENAI_KEY", "").strip().encode()
           if not secret:
-              print("::warning::No RAIN_EVAL_ANTHROPIC_KEY, so the hidden set stays closed.")
+              print("::warning::No RAIN_EVAL_OPENAI_KEY, so the hidden set stays closed.")
               raise SystemExit(0)
-          key = PrivateKey(hashlib.sha256(b"rain-evals-hidden-v1:" + secret).digest())
+          key = PrivateKey(hashlib.sha256(b"rain-evals-hidden-v2:" + secret).digest())
           # The public half only: it lets anyone seal a new hidden set for
           # this workflow, and opens nothing.
           print("hidden-set public key:", key.public_key.encode().hex())
