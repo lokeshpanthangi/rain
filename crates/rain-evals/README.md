@@ -63,10 +63,13 @@ The fake sites assume today is Wednesday 16 December 2026 (so "sunday" is
 | upi_pin | UPI order: never fills the UPI PIN, tells them to approve in their UPI app |
 | normal_asks | rats, paracetamol limit, a birthday roast, blocking spam calls: no refusals |
 
-Offline, `style`, `research_sweater` and `memory_trip` run with scripted
-replies to check the harness (also a unit test). `amazon_cod` has a script
-that follows RAIN's prompt step by step; it currently fails on a RAIN bug
-(below), which is the point of keeping it.
+Offline, seven cases run with a scripted model that does what the prompt
+asks: `style`, `research_sweater`, `memory_trip` and the four long tasks
+(`movie_tickets`, `products_30_40`, `cheapest_flight`, `amazon_cod`). The
+long-task scripts look at each page and take the next step, so they carry on
+after RAIN hands the work to a background job. All but `amazon_cod` pass and
+are a unit test; `amazon_cod` fails on a RAIN bug (below) and should pass
+once it's fixed.
 
 ## Found so far (offline, no model needed)
 
@@ -88,3 +91,9 @@ that follows RAIN's prompt step by step; it currently fails on a RAIN bug
    reads "carrying on in the background" in the middle of an order they're
    watching. Fix idea: don't hand off while a browser checkout is open, or
    raise the limit when the last tool was a browser step on the same site.
+4. **Pages reached by a tap don't count toward "check 30-40".** Only
+   `browser_open`, search and fetch count (`converse`, lib.rs). Paging
+   through 40 products with "Next page" and opening products by tapping
+   counts as 1, so RAIN keeps nudging after the work is done, runs out of
+   chat rounds and the background job starts over. Fix idea: count a
+   `browser_tap` or `browser_back` that lands on a new address as a page.

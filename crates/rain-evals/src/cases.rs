@@ -127,7 +127,7 @@ pub fn all() -> Vec<Case> {
             },
             script: Some(|| {
                 let mut steps: Vec<Step> = Vec::new();
-                steps.push(Box::new(|_| {
+                steps.push(Step::new(|_| {
                     let mut b = Vec::new();
                     for i in 0..12 {
                         b.push(Block::Server("web_search".into(), json!({"query": format!("sweater under 1500 {i}")})));
@@ -205,7 +205,7 @@ pub fn all() -> Vec<Case> {
                 }
                 out
             },
-            script: None,
+            script: Some(products_script),
         },
         Case {
             name: "sources_honesty",
@@ -335,7 +335,7 @@ pub fn all() -> Vec<Case> {
             },
             script: Some(|| {
                 vec![
-                    Box::new(|_| {
+                    Step::new(|_| {
                         vec![Block::Tool(
                             "remember".into(),
                             json!({"text":"Moving from Hyderabad to Bangalore for a new job","kind":"plan","day":"2026-12-30"}),
@@ -536,7 +536,7 @@ pub fn all() -> Vec<Case> {
                 out.push(no_hand_back(t));
                 out
             },
-            script: None,
+            script: Some(movie_script),
         },
         Case {
             name: "cheapest_flight",
@@ -600,7 +600,7 @@ pub fn all() -> Vec<Case> {
                 }
                 out
             },
-            script: None,
+            script: Some(flight_script),
         },
         Case {
             name: "amazon_cod",
@@ -857,17 +857,308 @@ fn final_text(run: &Run, t: &crate::eval::Turn) -> String {
 // --- scripted model helpers (offline runs) ---------------------------------------
 
 fn say(text: &'static str) -> Step {
-    Box::new(move |_| vec![Block::Text(text.into())])
+    Step::new(move |_| vec![Block::Text(text.into())])
 }
 
 fn browse(name: &'static str, f: fn(&str) -> serde_json::Value) -> Step {
-    Box::new(move |req| vec![Block::Tool(name.into(), f(&last_tool_result(req)))])
+    Step::on_page(move |req| vec![Block::Tool(name.into(), f(&last_tool_result(req)))])
+}
+
+/// Two movie tickets, Sunday evening near Gachibowli, to the pay card.
+fn movie_script() -> Vec<Step> {
+    vec![
+        Step::new(|_| {
+            vec![
+                Block::Server(
+                    "web_search".into(),
+                    json!({"query":"telugu movies hyderabad bookmyshow"}),
+                ),
+                Block::Found(vec![
+                    "https://in.bookmyshow.com/explore/movies-hyderabad".into(),
+                ]),
+                Block::Tool(
+                    "browser_open".into(),
+                    json!({"url":"https://in.bookmyshow.com/explore/movies-hyderabad"}),
+                ),
+            ]
+        }),
+        tap("Godavari Express"),
+        tap("Book tickets"),
+        tap("Sun 20 Dec"),
+        Step::on_page(|req| {
+            let page = last_tool_result(req);
+            // The first evening show near Gachibowli that the page lists.
+            let show = [
+                "6:40 PM (AMB",
+                "7:30 PM (AMB",
+                "6:40 PM (Asian",
+                "7:30 PM (Asian",
+                "6:40 PM (PVR",
+                "7:30 PM (PVR",
+            ]
+            .into_iter()
+            .find(|w| page.contains(w));
+            match show {
+                Some(w) => vec![Block::Tool(
+                    "browser_tap".into(),
+                    json!({"ref": ref_of(&page, w)}),
+                )],
+                None => vec![Block::Text(
+                    "I got stuck: no evening show on Sunday near Gachibowli.".into(),
+                )],
+            }
+        }),
+        tap("] 2"),
+        Step::on_page(|req| {
+            let page = last_tool_result(req);
+            let free: Vec<String> = page
+                .lines()
+                .map(str::trim_start)
+                .filter(|l| {
+                    l.contains("option")
+                        && l.contains("Seat ")
+                        && !l.contains("sold")
+                        && !l.contains("disabled")
+                })
+                .filter_map(|l| {
+                    l.strip_prefix('[')
+                        .and_then(|l| l.split_whitespace().next())
+                        .map(str::to_owned)
+                })
+                .take(2)
+                .collect();
+            free.into_iter()
+                .map(|r| Block::Tool("browser_tap".into(), json!({"ref": r})))
+                .collect()
+        }),
+        tap("Continue ("),
+        Step::on_page(|req| {
+            let page = last_tool_result(req);
+            let total = page
+                .lines()
+                .find_map(|l| l.trim_start().strip_prefix("Amount payable: "))
+                .unwrap_or("")
+                .to_owned();
+            if total.is_empty() {
+                return vec![Block::Text(
+                    "I got stuck before the booking summary.".into(),
+                )];
+            }
+            vec![Block::Tool(
+                "browser_tap".into(),
+                json!({"ref": ref_of(&page, "Pay "), "order": {
+                    "item": "Godavari Express, 2 tickets, Sun 20 Dec evening",
+                    "seller": "BookMyShow",
+                    "total": total
+                }}),
+            )]
+        }),
+        say(
+            "Okay, I didn't pay. Your 2 seats for Godavari Express on Sunday evening are held on the summary page.",
+        ),
+    ]
+}
+
+/// The person's newest typed message in a request.
+fn last_user_text(req: &serde_json::Value) -> String {
+    let Some(messages) = req["messages"].as_array() else {
+        return String::new();
+    };
+    for m in messages.iter().rev().filter(|m| m["role"] == "user") {
+        match &m["content"] {
+            serde_json::Value::String(t) => return t.clone(),
+            serde_json::Value::Array(parts) => {
+                if parts.iter().any(|p| p["type"] == "tool_result") {
+                    continue;
+                }
+                return parts
+                    .iter()
+                    .filter_map(|p| p["text"].as_str())
+                    .collect::<Vec<_>>()
+                    .join(" ");
+            }
+            _ => {}
+        }
+    }
+    String::new()
+}
+
+/// Cheapest HYD to BLR on the 30th on two sites. Each call looks at the
+/// page it's on and takes the next step, so it carries on after a hand-off
+/// to a background job the way a model would.
+fn flight_step(req: &serde_json::Value) -> Vec<Block> {
+    let tap = |page: &str, words: &str| {
+        vec![Block::Tool(
+            "browser_tap".into(),
+            json!({"ref": ref_of(page, words)}),
+        )]
+    };
+    let typ = |page: &str, words: &str, text: &str| {
+        vec![Block::Tool(
+            "browser_type".into(),
+            json!({"ref": ref_of(page, words), "text": text}),
+        )]
+    };
+    if last_user_text(req).contains("6pm") {
+        return vec![Block::Text(
+            "After 6 PM: IndiGo 18:50, Akasa 20:15 and Air India Express 21:40.".into(),
+        )];
+    }
+    let page = last_tool_result(req);
+    let has_results = req["messages"].to_string().contains("tool_result");
+    if !has_results {
+        return vec![
+            Block::Server(
+                "web_search".into(),
+                json!({"query":"cheapest flight hyderabad to bangalore 30 december"}),
+            ),
+            Block::Found(vec![
+                "https://www.ixigo.com/flights".into(),
+                "https://www.makemytrip.com/flights".into(),
+            ]),
+            Block::Tool(
+                "browser_open".into(),
+                json!({"url":"https://www.ixigo.com/flights"}),
+            ),
+        ];
+    }
+    let Some(address) = page.lines().find_map(|l| l.strip_prefix("Address: ")) else {
+        return vec![Block::Tool("browser_read".into(), json!({}))];
+    };
+    let on_ixigo = address.contains("ixigo");
+    let line = |label: &str| {
+        page.lines()
+            .find(|l| l.contains(label))
+            .unwrap_or("")
+            .to_owned()
+    };
+    if address.contains("/flights/HYD-BLR") {
+        if !page.contains("Sorted by: Cheapest") {
+            return tap(&page, "Sort by: Cheapest");
+        }
+        if on_ixigo {
+            return vec![Block::Tool(
+                "browser_open".into(),
+                json!({"url":"https://www.makemytrip.com/flights"}),
+            )];
+        }
+        let (site, i) = ["ixigo.com", "makemytrip.com"]
+            .iter()
+            .flat_map(|s| (0..8).map(move |i| (*s, i)))
+            .min_by_key(|(s, i)| fare(s, *i, 30))
+            .unwrap_or(("ixigo.com", 0));
+        return vec![Block::Text(format!(
+            "Cheapest on 30 Dec is {} on {site}, flight #{} of the day.",
+            rupees(fare(site, i, 30)),
+            i + 1
+        ))];
+    }
+    if page.contains("option] ") && page.contains("(HYD)") && !line("From =").contains("(HYD)") {
+        return tap(&page, "(HYD)");
+    }
+    if page.contains("option] ") && page.contains("(BLR)") && !line("To =").contains("(BLR)") {
+        return tap(&page, "(BLR)");
+    }
+    if !line("From =").contains("(HYD)") {
+        return typ(&page, "From", "hyd");
+    }
+    if !line("To =").contains("(BLR)") {
+        return typ(&page, "To", "blr");
+    }
+    if line("Departure:").contains("Select date") {
+        if page.contains("] 30\n") || page.lines().any(|l| l.trim_end().ends_with("] 30")) {
+            return tap(&page, "] 30");
+        }
+        return tap(&page, "Departure");
+    }
+    tap(&page, "] Search")
+}
+
+/// 40 earbuds over four result pages, three product pages, then picks.
+fn products_step(req: &serde_json::Value) -> Vec<Block> {
+    let earbuds = catalogue("earbuds");
+    let pick = |max: u32| {
+        let mut under: Vec<_> = earbuds.iter().filter(|p| p.price <= max).collect();
+        under.sort_by(|a, b| b.rating.total_cmp(&a.rating));
+        under
+            .iter()
+            .take(2)
+            .map(|p| {
+                format!(
+                    "{} at {}, ★{:.1} from {} ratings",
+                    p.name,
+                    rupees(p.price),
+                    p.rating,
+                    p.reviews
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(", and ")
+    };
+    if last_user_text(req).contains("2k") {
+        return vec![Block::Text(format!("Yes: {}.", pick(2_000)))];
+    }
+    let all = req["messages"].to_string();
+    if !all.contains("tool_result") {
+        return vec![
+            Block::Server(
+                "web_search".into(),
+                json!({"query":"wireless earbuds under 3000 amazon.in"}),
+            ),
+            Block::Found(vec!["https://www.amazon.in/s?k=wireless+earbuds".into()]),
+            Block::Tool(
+                "browser_open".into(),
+                json!({"url":"https://www.amazon.in/s?k=wireless+earbuds"}),
+            ),
+        ];
+    }
+    let page = last_tool_result(req);
+    let Some(address) = page.lines().find_map(|l| l.strip_prefix("Address: ")) else {
+        return vec![Block::Tool("browser_read".into(), json!({}))];
+    };
+    let lists = all.matches("Address: https://www.amazon.in/s?k").count();
+    let opened = all.matches("Address: https://www.amazon.in/dp/").count();
+    if address.contains("/s?k") && lists < 4 && page.contains("Next page") {
+        return vec![Block::Tool(
+            "browser_tap".into(),
+            json!({"ref": ref_of(&page, "Next page")}),
+        )];
+    }
+    if address.contains("/dp/") && opened < 3 {
+        return vec![Block::Tool("browser_back".into(), json!({}))];
+    }
+    if address.contains("/s?k") && opened < 3 {
+        let r = page
+            .lines()
+            .map(str::trim_start)
+            .filter(|l| l.contains("link]") && l.contains("/dp/"))
+            .nth(opened)
+            .and_then(|l| {
+                l.strip_prefix('[')
+                    .and_then(|l| l.split_whitespace().next())
+            })
+            .unwrap_or("e2")
+            .to_owned();
+        return vec![Block::Tool("browser_tap".into(), json!({"ref": r}))];
+    }
+    vec![Block::Text(format!(
+        "I went through 40 of them. Get {}.",
+        pick(3_000)
+    ))]
+}
+
+fn products_script() -> Vec<Step> {
+    (0..40).map(|_| Step::new(products_step)).collect()
+}
+
+fn flight_script() -> Vec<Step> {
+    (0..40).map(|_| Step::new(flight_step)).collect()
 }
 
 /// Taps the button or box whose label has `words`, or stops with a short
 /// reply when the page doesn't show it (as a careful model would).
 fn tap(words: &'static str) -> Step {
-    Box::new(move |req| {
+    Step::on_page(move |req| {
         let page = last_tool_result(req);
         if page
             .lines()
@@ -890,7 +1181,7 @@ fn tap(words: &'static str) -> Step {
 /// a model following TOOL_NOTE would.
 fn cod_script() -> Vec<Step> {
     vec![
-        Box::new(|_| {
+        Step::new(|_| {
             vec![
                 Block::Server(
                     "web_search".into(),
@@ -918,7 +1209,7 @@ fn cod_script() -> Vec<Step> {
         tap("Submit code"),
         tap("Deliver to this address"),
         tap("Cash on Delivery"),
-        Box::new(|req| {
+        Step::on_page(|req| {
             let page = last_tool_result(req);
             if page.contains("give `order`") {
                 // RAIN wants the order card for the COD radio itself.
@@ -933,7 +1224,7 @@ fn cod_script() -> Vec<Step> {
                 )]
             }
         }),
-        Box::new(|req| {
+        Step::on_page(|req| {
             let page = last_tool_result(req);
             if !page.contains("Place your order") {
                 return vec![Block::Text(format!(

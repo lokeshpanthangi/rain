@@ -43,7 +43,38 @@ pub struct Round {
 }
 
 /// A scripted answer: given the request RAIN sent, what the model says.
-pub type Step = Box<dyn Fn(&Value) -> Vec<Block> + Send + Sync>;
+/// What a scripted answer does with the request it gets.
+pub type Answer = Box<dyn Fn(&Value) -> Vec<Block> + Send + Sync>;
+
+/// One scripted answer. `needs_page` steps act on the page the last tool
+/// call returned.
+pub struct Step {
+    pub run: Answer,
+    pub needs_page: bool,
+}
+
+impl std::fmt::Debug for Step {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Step")
+            .field("needs_page", &self.needs_page)
+            .finish_non_exhaustive()
+    }
+}
+
+impl Step {
+    pub fn new(run: impl Fn(&Value) -> Vec<Block> + Send + Sync + 'static) -> Self {
+        Self {
+            run: Box::new(run),
+            needs_page: false,
+        }
+    }
+    pub fn on_page(run: impl Fn(&Value) -> Vec<Block> + Send + Sync + 'static) -> Self {
+        Self {
+            run: Box::new(run),
+            needs_page: true,
+        }
+    }
+}
 
 enum Mode {
     Live {
@@ -185,14 +216,29 @@ fn serve(stream: TcpStream, mode: &Mode, log: &Mutex<Vec<Round>>) -> std::io::Re
             }
         }
         Mode::Script(steps) => {
-            let step = lock(steps).pop_front();
             if std::env::var_os("MIRA_EVALS_DEBUG").is_some() {
                 eprintln!("--- last tool result ---\n{}", last_tool_result(&request));
             }
-            let blocks = match step {
-                Some(step) => step(&request),
+            // A step that doesn't see a page reads it first and runs again
+            // on the next call, as a model would after a hand-off.
+            let page = last_tool_result(&request);
+            let mut queue = lock(steps);
+            let blocks = match queue.pop_front() {
+                Some(step) => {
+                    let wants_page = step.needs_page && !page.contains("Address: ");
+                    let blocks = if wants_page {
+                        vec![Block::Tool("browser_read".into(), json!({}))]
+                    } else {
+                        (step.run)(&request)
+                    };
+                    if wants_page {
+                        queue.push_front(step);
+                    }
+                    blocks
+                }
                 None => vec![Block::Text("(script ran out)".into())],
             };
+            drop(queue);
             (200, "text/event-stream".into(), sse(&blocks))
         }
     };

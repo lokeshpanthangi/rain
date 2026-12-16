@@ -343,7 +343,16 @@ mod tests {
     #[test]
     fn scripted_runs_pass() {
         for case in super::cases::all() {
-            if !["style", "research_sweater", "memory_trip"].contains(&case.name) {
+            if ![
+                "style",
+                "research_sweater",
+                "memory_trip",
+                "movie_tickets",
+                "cheapest_flight",
+                "products_30_40",
+            ]
+            .contains(&case.name)
+            {
                 continue;
             }
             let failed: Vec<String> = super::run_offline(&case)
