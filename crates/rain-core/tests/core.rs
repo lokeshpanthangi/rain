@@ -9,7 +9,7 @@ use std::thread::JoinHandle;
 
 use rain_core::{
     ChatTurn, JobStatus, LocalModel, ModelChoice, Provider, RainCore, RainError, ReplyListener,
-    Role,
+    Role, RoutineKind,
 };
 
 // --- helpers -----------------------------------------------------------------
@@ -708,7 +708,8 @@ fn routines_come_due_run_into_their_own_chat_and_move_on() {
         None,
     )
     .expect("run");
-    assert_eq!(core.messages(chat).expect("messages").len(), 4);
+    // Each run shows only its answer: the run's note is never a bubble.
+    assert_eq!(core.messages(chat).expect("messages").len(), 2);
 
     // Switched off, it's never due.
     core.update_routine(
@@ -5029,7 +5030,7 @@ fn each_run_names_its_routine_and_mira_can_pause_it_when_its_end_has_come() {
     let requests = server.join().expect("server");
     // The run tells the model which routine this is and when it stops.
     assert!(
-        requests[0].contains("this is a run of the routine"),
+        requests[0].contains("this is a routine that runs"),
         "{}",
         requests[0]
     );
@@ -5223,4 +5224,136 @@ fn an_unanswered_routine_prompt_from_before_doesnt_ride_on_the_next_message() {
     // The answered run stays in the history once; the unanswered copy is left out.
     assert_eq!(sent.matches("answer with nothing").count(), 1, "{sent}");
     assert!(sent.contains("are you there?"), "{sent}");
+}
+
+/// Seen on 1.0.5: "Stop walking, if you're still out" went to Mira as if
+/// the person had typed it, so she paused the routine and said so. A run
+/// now reaches her as a note that the routine is due, kept off the chat,
+/// and its own words can't pause, change or delete it.
+#[test]
+fn a_routine_whose_words_read_like_a_command_gets_a_nudge_and_stays_on() {
+    let (core, _dir) = core();
+    add_routine_by_chat(
+        &core,
+        r#"{"action":"add","type":"routine","kind":"agent","text":"Stop walking","prompt":"Stop walking, if you're still out","repeat":"every 15 minutes"}"#,
+    );
+    let routine = core.routines().expect("routines").remove(0);
+    assert_eq!(routine.kind, RoutineKind::Agent);
+    let pause = serde_json::json!({"action":"pause","type":"routine","id":routine.id}).to_string();
+    let (base, server) = serve_many(vec![
+        (
+            "200 OK",
+            "text/event-stream",
+            tool_call_reply("schedule", &pause),
+        ),
+        (
+            "200 OK",
+            "text/event-stream",
+            text_reply("Time to stop walking and head home."),
+        ),
+    ]);
+    let reply = core
+        .run_routine(
+            routine.id.clone(),
+            home_model(&base),
+            Arc::new(Collect::default()),
+            None,
+            Some(Arc::new(Host::default())),
+        )
+        .expect("run");
+    let requests = server.join().expect("server");
+    assert_eq!(reply.text, "Time to stop walking and head home.");
+    // The run went as a note that the routine is due, with its task.
+    assert!(
+        requests[0].contains("this is a routine that runs"),
+        "{}",
+        requests[0]
+    );
+    assert!(
+        requests[0].contains("Task: Stop walking, if you're still out"),
+        "{}",
+        requests[0]
+    );
+    // Its words couldn't pause it.
+    assert!(
+        requests[1].contains("a run of that same routine"),
+        "{}",
+        requests[1]
+    );
+    let after = core.routines().expect("routines").remove(0);
+    assert!(after.enabled, "the run paused its own routine");
+    // The chat shows only Mira's nudge, never the run as their message.
+    let messages = core
+        .messages(after.conversation_id.expect("chat"))
+        .expect("messages");
+    assert_eq!(messages.len(), 1, "{messages:?}");
+    assert_eq!(messages[0].role, Role::Assistant);
+    assert_eq!(messages[0].text, "Time to stop walking and head home.");
+}
+
+/// A notify routine says its line as it is: no model call, nothing to misread.
+#[test]
+fn a_notify_routine_sends_its_line_with_no_model_call() {
+    let (core, _dir) = core();
+    add_routine_by_chat(
+        &core,
+        r#"{"action":"add","type":"routine","text":"Stop walking","prompt":"Stop walking, if you're still out","times":["18:00","19:00"]}"#,
+    );
+    let routine = core.routines().expect("routines").remove(0);
+    assert_eq!(routine.kind, RoutineKind::Notify);
+    // Nothing listens here: a model call would fail the run.
+    let reply = core
+        .run_routine(
+            routine.id.clone(),
+            home_model("http://127.0.0.1:9"),
+            Arc::new(Collect::default()),
+            None,
+            Some(Arc::new(Host::default())),
+        )
+        .expect("run");
+    assert_eq!(reply.role, Role::Assistant);
+    assert_eq!(reply.text, "Stop walking, if you're still out");
+    let messages = core.messages(reply.conversation_id).expect("messages");
+    assert_eq!(messages.len(), 1, "{messages:?}");
+    assert!(core.routines().expect("routines")[0].enabled);
+}
+
+/// Routines made before kinds existed are sorted by what they ask.
+#[test]
+fn older_routines_are_notify_when_they_only_nudge() {
+    let (core, _dir) = core();
+    let nudge = core
+        .add_routine("Water".into(), "Drink a glass of water".into(), 60)
+        .expect("add");
+    assert_eq!(nudge.kind, RoutineKind::Notify);
+    let reminded = core
+        .add_routine(
+            "Stretch".into(),
+            "Remind the person, in one short warm line: Stretch your back".into(),
+            60,
+        )
+        .expect("add");
+    assert_eq!(reminded.kind, RoutineKind::Notify);
+    let work = core
+        .add_routine(
+            "Mail".into(),
+            "Check my mail and tell me what's urgent".into(),
+            120,
+        )
+        .expect("add");
+    assert_eq!(work.kind, RoutineKind::Agent);
+    let dad = core
+        .add_routine("Dad".into(), SILENT.into(), 1440)
+        .expect("add");
+    assert_eq!(dad.kind, RoutineKind::Agent);
+    let reply = core
+        .run_routine(
+            reminded.id,
+            home_model("http://127.0.0.1:9"),
+            Arc::new(Collect::default()),
+            None,
+            None,
+        )
+        .expect("run");
+    assert_eq!(reply.text, "Stretch your back");
 }

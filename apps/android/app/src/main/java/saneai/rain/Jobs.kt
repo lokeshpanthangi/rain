@@ -1,6 +1,5 @@
 package saneai.rain
 
-import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -10,7 +9,6 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -65,23 +63,6 @@ object Jobs {
             app, CHANNEL, "RAIN", name, last.parts.firstOrNull() ?: last.text,
             id = 7400 + (conversationId.hashCode() and 0x3ff), open = "chat:$conversationId",
         )
-    }
-
-    /** A job waits for the person's yes while RAIN isn't open. */
-    fun askingNote(app: RainApp) {
-        if (visible) return
-        if (!RoutineRunner.notesAllowed(app)) return
-        val name = runCatching { app.core.assistantName() }.getOrDefault("Mira")
-        val note = NotificationCompat.Builder(app, CHANNEL)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("$name needs your yes")
-            .setContentText("Open RAIN to answer. The work waits up to five minutes.")
-            .setContentIntent(RoutineRunner.openApp(app, null, 7399))
-            .setAutoCancel(true)
-            .build()
-        @SuppressLint("MissingPermission") // checked just above
-        fun post() = NotificationManagerCompat.from(app).notify(7399, note)
-        post()
     }
 }
 

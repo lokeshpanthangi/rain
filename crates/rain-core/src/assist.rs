@@ -396,7 +396,8 @@ pub(crate) fn routine_tools() -> Vec<Tool> {
                 "type": "object",
                 "properties": {
                     "title": { "type": "string", "description": "A short name, like \"Mail check\"" },
-                    "prompt": { "type": "string", "description": "What you do at each run, written as an instruction to yourself" },
+                    "prompt": { "type": "string", "description": "What you do at each run, written as an instruction to yourself; for a notify routine, the exact line they see" },
+                    "kind": { "type": "string", "enum": ["notify", "agent"], "description": "notify: each run just sends its line, no work; agent: you do the work each run. A plain nudge is notify" },
                     "every_minutes": { "type": "integer", "minimum": 15, "description": "Repeat interval; 120 is every 2 hours, 1440 daily" },
                     "times": { "type": "array", "items": { "type": "string" }, "description": "Set local times as HH:MM, like [\"08:00\", \"18:30\"]" },
                     "days": { "type": "array", "items": { "type": "string", "enum": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] }, "description": "Only these days; leave out for every day" },

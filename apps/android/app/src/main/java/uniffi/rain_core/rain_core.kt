@@ -993,6 +993,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_phone_models(
     ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_post_line(
+    ): Int
     external fun uniffi_rain_core_checksum_method_raincore_reminder_line(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_reminders(
@@ -1286,6 +1288,8 @@ internal object UniffiLib {
     external fun uniffi_rain_core_fn_method_raincore_messages(`ptr`: Long,`conversationId`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_phone_models(`ptr`: Long,`ramBytes`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_post_line(`ptr`: Long,`conversationId`: RustBuffer.ByValue,`line`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_reminder_line(`ptr`: Long,`text`: RustBuffer.ByValue,`dueAt`: Long,`choice`: RustBuffer.ByValue,`localModel`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1774,6 +1778,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_phone_models() and 0xFFFF) != 42142) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_post_line() and 0xFFFF) != 17111) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_reminder_line() and 0xFFFF) != 33545) {
@@ -3098,6 +3105,11 @@ public interface RainCoreInterface {
     fun `phoneModels`(`ramBytes`: kotlin.ULong): List<PhoneModel>
     
     /**
+     * Post a line from the assistant in a chat, with no model call.
+     */
+    fun `postLine`(`conversationId`: kotlin.String, `line`: kotlin.String): Message
+    
+    /**
      * The short line a reminder's notification shows, written by the
      * person's model ahead of time ("Time for your lunch, Nani"). None when
      * there's no model or the answer won't do; the app then shows the
@@ -4143,6 +4155,25 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
         it,
         
         FfiConverterULong.lower(`ramBytes`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Post a line from the assistant in a chat, with no model call.
+     */
+    @Throws(RainException::class)override fun `postLine`(`conversationId`: kotlin.String, `line`: kotlin.String): Message {
+            return FfiConverterTypeMessage.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_post_line(
+        it,
+        
+        FfiConverterString.lower(`conversationId`),
+        FfiConverterString.lower(`line`),_status)
 }
     }
     )
@@ -9052,6 +9083,11 @@ data class Routine (
      * When it runs, in words: "Every 2 hours, 10:00 to 20:00, Mon to Sat".
      */
     var `rule`: kotlin.String
+    , 
+    /**
+     * Whether each run only says its line, or has the assistant do work.
+     */
+    var `kind`: RoutineKind
     
 ){
     
@@ -9077,6 +9113,7 @@ public object FfiConverterTypeRoutine: FfiConverterRustBuffer<Routine> {
             FfiConverterOptionalLong.read(buf),
             FfiConverterLong.read(buf),
             FfiConverterString.read(buf),
+            FfiConverterTypeRoutineKind.read(buf),
         )
     }
 
@@ -9089,7 +9126,8 @@ public object FfiConverterTypeRoutine: FfiConverterRustBuffer<Routine> {
             FfiConverterOptionalString.allocationSize(value.`conversationId`) +
             FfiConverterOptionalLong.allocationSize(value.`lastRunAt`) +
             FfiConverterLong.allocationSize(value.`nextRunAt`) +
-            FfiConverterString.allocationSize(value.`rule`)
+            FfiConverterString.allocationSize(value.`rule`) +
+            FfiConverterTypeRoutineKind.allocationSize(value.`kind`)
     )
 
     override fun write(value: Routine, buf: ByteBuffer) {
@@ -9102,6 +9140,7 @@ public object FfiConverterTypeRoutine: FfiConverterRustBuffer<Routine> {
             FfiConverterOptionalLong.write(value.`lastRunAt`, buf)
             FfiConverterLong.write(value.`nextRunAt`, buf)
             FfiConverterString.write(value.`rule`, buf)
+            FfiConverterTypeRoutineKind.write(value.`kind`, buf)
     }
 }
 
@@ -11020,6 +11059,51 @@ public object FfiConverterTypeRole: FfiConverterRustBuffer<Role> {
     override fun allocationSize(value: Role) = 4UL
 
     override fun write(value: Role, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
+ * What a routine does each time it runs.
+ */
+
+enum class RoutineKind {
+    
+    /**
+     * Its line goes out as a notification and a message in its chat, as
+     * it is: no model call, nothing to misread.
+     */
+    NOTIFY,
+    /**
+     * The assistant does the work (check, search, draft) and its answer
+     * goes out; a run with nothing to say posts nothing.
+     */
+    AGENT;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeRoutineKind: FfiConverterRustBuffer<RoutineKind> {
+    override fun read(buf: ByteBuffer) = try {
+        RoutineKind.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: RoutineKind) = 4UL
+
+    override fun write(value: RoutineKind, buf: ByteBuffer) {
         buf.putInt(value.ordinal + 1)
     }
 }

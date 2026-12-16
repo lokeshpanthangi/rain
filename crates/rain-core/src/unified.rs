@@ -185,10 +185,11 @@ fn schedule_tool(events: bool, bills: bool) -> Tool {
         SCHEDULE,
         &format!(
             "Everything with a time: reminders, routines, tasks{}{}.\n\
-             - Once = reminder. Anything that repeats = routine (code makes it so). A routine with \
-             only `text` rings them each time, as often as every 5 minutes, and can run until they \
-             say they're done; one with `prompt` has you do work each time (every 15 minutes at \
-             most often).\n\
+             - Once = reminder. Anything that repeats = routine (code makes it so). A routine has a \
+             `kind`: notify just sends them its line each time (`text`, or the exact words to show \
+             in `prompt`), no work from you, as often as every 5 minutes, and can run until they \
+             say they're done; agent has you do work each time (check, search, draft), with \
+             `prompt` as the work (every 15 minutes at most often). A plain nudge is notify.\n\
              - `when` is plain words: \"tomorrow 9am\", \"tmrw 6\", \"in 20 min\", \"friday 7pm\", \
              \"from 12 AM\". 12 AM is midnight. No time means 9 AM tomorrow.\n\
              - `repeat` like \"every 5 minutes\", \"daily\". A routine can have a `start` (\"from \
@@ -226,7 +227,7 @@ fn schedule_tool(events: bool, bills: bool) -> Tool {
                 "from": { "type": "string", "description": "list: from this day; trip: where from" },
                 "to": { "type": "string", "description": "list: to this day; trip: where to" },
                 "amount": { "type": "number", "description": "bill: rupees" },
-                "kind": { "type": "string", "description": "bill: subscription, bill, card, loan, insurance or recharge" },
+                "kind": { "type": "string", "description": "routine: notify or agent; bill: subscription, bill, card, loan, insurance or recharge" },
                 "place": { "type": "string", "description": "task: the kind of place it needs, like pharmacy" },
                 "mode": { "type": "string", "enum": ["train", "flight"] },
                 "number": { "type": "string", "description": "trip: train or flight number" },
@@ -822,9 +823,36 @@ impl RainCore {
                 (out, calls)
             }
             (Act::Add, Some(Kind::Routine)) => {
-                if let Some(work) = prompt {
+                // Which kind: what the call says; else a plain nudge only
+                // says its line (notify), and anything else is work (agent).
+                let asked = word(input, &["kind", "routine_kind", "does"])
+                    .and_then(|w| crate::RoutineKind::parse(&w));
+                let notify = match asked {
+                    Some(k) => k == crate::RoutineKind::Notify,
+                    None => {
+                        stop_when.is_none()
+                            && prompt
+                                .as_deref()
+                                .is_none_or(|p| crate::nudge_line(p).is_some())
+                    }
+                };
+                let prompt = if asked == Some(crate::RoutineKind::Agent) {
+                    prompt.or_else(|| words.clone())
+                } else {
+                    prompt
+                };
+                // A notify routine's line: what they see each time.
+                let line = if notify {
+                    prompt
+                        .as_deref()
+                        .map(|p| crate::nudge_line(p).unwrap_or_else(|| p.trim().to_owned()))
+                } else {
+                    None
+                };
+                if !notify && let Some(work) = prompt {
                     // Work each time: a routine run by the agent.
                     let mut args = Map::new();
+                    args.insert("kind".into(), json!("agent"));
                     args.insert(
                         "title".into(),
                         json!(words.clone().unwrap_or_else(|| short_title(&work))),
@@ -856,7 +884,7 @@ impl RainCore {
                     span(&mut args);
                     return run(vec![narrow("add_routine", Value::Object(args))], kit);
                 }
-                let Some(text) = words else {
+                let Some(text) = words.or_else(|| line.clone()) else {
                     return (
                         fix(
                             id,
@@ -865,11 +893,13 @@ impl RainCore {
                         vec![],
                     );
                 };
+                let say = line.unwrap_or_else(|| text.clone());
                 if !days.is_empty() || times.len() > 1 {
-                    // Set days or several times: the routine rings them through a run.
+                    // Set days or several times: a notify routine says its line each time.
                     let mut args = json!({
                         "title": text,
-                        "prompt": format!("Remind the person, in one short warm line: {text}"),
+                        "prompt": say,
+                        "kind": "notify",
                         "every_minutes": 1440,
                     });
                     if !times.is_empty() {
@@ -934,7 +964,7 @@ impl RainCore {
                     Until::At(t) => (Some(t), format!("until {}", clock.local(t))),
                     Until::Never => (None, "with no end".to_owned()),
                 };
-                match self.add_repeating(text.clone(), start, Some(every), end) {
+                match self.add_repeating(say.clone(), start, Some(every), end) {
                     Ok(r) => {
                         if let Some(host) = host {
                             host.reminders_changed();
@@ -1092,6 +1122,11 @@ impl RainCore {
                         vec![],
                     ),
                     _ => {
+                        // A routine's own run can't change itself (see the narrow tool).
+                        let pausing = word(input, &["action"]).as_deref() == Some("pause");
+                        if let Err(why) = crate::routine_run_allows(&item, pausing) {
+                            return (fix(id, &why), vec![]);
+                        }
                         let mut args = json!({ "id": item });
                         if let Some(w) = words {
                             args["title"] = json!(w);

@@ -35,16 +35,25 @@ class AppTools(
     private val background: Boolean = false,
     /** A background job: it asks for a yes like the chat, but has no browser of its own. */
     private val job: Boolean = false,
+    /** A routine's run in the background: it can ask for a yes, with a notification. */
+    private val routine: String? = null,
 ) : ToolHost {
     override fun secret(name: String): String? = app.keys.get(name)
 
     override fun saveSecret(name: String, value: String?) = app.keys.put(name, value)
 
     override fun approve(request: ToolApproval): Boolean {
-        if (background) return false
+        if (background && routine == null) return false
         val ask = AskFirst(request)
-        pending.value = ask
-        if (job) Jobs.askingNote(app)
+        if (routine != null) {
+            // Never push aside a card the person is answering now.
+            if (!pending.compareAndSet(null, ask)) return false
+        } else {
+            pending.value = ask
+        }
+        // Waiting on the person while RAIN isn't open: one note, which
+        // opens straight to the card and goes once it's answered.
+        if (routine != null || job || !Jobs.visible) Approvals.note(app, request, routine)
         return try {
             // No answer in five minutes counts as no.
             ask.answer.get(5, TimeUnit.MINUTES)
@@ -52,6 +61,7 @@ class AppTools(
             false
         } finally {
             pending.compareAndSet(ask, null)
+            Approvals.clear(app)
         }
     }
 
@@ -126,8 +136,39 @@ class AppTools(
 
         fun quiet(app: RainApp) = AppTools(app, background = true)
 
+        /** For a routine's run: quiet, but it can stop for the person's yes. */
+        fun forRoutine(app: RainApp, id: String) = AppTools(app, background = true, routine = id)
+
         /** Where the person's Brave Search key is kept. */
         val searchKey: String by lazy { webSearchSecretName() }
+    }
+}
+
+/** The note that says something waits for the person's yes. */
+object Approvals {
+    private const val NOTE = 7399
+
+    @android.annotation.SuppressLint("MissingPermission") // checked in notesAllowed
+    fun note(app: RainApp, request: ToolApproval, routine: String?) {
+        if (!RoutineRunner.notesAllowed(app)) return
+        // A routine's card is about that routine, and opens its chat.
+        val mine = routine?.let { id -> runCatching { app.core.routines().find { it.id == id } }.getOrNull() }
+        val task = mine?.title ?: request.action
+        val open = mine?.conversationId?.let { "chat:$it" }
+        val name = runCatching { app.core.assistantName() }.getOrDefault("Mira")
+        val note = androidx.core.app.NotificationCompat.Builder(app, RoutineRunner.CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("Needs your approval: $task")
+            .setSubText(name)
+            .setContentText(request.action + ". Open RAIN to answer; it waits up to five minutes.")
+            .setContentIntent(RoutineRunner.openApp(app, open, NOTE))
+            .setAutoCancel(true)
+            .build()
+        androidx.core.app.NotificationManagerCompat.from(app).notify(NOTE, note)
+    }
+
+    fun clear(app: RainApp) {
+        androidx.core.app.NotificationManagerCompat.from(app).cancel(NOTE)
     }
 }
 

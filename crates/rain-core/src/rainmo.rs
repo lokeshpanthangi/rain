@@ -272,7 +272,8 @@ impl RainCore {
             (PHONE_MESSAGES, PHONE_CHARS)
         };
         let mut stmt = db.prepare_cached(
-            "SELECT rowid, role, text, created_at FROM message WHERE rowid > ?1 ORDER BY rowid LIMIT ?2",
+            "SELECT rowid, role, text, created_at FROM message WHERE rowid > ?1 AND hidden = 0
+              ORDER BY rowid LIMIT ?2",
         )?;
         let rows = stmt.query_map(params![upto, (most + 1) as i64], |r| {
             Ok((

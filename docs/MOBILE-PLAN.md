@@ -444,3 +444,26 @@ now").
 - Tests: `a_routine_that_says_nothing_leaves_no_bubble_and_its_chat_still_answers`,
   `an_unanswered_routine_prompt_from_before_doesnt_ride_on_the_next_message`
   (both fail on the old code).
+- Bug on 1.0.5 (Nani, Dec 17 12:40 AM IST): the routine "Stop walking, if
+  you're still out" ran, its prompt went to Mira as if the person had typed
+  it (a bubble from them), so she took it as an order: she paused the
+  routine and said so, then on the next run said she'd "run the routine".
+- Fix, Nani's design (Dec 17 12:42 AM IST): every run reaches Mira as a
+  system note, "this is a routine that runs. Routine: ... Task: ...", kept
+  in the chat for her (message.hidden) but never shown. A run can't pause,
+  change or delete its own routine (code refuses; it may pause itself only
+  when it has a stop_when and that has happened). Runs from before 1.0.7
+  go hidden too (migration 19).
+- Two kinds of routine (routine.kind): notify sends its line as it is, as a
+  notification and a message in its chat, with no model call; agent has
+  Mira do the work, and a run with nothing to say posts nothing. The
+  schedule tool takes `kind`; a plain nudge is notify. Routines made before
+  are sorted by their prompt (work words, a question or "only if" make it
+  agent). The routine list shows the kind.
+- Approvals: a routine's run can now stop for the person's yes (it used to
+  be refused). Whenever work waits on a yes while RAIN isn't open (a
+  routine, a background job or a chat), one note says "Needs your approval:
+  <task>", opens the routine's chat with the card, and goes once answered.
+- Tests: `a_routine_whose_words_read_like_a_command_gets_a_nudge_and_stays_on`
+  (fails on the old code), `a_notify_routine_sends_its_line_with_no_model_call`,
+  `older_routines_are_notify_when_they_only_nudge`.

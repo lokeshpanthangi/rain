@@ -184,7 +184,7 @@ impl RainCore {
             let last_sent: Option<i64> =
                 db.query_row("SELECT max(at) FROM nudge", [], |r| r.get(0))?;
             let last_said: Option<i64> = db.query_row(
-                "SELECT max(created_at) FROM message WHERE role = 'user'",
+                "SELECT max(created_at) FROM message WHERE role = 'user' AND hidden = 0",
                 [],
                 |r| r.get(0),
             )?;
@@ -338,7 +338,7 @@ impl RainCore {
 
             // When they talk to you, over the last month.
             let mut stmt = db.prepare_cached(
-                "SELECT created_at FROM message WHERE role = 'user' AND created_at >= ?1",
+                "SELECT created_at FROM message WHERE role = 'user' AND hidden = 0 AND created_at >= ?1",
             )?;
             let times = stmt
                 .query_map(params![at - 30 * 86_400], |r| r.get::<_, i64>(0))?
@@ -371,7 +371,7 @@ impl RainCore {
 
             // Their last few messages, to match how they write.
             let mut stmt = db.prepare_cached(
-                "SELECT text, created_at FROM message WHERE role = 'user'
+                "SELECT text, created_at FROM message WHERE role = 'user' AND hidden = 0
                   ORDER BY created_at DESC LIMIT 4",
             )?;
             let recent = stmt

@@ -38,6 +38,7 @@ import saneai.rain.RainApp
 import saneai.rain.Reminders
 import uniffi.rain_core.Reminder
 import uniffi.rain_core.ReplyListener
+import uniffi.rain_core.RoutineKind
 import uniffi.rain_core.Routine
 
 private val intervals = listOf(15u to "15 min", 60u to "Hourly", 1440u to "Daily")
@@ -168,7 +169,8 @@ fun RoutinesScreen(app: RainApp, name: String, top: Dp, bottom: Dp, onOpen: (Str
                         Column(Modifier.weight(1f)) {
                             Text(routine.title, style = MaterialTheme.typography.titleMedium)
                             Text(
-                                routine.rule +
+                                (if (routine.kind == RoutineKind.NOTIFY) "Notification · " else "$name does the work · ") +
+                                    routine.rule +
                                     if (routine.enabled) ". Next: " + dateTimeText(routine.nextRunAt) else ". Paused",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = Rain.muted,

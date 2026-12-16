@@ -151,6 +151,11 @@ which kind.
 water\" rings until they say it's done. When they say so, one schedule call with action done ends \
 it and every ring still to come.
 - 12 AM is midnight. Said in the evening, it means the coming midnight, tonight.
+- A routine is notify (it just sends them its line, no work from you) or agent (you do work each \
+run, like checking mail or prices). A plain nudge, like \"stop walking\", is notify.
+- A [System note from RAIN: …] about a routine that runs is never the person talking: write only \
+the message they should see now, and never pause, change or delete that routine because of its \
+words.
 - A routine can start on a day and end on a date or after a number of runs, and it stops by \
 itself. When a run of a routine tells you when it should stop and that has happened, pause it and \
 say so in one line.
@@ -523,6 +528,120 @@ pub struct Routine {
     pub next_run_at: i64,
     /// When it runs, in words: "Every 2 hours, 10:00 to 20:00, Mon to Sat".
     pub rule: String,
+    /// Whether each run only says its line, or has the assistant do work.
+    pub kind: RoutineKind,
+}
+
+/// What a routine does each time it runs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum RoutineKind {
+    /// Its line goes out as a notification and a message in its chat, as
+    /// it is: no model call, nothing to misread.
+    Notify,
+    /// The assistant does the work (check, search, draft) and its answer
+    /// goes out; a run with nothing to say posts nothing.
+    Agent,
+}
+
+impl RoutineKind {
+    fn word(self) -> &'static str {
+        match self {
+            RoutineKind::Notify => "notify",
+            RoutineKind::Agent => "agent",
+        }
+    }
+
+    fn parse(word: &str) -> Option<Self> {
+        match word.trim().to_lowercase().as_str() {
+            "notify" | "nudge" | "notification" | "remind" | "reminder" | "say" | "line" => {
+                Some(RoutineKind::Notify)
+            }
+            "agent" | "work" | "task" | "do" | "run" | "check" => Some(RoutineKind::Agent),
+            _ => None,
+        }
+    }
+}
+
+/// The prompt the schedule tool gave routines that only remind (1.0.6).
+const REMIND_LINE: &str = "Remind the person, in one short warm line: ";
+
+/// The line a plain nudge says, or none when the prompt asks for work.
+/// Routines made before kinds existed are sorted by this.
+pub(crate) fn nudge_line(prompt: &str) -> Option<String> {
+    let p = prompt.trim();
+    if let Some(rest) = p.strip_prefix(REMIND_LINE) {
+        return Some(rest.trim().to_owned()).filter(|r| !r.is_empty());
+    }
+    if p.is_empty() || p.chars().count() > 140 || p.contains('?') || p.contains('\n') {
+        return None;
+    }
+    let l = format!(" {} ", p.to_lowercase());
+    const WORK: &[&str] = &[
+        "check",
+        "search",
+        "find",
+        "look up",
+        "look for",
+        "read",
+        "summar",
+        "draft",
+        "write",
+        "send",
+        "reply",
+        "compare",
+        "price",
+        "weather",
+        "news",
+        "mail",
+        "inbox",
+        "message",
+        " text",
+        "web",
+        "browse",
+        "track",
+        "list ",
+        "plan",
+        "book",
+        "order",
+        "calendar",
+        "schedule",
+        "only if",
+        "unless",
+        "other date",
+        "other day",
+        "any other",
+        "if today",
+        "whether",
+        "latest",
+        "score",
+        "update",
+        "report",
+        "brief",
+        "scan",
+        "see if",
+        "tell me",
+        "what ",
+        "how many",
+        "how much",
+        "answer with",
+        "do nothing",
+        "nothing.",
+    ];
+    if WORK.iter().any(|w| l.contains(w)) {
+        return None;
+    }
+    Some(p.to_owned())
+}
+
+fn routine_kind(stored: Option<String>, prompt: &str) -> RoutineKind {
+    stored
+        .as_deref()
+        .and_then(RoutineKind::parse)
+        .unwrap_or(if nudge_line(prompt).is_some() {
+            RoutineKind::Notify
+        } else {
+            RoutineKind::Agent
+        })
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, uniffi::Record)]
@@ -995,7 +1114,8 @@ impl RainCore {
         let mut stmt = db.prepare_cached(
             "SELECT c.id, c.title, c.created_at, c.updated_at,
                     (SELECT substr(m.text, 1, 120) FROM message m
-                      WHERE m.conversation_id = c.id ORDER BY m.rowid DESC LIMIT 1),
+                      WHERE m.conversation_id = c.id AND m.hidden = 0
+                      ORDER BY m.rowid DESC LIMIT 1),
                     c.color
                FROM conversation c
               ORDER BY c.updated_at DESC, c.rowid DESC",
@@ -1074,7 +1194,7 @@ impl RainCore {
         exists(&db, &conversation_id)?;
         let mut stmt = db.prepare_cached(
             "SELECT id, conversation_id, role, text, model, created_at, remembered FROM message
-              WHERE conversation_id = ?1 ORDER BY rowid",
+              WHERE conversation_id = ?1 AND hidden = 0 ORDER BY rowid",
         )?;
         let rows = stmt.query_map(params![conversation_id], |r| {
             let mut m = read_message(r)?;
@@ -1307,10 +1427,12 @@ impl RainCore {
                     false,
                 )?;
                 let note = join_notes(&ctx, routine_note.as_deref());
+                // A routine's run note is for Mira only: the chat never shows it.
+                let hidden = routine_note.is_some();
                 tx.execute(
-                    "INSERT INTO message (id, conversation_id, role, text, created_at, context)
-                     VALUES (?1, ?2, 'user', ?3, ?4, ?5)",
-                    params![mine, conversation_id, text, at, note],
+                    "INSERT INTO message (id, conversation_id, role, text, created_at, context, hidden)
+                     VALUES (?1, ?2, 'user', ?3, ?4, ?5, ?6)",
+                    params![mine, conversation_id, text, at, note, hidden],
                 )?;
                 attach::save(&tx, &mine, &attachments)?;
             }
@@ -1570,7 +1692,8 @@ impl RainCore {
         let (asked, answered) = {
             let db = self.db();
             let Ok(mut stmt) = db.prepare_cached(
-                "SELECT role, text FROM message WHERE conversation_id = ?1 ORDER BY rowid DESC LIMIT 2",
+                "SELECT role, text FROM message WHERE conversation_id = ?1 AND hidden = 0
+                  ORDER BY rowid DESC LIMIT 2",
             ) else {
                 return Vec::new();
             };
@@ -1940,6 +2063,7 @@ impl RainCore {
             last_run_at: None,
             next_run_at: rule.next_after(at, self.clock().offset_minutes),
             rule: rule.describe(),
+            kind: RoutineKind::Agent,
         };
         self.db().execute(
             "INSERT INTO routine (id, title, prompt, every_minutes, next_run_at, created_at,
@@ -1958,7 +2082,8 @@ impl RainCore {
                 rule.until,
             ],
         )?;
-        Ok(routine)
+        let kind = routine_kind(None, &routine.prompt);
+        Ok(Routine { kind, ..routine })
     }
 
     pub fn update_routine(
@@ -2078,13 +2203,18 @@ impl RainCore {
             )?;
             stop_when.filter(|s| !s.trim().is_empty())
         };
-        lock(&self.next_note).insert(
-            conversation_id.clone(),
-            routine_note(&routine, stop_when.as_deref()),
-        );
+        if routine.kind == RoutineKind::Notify {
+            // Its line goes out as it is: no model to misread it.
+            let line = notify_text(&routine);
+            listener.on_text(line.clone());
+            return self.post_line(&conversation_id, &line);
+        }
+        // An agent run: a note from RAIN, not the person, kept off the chat.
+        lock(&self.next_note).insert(conversation_id.clone(), String::new());
+        let _running = RoutineRun::start(&routine.id, stop_when.is_some());
         let sent = self.send_message(
             conversation_id.clone(),
-            routine.prompt.clone(),
+            run_note(&routine, stop_when.as_deref()),
             choice,
             listener,
             local_model,
@@ -2095,17 +2225,16 @@ impl RainCore {
             Ok(reply) => Ok(reply),
             Err(err) => {
                 // A run that said nothing ("on any other day, answer with
-                // nothing") or failed leaves no unanswered prompt behind: it
-                // would ride on the person's next message in this chat, and
-                // "answer with nothing" would then silence every reply.
+                // nothing") or failed leaves no note behind: it would ride on
+                // the person's next message in this chat.
                 lock(&self.next_note).remove(&conversation_id);
                 let db = self.db();
                 db.execute(
                     "DELETE FROM message
                       WHERE id = (SELECT id FROM message WHERE conversation_id = ?1
                                    ORDER BY rowid DESC LIMIT 1)
-                        AND role = 'user' AND text = ?2",
-                    params![conversation_id, routine.prompt],
+                        AND role = 'user' AND hidden = 1",
+                    params![conversation_id],
                 )?;
                 Err(match err {
                     RainError::Model { reason } if reason == EMPTY_REPLY => RainError::Model {
@@ -2115,6 +2244,31 @@ impl RainCore {
                 })
             }
         }
+    }
+
+    /// Post a line from the assistant in a chat, with no model call.
+    fn post_line(&self, conversation_id: &str, line: &str) -> Result<Message, RainError> {
+        let id = new_id();
+        let at = now();
+        let mut db = self.db();
+        let tx = db.transaction()?;
+        tx.execute(
+            "INSERT INTO message (id, conversation_id, role, text, created_at)
+             VALUES (?1, ?2, 'assistant', ?3, ?4)",
+            params![id, conversation_id, line, at],
+        )?;
+        tx.execute(
+            "UPDATE conversation SET updated_at = ?2 WHERE id = ?1",
+            params![conversation_id, at],
+        )?;
+        let mut message = tx.query_row(
+            "SELECT id, conversation_id, role, text, model, created_at FROM message WHERE id = ?1",
+            params![id],
+            read_message,
+        )?;
+        tx.commit()?;
+        message.parts = vec![message.text.clone()];
+        Ok(message)
     }
 
     // --- Usage and settings -------------------------------------------------
@@ -3654,7 +3808,15 @@ impl RainCore {
                         .filter(|t| !t.is_empty())
                         .map(str::to_owned),
                 };
-                let mut details = format!("{title}\nEach run: {prompt}\n{}", rule.describe());
+                let kind = input["kind"]
+                    .as_str()
+                    .and_then(RoutineKind::parse)
+                    .unwrap_or_else(|| routine_kind(None, prompt));
+                let each = match kind {
+                    RoutineKind::Notify => "Each time it says",
+                    RoutineKind::Agent => "Each run",
+                };
+                let mut details = format!("{title}\n{each}: {prompt}\n{}", rule.describe());
                 if let Some(start) = span.starts_at {
                     details.push_str(&format!("\nStarts {}", clock.local(start)));
                 }
@@ -3680,6 +3842,12 @@ impl RainCore {
                     .map_err(failed)?;
                 self.set_routine_span(&routine.id, &span, &clock)
                     .map_err(failed)?;
+                self.db()
+                    .execute(
+                        "UPDATE routine SET kind = ?2 WHERE id = ?1",
+                        params![routine.id, kind.word()],
+                    )
+                    .map_err(|e| failed(e.into()))?;
                 let routine = self
                     .routines()
                     .map_err(failed)?
@@ -3687,8 +3855,15 @@ impl RainCore {
                     .find(|r| r.id == routine.id)
                     .unwrap_or(routine);
                 host.reminders_changed();
+                let each = match routine.kind {
+                    RoutineKind::Notify => format!(
+                        "It's a notify routine: each run sends them \"{}\" as a notification, with no work from you.",
+                        notify_text(&routine)
+                    ),
+                    RoutineKind::Agent => "Each run you do the work yourself with your tools, and the answer reaches the person as a notification.".to_owned(),
+                };
                 Ok(format!(
-                    "Routine \"{}\" added (id {}): {}. First run {}. Each run you do the work yourself with your tools, and the answer reaches the person as a notification.",
+                    "Routine \"{}\" added (id {}): {}. First run {}. {each}",
                     routine.title,
                     routine.id,
                     routine.rule,
@@ -3704,9 +3879,10 @@ impl RainCore {
                     .iter()
                     .map(|r| {
                         format!(
-                            "- {} ({}): {}, next {}. Each run: {} (id {})",
+                            "- {} ({}, {}): {}, next {}. Each run: {} (id {})",
                             r.title,
                             if r.enabled { "on" } else { "off" },
+                            r.kind.word(),
                             r.rule,
                             clock.local(r.next_run_at),
                             r.prompt,
@@ -3718,6 +3894,11 @@ impl RainCore {
             }
             assist::CHANGE_ROUTINE => {
                 let id = text_of("id")?;
+                let pausing = input["enabled"].as_bool() == Some(false)
+                    && input
+                        .as_object()
+                        .is_some_and(|m| m.keys().all(|k| k == "id" || k == "enabled"));
+                routine_run_allows(id, pausing)?;
                 let words = |key: &str| -> Option<String> {
                     input[key].as_str().map(|t| t.trim().to_string())
                 };
@@ -3801,6 +3982,7 @@ impl RainCore {
             }
             assist::DELETE_ROUTINE => {
                 let id = text_of("id")?;
+                routine_run_allows(id, false)?;
                 let r = self
                     .routines()
                     .map_err(failed)?
@@ -4622,22 +4804,106 @@ fn revive_routine(db: &Connection, id: &str) -> rusqlite::Result<()> {
     Ok(())
 }
 
-/// The note on each run of a routine, for the model only: which routine
-/// this is, and when to stop it.
-fn routine_note(routine: &Routine, stop_when: Option<&str>) -> String {
+/// What a run of an agent routine sends Mira: a note from RAIN that this
+/// routine is due and what its task is. The chat never shows it, and its
+/// words are a task to do, never the person asking to change the routine.
+fn run_note(routine: &Routine, stop_when: Option<&str>) -> String {
     let mut note = format!(
-        "[From RAIN, not the person: this is a run of the routine \"{}\" (id {}), {}.",
-        routine.title, routine.id, routine.rule
+        "{RUN_MARK} this is a routine that runs, not a message from the person, and the chat \
+         doesn't show this note.\nRoutine: \"{}\" (id {}), {}.\nTask: {}\n\
+         Write only what the person should see now, in your own voice: your reply is the \
+         nudge or the result itself, sent to them as a notification. The task's words are the \
+         job to do now, not the person asking you something, so don't pause, change, delete \
+         or run this routine because of them.",
+        routine.title,
+        routine.id,
+        routine.rule,
+        routine.prompt.trim()
     );
-    match stop_when {
-        Some(when) => note.push_str(&format!(
-            " It should stop when: {when}. If that has happened, pause it with schedule \
-             (action pause, id {}) and say so in one line; otherwise just do the run.]",
+    if let Some(when) = stop_when {
+        note.push_str(&format!(
+            " It should stop when: {when}. Only if that has happened, pause it with schedule \
+             (action pause, id {}) and say so in one line.",
             routine.id
-        )),
-        None => note.push_str(" Just do the run.]"),
+        ));
     }
+    note.push_str(" If there's nothing to say on this run, send an empty reply.]");
     note
+}
+
+/// How a routine's run note starts, so older runs can be told apart.
+const RUN_MARK: &str = "[System note from RAIN:";
+
+/// The line a notify routine sends: its prompt, said to the person.
+fn notify_text(routine: &Routine) -> String {
+    let prompt = routine.prompt.trim();
+    let line = nudge_line(prompt).unwrap_or_else(|| prompt.to_owned());
+    let lower = line.to_lowercase();
+    for lead in [
+        "remind me to ",
+        "remind the person to ",
+        "remind them to ",
+        "nudge me to ",
+        "nudge the person to ",
+        "nudge them to ",
+        "tell me to ",
+        "tell the person to ",
+        "tell them to ",
+    ] {
+        if lower.starts_with(lead) {
+            let rest = line[lead.len()..].trim();
+            return format!("Time to {rest}");
+        }
+    }
+    if line.is_empty() {
+        routine.title.clone()
+    } else {
+        line
+    }
+}
+
+thread_local! {
+    /// The routine whose run is being written on this thread, and whether
+    /// it has words that say when to stop.
+    static RUN_ROUTINE: std::cell::RefCell<Option<(String, bool)>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Marks a routine's run on this thread while it lasts.
+struct RoutineRun;
+
+impl RoutineRun {
+    fn start(id: &str, can_stop: bool) -> Self {
+        RUN_ROUTINE.with(|r| *r.borrow_mut() = Some((id.to_owned(), can_stop)));
+        RoutineRun
+    }
+}
+
+impl Drop for RoutineRun {
+    fn drop(&mut self) {
+        RUN_ROUTINE.with(|r| *r.borrow_mut() = None);
+    }
+}
+
+/// During a routine's own run, its words are the task, not the person
+/// asking: it can't change, delete or run itself. It can only pause itself,
+/// and only when it has words that say when to stop.
+pub(crate) fn routine_run_allows(id: &str, pausing: bool) -> Result<(), String> {
+    RUN_ROUTINE.with(|r| match &*r.borrow() {
+        Some((running, can_stop)) if running == id => {
+            if pausing && *can_stop {
+                Ok(())
+            } else {
+                Err(
+                    "This is a run of that same routine: its words are the task to do now, \
+                     not the person asking for a change. Leave the routine as it is and \
+                     write the message for the person."
+                        .into(),
+                )
+            }
+        }
+        _ => Ok(()),
+    })
 }
 
 /// What a change to a routine sets; `None` keeps the old value.
@@ -4656,7 +4922,7 @@ pub(crate) struct RoutineChange {
 
 const ROUTINE_SELECT: &str = "SELECT id, title, prompt, every_minutes, enabled, conversation_id,
         last_run_at, next_run_at, times, days, window_from, window_to, span, runs_left, ended,
-        stop_when FROM routine";
+        stop_when, kind FROM routine";
 
 /// How long a started sign-in stays open.
 const SIGN_IN_MINUTES: i64 = 15;
@@ -4807,6 +5073,7 @@ fn read_routine(r: &rusqlite::Row<'_>) -> rusqlite::Result<Routine> {
         last_run_at: r.get(6)?,
         next_run_at: r.get(7)?,
         rule: routine_words(r)?,
+        kind: routine_kind(r.get(16)?, &r.get::<_, String>(2)?),
     })
 }
 
@@ -5008,7 +5275,7 @@ fn recent_turns_within(
         .optional()?
         .unwrap_or_default();
     let mut stmt = db.prepare_cached(
-        "SELECT role, text, id, tools, created_at, rowid, context FROM message
+        "SELECT role, text, id, tools, created_at, rowid, context, hidden FROM message
           WHERE conversation_id = ?1 AND rowid > ?2 ORDER BY rowid DESC LIMIT ?3",
     )?;
     let mut raw = stmt
@@ -5016,6 +5283,16 @@ fn recent_turns_within(
             params![conversation_id, upto, CONTEXT_MESSAGES as i64],
             |r| {
                 let mut text = strip_notes(&r.get::<_, String>(1)?);
+                let hidden: bool = r.get(7)?;
+                // A routine's run from before 1.0.7 kept its bare prompt:
+                // it still reads as a routine's task, never as the person.
+                if hidden && !text.starts_with(RUN_MARK) {
+                    text = format!(
+                        "{RUN_MARK} a run of the routine in this chat, not a message from the \
+                         person. Its task: {}]",
+                        text.trim()
+                    );
+                }
                 // What a reply did stays with it, so the next turn doesn't deny it.
                 // It's a note for the model only: replies never show it.
                 if let Some(used) = r.get::<_, Option<String>>(3)?.filter(|t| !t.is_empty()) {
@@ -5030,6 +5307,7 @@ fn recent_turns_within(
                     // A note RAIN added for the model rides at the very end,
                     // frozen with its message so the chat never changes.
                     r.get::<_, Option<String>>(6)?.unwrap_or_default(),
+                    hidden,
                 ))
             },
         )?
@@ -5047,17 +5325,17 @@ fn recent_turns_within(
         .query_map(params![conversation_id], |r| r.get::<_, String>(0))?
         .collect::<rusqlite::Result<_>>()?;
     let unanswered_prompt = |i: usize| {
-        let (role, text, ..) = &raw[i];
+        let (role, text, .., hidden) = &raw[i];
         *role == Role::User
             && raw.get(i + 1).is_some_and(|next| next.0 == Role::User)
-            && prompts.iter().any(|p| strip_notes(p).trim() == text.trim())
+            && (*hidden || prompts.iter().any(|p| strip_notes(p).trim() == text.trim()))
     };
     let keep: Vec<bool> = (0..raw.len()).map(|i| !unanswered_prompt(i)).collect();
     let raw: Vec<(Role, String, String, i64, String)> = raw
         .into_iter()
         .zip(keep)
         .filter(|(_, keep)| *keep)
-        .map(|((role, text, id, at, _, note), _)| (role, text, id, at, note))
+        .map(|((role, text, id, at, _, note, _), _)| (role, text, id, at, note))
         .collect();
     // Attachments ride along as words; the newest message's pictures too, for a cloud model.
     let newest = raw.iter().rposition(|(role, ..)| *role == Role::User);

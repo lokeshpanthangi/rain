@@ -39,7 +39,7 @@ object RoutineRunner {
             val name = runCatching { core.assistantName() }.getOrDefault("RAIN")
             for (routine in runCatching { core.dueRoutines(now) }.getOrDefault(emptyList())) {
                 runCatching {
-                    core.runRoutine(routine.id, Models.choice(app), Quiet, OnDeviceModel, AppTools.quiet(app))
+                    core.runRoutine(routine.id, Models.choice(app), Quiet, OnDeviceModel, AppTools.forRoutine(app, routine.id))
                 }.onSuccess { reply ->
                     notify(app, CHANNEL, name, routine.title, reply.text, routine.id.hashCode(), "chat:${reply.conversationId}")
                 }

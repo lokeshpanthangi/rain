@@ -391,6 +391,19 @@ const MIGRATIONS: &[&str] = &[
     ALTER TABLE routine ADD COLUMN span TEXT;
     ALTER TABLE routine ADD COLUMN ended INTEGER NOT NULL DEFAULT 0;
     ",
+    // 19: a routine is a notify one (its line goes out as it is, no model
+    // call) or an agent one (Mira does the work); NULL, for routines made
+    // before, is decided from the prompt. A run's note to Mira is kept in
+    // the chat for her but never shown, and older runs' prompts go hidden too.
+    "
+    ALTER TABLE routine ADD COLUMN kind TEXT;
+    ALTER TABLE message ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0;
+    UPDATE message SET hidden = 1
+     WHERE role = 'user'
+       AND EXISTS (SELECT 1 FROM routine r
+                    WHERE r.conversation_id = message.conversation_id
+                      AND trim(r.prompt) = trim(message.text));
+    ",
 ];
 
 /// Open (or create) the database at `path` and bring its schema up to date.

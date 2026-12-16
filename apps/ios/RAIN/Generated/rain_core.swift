@@ -1073,6 +1073,11 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
     func phoneModels(ramBytes: UInt64)  -> [PhoneModel]
     
     /**
+     * Post a line from the assistant in a chat, with no model call.
+     */
+    func postLine(conversationId: String, line: String) throws  -> Message
+    
+    /**
      * The short line a reminder's notification shows, written by the
      * person's model ahead of time ("Time for your lunch, Nani"). None when
      * there's no model or the answer won't do; the app then shows the
@@ -1931,6 +1936,20 @@ open func phoneModels(ramBytes: UInt64) -> [PhoneModel]  {
     uniffi_rain_core_fn_method_raincore_phone_models(
             self.uniffiCloneHandle(),
         FfiConverterUInt64.lower(ramBytes),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Post a line from the assistant in a chat, with no model call.
+     */
+open func postLine(conversationId: String, line: String)throws  -> Message  {
+    return try  FfiConverterTypeMessage_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_post_line(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(conversationId),
+        FfiConverterString.lower(line),uniffiCallStatus
     )
 })
 }
@@ -6982,6 +7001,10 @@ public struct Routine: Equatable, Hashable {
      * When it runs, in words: "Every 2 hours, 10:00 to 20:00, Mon to Sat".
      */
     public var rule: String
+    /**
+     * Whether each run only says its line, or has the assistant do work.
+     */
+    public var kind: RoutineKind
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -6991,7 +7014,10 @@ public struct Routine: Equatable, Hashable {
          */conversationId: String?, lastRunAt: Int64?, nextRunAt: Int64, 
         /**
          * When it runs, in words: "Every 2 hours, 10:00 to 20:00, Mon to Sat".
-         */rule: String) {
+         */rule: String, 
+        /**
+         * Whether each run only says its line, or has the assistant do work.
+         */kind: RoutineKind) {
         self.id = id
         self.title = title
         self.prompt = prompt
@@ -7001,6 +7027,7 @@ public struct Routine: Equatable, Hashable {
         self.lastRunAt = lastRunAt
         self.nextRunAt = nextRunAt
         self.rule = rule
+        self.kind = kind
     }
 
     
@@ -7027,7 +7054,8 @@ public struct FfiConverterTypeRoutine: FfiConverterRustBuffer {
                 conversationId: FfiConverterOptionString.read(from: &buf), 
                 lastRunAt: FfiConverterOptionInt64.read(from: &buf), 
                 nextRunAt: FfiConverterInt64.read(from: &buf), 
-                rule: FfiConverterString.read(from: &buf)
+                rule: FfiConverterString.read(from: &buf), 
+                kind: FfiConverterTypeRoutineKind.read(from: &buf)
         )
     }
 
@@ -7041,6 +7069,7 @@ public struct FfiConverterTypeRoutine: FfiConverterRustBuffer {
         FfiConverterOptionInt64.write(value.lastRunAt, into: &buf)
         FfiConverterInt64.write(value.nextRunAt, into: &buf)
         FfiConverterString.write(value.rule, into: &buf)
+        FfiConverterTypeRoutineKind.write(value.kind, into: &buf)
     }
 }
 
@@ -9344,6 +9373,83 @@ public func FfiConverterTypeRole_lift(_ buf: RustBuffer) throws -> Role {
 
 
 /**
+ * What a routine does each time it runs.
+ */
+
+public enum RoutineKind: Equatable, Hashable {
+    
+    /**
+     * Its line goes out as a notification and a message in its chat, as
+     * it is: no model call, nothing to misread.
+     */
+    case notify
+    /**
+     * The assistant does the work (check, search, draft) and its answer
+     * goes out; a run with nothing to say posts nothing.
+     */
+    case agent
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension RoutineKind: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeRoutineKind: FfiConverterRustBuffer {
+    typealias SwiftType = RoutineKind
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> RoutineKind {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .notify
+        
+        case 2: return .agent
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: RoutineKind, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .notify:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .agent:
+            writeInt(&buf, Int32(2))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRoutineKind_lift(_ buf: RustBuffer) throws -> RoutineKind {
+    return try FfiConverterTypeRoutineKind.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeRoutineKind_lower(_ value: RoutineKind) -> RustBuffer {
+    return FfiConverterTypeRoutineKind.lower(value)
+}
+
+
+
+/**
  * Which stretch of time a spend summary covers.
  */
 
@@ -10981,6 +11087,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_phone_models() != 42142) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_post_line() != 17111) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_reminder_line() != 33545) {
