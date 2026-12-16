@@ -3305,7 +3305,20 @@ impl RainCore {
                         kit.seen.add(&text);
                         result(text, false)
                     }
-                    Err(reason) => result(reason, true),
+                    Err(reason) => {
+                        let has_browser = host.is_some_and(|h| h.has_browser());
+                        if has_browser {
+                            result(
+                                format!(
+                                    "{reason} Many shops and booking sites only open in a \
+                                     browser: open this address with the browser tool instead."
+                                ),
+                                true,
+                            )
+                        } else {
+                            result(reason, true)
+                        }
+                    }
                 }
             }
             video::WATCH if kit.tools.iter().any(|t| t.name == video::WATCH) => {

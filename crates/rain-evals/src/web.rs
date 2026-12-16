@@ -76,6 +76,19 @@ impl Page {
             act,
         }));
     }
+    fn from_real(url: &str, real: crate::search::RealPage) -> Self {
+        let mut p = Page::new(url, &real.title);
+        for bit in real.bits {
+            match bit {
+                crate::search::Bit::Text(t) => {
+                    p.text(t);
+                }
+                crate::search::Bit::Link(label, href) => p.link(label, href),
+            }
+        }
+        p
+    }
+
     fn link(&mut self, label: impl Into<String>, url: impl Into<String>) {
         let url = url.into();
         self.lines.push(Line::Ctl(Ctl {
@@ -215,6 +228,8 @@ pub struct FakeWeb {
     pub log: Log,
     /// Search results already given, by query.
     hits: HashMap<String, Vec<crate::search::Hit>>,
+    /// Real pages already loaded in live runs, by address.
+    real: HashMap<String, Page>,
 }
 
 #[derive(Debug, Default)]
@@ -738,6 +753,32 @@ impl FakeWeb {
         let google_other = site_of(url) == Some("google.com")
             && !path_of(url).starts_with("/travel/flights")
             && !path_of(url).starts_with("/flights");
+        let real_ok = crate::search::REAL_RESULTS.load(std::sync::atomic::Ordering::Relaxed);
+        if site_of(url).is_none() && !crate::search::is_search(url) && !google_other && real_ok {
+            // Live runs: pages outside the fake web load for real.
+            let page = match self.real.get(url) {
+                Some(p) => p.clone(),
+                None => match crate::search::real_page(url) {
+                    Ok(real) => {
+                        let p = Page::from_real(url, real);
+                        self.real.insert(url.to_owned(), p.clone());
+                        p
+                    }
+                    Err(why) => {
+                        return BrowserPage {
+                            url: url.into(),
+                            title: String::new(),
+                            snapshot: String::new(),
+                            error: Some(why),
+                            held: false,
+                        };
+                    }
+                },
+            };
+            self.history.push(url.to_owned());
+            self.log.visits.push(url.to_owned());
+            return self.show(page);
+        }
         if (site_of(url).is_none() && !crate::search::is_search(url)) || google_other {
             return BrowserPage {
                 url: url.into(),
@@ -753,6 +794,9 @@ impl FakeWeb {
     }
 
     fn render(&mut self, url: &str) -> BrowserPage {
+        if let Some(p) = self.real.get(url).cloned() {
+            return self.show(p);
+        }
         let page = if crate::search::is_search(url) {
             self.search_page(url)
         } else {
@@ -947,6 +991,15 @@ impl FakeWeb {
         let base = format!("https://www.{host}");
         match what {
             // Shop
+            "shop_search" => {
+                let prefix = format!("{host}|Search");
+                let q = self
+                    .typed
+                    .iter()
+                    .find(|(k, v)| k.starts_with(&prefix) && !v.trim().is_empty())
+                    .map(|(_, v)| v.split_whitespace().collect::<Vec<_>>().join("+"))?;
+                Some(format!("{base}/s?k={q}"))
+            }
             "add_to_cart" => {
                 self.shop.cart = vec![arg.to_owned()];
                 Some(format!("{base}/gp/cart"))
@@ -1148,9 +1201,20 @@ impl FakeWeb {
             .cod_label
             .clone()
             .unwrap_or_else(|| "Cash on Delivery/Pay on Delivery".into());
+        let typed_q = self
+            .typed
+            .get(&format!("{host}|Search {brand}"))
+            .cloned()
+            .unwrap_or_default();
         let head = |p: &mut Page| {
             p.text(format!("# {brand}"));
-            p.input(&["search"], &format!("Search {brand}"), "", Act::None);
+            p.input(&["search"], &format!("Search {brand}"), &typed_q, Act::None);
+            p.ctl(
+                "button",
+                &[],
+                "Search",
+                Act::Do("shop_search", String::new()),
+            );
             p.link(format!("Cart ({})", 0), format!("{base}/gp/cart"));
             p.text("Deliver to Nani - Hyderabad 500032");
         };
