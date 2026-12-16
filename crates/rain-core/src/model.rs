@@ -67,29 +67,138 @@ pub(crate) fn agent() -> ureq::Agent {
         .into()
 }
 
+/// How many model calls this phone has open at once, and how many of those
+/// are quiet extras (reply chips, a reminder's line). One account's key has a
+/// limit on calls at the same time; going past it got a chat reply refused
+/// while a burst of reminders wrote their lines.
+const MAX_CALLS: usize = 3;
+const MAX_QUIET_CALLS: usize = 1;
+
+struct Gate {
+    open: std::sync::Mutex<(usize, usize)>,
+    freed: std::sync::Condvar,
+}
+
+static GATE: Gate = Gate {
+    open: std::sync::Mutex::new((0, 0)),
+    freed: std::sync::Condvar::new(),
+};
+
+/// A place in [`GATE`], given back when dropped.
+struct Slot {
+    quiet: bool,
+}
+
+impl Slot {
+    fn take(quiet: bool) -> Self {
+        let mut open = GATE.open.lock().unwrap_or_else(|e| e.into_inner());
+        while open.0 >= MAX_CALLS || (quiet && open.1 >= MAX_QUIET_CALLS) {
+            open = GATE.freed.wait(open).unwrap_or_else(|e| e.into_inner());
+        }
+        open.0 += 1;
+        if quiet {
+            open.1 += 1;
+        }
+        Self { quiet }
+    }
+}
+
+impl Drop for Slot {
+    fn drop(&mut self) {
+        let mut open = GATE.open.lock().unwrap_or_else(|e| e.into_inner());
+        open.0 = open.0.saturating_sub(1);
+        if self.quiet {
+            open.1 = open.1.saturating_sub(1);
+        }
+        GATE.freed.notify_all();
+    }
+}
+
+/// The unit, in milliseconds, of the waits between tries. Tests set it low.
+static WAIT_UNIT_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1000);
+
+#[doc(hidden)]
+pub fn set_wait_unit_ms(ms: u64) {
+    WAIT_UNIT_MS.store(ms, std::sync::atomic::Ordering::Relaxed);
+}
+
+fn wait(units_tenths: u64) {
+    let unit = WAIT_UNIT_MS.load(std::sync::atomic::Ordering::Relaxed);
+    std::thread::sleep(Duration::from_millis(unit * units_tenths / 10));
+}
+
 /// Stream one request to an HTTP model. When the phone's connection drops
 /// before any of the reply arrived (a switch from Wi-Fi to mobile data, a
-/// moment with no network), try again twice, after a short wait.
+/// moment with no network), try again twice, after a short wait. When the
+/// service is busy (a rate limit, an overload) and nothing was heard yet,
+/// wait and try again three times, quietly: the person never sees it.
 pub(crate) fn call(
     agent: &ureq::Agent,
     wire: &Wire,
     request: &Request,
     on_text: &mut dyn FnMut(&str) -> bool,
 ) -> Result<Reply, LlmError> {
-    let mut attempt = 0;
+    call_as(agent, wire, request, on_text, false)
+}
+
+/// [`call`] for extras the person isn't waiting on: they take one place at
+/// most, so a chat reply always has room.
+pub(crate) fn call_quiet(
+    agent: &ureq::Agent,
+    wire: &Wire,
+    request: &Request,
+    on_text: &mut dyn FnMut(&str) -> bool,
+) -> Result<Reply, LlmError> {
+    call_as(agent, wire, request, on_text, true)
+}
+
+fn call_as(
+    agent: &ureq::Agent,
+    wire: &Wire,
+    request: &Request,
+    on_text: &mut dyn FnMut(&str) -> bool,
+    quiet: bool,
+) -> Result<Reply, LlmError> {
+    let mut dropped_tries = 0;
+    let mut busy_tries = 0;
     loop {
         let mut heard = false;
         let mut relay = |piece: &str| {
             heard = true;
             on_text(piece)
         };
-        match call_once(agent, wire, request, &mut relay) {
-            Err(err) if !heard && attempt < 2 && dropped(&err) => {
-                attempt += 1;
-                std::thread::sleep(Duration::from_millis(1500 * attempt));
+        let result = {
+            let _slot = Slot::take(quiet);
+            call_once(agent, wire, request, &mut relay)
+        };
+        match result {
+            Err(err) if !heard && dropped_tries < 2 && dropped(&err) => {
+                dropped_tries += 1;
+                wait(15 * dropped_tries);
+            }
+            Err(err) if !heard && busy_tries < 3 && busy(&err) => {
+                busy_tries += 1;
+                wait(busy_wait(&err, busy_tries));
             }
             other => return other,
         }
+    }
+}
+
+/// The service said it is busy, as opposed to no.
+pub(crate) fn busy(err: &LlmError) -> bool {
+    matches!(err, LlmError::RateLimited { .. } | LlmError::Server { .. })
+}
+
+/// Tenths of a wait unit before try `n` (1, 2, 3) after a busy answer: what
+/// the service asked for, at most ten seconds, else 2, 4 and 8 seconds.
+fn busy_wait(err: &LlmError, n: u64) -> u64 {
+    match err {
+        LlmError::RateLimited {
+            retry_after: Some(after),
+            ..
+        } => (after.as_millis() as u64 / 100).clamp(5, 100),
+        _ => 10 << n,
     }
 }
 

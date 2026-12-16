@@ -620,8 +620,8 @@ pub(crate) fn cap(text: &str, max: usize) -> String {
     let rest: String = text.chars().skip(max).collect();
     let id = keep_rest(rest);
     format!(
-        "{cut}\n\n[Cut here: you have read {max} of {total} characters. Call read_on with id \
-         \"{id}\" for the rest before you count, total or list everything; never give a count \
+        "{cut}\n\n[Cut here: you have read {max} of {total} characters. Call the same tool \
+         with `more`: \"{id}\" for the rest before you count, total or list everything; never give a count \
          from a cut list.]"
     )
 }

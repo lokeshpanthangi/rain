@@ -375,6 +375,16 @@ const MIGRATIONS: &[&str] = &[
         PRIMARY KEY (conversation_id, url)
     );
     ",
+    // 18: the note of date, place and memory each message carries (so the
+    // instructions never change and the prompt cache keeps hitting), what a
+    // chat was last told, and reminders that repeat until the person is done.
+    "
+    ALTER TABLE message ADD COLUMN context TEXT;
+    ALTER TABLE conversation ADD COLUMN context_state TEXT NOT NULL DEFAULT '';
+    ALTER TABLE reminder ADD COLUMN repeat_minutes INTEGER;
+    ALTER TABLE reminder ADD COLUMN repeat_until INTEGER;
+    ALTER TABLE reminder ADD COLUMN done INTEGER NOT NULL DEFAULT 0;
+    ",
 ];
 
 /// Open (or create) the database at `path` and bring its schema up to date.
