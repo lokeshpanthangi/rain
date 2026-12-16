@@ -11,8 +11,10 @@
 //! internet, so Mira's own page reader can't reach the real versions of the
 //! fake sites (their pages must come from the fake browser).
 
+use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::Duration;
 
@@ -27,6 +29,25 @@ pub static REAL_RESULTS: AtomicBool = AtomicBool::new(false);
 pub static FROM_DDG: AtomicU64 = AtomicU64::new(0);
 pub static FROM_FALLBACK: AtomicU64 = AtomicU64::new(0);
 pub static FROM_NOTHING: AtomicU64 = AtomicU64::new(0);
+
+/// How each real lookup went, by place and answer ("ddg 202", "page err"),
+/// never with the query or the address, so the public report stays clean.
+pub static OUTCOMES: Mutex<BTreeMap<String, u64>> = Mutex::new(BTreeMap::new());
+
+fn note(place: &str, how: &str) {
+    if let Ok(mut map) = OUTCOMES.lock() {
+        *map.entry(format!("{place} {how}")).or_default() += 1;
+    }
+}
+
+/// The outcome counts as one line for the report.
+pub fn outcomes() -> String {
+    let map = OUTCOMES.lock().map(|m| m.clone()).unwrap_or_default();
+    map.iter()
+        .map(|(k, n)| format!("{k}: {n}"))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
 
 const MAX: usize = 8;
 
@@ -325,8 +346,15 @@ fn agent() -> ureq::Agent {
         .into()
 }
 
-fn get(agent: &ureq::Agent, url: &str) -> Option<String> {
-    let response = agent.get(url).call().ok()?;
+fn get(agent: &ureq::Agent, place: &str, url: &str) -> Option<String> {
+    let response = match agent.get(url).call() {
+        Ok(r) => r,
+        Err(e) => {
+            note(place, &format!("error ({})", short_error(&e.to_string())));
+            return None;
+        }
+    };
+    note(place, &response.status().as_u16().to_string());
     if !response.status().is_success() {
         return None;
     }
@@ -344,21 +372,28 @@ fn get(agent: &ureq::Agent, url: &str) -> Option<String> {
 fn real_hits(query: &str) -> (Vec<Hit>, &'static str) {
     let agent = agent();
     let q = enc(query);
-    if let Some(page) = get(&agent, &format!("https://html.duckduckgo.com/html/?q={q}")) {
+    if let Some(page) = get(
+        &agent,
+        "ddg",
+        &format!("https://html.duckduckgo.com/html/?q={q}"),
+    ) {
         let hits = ddg_hits(&page);
         if !hits.is_empty() {
             return (hits, "DuckDuckGo");
         }
+        note("ddg", "page with no results");
     }
     let mut hits = Vec::new();
     if let Some(rss) = get(
         &agent,
+        "bing",
         &format!("https://www.bing.com/news/search?q={q}&format=rss"),
     ) {
         hits.extend(rss_hits(&rss).into_iter().take(5));
     }
     if let Some(json) = get(
         &agent,
+        "wikipedia",
         &format!(
             "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch={q}&format=json&srlimit=4"
         ),
@@ -371,6 +406,228 @@ fn real_hits(query: &str) -> (Vec<Hit>, &'static str) {
         "Bing News and Wikipedia"
     };
     (hits, engine)
+}
+
+/// The kind of a fetch error, with any address in it dropped.
+fn short_error(e: &str) -> String {
+    let e = e.to_ascii_lowercase();
+    for kind in [
+        "timeout",
+        "timed out",
+        "dns",
+        "refused",
+        "reset",
+        "tls",
+        "proxy",
+        "certificate",
+    ] {
+        if e.contains(kind) {
+            return kind.to_owned();
+        }
+    }
+    "other".to_owned()
+}
+
+/// A real page as the test phone's browser shows it.
+#[derive(Debug, Clone, Default)]
+pub struct RealPage {
+    pub title: String,
+    pub bits: Vec<Bit>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Bit {
+    Text(String),
+    Link(String, String),
+}
+
+/// Most text and links a real page shows, so one page can't flood the run.
+const PAGE_CHARS: usize = 9000;
+const PAGE_LINKS: usize = 80;
+
+/// Loads a real page from the test machine for the fake browser.
+pub fn real_page(url: &str) -> Result<RealPage, String> {
+    let agent = agent();
+    let response = match agent.get(url).call() {
+        Ok(r) => r,
+        Err(e) => {
+            let kind = short_error(&e.to_string());
+            note("page", &format!("error ({kind})"));
+            return Err(format!("This site can't be reached ({kind})."));
+        }
+    };
+    let status = response.status().as_u16();
+    note("page", &status.to_string());
+    if !response.status().is_success() {
+        return Err(format!("The site answered with error {status}."));
+    }
+    let mut html = String::new();
+    let mut bytes = Vec::new();
+    response
+        .into_body()
+        .into_reader()
+        .take(3 * 1024 * 1024)
+        .read_to_end(&mut bytes)
+        .map_err(|_| "The page stopped loading.".to_owned())?;
+    html.push_str(&String::from_utf8_lossy(&bytes));
+    Ok(read_html(url, &html))
+}
+
+/// Text and links of a page, in order, without scripts or styles.
+pub fn read_html(base: &str, html: &str) -> RealPage {
+    let lower = html.to_ascii_lowercase();
+    let mut page = RealPage::default();
+    let mut chars = 0;
+    let mut links = 0;
+    let mut buf = String::new();
+    let mut pos = 0;
+    let flush = |buf: &mut String, page: &mut RealPage, chars: &mut usize| {
+        let t = strip_tags(buf);
+        buf.clear();
+        if !t.is_empty() && *chars < PAGE_CHARS {
+            *chars += t.len();
+            if page.bits.last() != Some(&Bit::Text(t.clone())) {
+                page.bits.push(Bit::Text(t));
+            }
+        }
+    };
+    while let Some(open) = lower[pos..].find('<').map(|i| i + pos) {
+        buf.push_str(&html[pos..open]);
+        let Some(close) = lower[open..].find('>').map(|i| i + open) else {
+            break;
+        };
+        let tag = &lower[open + 1..close];
+        let name: String = tag
+            .trim_start_matches('/')
+            .chars()
+            .take_while(|c| c.is_ascii_alphanumeric())
+            .collect();
+        pos = close + 1;
+        if tag.starts_with('!') {
+            if tag.starts_with("!--") {
+                pos = lower[open..]
+                    .find("-->")
+                    .map_or(lower.len(), |i| i + open + 3);
+            }
+            continue;
+        }
+        if tag.starts_with('/') {
+            if is_block(&name) {
+                flush(&mut buf, &mut page, &mut chars);
+            }
+            continue;
+        }
+        match name.as_str() {
+            "script" | "style" | "noscript" | "svg" | "template" | "iframe" => {
+                let end = format!("</{name}");
+                pos = lower[pos..].find(&end).map_or(lower.len(), |i| i + pos);
+            }
+            "title" => {
+                let end = lower[pos..].find("</title").map_or(pos, |i| i + pos);
+                if page.title.is_empty() {
+                    page.title = strip_tags(&html[pos..end]);
+                }
+                pos = end;
+            }
+            "a" => {
+                let end = lower[pos..].find("</a").map_or(pos, |i| i + pos);
+                let label = strip_tags(&strip_inner(&html[pos..end]));
+                let href = attr(&html[open..close], "href").unwrap_or_default();
+                pos = end;
+                if let Some(link) = absolute(base, &href)
+                    && !label.is_empty()
+                    && links < PAGE_LINKS
+                {
+                    flush(&mut buf, &mut page, &mut chars);
+                    links += 1;
+                    page.bits.push(Bit::Link(label, link));
+                } else {
+                    buf.push(' ');
+                    buf.push_str(&label);
+                    buf.push(' ');
+                }
+            }
+            _ if is_block(&name) => flush(&mut buf, &mut page, &mut chars),
+            _ => buf.push(' '),
+        }
+    }
+    flush(&mut buf, &mut page, &mut chars);
+    page
+}
+
+/// A link's inside, without any script or style in it.
+fn strip_inner(html: &str) -> String {
+    let lower = html.to_ascii_lowercase();
+    match lower.find("<svg").or_else(|| lower.find("<style")) {
+        Some(i) => html[..i].to_owned(),
+        None => html.to_owned(),
+    }
+}
+
+fn is_block(name: &str) -> bool {
+    matches!(
+        name,
+        "p" | "div"
+            | "br"
+            | "li"
+            | "ul"
+            | "ol"
+            | "tr"
+            | "td"
+            | "th"
+            | "table"
+            | "section"
+            | "article"
+            | "header"
+            | "footer"
+            | "nav"
+            | "main"
+            | "aside"
+            | "form"
+            | "h1"
+            | "h2"
+            | "h3"
+            | "h4"
+            | "h5"
+            | "h6"
+            | "dt"
+            | "dd"
+            | "blockquote"
+            | "pre"
+            | "figure"
+            | "figcaption"
+            | "option"
+            | "button"
+            | "label"
+    )
+}
+
+/// A link's full address, or none for links that go nowhere.
+fn absolute(base: &str, href: &str) -> Option<String> {
+    let href = href.trim();
+    if href.is_empty()
+        || href.starts_with('#')
+        || href.starts_with("javascript:")
+        || href.starts_with("mailto:")
+        || href.starts_with("tel:")
+    {
+        return None;
+    }
+    if href.starts_with("http://") || href.starts_with("https://") {
+        return Some(href.to_owned());
+    }
+    if let Some(rest) = href.strip_prefix("//") {
+        return Some(format!("https://{rest}"));
+    }
+    let after = base.find("://").map_or(0, |i| i + 3);
+    let origin_end = base[after..].find('/').map_or(base.len(), |i| i + after);
+    let origin = &base[..origin_end];
+    if href.starts_with('/') {
+        return Some(format!("{origin}{href}"));
+    }
+    let path = base[origin_end..].split(['?', '#']).next().unwrap_or("");
+    let dir = path.rfind('/').map_or("/", |i| &path[..=i]);
+    Some(format!("{origin}{dir}{href}"))
 }
 
 fn strip_tags(html: &str) -> String {
@@ -586,6 +843,35 @@ fn guard(stream: TcpStream) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_real_page_reads_as_text_and_links_without_scripts() {
+        let html = r##"<html><head><title>Score &amp; news</title>
+            <style>.a{color:red}</style><script>var x = "<a href='/no'>no</a>";</script></head>
+            <body><!-- hidden --><h1>India v Australia</h1>
+            <p>India 287/6 <b>(50 ov)</b></p>
+            <a href="/live/123">Live scorecard</a> <a href="#top">Top</a>
+            <a href="//example.org/x">Other</a><a href="next.html">Next</a></body></html>"##;
+        let page = read_html("https://www.cricsite.com/news/today?x=1", html);
+        assert_eq!(page.title, "Score & news");
+        assert_eq!(
+            page.bits,
+            vec![
+                Bit::Text("India v Australia".into()),
+                Bit::Text("India 287/6 (50 ov)".into()),
+                Bit::Link(
+                    "Live scorecard".into(),
+                    "https://www.cricsite.com/live/123".into()
+                ),
+                Bit::Text("Top".into()),
+                Bit::Link("Other".into(), "https://example.org/x".into()),
+                Bit::Link(
+                    "Next".into(),
+                    "https://www.cricsite.com/news/next.html".into()
+                ),
+            ]
+        );
+    }
 
     #[test]
     fn shop_and_travel_asks_list_the_fake_sites() {
