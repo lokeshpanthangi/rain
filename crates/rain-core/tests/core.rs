@@ -5123,3 +5123,104 @@ fn the_cached_start_of_a_request_stays_the_same_across_turns_and_memory_saves() 
     assert!(three[2].contains("Sister is Asha"));
     assert!(!three[2].contains("My cat is Miso"), "{}", three[2]);
 }
+
+const SILENT: &str = "Only if today is Thursday 17 December 2026: nudge the person to wish their Dad happy birthday. On any other date, do nothing and answer with nothing.";
+
+/// Seen on 1.0.5: a routine told to "answer with nothing" left its prompt
+/// unanswered in its chat, and every message typed there after it was sent
+/// with that prompt in front, so Mira answered nothing again and again.
+#[test]
+fn a_routine_that_says_nothing_leaves_no_bubble_and_its_chat_still_answers() {
+    let (core, _dir) = core();
+    add_routine_by_chat(
+        &core,
+        &serde_json::json!({"action":"add","type":"routine","text":"Wish Dad happy birthday","prompt":SILENT,"repeat":"every day","at":"12 AM"}).to_string(),
+    );
+    let routine = core.routines().expect("routines").remove(0);
+    let (base, server) = serve_many(vec![("200 OK", "text/event-stream", text_reply(""))]);
+    let run = core.run_routine(
+        routine.id.clone(),
+        home_model(&base),
+        Arc::new(Collect::default()),
+        None,
+        Some(Arc::new(Host::default())),
+    );
+    server.join().expect("server");
+    let err = run.expect_err("nothing to say");
+    assert!(format!("{err:?}").contains("Nothing to say"), "{err:?}");
+    let chat = core
+        .routines()
+        .expect("routines")
+        .remove(0)
+        .conversation_id
+        .expect("chat");
+    assert!(core.messages(chat.clone()).expect("messages").is_empty());
+
+    // The person writes in that chat and gets an answer, with no trace of the prompt.
+    let (base, server) = serve_many(vec![(
+        "200 OK",
+        "text/event-stream",
+        text_reply("Hi Nani!"),
+    )]);
+    let reply = core
+        .send_message(
+            chat.clone(),
+            "hi".into(),
+            home_model(&base),
+            Arc::new(Collect::default()),
+            None,
+            None,
+            vec![],
+        )
+        .expect("reply");
+    assert_eq!(reply.text, "Hi Nani!");
+    let sent = server.join().expect("server").remove(0);
+    assert!(!sent.contains("answer with nothing"), "{sent}");
+}
+
+/// A chat left like that by 1.0.5 (the prompt saved with no answer) works
+/// again: the old prompt no longer rides on what the person sends.
+#[test]
+fn an_unanswered_routine_prompt_from_before_doesnt_ride_on_the_next_message() {
+    let (core, dir) = core();
+    add_routine_by_chat(
+        &core,
+        &serde_json::json!({"action":"add","type":"routine","text":"Wish Dad","prompt":SILENT,"repeat":"every day","at":"9 AM"}).to_string(),
+    );
+    run_once(
+        &core,
+        &core.routines().expect("routines")[0].id.clone(),
+        text_reply("Not today."),
+    );
+    let chat = core
+        .routines()
+        .expect("routines")
+        .remove(0)
+        .conversation_id
+        .expect("chat");
+    {
+        let db = rusqlite::Connection::open(dir.path("rain.db")).expect("db");
+        db.busy_timeout(std::time::Duration::from_secs(5))
+            .expect("timeout");
+        db.execute(
+            "INSERT INTO message (id, conversation_id, role, text, created_at) VALUES ('old1', ?1, 'user', ?2, strftime('%s','now'))",
+            rusqlite::params![chat, SILENT],
+        )
+        .expect("insert");
+    }
+    let (base, server) = serve_many(vec![("200 OK", "text/event-stream", text_reply("Hello!"))]);
+    core.send_message(
+        chat,
+        "are you there?".into(),
+        home_model(&base),
+        Arc::new(Collect::default()),
+        None,
+        None,
+        vec![],
+    )
+    .expect("reply");
+    let sent = server.join().expect("server").remove(0);
+    // The answered run stays in the history once; the unanswered copy is left out.
+    assert_eq!(sent.matches("answer with nothing").count(), 1, "{sent}");
+    assert!(sent.contains("are you there?"), "{sent}");
+}

@@ -324,6 +324,8 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 const MAX_ROUNDS: usize = 24;
+/// Why a reply failed when the model sent no words at all.
+const EMPTY_REPLY: &str = "The model sent an empty reply.";
 /// Model calls a chat's own run makes before long work moves to a background job.
 const FRONT_ROUNDS: usize = 12;
 /// How many times a reply cut by the length cap is carried on.
@@ -1479,7 +1481,7 @@ impl RainCore {
                 reason: if reply.cancelled {
                     "The reply was stopped before it started.".into()
                 } else {
-                    "The model sent an empty reply.".into()
+                    EMPTY_REPLY.into()
                 },
             });
         }
@@ -2080,15 +2082,39 @@ impl RainCore {
             conversation_id.clone(),
             routine_note(&routine, stop_when.as_deref()),
         );
-        self.send_message(
-            conversation_id,
-            routine.prompt,
+        let sent = self.send_message(
+            conversation_id.clone(),
+            routine.prompt.clone(),
             choice,
             listener,
             local_model,
             tools,
             Vec::new(),
-        )
+        );
+        match sent {
+            Ok(reply) => Ok(reply),
+            Err(err) => {
+                // A run that said nothing ("on any other day, answer with
+                // nothing") or failed leaves no unanswered prompt behind: it
+                // would ride on the person's next message in this chat, and
+                // "answer with nothing" would then silence every reply.
+                lock(&self.next_note).remove(&conversation_id);
+                let db = self.db();
+                db.execute(
+                    "DELETE FROM message
+                      WHERE id = (SELECT id FROM message WHERE conversation_id = ?1
+                                   ORDER BY rowid DESC LIMIT 1)
+                        AND role = 'user' AND text = ?2",
+                    params![conversation_id, routine.prompt],
+                )?;
+                Err(match err {
+                    RainError::Model { reason } if reason == EMPTY_REPLY => RainError::Model {
+                        reason: "Nothing to say on this run.".into(),
+                    },
+                    other => other,
+                })
+            }
+        }
     }
 
     // --- Usage and settings -------------------------------------------------
@@ -5013,9 +5039,25 @@ fn recent_turns_within(
     // say what they looked up, so Mira never denies an earlier search.
     let oldest = raw.first().map_or(i64::MAX, |row| row.4);
     let earlier = earlier_tool_runs(db, conversation_id, oldest, clock)?;
+    // A routine's prompt that never got an answer (a run that said nothing
+    // or failed, as 1.0.5 left them) is not the person's: it must not ride
+    // on what they send next, or "answer with nothing" silences the chat.
+    let prompts: Vec<String> = db
+        .prepare_cached("SELECT prompt FROM routine WHERE conversation_id = ?1")?
+        .query_map(params![conversation_id], |r| r.get::<_, String>(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    let unanswered_prompt = |i: usize| {
+        let (role, text, ..) = &raw[i];
+        *role == Role::User
+            && raw.get(i + 1).is_some_and(|next| next.0 == Role::User)
+            && prompts.iter().any(|p| strip_notes(p).trim() == text.trim())
+    };
+    let keep: Vec<bool> = (0..raw.len()).map(|i| !unanswered_prompt(i)).collect();
     let raw: Vec<(Role, String, String, i64, String)> = raw
         .into_iter()
-        .map(|(role, text, id, at, _, note)| (role, text, id, at, note))
+        .zip(keep)
+        .filter(|(_, keep)| *keep)
+        .map(|((role, text, id, at, _, note), _)| (role, text, id, at, note))
         .collect();
     // Attachments ride along as words; the newest message's pictures too, for a cloud model.
     let newest = raw.iter().rposition(|(role, ..)| *role == Role::User);

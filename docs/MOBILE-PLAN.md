@@ -429,3 +429,18 @@ now").
 - Tests: core tests for the order card (icon-only, Continue, early card,
   their yes holding), the review (keeps the better draft), quick messages
   joined, busy days; screen walk steps `today-calendar` and `today-back`.
+
+## 1.0.7 Beta: a routine that says nothing no longer silences its chat (Dec 16)
+
+- Bug on 1.0.5 (Nani, Dec 17 12:28 AM IST): the routine "Wish Dad happy
+  birthday" ("... On any other date, do nothing and answer with nothing.")
+  ran, the model sent no words, and the run failed with its prompt saved and
+  unanswered. Every message typed in that chat afterwards was sent to the
+  model joined to that prompt, so it answered nothing again and again.
+- Fix: a routine run that says nothing or fails takes its prompt back out
+  of the chat (no bubble, and "Nothing to say on this run." for Run now). An
+  unanswered routine prompt already in a chat (from 1.0.5 or 1.0.6) is left
+  out of what's sent when the person writes next.
+- Tests: `a_routine_that_says_nothing_leaves_no_bubble_and_its_chat_still_answers`,
+  `an_unanswered_routine_prompt_from_before_doesnt_ride_on_the_next_message`
+  (both fail on the old code).
