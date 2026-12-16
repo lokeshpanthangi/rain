@@ -581,18 +581,16 @@ fun ChatPane(
             val chips = chat.suggestions.toList()
             if (chips.isNotEmpty() && !chat.busy && chat.draft.isEmpty() && shown.firstOrNull()?.role == Role.ASSISTANT) {
                 item(key = "suggested-replies", contentType = "suggestions") {
-                    Row(
+                    // One under another, like steps, so each reads whole.
+                    Column(
                         Modifier
                             .animateItem(fadeInSpec = if (reduced) null else tween(260, easing = RainEase), fadeOutSpec = null)
                             .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .padding(start = 4.dp)
+                            .padding(start = 4.dp, end = 48.dp)
                             .semantics { contentDescription = "Suggested replies" },
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        chips.forEach { words ->
-                            Pill(words, { chat.send(words) }, kind = PillKind.Outline, height = 40.dp, padH = 16.dp)
-                        }
+                        chips.forEach { words -> ReplyStep(words) { chat.send(words) } }
                     }
                 }
             }
@@ -617,6 +615,25 @@ fun ChatPane(
             }
         }
         if (chat.loaded && count == 0) EmptyChat(chat, name, top, bottom)
+    }
+}
+
+/** A suggested reply: a soft outlined step that wraps to two lines at most. */
+@Composable
+private fun ReplyStep(words: String, onClick: () -> Unit) {
+    val c = Rain.c
+    val shape = RoundedCornerShape(20.dp)
+    Box(
+        Modifier
+            .press(onClick = onClick)
+            .heightIn(min = 44.dp)
+            .clip(shape)
+            .background(c.s1)
+            .border(1.dp, c.line, shape)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Text(words, color = c.ink, fontWeight = Heavy, fontSize = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
