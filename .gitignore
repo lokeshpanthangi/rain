@@ -36,3 +36,6 @@ rain.toml
 apps/android/signing/*.p12
 apps/android/signing/signing.properties
 node_modules/
+
+# Mira eval reports (crates/rain-evals)
+evals/out/

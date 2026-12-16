@@ -1,0 +1,20 @@
+[package]
+name = "rain-evals"
+description = "Prompt tests for Mira: real asks run through rain-core's own agent loop, with a fake phone browser and fake shops, scored in code."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "mira-evals"
+path = "src/main.rs"
+
+[dependencies]
+rain-core = { path = "../rain-core" }
+rusqlite.workspace = true
+ureq.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
