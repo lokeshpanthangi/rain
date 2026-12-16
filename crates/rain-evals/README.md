@@ -151,7 +151,7 @@ Still open:
 
 ## Third live run, on 6675155
 
-Report: `reports/2026-12-16-live-haiku-6675155.md`. 6 of 12 pass. Fixed:
+Report: `reports/2026-12-16-live-haiku-6675155.md`. 7 of 12 pass. Fixed:
 Amazon COD and UPI (card only on the last page, UPI PIN left to the UPI
 app), sweater (product pages opened), memory. Broke again:
 
