@@ -212,3 +212,8 @@ from its snapshot. If the site asks whether a person is searching, RAIN
 doesn't answer the check; it tells the person and suggests a Brave key. A
 Brave Search key stays optional in Connections and, when saved, is used
 instead because it is faster.
+
+## Releases and version numbers (Dec 16)
+- A release is moving the `live` branch to a build's "Site: Android app from build N" commit, and only when Nani asks.
+- Every release gets a new version number (Nani, Dec 16). Bump the last number before the release, in `versionName` in apps/android/app/build.gradle.kts: 1.0.0-beta, 1.0.1-beta, 1.0.2-beta and so on. The app shows it as "1.0.1 Beta" on the welcome screen and in Settings. `versionCode` is the CI run number, so it always rises.
+- Released so far: 1.0.0 Beta (builds 82 to 99; build 99 live Dec 16). Next release: 1.0.1 Beta.

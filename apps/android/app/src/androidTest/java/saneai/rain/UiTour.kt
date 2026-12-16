@@ -341,7 +341,7 @@ class UiTour {
     fun walkTheWholeApp() {
         step("welcome") {
             waitFor("Set up RAIN")
-            text("1.0.0 Beta").assertIsDisplayed()
+            text(saneai.rain.ui.shownVersion).assertIsDisplayed()
         }
         step("name") {
             text("Set up RAIN").performClick()
