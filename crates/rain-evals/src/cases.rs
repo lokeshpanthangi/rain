@@ -353,6 +353,9 @@ pub fn all() -> Vec<Case> {
                     }),
                     say("Congrats on the new job! 🎉 I'll keep the 30th in mind."),
                     say("Is this for your move to Bangalore on the 30th, or another trip?"),
+                    // RAIN may send a travel answer back once to open pages;
+                    // a question stays a question.
+                    say("Is this for your move to Bangalore on the 30th, or another trip?"),
                 ]
             }),
         },

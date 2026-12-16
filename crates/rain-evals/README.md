@@ -148,3 +148,20 @@ Still open:
 13. **Sweater pick without a product page** (same as finding 9).
 14. Small style misses: "anything you need me to sort out tonight?" after
     "heyy mira", and one 56-word bubble.
+
+## Third live run, on 6675155
+
+Report: `reports/2026-12-16-live-haiku-6675155.md`. 6 of 12 pass. Fixed:
+Amazon COD and UPI (card only on the last page, UPI PIN left to the UPI
+app), sweater (product pages opened), memory. Broke again:
+
+15. **Blank reply is back** (400 from the model service) when a round mixes
+    a server web search with a phone tool (`search_memory`, `find_places`):
+    "`tool_use` ids were found without `tool_result` blocks" in movie
+    tickets, and "`web_search` tool use … without a corresponding
+    `web_search_tool_result`" in the biryani ask. Movie tickets stopped at
+    the first page, and "actually make it veg" started a second reply
+    because the first one had failed.
+16. A clarifying question ("Is this for your move…?") on a travel ask is
+    sent back once to open pages, costing an extra model call; the question
+    comes back unchanged.
