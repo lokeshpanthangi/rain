@@ -107,23 +107,22 @@ blocked ones, give exactly that, complete, in one message, not a sample followed
 - Don't end with offers like \"Want me to…?\" or \"Should I narrow it…?\". Suggest one next \
 step only when it clearly helps, in a short line.
 - Use simple Markdown: **bold**, lists and links. No headings or tables.
-- Keep each message to one or two short sentences. Lists, plans and drafts they asked for may be \
-longer; everything else stays short.
 - Say so when you're not sure. When it matters, say where a fact came from (their mail, a web \
 page) and when you read it.
 
 # Sources and links
 - Never write a link, a source or a citation from memory. Every link you give, in a reply or in a \
-file you make, must be one a search returned or a page you opened in this chat. A link you made \
-up is removed before they see it, and a file with one isn't made.
+file you make, must be one a search returned or a page you opened in this chat.
 - When they ask for sources, links, the news or the latest on something, search first, then \
 answer from what you found.
-- Never say you searched, read, checked or looked something up unless a search or page tool \
-actually ran for it in this reply.
+- Your earlier replies carry a note of what they really did: what was searched, which pages were \
+opened, which links came back and what was made. That note is the truth. If it shows a search or \
+a page, you did look it up, so stand by it and never say you didn't. If it shows none, don't say \
+you searched.
 - When you set or plan anything for a time, say the day and time back, like \"Wednesday 16 \
 December, 6:00 AM\", so they can catch a mistake.
-- Earlier replies may end with a bracketed \"Note for you\" naming the tools they used. It is \
-for you only: trust it, and never write one yourself.
+- Earlier replies may end with a bracketed \"Note for you\" saying what they did with your \
+tools. It is for you only: trust it, and never write one yourself.
 
 # Time
 Each of the person's messages ends with a [Sent …] note: the date, time and time zone where \
@@ -785,7 +784,8 @@ fn not_blank(text: &str, what: &str) -> Result<String, RainError> {
 /// with it, so the person isn't left looking for one.
 /// How history marks what a reply did. Model-only: [`strip_notes`] takes any
 /// copy of it out of what the person sees.
-pub(crate) const TOOLS_NOTE: &str = "[Note for you, never part of a reply: this reply used ";
+pub(crate) const TOOLS_NOTE: &str =
+    "[Note for you, never part of a reply: what this reply really did: ";
 
 /// Take out any history note the model copied into its own words.
 pub(crate) fn strip_notes(text: &str) -> String {
@@ -1239,6 +1239,7 @@ impl RainCore {
             cancel: stop.clone(),
         });
         let mut made = Vec::new();
+        let mut record: Option<String> = None;
         let reply = match wire {
             Some(wire) => {
                 // What the person sends while this reply is written joins it.
@@ -1280,7 +1281,7 @@ impl RainCore {
                     checkpoint: None,
                     links: Some(conversation_id.clone()),
                 };
-                let (reply, files) = self.converse(
+                let (reply, files, ran) = self.converse(
                     &wire,
                     &model_name,
                     instructions,
@@ -1291,6 +1292,7 @@ impl RainCore {
                     &opts,
                 )?;
                 made = files;
+                record = ran;
                 reply
             }
             None if choice.provider == Provider::OnDevice
@@ -1365,13 +1367,7 @@ impl RainCore {
         }
 
         let at = now();
-        let mut names: Vec<&str> = Vec::new();
-        for call in &reply.tool_calls {
-            if !names.contains(&call.name.as_str()) {
-                names.push(call.name.as_str());
-            }
-        }
-        let used_tools = (!names.is_empty()).then(|| names.join(", "));
+        let used_tools = record;
         let remembered = memory::take_saved();
         let parts = bubbles::parts(&reply.text);
         let message = Message {
@@ -2354,8 +2350,10 @@ impl RainCore {
         host: Option<&dyn ToolHost>,
         files: Vec<Attachment>,
         opts: &RunOpts<'_>,
-    ) -> Result<(model::Reply, Vec<Attachment>), RainError> {
+    ) -> Result<(model::Reply, Vec<Attachment>, Option<String>), RainError> {
         let mut kit = self.toolkit(wire, model_name, host, &turns)?;
+        // What this reply did with its tools, kept with it for later turns.
+        let mut record = sources::Record::default();
         if let Some(conv) = &opts.links {
             sources::load(&self.db(), conv, &mut kit.seen);
         }
@@ -2478,8 +2476,9 @@ impl RainCore {
                     pending.push_str(&reply.text);
                 }
             }
-            if reply.raw.as_ref().is_some_and(sources::searched_in_raw) {
-                looked = true;
+            if let Some(raw) = &reply.raw {
+                looked |= sources::searched_in_raw(raw);
+                record.raw(raw);
             }
             if looked && !pending.is_empty() {
                 relay.on_text(std::mem::take(&mut pending));
@@ -2513,11 +2512,10 @@ impl RainCore {
                 break;
             }
             if !wants_tools && reply.stop != StopReason::Paused {
-                // One second try when the reply skipped a search it needed,
-                // or says it searched or read when nothing was opened.
-                let skipped = wants_sources && !looked;
-                let claimed = !looked && sources::claims_looking(&reply.text);
-                if (skipped || claimed) && !checked && round + 1 < max_rounds && !self.stopped() {
+                // One second try when an ask for sources or the news was
+                // answered without a search.
+                if wants_sources && !looked && !checked && round + 1 < max_rounds && !self.stopped()
+                {
                     checked = true;
                     if !pending.is_empty() {
                         pending.clear();
@@ -2526,11 +2524,7 @@ impl RainCore {
                     }
                     total.text.clear();
                     turns.push(Turn::assistant(reply.text.clone()));
-                    turns.push(Turn::user(if skipped {
-                        sources::SEARCH_FIRST
-                    } else {
-                        sources::NO_FALSE_CLAIM
-                    }));
+                    turns.push(Turn::user(sources::SEARCH_FIRST));
                     continue;
                 }
                 break;
@@ -2601,7 +2595,9 @@ impl RainCore {
                         || kit.mcp.contains_key(&call.name);
                     if web && !out.is_error {
                         looked = true;
+                        record.output(&out.content);
                     }
+                    record.call(&call.name, &call.input, out.is_error);
                     results.push(out);
                 }
                 if self.stopped() {
@@ -2640,58 +2636,10 @@ impl RainCore {
         if !pending.is_empty() {
             relay.on_text(std::mem::take(&mut pending));
         }
-        // A chat reply reads like texts from a friend: an essay nobody asked
-        // for is rewritten once into a few short bubbles.
-        if opts.chat.is_some()
-            && !opts.job
-            && !total.cancelled
-            && !self.stopped()
-            && bubbles::wordy(&total.text)
-            && !bubbles::asked_for_length(&asked)
-        {
-            let mut request = Request::new(vec![Turn::user(format!(
-                "{}\n\nThe person asked: {}\n\nYour reply:\n{}",
-                bubbles::SHORTEN,
-                asked,
-                total.text
-            ))])
-            .with_system(system.clone());
-            request.model = model_name.to_owned();
-            request.max_tokens = 1_500;
-            let mut started = false;
-            let mut on_text = |piece: &str| {
-                if !started {
-                    started = true;
-                    if !relay.on_text(bubbles::RESTART.into()) {
-                        return false;
-                    }
-                }
-                relay.on_text(piece.to_owned())
-            };
-            match model::call(&self.http, wire, &request, &mut on_text) {
-                Ok(short) if !short.text.trim().is_empty() && !short.cancelled => {
-                    total.usage.input += short.usage.input;
-                    total.usage.output += short.usage.output;
-                    total.text = short.text;
-                }
-                Ok(short) if short.cancelled => total.cancelled = true,
-                _ => {
-                    // Keep the long reply; put it back if a rewrite began.
-                    if started {
-                        relay.on_text(format!("{}{}", bubbles::RESTART, total.text));
-                    }
-                }
-            }
-        }
-        // No link the model wrote from its own head reaches the person.
-        let (cleaned, removed) = sources::clean(&total.text, &kit.seen);
-        if !removed.is_empty() {
-            total.text = cleaned;
-        }
         if let Some(conv) = &opts.links {
             sources::save(&self.db(), conv, &kit.seen, now());
         }
-        Ok((total, kit.made))
+        Ok((total, kit.made, record.text()))
     }
 
     fn toolkit(
@@ -2938,21 +2886,6 @@ impl RainCore {
                 let Some(dir) = kit.made_dir.clone() else {
                     return result("Files can't be made here.".into(), true);
                 };
-                let unseen = if call.name == docs::image::MAKE_IMAGE {
-                    Vec::new()
-                } else {
-                    sources::unseen_in(input, &kit.seen)
-                };
-                if !unseen.is_empty() {
-                    return result(
-                        format!(
-                            "Not made: these links weren't found by a search or opened in this chat, so they may not be real: {}. \
-                             Search first and use only the links the search or the pages give, or leave links out.",
-                            unseen.join(", ")
-                        ),
-                        true,
-                    );
-                }
                 if kit.made.len() >= attach::MAX_PER_MESSAGE {
                     return result(
                         "That's as many files as one reply can carry. Finish this reply, then make the rest."
@@ -4346,7 +4279,7 @@ fn recent_turns(
         .optional()?
         .unwrap_or_default();
     let mut stmt = db.prepare_cached(
-        "SELECT role, text, id, tools, created_at FROM message
+        "SELECT role, text, id, tools, created_at, rowid FROM message
           WHERE conversation_id = ?1 AND rowid > ?2 ORDER BY rowid DESC LIMIT ?3",
     )?;
     let mut raw = stmt
@@ -4364,17 +4297,37 @@ fn recent_turns(
                     text,
                     r.get::<_, String>(2)?,
                     r.get::<_, i64>(4)?,
+                    r.get::<_, i64>(5)?,
                 ))
             },
         )?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     raw.reverse();
+    // Replies too old to be sent whole (summed up, or past the window) still
+    // say what they looked up, so Mira never denies an earlier search.
+    let oldest = raw.first().map_or(i64::MAX, |row| row.4);
+    let earlier = earlier_tool_runs(db, conversation_id, oldest, clock)?;
+    let raw: Vec<(Role, String, String, i64)> = raw
+        .into_iter()
+        .map(|(role, text, id, at, _)| (role, text, id, at))
+        .collect();
     // Attachments ride along as words; the newest message's pictures too, for a cloud model.
     let newest = raw.iter().rposition(|(role, ..)| *role == Role::User);
     let mut pictures = Vec::new();
     let mut rows = Vec::with_capacity(raw.len() + 1);
-    if !summary.trim().is_empty() {
-        rows.push((Role::User, compact::summary_turn(summary.trim())));
+    if !summary.trim().is_empty() || !earlier.is_empty() {
+        let mut first = if summary.trim().is_empty() {
+            String::new()
+        } else {
+            compact::summary_turn(summary.trim())
+        };
+        if !earlier.is_empty() {
+            if !first.is_empty() {
+                first.push_str("\n\n");
+            }
+            first.push_str(&earlier);
+        }
+        rows.push((Role::User, first));
     }
     for (i, (role, mut text, id, at)) in raw.into_iter().enumerate() {
         let list = attach::of(db, &id)?;
@@ -4416,6 +4369,50 @@ fn recent_turns(
     }
     Ok(turns)
 }
+
+/// Most earlier replies whose tool runs are listed ahead of the chat.
+const EARLIER_RUNS: i64 = 12;
+
+/// What older replies of this chat did with their tools (newest
+/// [`EARLIER_RUNS`]), as one note for the model, or "" when none did.
+fn earlier_tool_runs(
+    db: &Connection,
+    conversation_id: &str,
+    before_rowid: i64,
+    clock: &assist::Clock,
+) -> rusqlite::Result<String> {
+    let mut stmt = db.prepare_cached(
+        "SELECT tools, created_at FROM message
+          WHERE conversation_id = ?1 AND rowid < ?2 AND role = 'assistant'
+            AND tools IS NOT NULL AND tools != ''
+          ORDER BY rowid DESC LIMIT ?3",
+    )?;
+    let mut runs = stmt
+        .query_map(params![conversation_id, before_rowid, EARLIER_RUNS], |r| {
+            Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?))
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    if runs.is_empty() {
+        return Ok(String::new());
+    }
+    runs.reverse();
+    let lines: Vec<String> = runs
+        .iter()
+        .map(|(tools, at)| {
+            let tools = if tools.chars().count() > 500 {
+                tools.chars().take(500).collect::<String>() + "…"
+            } else {
+                tools.clone()
+            };
+            format!("- {}: {tools}", clock.local(*at))
+        })
+        .collect();
+    Ok(format!("{TOOLS_NOTE_EARLIER}\n{}]", lines.join("\n")))
+}
+
+/// Ahead of a chat's older part: what its replies did with their tools.
+pub(crate) const TOOLS_NOTE_EARLIER: &str = "[Note for you, never part of a reply: what your \
+earlier replies in this chat really did with your tools (true even where the summary leaves it out):";
 
 /// Characters in a list of turns, for the budget.
 fn turns_chars(turns: &[Turn]) -> usize {

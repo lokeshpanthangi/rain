@@ -1,10 +1,10 @@
-//! Links and sources Mira gives must be real: an address the person typed,
-//! a search returned, a page or a connection showed. A link the model wrote
-//! from its own head is taken out of the reply, and a document with one
-//! isn't made until the model searches.
+//! What Mira really looked up, kept so she never loses sight of it.
 //!
-//! The check is in code, not only in the prompt: models write believable
-//! addresses for news they never read.
+//! Each reply keeps a short [`Record`] of its tool runs: the tool, what it
+//! searched or opened, and the links it found. Later turns read it with the
+//! reply (and after the chat is summed up), so Mira doesn't deny a search she
+//! did, or claim one she didn't. Asks for sources or the news are searched
+//! before they're answered.
 
 use rusqlite::{Connection, params};
 use serde_json::Value;
@@ -168,99 +168,6 @@ pub(crate) fn searched_in_raw(raw: &Value) -> bool {
     }
 }
 
-/// `text` with every link that wasn't really seen taken out: a Markdown
-/// link keeps its words, a bare address goes. Returns the addresses taken.
-pub(crate) fn clean(text: &str, seen: &Seen) -> (String, Vec<String>) {
-    let mut out = String::with_capacity(text.len());
-    let mut removed = Vec::new();
-    let mut at = 0;
-    for link in links(text) {
-        if seen.cites(&link.url) || is_schema(&link.url) {
-            continue;
-        }
-        out.push_str(&text[at..link.start]);
-        if let Some(label) = &link.label {
-            // A label that is itself an address goes too.
-            if links(label).is_empty() {
-                out.push_str(label);
-            }
-        }
-        removed.push(link.url.clone());
-        at = link.end;
-    }
-    out.push_str(&text[at..]);
-    if removed.is_empty() {
-        return (text.to_owned(), removed);
-    }
-    (tidy(&out), removed)
-}
-
-/// Lines left empty or with only a bullet, "Source:" or brackets after
-/// links were taken out go too.
-fn tidy(text: &str) -> String {
-    let mut lines: Vec<&str> = Vec::new();
-    for line in text.lines() {
-        let t = line
-            .trim()
-            .trim_start_matches(['-', '*', '•'])
-            .trim_start_matches(|c: char| c.is_ascii_digit())
-            .trim_start_matches(['.', ')'])
-            .trim();
-        let t = t.trim_matches(|c: char| "()[]<>:,;–— ".contains(c));
-        let lower = t.to_lowercase();
-        let empty_label = matches!(
-            lower.as_str(),
-            "source" | "sources" | "link" | "links" | "read more" | "more" | "via"
-        );
-        if (t.is_empty() || empty_label) && !line.trim().is_empty() {
-            continue;
-        }
-        lines.push(line);
-    }
-    let mut out = lines.join("\n");
-    while out.contains("()") {
-        out = out.replace(" ()", "").replace("()", "");
-    }
-    if text.ends_with('\n') {
-        out.push('\n');
-    }
-    out
-}
-
-/// Every string inside a tool's input, for checking a document's links.
-pub(crate) fn strings_in(input: &Value, out: &mut String) {
-    match input {
-        Value::String(s) => {
-            out.push_str(s);
-            out.push('\n');
-        }
-        Value::Array(items) => items.iter().for_each(|v| strings_in(v, out)),
-        Value::Object(map) => map.values().for_each(|v| strings_in(v, out)),
-        _ => {}
-    }
-}
-
-/// An XML or SVG name space, not a page anyone reads.
-fn is_schema(url: &str) -> bool {
-    let n = normal(url);
-    n.starts_with("w3.org/")
-        || n.starts_with("schemas.openxmlformats.org/")
-        || n.starts_with("purl.org/")
-}
-
-/// The links a document's input carries that weren't really seen.
-pub(crate) fn unseen_in(input: &Value, seen: &Seen) -> Vec<String> {
-    let mut text = String::new();
-    strings_in(input, &mut text);
-    let mut out: Vec<String> = links(&text)
-        .into_iter()
-        .filter(|l| !seen.cites(&l.url) && !is_schema(&l.url))
-        .map(|l| l.url)
-        .collect();
-    out.dedup();
-    out
-}
-
 /// Whether the person's words ask for sources, links or the news, which
 /// should be looked up rather than written from memory.
 pub(crate) fn wants_sources(asked: &str) -> bool {
@@ -285,48 +192,6 @@ pub(crate) fn wants_sources(asked: &str) -> bool {
         || (has("latest") && (has("update") || has("updates")))
         || ((has("with") || has("give") || has("send") || has("add"))
             && (has("links") || has("link")))
-}
-
-/// Whether a reply says it looked something up: "I searched", "I read
-/// the articles", "I checked the sources", "according to my search".
-pub(crate) fn claims_looking(reply: &str) -> bool {
-    let lower = reply.to_lowercase().replace('’', "'");
-    const DID: &[&str] = &[
-        "i searched",
-        "i've searched",
-        "i have searched",
-        "i looked up",
-        "i've looked up",
-        "i looked online",
-        "i browsed",
-        "i read through",
-        "i've read",
-        "i read the",
-        "i read a",
-        "i read some",
-        "i read several",
-        "i checked the",
-        "i checked a",
-        "i checked several",
-        "i went through",
-        "i found these",
-        "i found a few",
-        "i found several",
-        "i pulled",
-        "my search",
-        "from my search",
-        "searching the web",
-        "after searching",
-        "based on my research",
-        "i researched",
-    ];
-    const WEB: &[&str] = &[
-        "source", "article", "web", "online", "news", "report", "site", "page", "coverage", "link",
-        "outlet", "search", "google", "internet", "result",
-    ];
-    lower
-        .lines()
-        .any(|line| DID.iter().any(|d| line.contains(d)) && WEB.iter().any(|w| line.contains(w)))
 }
 
 /// Links this chat really saw before.
@@ -360,26 +225,129 @@ pub(crate) fn save(db: &Connection, conversation_id: &str, seen: &Seen, now: i64
     );
 }
 
-/// What the model is told when it skipped the search or claimed one.
+/// What the model is told when it answered an ask for sources unsearched.
 pub(crate) const SEARCH_FIRST: &str = "[A check from RAIN, not from the person: they asked for \
 sources or the news, and nothing was searched or opened in this reply. Search now with your \
 search tool (or open the pages), then answer from what you found, with only those links. Keep \
 it short. Don't mention this note.]";
 
-pub(crate) const NO_FALSE_CLAIM: &str = "[A check from RAIN, not from the person: no search or \
-page was opened in this reply, so you haven't searched or read anything. Search now if the answer \
-needs it, or answer again without saying you searched, read or checked sources. Keep it short. \
-Don't mention this note.]";
+/// What one reply did with its tools: kept with the reply so later turns,
+/// and the chat's summary, still know what was searched, opened and made.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub(crate) struct Record {
+    steps: Vec<String>,
+    links: Vec<String>,
+    keys: Vec<String>,
+}
+
+const MAX_STEPS: usize = 16;
+const MAX_LINKS: usize = 12;
+
+impl Record {
+    /// A tool the app ran for the model.
+    pub(crate) fn call(&mut self, name: &str, input: &Value, failed: bool) {
+        let mut step = describe(name, input);
+        if failed {
+            step.push_str(" (failed)");
+        }
+        if !self.steps.contains(&step) && self.steps.len() < MAX_STEPS {
+            self.steps.push(step);
+        }
+    }
+
+    /// Searches and page reads the model's provider ran on its side, and the
+    /// links they returned.
+    pub(crate) fn raw(&mut self, raw: &Value) {
+        self.walk(raw);
+        let mut urls = Vec::new();
+        urls_in_raw(raw, &mut urls);
+        urls.iter().for_each(|u| self.link(u));
+    }
+
+    fn walk(&mut self, raw: &Value) {
+        match raw {
+            Value::Object(map) => {
+                let kind = map.get("type").and_then(Value::as_str).unwrap_or("");
+                if kind == "server_tool_use" {
+                    let name = map.get("name").and_then(Value::as_str).unwrap_or("search");
+                    let input = map.get("input").cloned().unwrap_or(Value::Null);
+                    self.call(name, &input, false);
+                } else if kind == "web_search_call" {
+                    let action = map.get("action").cloned().unwrap_or(Value::Null);
+                    self.call("web_search", &action, false);
+                }
+                map.values().for_each(|v| self.walk(v));
+            }
+            Value::Array(items) => items.iter().for_each(|v| self.walk(v)),
+            _ => {}
+        }
+    }
+
+    /// The links a search, page or connection gave back.
+    pub(crate) fn output(&mut self, content: &str) {
+        for found in links(content) {
+            self.link(&found.url);
+        }
+    }
+
+    fn link(&mut self, url: &str) {
+        let key = normal(url);
+        if key.is_empty() || self.keys.contains(&key) || self.links.len() >= MAX_LINKS {
+            return;
+        }
+        self.keys.push(key);
+        self.links.push(url.to_owned());
+    }
+
+    /// One line for history, or none when no tool ran.
+    pub(crate) fn text(&self) -> Option<String> {
+        if self.steps.is_empty() {
+            return None;
+        }
+        let mut out = self.steps.join("; ");
+        if !self.links.is_empty() {
+            out.push_str(". Links it found or opened: ");
+            out.push_str(&self.links.join(", "));
+        }
+        if out.chars().count() > 1_200 {
+            out = out.chars().take(1_200).collect::<String>() + "…";
+        }
+        Some(out)
+    }
+}
+
+/// A tool call in a few words: its name and what it looked for or made.
+fn describe(name: &str, input: &Value) -> String {
+    const KEYS: &[&str] = &[
+        "query", "q", "url", "urls", "title", "goal", "name", "text", "to",
+    ];
+    let what = KEYS.iter().find_map(|k| match input.get(*k) {
+        Some(Value::String(s)) if !s.trim().is_empty() => Some(s.trim().to_owned()),
+        Some(Value::Array(a)) if !a.is_empty() => Some(
+            a.iter()
+                .filter_map(Value::as_str)
+                .collect::<Vec<_>>()
+                .join(", "),
+        ),
+        _ => None,
+    });
+    match what {
+        Some(w) => {
+            let w: String = w.replace(['\n', '"', ']'], " ");
+            let w = if w.chars().count() > 90 {
+                w.chars().take(90).collect::<String>() + "…"
+            } else {
+                w
+            };
+            format!("{name} \"{w}\"")
+        }
+        None => name.to_owned(),
+    }
+}
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn seen_with(text: &str) -> Seen {
-        let mut seen = Seen::default();
-        seen.add(text);
-        seen
-    }
 
     #[test]
     fn finds_bare_and_markdown_links() {
@@ -393,46 +361,10 @@ mod tests {
     }
 
     #[test]
-    fn made_up_links_go_and_real_ones_stay() {
-        let seen =
-            seen_with("1. G20 summit ends\nhttps://www.reuters.com/world/g20-ends-2026-12-15/\n");
-        let reply = "Here's the news.\n\n- [Reuters](https://reuters.com/world/g20-ends-2026-12-15) says it ended.\n- [TASS](https://tass.com/politics/2048311) says more.\n\nSources:\nhttps://ednews.net/en/news/g20\n";
-        let (out, removed) = clean(reply, &seen);
-        assert!(
-            out.contains("https://reuters.com/world/g20-ends-2026-12-15"),
-            "{out}"
-        );
-        assert!(!out.contains("tass.com"), "{out}");
-        assert!(out.contains("TASS says more"), "{out}");
-        assert!(!out.contains("ednews"), "{out}");
-        assert!(!out.contains("Sources:"), "{out}");
-        assert_eq!(removed.len(), 2);
-    }
-
-    #[test]
-    fn a_site_the_person_named_doesnt_cover_made_up_pages_on_it() {
-        let seen = seen_with("what does tass.com say about the g20?");
-        assert!(seen.cites("https://tass.com"));
-        assert!(!seen.cites("https://tass.com/politics/2048311"));
-    }
-
-    #[test]
     fn tracking_tags_and_slashes_dont_matter() {
-        let seen = seen_with("https://example.org/story/?utm_source=x");
-        assert!(seen.cites("https://www.example.org/story"));
-        assert!(seen.cites("http://example.org/story/#top"));
-    }
-
-    #[test]
-    fn a_document_with_made_up_links_is_caught() {
-        let seen = seen_with("https://real.example/a");
-        let input = serde_json::json!({
-            "title": "G20 with sources",
-            "sections": [{"text": "Fact one. https://real.example/a"}, {"text": "Fact two. https://fake.example/b"}]
-        });
         assert_eq!(
-            unseen_in(&input, &seen),
-            vec!["https://fake.example/b".to_owned()]
+            normal("https://example.org/story/?utm_source=x"),
+            normal("http://www.example.org/story#top")
         );
     }
 
@@ -443,16 +375,6 @@ mod tests {
         assert!(wants_sources("send me links for flights"));
         assert!(!wants_sources("remind me to call mom"));
         assert!(!wants_sources("Add a routine for the morning news"));
-    }
-
-    #[test]
-    fn claims_of_searching_are_noticed() {
-        assert!(claims_looking("I searched the web and read four sources."));
-        assert!(claims_looking(
-            "I’ve read the latest coverage from Reuters."
-        ));
-        assert!(!claims_looking("Your day is clear. Want a walk?"));
-        assert!(!claims_looking("I read your note about the trip."));
     }
 
     #[test]
@@ -472,9 +394,38 @@ mod tests {
     }
 
     #[test]
-    fn text_with_no_links_is_unchanged() {
-        let seen = Seen::default();
-        let text = "Your day is clear.\n[[next]]\nWant a walk?";
-        assert_eq!(clean(text, &seen).0, text);
+    fn a_record_keeps_searches_pages_and_links() {
+        let mut record = Record::default();
+        record.raw(&serde_json::json!([
+            {"type": "server_tool_use", "name": "web_search", "input": {"query": "G20 news this week"}},
+            {"type": "web_search_tool_result", "content": [
+                {"type": "web_search_result", "url": "https://tass.com/world/1"},
+                {"type": "web_search_result", "url": "https://www.thehawk.in/g20"}
+            ]},
+            {"type": "text", "text": "See https://made.up/2"}
+        ]));
+        record.call(
+            "make_document",
+            &serde_json::json!({"kind": "pdf", "title": "G20 news"}),
+            false,
+        );
+        record.call(
+            "fetch_page",
+            &serde_json::json!({"url": "https://x.example"}),
+            true,
+        );
+        let text = record.text().expect("ran");
+        assert!(
+            text.starts_with("web_search \"G20 news this week\"; make_document \"G20 news\""),
+            "{text}"
+        );
+        assert!(
+            text.contains("fetch_page \"https://x.example\" (failed)"),
+            "{text}"
+        );
+        assert!(text.contains("https://tass.com/world/1"), "{text}");
+        assert!(text.contains("https://www.thehawk.in/g20"), "{text}");
+        assert!(!text.contains("made.up"), "{text}");
+        assert_eq!(Record::default().text(), None);
     }
 }

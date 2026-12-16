@@ -578,11 +578,23 @@ impl RainCore {
         let id = new_id();
         {
             let mut db = self.db();
+            // What the job searched, opened and made stays with its report,
+            // so the chat never denies it later.
+            let ran: String = db
+                .query_row("SELECT ran FROM job WHERE id = ?1", params![job.id], |r| {
+                    r.get(0)
+                })
+                .unwrap_or_default();
+            let tools = if ran.trim().is_empty() {
+                "a background job".to_owned()
+            } else {
+                format!("a background job: {ran}")
+            };
             let tx = db.transaction()?;
             tx.execute(
                 "INSERT INTO message (id, conversation_id, role, text, model, created_at, tools)
-                 VALUES (?1, ?2, 'assistant', ?3, ?4, ?5, 'background job')",
-                params![id, job.conversation_id, text, model_name, at],
+                 VALUES (?1, ?2, 'assistant', ?3, ?4, ?5, ?6)",
+                params![id, job.conversation_id, text, model_name, at, tools],
             )?;
             attach::save(&tx, &id, &made)?;
             tx.execute(
@@ -786,11 +798,11 @@ impl RainCore {
                 host.job_changed(id.clone());
                 return self.job(id);
             }
-            Ok((reply, made)) => {
+            Ok((reply, made, ran)) => {
                 let result = strip_notes(&reply.text);
                 db.execute(
-                    "UPDATE job SET status = 'done', step = '', result = ?2, updated_at = ?3 WHERE id = ?1",
-                    params![id, result.trim(), now()],
+                    "UPDATE job SET status = 'done', step = '', result = ?2, ran = ?4, updated_at = ?3 WHERE id = ?1",
+                    params![id, result.trim(), now(), ran.unwrap_or_default()],
                 )?;
                 made
             }

@@ -144,20 +144,6 @@ impl Seen {
         &self.fresh
     }
 
-    /// Whether `url` may be given as a link or a source: that exact page
-    /// was seen, or it is a site's front page and the site was named.
-    pub(crate) fn cites(&self, url: &str) -> bool {
-        let key = crate::sources::normal(url);
-        if key.is_empty() {
-            return false;
-        }
-        if self.urls.contains(&key) {
-            return true;
-        }
-        let front = !key.contains('/') && !key.contains('?');
-        front && key.contains('.') && self.text.contains(&key)
-    }
-
     /// Whether `url` came from the conversation: the exact address, or for
     /// an address with nothing after `?`, its site.
     pub(crate) fn allows(&self, url: &str) -> bool {

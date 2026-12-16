@@ -3472,69 +3472,6 @@ fn ask(core: &RainCore, chat: &str, text: &str, base: &str) -> (rain_core::Messa
 }
 
 #[test]
-fn links_nobody_found_are_taken_out_of_a_reply() {
-    let (core, _dir) = core();
-    let chat = core.create_conversation().expect("create").id;
-    let (base, server) = serve_many(vec![(
-        "200 OK",
-        "text/event-stream",
-        text_reply(
-            "Try [the guide](https://made.up/guide) or https://fake.example/x.\n[[next]]\nYour page is https://mine.example/a.",
-        ),
-    )]);
-    let (reply, _) = ask(&core, &chat, "hi, my page is https://mine.example/a", &base);
-    server.join().expect("server");
-    assert!(!reply.text.contains("made.up"), "{}", reply.text);
-    assert!(!reply.text.contains("fake.example"), "{}", reply.text);
-    assert!(reply.text.contains("the guide"), "{}", reply.text);
-    // A link the person gave stays.
-    assert!(
-        reply.text.contains("https://mine.example/a"),
-        "{}",
-        reply.text
-    );
-}
-
-#[test]
-fn a_document_with_made_up_links_is_not_made() {
-    let (core, _dir) = core();
-    let chat = core.create_conversation().expect("create").id;
-    let doc = |content: &str| {
-        tool_call_reply(
-            "make_document",
-            &serde_json::json!({ "kind": "pdf", "title": "G20", "content": content }).to_string(),
-        )
-    };
-    let (base, server) = serve_many(vec![
-        (
-            "200 OK",
-            "text/event-stream",
-            doc(
-                "# G20\n- [Ministers meet](https://news.example/g20)\n- [TASS](https://tass.example/made-up)",
-            ),
-        ),
-        (
-            "200 OK",
-            "text/event-stream",
-            doc("# G20\n- [Ministers meet](https://news.example/g20)"),
-        ),
-        ("200 OK", "text/event-stream", text_reply("It's attached.")),
-    ]);
-    let (reply, _) = ask(
-        &core,
-        &chat,
-        "Make a PDF that points to https://news.example/g20",
-        &base,
-    );
-    let requests = server.join().expect("server");
-    assert_eq!(requests.len(), 3);
-    assert!(requests[1].contains("Not made"), "{}", requests[1]);
-    assert!(requests[1].contains("tass.example"), "{}", requests[1]);
-    let names: Vec<String> = reply.attachments.iter().map(|a| a.name.clone()).collect();
-    assert_eq!(names, ["G20.pdf"]);
-}
-
-#[test]
 fn an_ask_for_sources_is_searched_before_anything_shows() {
     let (core, _dir) = core();
     let chat = core.create_conversation().expect("create").id;
@@ -3563,69 +3500,195 @@ fn an_ask_for_sources_is_searched_before_anything_shows() {
 }
 
 #[test]
-fn a_reply_cant_say_it_searched_when_nothing_ran() {
+fn mira_keeps_sight_of_what_she_looked_up_even_after_a_long_chat() {
     let (core, _dir) = core();
     let chat = core.create_conversation().expect("create").id;
+    let page = "G20 ministers meet in Delhi. Full story: https://news.example/g20/ministers-meet \
+                and https://other.example/g20-wrap";
+    let host = Arc::new(Host {
+        page: Some(page.into()),
+        ..Host::default()
+    });
     let (base, server) = serve_many(vec![
         (
             "200 OK",
             "text/event-stream",
-            text_reply("I searched the web and read three articles. All good."),
+            tool_call_reply("browser_open", r#"{"url":"https://news.example/g20"}"#),
         ),
         (
             "200 OK",
             "text/event-stream",
-            text_reply("All good, as far as I know."),
+            tool_call_reply(
+                "make_document",
+                &serde_json::json!({ "kind": "pdf", "title": "G20 news",
+                    "content": "# G20\n- [Ministers meet](https://news.example/g20/ministers-meet)" })
+                .to_string(),
+            ),
+        ),
+        ("200 OK", "text/event-stream", text_reply("Done, the PDF is attached.")),
+        ("200 OK", "text/event-stream", text_reply("Yes, I opened it.")),
+    ]);
+    for text in [
+        "Read https://news.example/g20 and make a PDF of the G20 news with sources",
+        "did you actually open those pages?",
+    ] {
+        core.send_message(
+            chat.clone(),
+            text.into(),
+            home_model(&base),
+            Arc::new(Collect::default()),
+            None,
+            Some(host.clone()),
+            vec![],
+        )
+        .expect("send");
+    }
+    let requests = server.join().expect("server");
+    assert_eq!(requests.len(), 4);
+    // The follow-up carries what the first reply really did.
+    let follow_up = &requests[3];
+    assert!(
+        follow_up.contains("what this reply really did"),
+        "{follow_up}"
+    );
+    assert!(
+        follow_up.contains(r#"browser_open \"https://news.example/g20\""#),
+        "{follow_up}"
+    );
+    assert!(
+        follow_up.contains(r#"make_document \"G20 news\""#),
+        "{follow_up}"
+    );
+    assert!(
+        follow_up.contains("https://news.example/g20/ministers-meet"),
+        "{follow_up}"
+    );
+
+    // Long notes push that reply out of the part sent whole: the chat is
+    // summed up, and the record still comes first.
+    for i in 0..13 {
+        core.send_message(
+            chat.clone(),
+            format!("note{i} {}", "x".repeat(10_000)),
+            echo(),
+            Arc::new(Collect::default()),
+            None,
+            None,
+            vec![],
+        )
+        .expect("send");
+    }
+    let (base, server) = serve_many(vec![
+        (
+            "200 OK",
+            "text/event-stream",
+            text_reply("Long notes, and a G20 PDF."),
+        ),
+        (
+            "200 OK",
+            "text/event-stream",
+            text_reply("Yes, from the news page."),
         ),
     ]);
-    let (reply, listener) = ask(&core, &chat, "is the bridge open", &base);
+    core.send_message(
+        chat.clone(),
+        "where did the G20 PDF links come from?".into(),
+        home_model(&base),
+        Arc::new(Collect::default()),
+        None,
+        Some(host.clone()),
+        vec![],
+    )
+    .expect("send");
     let requests = server.join().expect("server");
-    assert_eq!(requests.len(), 2);
+    assert!(requests[0].contains("Older messages to fold in"));
+    let chat_request = &requests[1];
     assert!(
-        requests[1].contains("you haven't searched"),
-        "{}",
-        requests[1]
+        !chat_request.contains("did you actually open"),
+        "the old turns are summed up"
     );
-    assert_eq!(reply.text, "All good, as far as I know.");
-    // The screen was told to drop the first try.
-    assert!(listener.joined().contains("[[restart]]"));
+    assert!(
+        chat_request.contains("earlier replies in this chat really did"),
+        "{}",
+        &chat_request[..2000]
+    );
+    assert!(chat_request.contains("https://news.example/g20/ministers-meet"));
 }
 
 #[test]
-fn an_essay_nobody_asked_for_comes_back_as_short_texts() {
+fn a_background_jobs_report_says_what_the_job_looked_up() {
     let (core, _dir) = core();
-    let chat = core.create_conversation().expect("create").id;
-    let essay = "Your week has a lot going on. ".repeat(10);
+    let chat = core.create_conversation().expect("create");
+    let host = Arc::new(Host {
+        jobs_on: true,
+        page: Some("Buses: A 900, B 1100. Book at https://buses.example/book/a".into()),
+        ..Host::default()
+    });
     let (base, server) = serve_many(vec![
-        ("200 OK", "text/event-stream", text_reply(&essay)),
         (
             "200 OK",
             "text/event-stream",
-            text_reply("Busy week.\n[[next]]\nThree meetings and a trip."),
+            tool_call_reply(
+                "start_job",
+                r#"{"goal":"Buses to Bangalore","brief":"Compare buses on https://buses.example/hyd-blr"}"#,
+            ),
+        ),
+        ("200 OK", "text/event-stream", text_reply("On it.")),
+    ]);
+    core.send_message(
+        chat.id.clone(),
+        "compare buses on https://buses.example/hyd-blr".into(),
+        home_model(&base),
+        Arc::new(Collect::default()),
+        None,
+        Some(host.clone()),
+        vec![],
+    )
+    .expect("send");
+    server.join().expect("server");
+    let id = host.jobs.lock().expect("lock")[0].clone();
+    let (base, server) = serve_many(vec![
+        (
+            "200 OK",
+            "text/event-stream",
+            tool_call_reply("browser_open", r#"{"url":"https://buses.example/hyd-blr"}"#),
+        ),
+        (
+            "200 OK",
+            "text/event-stream",
+            text_reply("A at 900, B at 1100."),
+        ),
+        (
+            "200 OK",
+            "text/event-stream",
+            text_reply("Found two buses, A is cheapest."),
+        ),
+        (
+            "200 OK",
+            "text/event-stream",
+            text_reply("Yes, from the bus site."),
         ),
     ]);
-    let (reply, listener) = ask(&core, &chat, "how's my week", &base);
+    core.run_job(id, home_model(&base), None, host.clone())
+        .expect("run");
+    core.send_message(
+        chat.id.clone(),
+        "did you check the site?".into(),
+        home_model(&base),
+        Arc::new(Collect::default()),
+        None,
+        Some(host.clone()),
+        vec![],
+    )
+    .expect("send");
     let requests = server.join().expect("server");
-    assert_eq!(requests.len(), 2);
+    let follow_up = &requests[3];
     assert!(
-        requests[1].contains("Rewrite your reply"),
-        "{}",
-        requests[1]
+        follow_up.contains(r#"a background job: browser_open \"https://buses.example/hyd-blr\""#),
+        "{follow_up}"
     );
-    assert_eq!(
-        reply.parts,
-        vec![
-            "Busy week.".to_owned(),
-            "Three meetings and a trip.".to_owned()
-        ]
+    assert!(
+        follow_up.contains("https://buses.example/book/a"),
+        "{follow_up}"
     );
-    let shown = listener.joined();
-    let after = shown.rsplit("[[restart]]").next().unwrap_or_default();
-    assert!(after.starts_with("Busy week."), "{shown}");
-
-    // A plan they asked for stays as long as it is.
-    let (base, server) = serve_many(vec![("200 OK", "text/event-stream", text_reply(&essay))]);
-    let (reply, _) = ask(&core, &chat, "Write a detailed plan for my week", &base);
-    assert_eq!(server.join().expect("server").len(), 1);
-    assert!(reply.text.len() > 250);
 }

@@ -228,32 +228,34 @@ Plan: /mnt/project-files/rain-plans/rain-1.0.3-beta-plan.md (project files, not 
 - **Messages while Mira replies** (`lib.rs` ChatSlot): a message sent mid-reply queues on the chat and goes into the running reply after the next tool step; the reply answers both. With attachments, or when no step is left, it waits for its own turn.
 - **Background helpers** (`jobs.rs`, migration 16): after 12 tool rounds, or when the model calls `start_job`, the work moves to a job with its own context (60 rounds). It saves its turns after each step, so Stop and Start again carry on. At most 3 run at once. A job reports back as a message from Mira in the chat. Android runs jobs in `JobWorker` (expedited, foreground dataSync notification with Stop); iPhone has no jobs yet.
 
-## 1.0.4 Beta: real sources and short bubbles (Dec 16)
+## 1.0.4 Beta: Mira remembers what she looked up (Dec 16)
 
-Nani's screenshot: Mira made a "with sources" G20 PDF, then admitted only the
-PDF tool ran and the four links were never opened. Both bubbles were long.
+Nani's screenshot: Mira made a "with sources" G20 PDF from real searches, then
+on the next turn said only the PDF tool ran and the links were never opened.
+The data was real; she had lost sight of her own searches.
 
-- **Only real links** (`crates/rain-core/src/sources.rs`). A link may appear in
-  a reply or a made file only if the person typed it, a search returned it, or a
-  page opened in this chat gave it. These are kept per chat in `link_seen`
-  (migration 17, newest 500). Anything else is taken out of the reply before it
-  is saved (a Markdown link keeps its words), and `make_document` / PDF edits
-  that hold an unseen link are refused with a note telling the model to search.
-- **Search first.** An ask for sources, links, the news or the latest holds the
-  reply back until a search or page tool ran. If the model answers without one,
-  RAIN sends it back once with a check note. A reply that says "I searched",
-  "I read" and so on when nothing ran is sent back the same way.
-- **Short bubbles** (`bubbles.rs`). Each bubble is at most two sentences or
-  about 220 characters; longer ones split at sentence ends, up to three bubbles.
-  Lists, tables and code stay whole. A chat reply with more plain words than
-  three short bubbles hold is rewritten once into 1 to 3 short texts, unless
-  the person asked for something long (a plan, list, steps, draft, details).
-- **`[[restart]]`.** When RAIN drops words already streamed (a checked try, or
-  the rewrite), it sends this mark; the Android and iPhone screens clear the
-  live bubble and show what follows.
-- Tests: `sources` unit tests, `bubbles` sentence tests, and core tests
-  `links_nobody_found_are_taken_out_of_a_reply`,
-  `a_document_with_made_up_links_is_not_made`,
-  `an_ask_for_sources_is_searched_before_anything_shows`,
-  `a_reply_cant_say_it_searched_when_nothing_ran`,
-  `an_essay_nobody_asked_for_comes_back_as_short_texts`.
+- **Why.** Each reply kept only the names of tools the app ran
+  (`make_document`). Claude's own web search and page reads run on Anthropic's
+  side and never showed in that list, so the note on the reply read "used
+  make_document", and the prompt told Mira to trust it. A background job's
+  report kept only "background job", and replies older than the part sent
+  whole lost their note entirely.
+- **Record** (`crates/rain-core/src/sources.rs`). Each reply now keeps what it
+  really did: every tool with what it searched, opened or made (provider-side
+  searches and page reads included), whether it failed, and up to 12 links it
+  found or opened. It rides with the reply as a "Note for you" the person never
+  sees.
+- **Survives long chats.** When older replies are summed up or fall out of the
+  part sent whole, the newest 12 records still go ahead of the chat, with their
+  times. A background job's record goes with its report.
+- **Prompt.** The note is the truth: if it shows a search, Mira stands by it;
+  if it shows none, she doesn't claim one. Links still come only from searches
+  or opened pages, and asks for sources or the news are searched first (one
+  check, `[[restart]]` clears the held try on screen).
+- Links a chat found are kept (`link_seen`, migration 17, newest 500) so Mira
+  can open them again later. Migration 18 adds `job.ran`.
+- Paragraph replies are left as they were (Nani: "This paragraphs are fine").
+- Tests: `sources::a_record_keeps_searches_pages_and_links`, core tests
+  `mira_keeps_sight_of_what_she_looked_up_even_after_a_long_chat`,
+  `a_background_jobs_report_says_what_the_job_looked_up`,
+  `an_ask_for_sources_is_searched_before_anything_shows`.
