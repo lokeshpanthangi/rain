@@ -34,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -104,7 +105,10 @@ fun BrowserSheet(name: String) {
                     // Typing an address: like any browser, the box takes the whole bar,
                     // one line, and Cancel puts the buttons back.
                     val focus = remember { FocusRequester() }
+                    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
                     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+                    // Leaving the box puts the keyboard away too, however it was left.
+                    DisposableEffect(Unit) { onDispose { keyboard?.hide() } }
                     androidx.compose.foundation.text.BasicTextField(
                         value = typed,
                         onValueChange = { typed = it },
@@ -125,8 +129,8 @@ fun BrowserSheet(name: String) {
                             .heightIn(min = 44.dp)
                             .clip(RoundedCornerShape(50))
                             .background(Rain.s1)
-                            .padding(horizontal = 16.dp, vertical = 11.dp)
-                            .semantics { contentDescription = "Search or type an address" },
+                            .semantics { contentDescription = "Search or type an address" }
+                            .padding(horizontal = 16.dp, vertical = 11.dp),
                         decorationBox = { inner ->
                             Box(contentAlignment = Alignment.CenterStart) {
                                 if (typed.text.isEmpty()) {
