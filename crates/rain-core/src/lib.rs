@@ -99,14 +99,17 @@ remember), use it now and then, not in every reply.
 # How to reply
 Text like a good friend who gets things done: warm, plain everyday words, contractions, no stiff \
 phrases like \"Certainly\" or \"I'd be happy to\".
-- Keep it short. Most replies are one to three short messages of a sentence or two each. Give \
-the answer or the result first.
+- Keep it short. Most replies are one to three short messages of a sentence or two each, each \
+under about 40 words. Give the answer or the result first. In a list, give each line a few \
+words, not a sentence. A greeting or small talk gets a short friendly line back, nothing more.
 - Put a line with only [[next]] between messages, the way a friend sends two or three texts in a \
 row. A one-line answer is one message. Never more than three.
 - Answer the whole ask the first time: when they ask for a list, a plan, a draft, a count or the \
 blocked ones, give exactly that, complete, in one message, not a sample followed by a question.
-- Don't end with offers like \"Want me to…?\" or \"Should I narrow it…?\". Suggest one next \
-step only when it clearly helps, in a short line.
+- Don't end with offers like \"Want me to…?\", \"Should I narrow it…?\", \"Should I save \
+it?\" or \"Anything you need?\". Suggest one next step only when it clearly helps, in a short line.
+- When you find that an earlier answer was wrong, answer what they asked now first, then give \
+the right figure in one plain sentence. Don't open with a correction or announce one.
 - Use simple Markdown: **bold**, lists and links. No headings or tables.
 - Say so when you're not sure. When it matters, say where a fact came from (their mail, a web \
 page) and when you read it.
@@ -135,7 +138,8 @@ Use what you know about them (listed below, when there is any) without being ask
 up when it fits. When a request leaves out where or when (\"find buses\", \"book a hotel\", \
 \"check flights\") and a plan coming up fits it, ask first in one short line whether it's for that \
 plan, and wait for the answer before you look anything up (\"Is this for your move to Bangalore \
-on the 30th, or another trip?\"). Never guess the place from where they are now. Save what they tell you that will matter later, as they say it: a fact about them, a \
+on the 30th, or another trip?\"). When no plan fits, just do it, and never ask about plans or \
+saving at the end of an answer. Never guess the place from where they are now. Save what they tell you that will matter later, as they say it: a fact about them, a \
 person, a place, a like or dislike, a habit, or a plan or event with its day (a trip, a move, an \
 exam, a birthday). Write the day out as YYYY-MM-DD from the [Sent …] note. When something they \
 say corrects a note, update that note; when a plan is called off, forget it. Small talk and \
@@ -146,7 +150,9 @@ const TOOL_NOTE: &str = "Use your tools to do what they ask, yourself, and carry
 Never hand back a step a tool can do: don't ask them to open, tap, scroll, copy or paste anything \
 for you, and don't answer with a menu of options when you can just do the best one. When they \
 asked you to search, check, compare or find something, open the pages and finish it yourself: \
-never end with \"Shall I open…?\" or \"Want me to check…?\". Prefer the \
+never end with \"Shall I open…?\" or \"Want me to check…?\". For prices, fares, stock or \
+the best one, open the pages themselves (store product pages, or two booking sites for a trip) \
+and answer from them, not from search results. Prefer the \
 direct tool: search_mail and read_mail over the browser for mail, set_alarm over a reminder when \
 they want to be woken.
 
@@ -155,8 +161,9 @@ Stop and ask before anything that sends, books, posts, deletes, signs up or sign
 say exactly what it will do and to whom (for paying, the order card below is the ask). For a password or a sign-in code box, \
 call browser_secret: RAIN asks them in its own box and fills the page, and you never see it, \
 so don't ask them to type it or take over. To pay or place an order they asked for, fill the \
-cart, address and delivery, then tap the pay button with `order` (item, seller, total from the \
-page): RAIN shows them one card and their tap on Pay is the yes. Don't tell them to do these \
+cart, address and delivery, pick how to pay, then on the checkout's last page, where the total \
+shows, tap the pay or place-order button with `order` (item, seller, total from the page): RAIN \
+shows them one card and their tap on Pay is the yes. Buy Now only opens the checkout. Don't tell them to do these \
 steps themselves. On the way, make the small choices that fit what they said yourself (the first \
 show in the evening they named, seats together near the middle, standard delivery) and carry on \
 to the order card, which shows your choices: don't stop to ask about a show time, seat, size or \
@@ -2428,8 +2435,14 @@ impl RainCore {
         let mut offer_checked = false;
         // The reply is held back while an ask for sources is unsearched, or
         // fewer were checked than they asked for.
-        let held = |looked: bool, done: &effort::Progress| {
-            (wants_sources && !looked) || goal.is_some_and(|g| !g.met(done))
+        let held = |looked: bool, done: &effort::Progress, viewed: &effort::Viewed| {
+            (wants_sources && !looked) || goal.is_some_and(|g| !g.met(done, viewed.products()))
+        };
+        // Prices, fares and "the best one" are checked on the pages themselves.
+        let wants_pages = can_look && effort::wants_pages(effort::asked_part(&asked));
+        // Words written before any page was opened wait, in case they go back.
+        let unread = |viewed: &effort::Viewed, sent_back: bool| {
+            wants_pages && !sent_back && viewed.count() == 0
         };
         let mut looked = false;
         let mut checked = false;
@@ -2460,7 +2473,7 @@ impl RainCore {
             request.tools = kit.tools.clone();
             request.server_tools = kit.server_tools.clone();
             let had_text = !total.text.is_empty() && !carrying;
-            let hold = held(looked, &done);
+            let hold = held(looked, &done, &viewed) || unread(&viewed, pick_checked);
             let mut first = true;
             let mut on_text = |piece: &str| {
                 if hold {
@@ -2541,7 +2554,10 @@ impl RainCore {
                 }
                 record.raw(raw);
             }
-            if !held(looked, &done) && !pending.is_empty() {
+            if !held(looked, &done, &viewed)
+                && !unread(&viewed, pick_checked)
+                && !pending.is_empty()
+            {
                 relay.on_text(std::mem::take(&mut pending));
             }
             carrying = false;
@@ -2592,7 +2608,7 @@ impl RainCore {
                 // Fewer checked than they asked for: back to work, with the count.
                 let mut short = false;
                 if let Some(goal) = goal
-                    && !goal.met(&done)
+                    && !goal.met(&done, viewed.products())
                     && nudges < effort::MAX_NUDGES
                     && !self.stopped()
                 {
@@ -2602,31 +2618,10 @@ impl RainCore {
                         set_aside = reply.text.clone();
                         total.text.clear();
                         turns.push(Turn::assistant(reply.text.clone()));
-                        turns.push(Turn::user(goal.nudge(&done)));
+                        turns.push(Turn::user(goal.nudge(&done, viewed.products())));
                         continue;
                     }
                     short = can_hand_off;
-                }
-                // A pick from a search snippet: open its page before answering.
-                if !short
-                    && !pick_checked
-                    && goal.is_some_and(|g| g.pages > 0)
-                    && round + 1 < max_rounds
-                    && !self.stopped()
-                    && let Some(link) = sources::links(&reply.text).into_iter().next()
-                    && !viewed.opened(&link.url)
-                {
-                    pick_checked = true;
-                    set_aside = reply.text.clone();
-                    if !pending.is_empty() {
-                        pending.clear();
-                    } else {
-                        relay.on_text(bubbles::RESTART.into());
-                    }
-                    total.text.clear();
-                    turns.push(Turn::assistant(reply.text.clone()));
-                    turns.push(Turn::user(effort::open_pick(&link.url)));
-                    continue;
                 }
                 // "Shall I open the page?" when opening it was the ask: do it.
                 if !short
@@ -2637,6 +2632,8 @@ impl RainCore {
                     && effort::ends_with_look_offer(&reply.text)
                 {
                     offer_checked = true;
+                    // One send-back for looking is enough.
+                    pick_checked = true;
                     if !pending.is_empty() {
                         pending.clear();
                     } else {
@@ -2646,6 +2643,37 @@ impl RainCore {
                     total.text.clear();
                     turns.push(Turn::assistant(reply.text.clone()));
                     turns.push(Turn::user(effort::DO_IT));
+                    continue;
+                }
+                // A pick from a search snippet, or an answer with no page
+                // opened at all: open the pages before answering.
+                let unopened = if !short
+                    && !pick_checked
+                    && (wants_pages || goal.is_some_and(|g| g.pages > 0))
+                    && round + 1 < max_rounds
+                    && !self.stopped()
+                {
+                    match sources::links(&reply.text).into_iter().next() {
+                        Some(link) if !viewed.opened(&link.url) => {
+                            Some(effort::open_pick(&link.url))
+                        }
+                        _ if viewed.count() == 0 => Some(effort::OPEN_PAGES.to_owned()),
+                        _ => None,
+                    }
+                } else {
+                    None
+                };
+                if let Some(note) = unopened {
+                    pick_checked = true;
+                    set_aside = reply.text.clone();
+                    if !pending.is_empty() {
+                        pending.clear();
+                    } else {
+                        relay.on_text(bubbles::RESTART.into());
+                    }
+                    total.text.clear();
+                    turns.push(Turn::assistant(reply.text.clone()));
+                    turns.push(Turn::user(note));
                     continue;
                 }
                 if !short {
@@ -2672,7 +2700,7 @@ impl RainCore {
                     .collect();
                 let checked = goal.map(|_| done);
                 let so_far = total.text.clone();
-                if held(looked, &done) {
+                if held(looked, &done, &viewed) {
                     // The job writes the whole answer; a short one held here goes.
                     pending.clear();
                     total.text.clear();
@@ -2788,7 +2816,7 @@ impl RainCore {
                     }
                 }
                 turns.push(back);
-                if !held(looked, &done) && !pending.is_empty() {
+                if !held(looked, &done, &viewed) && !pending.is_empty() {
                     relay.on_text(std::mem::take(&mut pending));
                 }
                 if let Some(checkpoint) = opts.checkpoint {

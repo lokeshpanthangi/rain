@@ -3366,6 +3366,11 @@ fn long_work_goes_to_a_background_job_that_reports_back() {
         (
             "200 OK",
             "text/event-stream",
+            text_reply("Buses run all evening."),
+        ),
+        (
+            "200 OK",
+            "text/event-stream",
             text_reply("Three buses: A at 900, B at 1100."),
         ),
         (
@@ -3380,7 +3385,9 @@ fn long_work_goes_to_a_background_job_that_reports_back() {
     let requests = server.join().expect("server");
     assert!(requests[0].contains("background job"), "{}", requests[0]);
     assert!(requests[0].contains("Compare buses Hyderabad to Bangalore"));
-    assert!(requests[1].contains("A note from your background job"));
+    // Fares answered from search results alone go back to open the pages.
+    assert!(requests[1].contains("opened no page"), "{}", requests[1]);
+    assert!(requests[2].contains("A note from your background job"));
     assert_eq!(job.status, JobStatus::Done);
     assert!(
         job.result
@@ -4388,4 +4395,72 @@ fn a_failed_call_after_a_sent_back_answer_keeps_that_answer() {
         .expect("send");
     server.join().expect("server");
     assert_eq!(reply.text, "The Roadster wool sweater at ₹899 looks best.");
+}
+
+#[test]
+fn fares_answered_from_search_results_alone_go_back_to_open_pages() {
+    // Seen in the second prompt test: flights compared from snippets.
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create").id;
+    let host = Arc::new(Host {
+        page: Some("No flights".into()),
+        ..Host::default()
+    });
+    let (base, server) = serve_many(vec![
+        (
+            "200 OK",
+            "text/event-stream",
+            text_reply("The cheapest I found is IndiGo at ₹5,294."),
+        ),
+        (
+            "200 OK",
+            "text/event-stream",
+            text_reply("IndiGo 6E-512 at 21:10 is ₹3,460 on two booking sites."),
+        ),
+    ]);
+    let collect = Arc::new(Collect::default());
+    let reply = core
+        .send_message(
+            chat,
+            "find me cheapest flight hyd to blr on 30th".into(),
+            home_model(&base),
+            collect.clone(),
+            None,
+            Some(host),
+            vec![],
+        )
+        .expect("send");
+    let requests = server.join().expect("server");
+    assert_eq!(requests.len(), 2);
+    assert!(requests[1].contains("opened no page"), "{}", requests[1]);
+    assert_eq!(
+        reply.text,
+        "IndiGo 6E-512 at 21:10 is ₹3,460 on two booking sites."
+    );
+    // The first try never showed on the screen.
+    assert!(!collect.joined().contains("5,294"), "{}", collect.joined());
+}
+
+#[test]
+fn a_greeting_gets_no_offer_tacked_on() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create").id;
+    let (base, server) = serve_many(vec![(
+        "200 OK",
+        "text/event-stream",
+        text_reply("Hey! What's up? Anything you need me to sort out tonight?"),
+    )]);
+    let reply = core
+        .send_message(
+            chat,
+            "heyy mira".into(),
+            home_model(&base),
+            Arc::new(Collect::default()),
+            None,
+            None,
+            vec![],
+        )
+        .expect("send");
+    server.join().expect("server");
+    assert_eq!(reply.text, "Hey! What's up?");
 }
