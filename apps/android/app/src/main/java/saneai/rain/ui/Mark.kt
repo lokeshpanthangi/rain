@@ -1,12 +1,12 @@
 package saneai.rain.ui
 
+import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -165,8 +165,9 @@ fun RainMark(
         clock.longValue = 0L
         if (still) return@LaunchedEffect
         var start = -1L
+        // An infinite animation: UI tests skip it, so the screen counts as idle.
         while (true) {
-            withFrameNanos { now ->
+            withInfiniteAnimationFrameNanos { now ->
                 if (start < 0) start = now
                 clock.longValue = (now - start) / 1_000_000
             }
