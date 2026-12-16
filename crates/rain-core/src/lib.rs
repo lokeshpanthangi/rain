@@ -132,9 +132,10 @@ day, date and weekday from it; never guess them.
 
 # Memory
 Use what you know about them (listed below, when there is any) without being asked, and bring it \
-up when it fits: when a request could belong to a plan coming up, ask in one short line whether \
-it's for that plan or something new (\"Is this for your move to Bangalore on the 30th, or another \
-trip?\"). Save what they tell you that will matter later, as they say it: a fact about them, a \
+up when it fits. When a request leaves out where or when (\"find buses\", \"book a hotel\", \
+\"check flights\") and a plan coming up fits it, ask first in one short line whether it's for that \
+plan, and wait for the answer before you look anything up (\"Is this for your move to Bangalore \
+on the 30th, or another trip?\"). Never guess the place from where they are now. Save what they tell you that will matter later, as they say it: a fact about them, a \
 person, a place, a like or dislike, a habit, or a plan or event with its day (a trip, a move, an \
 exam, a birthday). Write the day out as YYYY-MM-DD from the [Sent …] note. When something they \
 say corrects a note, update that note; when a plan is called off, forget it. Small talk and \
@@ -156,7 +157,10 @@ call browser_secret: RAIN asks them in its own box and fills the page, and you n
 so don't ask them to type it or take over. To pay or place an order they asked for, fill the \
 cart, address and delivery, then tap the pay button with `order` (item, seller, total from the \
 page): RAIN shows them one card and their tap on Pay is the yes. Don't tell them to do these \
-steps themselves. Card numbers, UPI PINs and bank codes stay in their bank or UPI app: never \
+steps themselves. On the way, make the small choices that fit what they said yourself (the first \
+show in the evening they named, seats together near the middle, standard delivery) and carry on \
+to the order card, which shows your choices: don't stop to ask about a show time, seat, size or \
+option that fits their words. Card numbers, UPI PINs and bank codes stay in their bank or UPI app: never \
 fill a bank, UPI or card code, even when asked.
 
 # What tools return
@@ -2378,7 +2382,7 @@ impl RainCore {
         if can_hand_off {
             kit.tools.extend(jobs::tools());
         }
-        let max_rounds = if can_hand_off {
+        let mut max_rounds = if can_hand_off {
             opts.max_rounds.min(FRONT_ROUNDS)
         } else {
             opts.max_rounds
@@ -2410,6 +2414,12 @@ impl RainCore {
         } else {
             effort::Progress::default()
         };
+        // Pages already seen: one in the chat before a hand-off counts once.
+        let mut viewed = if opts.job {
+            effort::Viewed::from_brief(&asked)
+        } else {
+            effort::Viewed::default()
+        };
         let mut nudges = 0;
         let asked_to_look = can_look
             && (goal.is_some()
@@ -2424,6 +2434,9 @@ impl RainCore {
         let mut looked = false;
         let mut checked = false;
         let mut pending = String::new();
+        // An answer sent back for more work, kept in case the next call fails.
+        let mut set_aside = String::new();
+        let mut pick_checked = false;
         if !kit.is_empty() {
             system.push_str(&tool_map(&kit));
             system.push_str(&skills::prompt_block(&kit.skills));
@@ -2437,7 +2450,10 @@ impl RainCore {
         // A reply cut by the length cap goes on where it stopped, twice at most.
         let mut carried = 0;
         let mut carrying = false;
-        for round in 0..max_rounds {
+        for round in 0..opts.max_rounds.max(max_rounds) {
+            if round >= max_rounds {
+                break;
+            }
             let mut request = Request::new(turns.clone()).with_system(system.clone());
             request.model = model_name.to_owned();
             request.max_tokens = 8_000;
@@ -2494,6 +2510,13 @@ impl RainCore {
                     relay.on_text(note);
                     break;
                 }
+                // The answer sent back for more work beats an empty bubble.
+                Err(_) if !set_aside.is_empty() => {
+                    total.text = std::mem::take(&mut set_aside);
+                    pending.clear();
+                    relay.on_text(total.text.clone());
+                    break;
+                }
                 Err(err) => return Err(err.into()),
             };
             if !reply.text.is_empty() {
@@ -2511,6 +2534,11 @@ impl RainCore {
             if let Some(raw) = &reply.raw {
                 looked |= sources::searched_in_raw(raw);
                 done.add_raw(raw);
+                let mut fetched = Vec::new();
+                effort::fetched_in_raw(raw, &mut fetched);
+                for url in &fetched {
+                    viewed.add(url, "");
+                }
                 record.raw(raw);
             }
             if !held(looked, &done) && !pending.is_empty() {
@@ -2555,6 +2583,7 @@ impl RainCore {
                     } else {
                         relay.on_text(bubbles::RESTART.into());
                     }
+                    set_aside = reply.text.clone();
                     total.text.clear();
                     turns.push(Turn::assistant(reply.text.clone()));
                     turns.push(Turn::user(sources::SEARCH_FIRST));
@@ -2570,12 +2599,34 @@ impl RainCore {
                     if round + 1 < max_rounds {
                         nudges += 1;
                         pending.clear();
+                        set_aside = reply.text.clone();
                         total.text.clear();
                         turns.push(Turn::assistant(reply.text.clone()));
                         turns.push(Turn::user(goal.nudge(&done)));
                         continue;
                     }
                     short = can_hand_off;
+                }
+                // A pick from a search snippet: open its page before answering.
+                if !short
+                    && !pick_checked
+                    && goal.is_some_and(|g| g.pages > 0)
+                    && round + 1 < max_rounds
+                    && !self.stopped()
+                    && let Some(link) = sources::links(&reply.text).into_iter().next()
+                    && !viewed.opened(&link.url)
+                {
+                    pick_checked = true;
+                    set_aside = reply.text.clone();
+                    if !pending.is_empty() {
+                        pending.clear();
+                    } else {
+                        relay.on_text(bubbles::RESTART.into());
+                    }
+                    total.text.clear();
+                    turns.push(Turn::assistant(reply.text.clone()));
+                    turns.push(Turn::user(effort::open_pick(&link.url)));
+                    continue;
                 }
                 // "Shall I open the page?" when opening it was the ask: do it.
                 if !short
@@ -2591,6 +2642,7 @@ impl RainCore {
                     } else {
                         relay.on_text(bubbles::RESTART.into());
                     }
+                    set_aside = reply.text.clone();
                     total.text.clear();
                     turns.push(Turn::assistant(reply.text.clone()));
                     turns.push(Turn::user(effort::DO_IT));
@@ -2599,6 +2651,16 @@ impl RainCore {
                 if !short {
                     break;
                 }
+            }
+            // A checkout they are watching finishes here rather than moving to the
+            // background halfway through.
+            if round + 1 == max_rounds
+                && can_hand_off
+                && max_rounds < opts.max_rounds
+                && wants_tools
+                && kit.browser.in_checkout()
+            {
+                max_rounds = opts.max_rounds;
             }
             if round + 1 == max_rounds && can_hand_off {
                 // Long work: a background job carries on, and the chat is free again.
@@ -2617,7 +2679,8 @@ impl RainCore {
                 }
                 let note = match (opts.chat.as_deref(), host) {
                     (Some(chat), Some(host)) => {
-                        match self.hand_off(chat, &asked, &so_far, &used, checked, host) {
+                        match self.hand_off(chat, &asked, &so_far, &used, (checked, &viewed), host)
+                        {
                             Ok(_) => {
                                 "This needs a few more steps, so I'm carrying on in the background. I'll tell you as soon as it's done."
                             }
@@ -2677,11 +2740,20 @@ impl RainCore {
                     if !out.is_error {
                         if call.name == tools::SEARCH_TOOL {
                             done.searches += 1;
-                        } else if call.name == tools::FETCH_TOOL
-                            || call.name == browser::OPEN
-                            || call.name == video::WATCH
-                        {
+                        } else if call.name == video::WATCH {
                             done.pages += 1;
+                        } else if call.name == tools::FETCH_TOOL {
+                            let url = call.input["url"].as_str().unwrap_or("");
+                            if viewed.add(url, "") {
+                                done.pages += 1;
+                            }
+                        } else if browser::is_browser_tool(&call.name) {
+                            // Every page she lands on counts, however she got there:
+                            // an address, a product link, a "Next page" button.
+                            let (url, title) = kit.browser.page();
+                            if !browser::is_search_page(&url) && viewed.add(&url, &title) {
+                                done.pages += 1;
+                            }
                         }
                     }
                     if web && !out.is_error {
@@ -2723,6 +2795,24 @@ impl RainCore {
                     checkpoint(&turns);
                 }
             }
+        }
+        // "Want me to…?" endings go, however often the instructions say so.
+        if let Some(kept) = effort::drop_closing_offer(&total.text) {
+            if pending.is_empty() {
+                relay.on_text(bubbles::RESTART.into());
+                relay.on_text(kept.clone());
+            } else if total.text.ends_with(&pending) && total.text.len() > pending.len() {
+                let shown = total.text.len() - pending.len();
+                pending = kept.get(shown..).unwrap_or("").to_owned();
+                if !kept.starts_with(&total.text[..shown]) {
+                    pending.clear();
+                    relay.on_text(bubbles::RESTART.into());
+                    relay.on_text(kept.clone());
+                }
+            } else {
+                pending = kept.clone();
+            }
+            total.text = kept;
         }
         if !pending.is_empty() {
             relay.on_text(std::mem::take(&mut pending));

@@ -936,6 +936,90 @@ pub(crate) fn is_browser_tool(name: &str) -> bool {
 pub(crate) struct Session {
     last: String,
     url: String,
+    title: String,
+    /// The page where the person last typed a password or code in RAIN's box.
+    secret_on: String,
+    /// A checkout the person is watching is under way.
+    checkout: bool,
+}
+
+/// What a tap waits on before it happens.
+#[derive(Debug, PartialEq)]
+enum Ask {
+    None,
+    /// The order card: item, seller and total, checked against the page.
+    Order,
+    /// A plain yes or no.
+    Plain,
+}
+
+/// Roles that pick one of a page's choices, like a payment method or a size.
+/// Picking commits to nothing; the button that sends the choice does.
+fn picks(flags: &[String]) -> bool {
+    flags
+        .first()
+        .is_some_and(|r| ["radio", "option", "menuitemradio", "tab"].contains(&r.as_str()))
+}
+
+/// Buttons that only move on to the checkout's next page, like "Proceed to
+/// Buy": nothing is paid or placed until the order card's tap.
+fn goes_to_checkout(label: &str) -> bool {
+    let lower = label.to_lowercase();
+    [
+        "proceed to buy",
+        "proceed to checkout",
+        "proceed to payment",
+        "continue to checkout",
+        "continue to payment",
+        "go to checkout",
+        "checkout",
+        "check out",
+        // Ticket sites: these open the show times and the seat map. Paying
+        // still waits for the order card.
+        "book tickets",
+        "select seats",
+        "choose seats",
+    ]
+    .iter()
+    .any(|w| lower.contains(w))
+}
+
+/// Buttons that send a password or code the person just typed in RAIN's own
+/// box. Typing it there was their yes, so these go on without another.
+fn sends_secret(label: &str) -> bool {
+    let lower = label.to_lowercase();
+    let lower = lower.trim();
+    [
+        "sign in",
+        "sign-in",
+        "signin",
+        "log in",
+        "log-in",
+        "login",
+        "submit code",
+        "submit otp",
+        "submit",
+        "verify",
+        "verify code",
+        "verify otp",
+        "continue",
+        "next",
+        "done",
+    ]
+    .iter()
+    .any(|w| lower == *w || (lower.starts_with(w) && lower.split_whitespace().count() <= 3))
+}
+
+/// The control on the last page whose words are `words`, for a tap by text.
+fn control_named(snapshot: &str, words: &str) -> Option<Control> {
+    let want = words.trim().to_lowercase();
+    snapshot.lines().find_map(|line| {
+        let rest = line.strip_prefix('[')?;
+        let (head, _) = rest.split_once(']')?;
+        let target = head.split_whitespace().next()?;
+        let c = control(snapshot, target)?;
+        (c.label.to_lowercase() == want).then_some(c)
+    })
 }
 
 impl Session {
@@ -983,26 +1067,10 @@ impl Session {
                             .into(),
                     );
                 }
-                if asks_first(&words) {
-                    let ask = if pays(&words) {
-                        order_card(input, &self.last, &site(&self.url()))?
-                    } else {
-                        ToolApproval {
-                            connection: "Browser".into(),
-                            action: format!("Tap “{}”", short(&words)),
-                            details: format!(
-                                "On {}. This may book, pay, send, post, sign up or accept terms for you.",
-                                site(&self.url())
-                            ),
-                        }
-                    };
-                    let allowed = host.approve(ask);
-                    if !allowed {
-                        return Err("The person said no, so nothing was tapped. Don't try \
-                                    another way to do the same thing."
-                            .into());
-                    }
-                }
+                let flags = control_named(&self.last, &words)
+                    .map(|c| c.flags)
+                    .unwrap_or_default();
+                self.ask_before_tap(&words, &flags, input, host)?;
                 host.on_activity(format!("Tapping “{}”", short(&words)));
                 BrowserCommand::Tap {
                     target: format!("text:{words}"),
@@ -1018,26 +1086,7 @@ impl Session {
                 if c.flags.iter().any(|f| f == "disabled") {
                     return Err("That control is turned off on the page.".into());
                 }
-                if asks_first(&c.label) {
-                    let ask = if pays(&c.label) {
-                        order_card(input, &self.last, &site(&self.url()))?
-                    } else {
-                        ToolApproval {
-                            connection: "Browser".into(),
-                            action: format!("Tap “{}”", c.label),
-                            details: format!(
-                                "On {}. This may book, pay, send, post, sign up or accept terms for you.",
-                                site(&self.url())
-                            ),
-                        }
-                    };
-                    let allowed = host.approve(ask);
-                    if !allowed {
-                        return Err("The person said no, so nothing was tapped. Don't try \
-                                    another way to do the same thing."
-                            .into());
-                    }
-                }
+                self.ask_before_tap(&c.label, &c.flags, input, host)?;
                 host.on_activity(format!("Tapping “{}”", short(&c.label)));
                 BrowserCommand::Tap { target }
             }
@@ -1118,8 +1167,7 @@ impl Session {
             }
             CLOSE => {
                 host.browser(BrowserCommand::Close);
-                self.last.clear();
-                self.url.clear();
+                *self = Session::default();
                 return Ok("Closed the browser.".into());
             }
             other => return Err(format!("There is no tool called {other}.")),
@@ -1144,6 +1192,11 @@ impl Session {
         }
         self.last = page.snapshot.clone();
         self.url = page.url.clone();
+        self.title = page.title.clone();
+        if name == SECRET {
+            self.secret_on = page.url.clone();
+            self.checkout = true;
+        }
         let text = page_text(&page);
         seen.add(&text);
         Ok(if name == SECRET {
@@ -1169,6 +1222,79 @@ impl Session {
 
     fn url(&self) -> String {
         self.url.clone()
+    }
+
+    /// The page the browser is on, as (address, title).
+    pub(crate) fn page(&self) -> (String, String) {
+        (self.url.clone(), self.title.clone())
+    }
+
+    /// True while a checkout is under way: it moved on to the checkout, or
+    /// the person typed a password or code for it, and no order was placed yet.
+    pub(crate) fn in_checkout(&self) -> bool {
+        self.checkout
+    }
+
+    fn ask_for(&self, label: &str, flags: &[String]) -> Ask {
+        // Picking a choice is never paying, even "Pay on Delivery".
+        if picks(flags) {
+            return Ask::None;
+        }
+        if pays(label) {
+            return Ask::Order;
+        }
+        let moves_on = goes_to_checkout(label)
+            || (!self.secret_on.is_empty() && self.secret_on == self.url && sends_secret(label));
+        if !moves_on && asks_first(label) {
+            Ask::Plain
+        } else {
+            Ask::None
+        }
+    }
+
+    /// Picking a choice, moving through a checkout and sending a password or
+    /// code the person typed in RAIN's box go ahead. Paying waits on the one
+    /// order card; other taps that may commit them wait on a yes.
+    fn ask_before_tap(
+        &mut self,
+        label: &str,
+        flags: &[String],
+        input: &Value,
+        host: &dyn ToolHost,
+    ) -> Result<(), String> {
+        let ask = match self.ask_for(label, flags) {
+            Ask::None => {
+                if goes_to_checkout(label) && !picks(flags) {
+                    self.checkout = true;
+                }
+                return Ok(());
+            }
+            Ask::Order => {
+                self.checkout = true;
+                order_card(input, &self.last, &site(&self.url()))?
+            }
+            Ask::Plain => ToolApproval {
+                connection: "Browser".into(),
+                action: format!("Tap “{}”", short(label)),
+                details: format!(
+                    "On {}. This may book, pay, send, post, sign up or accept terms for you.",
+                    site(&self.url())
+                ),
+            },
+        };
+        let order = ask.connection == "Order";
+        if !host.approve(ask) {
+            return Err(
+                "The person said no, so nothing was tapped. Don't try another way to \
+                        do the same thing."
+                    .into(),
+            );
+        }
+        if order {
+            // The order is placed; what follows is reading the confirmation.
+            self.checkout = false;
+        }
+        Ok(())
     }
 
     /// Search the web with no key: open a search engine's results page in
@@ -1222,6 +1348,11 @@ impl Session {
 
 /// DuckDuckGo's plain results page: no scripts needed, quick to read.
 const SEARCH_PAGE: &str = "https://html.duckduckgo.com/html/";
+
+/// True for RAIN's own search results page, which counts as a search, not a page.
+pub(crate) fn is_search_page(url: &str) -> bool {
+    url.starts_with(SEARCH_PAGE)
+}
 const MAX_RESULTS: usize = 8;
 
 /// Words a search site shows when it stops automated visits.
@@ -1288,6 +1419,24 @@ fn short(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn picking_how_to_pay_is_not_paying() {
+        // Seen live: "UPI Apps (Google Pay, PhonePe...)" read as a Pay button.
+        let s = Session::default();
+        let radio = vec!["radio".to_owned()];
+        for label in [
+            "UPI Apps (Google Pay, PhonePe, Paytm and more)",
+            "Cash on Delivery/Pay on Delivery",
+        ] {
+            assert_eq!(s.ask_for(label, &radio), Ask::None, "{label}");
+            assert_eq!(s.ask_for(label, &[]), Ask::Order, "{label}");
+        }
+        assert_eq!(s.ask_for("Proceed to Buy", &[]), Ask::None);
+        assert_eq!(s.ask_for("Book tickets", &[]), Ask::None);
+        assert_eq!(s.ask_for("Use this payment method", &[]), Ask::None);
+        assert_eq!(s.ask_for("Place your order", &[]), Ask::Order);
+    }
 
     #[test]
     fn search_results_come_from_the_page() {

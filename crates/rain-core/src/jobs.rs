@@ -397,7 +397,9 @@ impl RainCore {
         asked: &str,
         so_far: &str,
         used: &[String],
-        checked: Option<crate::effort::Progress>,
+        // What the chat already checked (when a number was asked for) and
+        // the pages it opened.
+        looked: (Option<crate::effort::Progress>, &crate::effort::Viewed),
         host: &dyn ToolHost,
     ) -> Result<Job, String> {
         let asked = asked.trim();
@@ -428,10 +430,12 @@ impl RainCore {
                 so_far.trim()
             },
         );
+        let (checked, viewed) = looked;
         if let Some(done) = checked {
             brief.push('\n');
             brief.push_str(&done.brief_line());
         }
+        brief.push_str(&viewed.brief_block());
         self.new_job(chat, &goal, &brief, host)
     }
 
