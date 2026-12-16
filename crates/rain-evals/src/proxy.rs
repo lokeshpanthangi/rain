@@ -301,25 +301,49 @@ fn serve(stream: TcpStream, mode: &Mode, log: &Mutex<Vec<Round>>) -> std::io::Re
             }
             // A step that doesn't see a page reads it first and runs again
             // on the next call, as a model would after a hand-off.
+            // RAIN's review call gets a reviewer's answer, not the next
+            // step: done, unless the draft ends on an offer.
+            let review = system_head
+                .starts_with("You check an assistant's work")
+                .then(|| {
+                    let sent = request["messages"].to_string().to_lowercase();
+                    if ["shall i", "want me to", "should i"]
+                        .iter()
+                        .any(|w| sent.contains(w))
+                    {
+                        "NOT DONE: do it now instead of offering to."
+                    } else {
+                        "DONE"
+                    }
+                });
             let page = last_tool_result(&request);
             let mut queue = lock(steps);
-            let blocks = match queue.pop_front() {
-                Some(step) => {
-                    let wants_page = step.needs_page && !page.contains("Address: ");
-                    let blocks = if wants_page {
-                        vec![Block::Tool("browser_read".into(), json!({}))]
-                    } else {
-                        (step.run)(&request)
-                    };
-                    if wants_page {
-                        queue.push_front(step);
+            if let Some(line) = review {
+                drop(queue);
+                (
+                    200,
+                    "text/event-stream".into(),
+                    sse(&[Block::Text(line.into())]),
+                )
+            } else {
+                let blocks = match queue.pop_front() {
+                    Some(step) => {
+                        let wants_page = step.needs_page && !page.contains("Address: ");
+                        let blocks = if wants_page {
+                            vec![Block::Tool("browser_read".into(), json!({}))]
+                        } else {
+                            (step.run)(&request)
+                        };
+                        if wants_page {
+                            queue.push_front(step);
+                        }
+                        blocks
                     }
-                    blocks
-                }
-                None => vec![Block::Text("(script ran out)".into())],
-            };
-            drop(queue);
-            (200, "text/event-stream".into(), sse(&blocks))
+                    None => vec![Block::Text("(script ran out)".into())],
+                };
+                drop(queue);
+                (200, "text/event-stream".into(), sse(&blocks))
+            }
         }
     };
 
