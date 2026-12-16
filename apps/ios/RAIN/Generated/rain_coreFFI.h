@@ -482,6 +482,11 @@ RustBuffer uniffi_rain_core_fn_method_raincore_add_memory(uint64_t ptr, RustBuff
 RustBuffer uniffi_rain_core_fn_method_raincore_add_reminder(uint64_t ptr, RustBuffer text, int64_t due_at, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_ADD_REPEATING
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_ADD_REPEATING
+RustBuffer uniffi_rain_core_fn_method_raincore_add_repeating(uint64_t ptr, RustBuffer text, int64_t due_at, RustBuffer every_minutes, RustBuffer until, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_ADD_ROUTINE
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_ADD_ROUTINE
 RustBuffer uniffi_rain_core_fn_method_raincore_add_routine(uint64_t ptr, RustBuffer title, RustBuffer prompt, uint32_t every_minutes, RustCallStatus *_Nonnull out_status
@@ -565,6 +570,11 @@ RustBuffer uniffi_rain_core_fn_method_raincore_due_routines(uint64_t ptr, int64_
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_FINISH_MCP_SIGN_IN
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_FINISH_MCP_SIGN_IN
 RustBuffer uniffi_rain_core_fn_method_raincore_finish_mcp_sign_in(uint64_t ptr, RustBuffer callback_url, uint64_t host, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_FINISH_REMINDER
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_FINISH_REMINDER
+void uniffi_rain_core_fn_method_raincore_finish_reminder(uint64_t ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_IMPORT_SKILL
@@ -900,6 +910,11 @@ int8_t uniffi_rain_core_fn_method_raincore_brief_due(uint64_t ptr, RustCallStatu
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_BRIEF_FOR
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_BRIEF_FOR
 RustBuffer uniffi_rain_core_fn_method_raincore_brief_for(uint64_t ptr, RustBuffer picked, RustBuffer phone, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_BUSY_DAYS
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_BUSY_DAYS
+RustBuffer uniffi_rain_core_fn_method_raincore_busy_days(uint64_t ptr, RustBuffer from, RustBuffer to, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_CLEAR_DONE_TASKS
@@ -1568,6 +1583,12 @@ uint16_t uniffi_rain_core_checksum_method_raincore_add_reminder(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_ADD_REPEATING
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_ADD_REPEATING
+uint16_t uniffi_rain_core_checksum_method_raincore_add_repeating(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_ADD_ROUTINE
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_ADD_ROUTINE
 uint16_t uniffi_rain_core_checksum_method_raincore_add_routine(void
@@ -1667,6 +1688,12 @@ uint16_t uniffi_rain_core_checksum_method_raincore_due_routines(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_FINISH_MCP_SIGN_IN
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_FINISH_MCP_SIGN_IN
 uint16_t uniffi_rain_core_checksum_method_raincore_finish_mcp_sign_in(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_FINISH_REMINDER
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_FINISH_REMINDER
+uint16_t uniffi_rain_core_checksum_method_raincore_finish_reminder(void
     
 );
 #endif
@@ -2069,6 +2096,12 @@ uint16_t uniffi_rain_core_checksum_method_raincore_brief_due(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_BRIEF_FOR
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_BRIEF_FOR
 uint16_t uniffi_rain_core_checksum_method_raincore_brief_for(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_BUSY_DAYS
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_BUSY_DAYS
+uint16_t uniffi_rain_core_checksum_method_raincore_busy_days(void
     
 );
 #endif

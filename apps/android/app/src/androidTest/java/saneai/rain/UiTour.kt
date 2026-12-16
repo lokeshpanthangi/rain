@@ -488,17 +488,19 @@ class UiTour {
             waitFor("To do today")
         }
         step("today-calendar") {
-            // Tapping Today again opens the calendar.
-            tab("Today, pick a day").performClick()
-            waitFor("Show")
+            // The Today pill at the top opens a month that slides down.
+            compose.onNodeWithContentDescription("Today, pick a day").performClick()
             val today = java.time.LocalDate.now()
             val tomorrow = today.plusDays(1)
             val other = if (tomorrow.month == today.month) tomorrow else today.minusDays(1)
-            // The calendar names each day in full, like "Wednesday, December 16, 2026".
-            val name = other.format(java.time.format.DateTimeFormatter.ofPattern("MMMM d, yyyy", java.util.Locale.US))
-            compose.waitUntil(10_000) { compose.onAllNodes(hasText(name, substring = true) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
-            compose.onAllNodes(hasText(name, substring = true) and hasClickAction())[0].performClick()
-            text("Show").performClick()
+            val full = java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMMM", java.util.Locale.getDefault())
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithContentDescription(today.format(full) + ", today", substring = true)
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+            shot("today-calendar-open")
+            // Tapping a day closes the month and shows that day.
+            compose.onAllNodesWithContentDescription(other.format(full), substring = true)[0].performClick()
             waitFor("Back to today")
             if (other == tomorrow) {
                 waitFor("Tomorrow")
@@ -508,15 +510,30 @@ class UiTour {
                 waitFor("Yesterday")
             }
             check(count("To do today") == 0) { "Still showing today" }
+            // The pill names the day shown.
+            waitFor(saneai.rain.ui.shortDay(other))
         }
         step("today-back") {
-            text("Back to today").performClick()
+            // Today in the month goes back to today.
+            compose.onNodeWithContentDescription("pick a day", substring = true).performClick()
+            val full = java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMMM", java.util.Locale.getDefault())
+            val todayCell = java.time.LocalDate.now().format(full) + ", today"
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithContentDescription(todayCell, substring = true).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onAllNodesWithContentDescription(todayCell, substring = true)[0].performClick()
             waitFor("To do today")
-            // The date on the page opens the calendar too.
-            compose.onNodeWithContentDescription("Pick a day", substring = true).performClick()
-            waitFor("Show")
-            text("Cancel").performClick()
-            compose.waitUntil(10_000) { count("Show") == 0 }
+            compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("Today, pick a day").fetchSemanticsNodes().isNotEmpty() }
+            // Back closes the month without changing the day.
+            compose.onNodeWithContentDescription("Today, pick a day").performClick()
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithContentDescription(todayCell, substring = true).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithContentDescription(todayCell, substring = true).fetchSemanticsNodes().isEmpty()
+            }
+            waitFor("To do today")
         }
         step("bills") {
             reveal("Bills")

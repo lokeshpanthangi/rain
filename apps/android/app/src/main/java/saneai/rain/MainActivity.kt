@@ -461,8 +461,9 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
         }
     }
 
-    BackHandler(enabled = settings || drawer || screen != Screen.Chat) {
+    BackHandler(enabled = settings || drawer || pickingDay || screen != Screen.Chat) {
         when {
+            pickingDay -> pickingDay = false
             settings -> settings = false
             drawer -> drawer = false
             screen == Screen.Texts -> screen = Screen.Connections
@@ -504,8 +505,6 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
                     app, name, top, bottom,
                     day = briefDay,
                     onDay = { briefDay = it },
-                    picking = pickingDay,
-                    onPicking = { pickingDay = it },
                     onConnections = { screen = Screen.Connections },
                     onTasks = { screen = Screen.Tasks },
                     onTexts = { screen = Screen.Texts },
@@ -527,8 +526,28 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
         BarBackdrop(top, fromTop = true)
         BarBackdrop(bottom, fromTop = false, modifier = Modifier.align(Alignment.BottomCenter))
 
+        // The Today calendar slides down from under the top bar.
+        saneai.rain.ui.DayCalendar(
+            app = app,
+            open = pickingDay && screen == Screen.Today,
+            top = top,
+            shown = briefDay ?: java.time.LocalDate.now(),
+            onPick = { picked ->
+                pickingDay = false
+                briefDay = picked.takeIf { it != java.time.LocalDate.now() }
+            },
+            onClose = { pickingDay = false },
+        )
+
         TopBar(
-            title = if (screen == Screen.Chat) chat.label else screen.label,
+            title = when (screen) {
+                Screen.Chat -> chat.label
+                Screen.Today -> briefDay?.let { saneai.rain.ui.shortDay(it) } ?: screen.label
+                else -> screen.label
+            },
+            // On Today the pill opens the calendar, and shows its icon.
+            calendar = screen == Screen.Today,
+            onTitle = { if (screen == Screen.Today) pickingDay = !pickingDay else drawer = true },
             needs = if (asking != null) 1 else 0,
             busy = chat.busy,
             onDrawer = { drawer = true },
@@ -561,8 +580,7 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
             ) {
                 NavRow(
                     screen = screen,
-                    // Tapping Today while on Today opens the calendar to pick a day.
-                    onPick = { if (it == Screen.Today && screen == Screen.Today) pickingDay = true else screen = it },
+                    onPick = { pickingDay = false; screen = it },
                     browsing = browsing,
                     glow = saneai.rain.ui.glowColor(chat.color),
                     onBrowser = { Browser.openForPerson(context) },
@@ -629,6 +647,8 @@ private fun TopBar(
     needs: Int,
     busy: Boolean,
     onDrawer: () -> Unit,
+    calendar: Boolean = false,
+    onTitle: () -> Unit = onDrawer,
     onConnections: () -> Unit,
     onSettings: () -> Unit,
     modifier: Modifier = Modifier,
@@ -642,18 +662,23 @@ private fun TopBar(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         CircleButton(RainIcons.Menu, "Spaces", onDrawer)
-        // The title opens Spaces too, as the menu button does.
+        // The title opens Spaces too, as the menu button does; on Today it
+        // opens the calendar.
         Row(
             Modifier
                 .weight(1f)
                 .height(56.dp)
                 .clip(RoundedCornerShape(28.dp))
-                .press(onClick = onDrawer)
+                .press(onClick = onTitle)
+                .then(if (calendar) Modifier.semantics { contentDescription = "$title, pick a day" } else Modifier)
                 .background(Rain.s1)
                 .border(1.dp, Rain.line, RoundedCornerShape(28.dp))
                 .padding(start = 20.dp, end = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (calendar) {
+                Icon(RainIcons.Calendar, null, tint = Rain.ink, modifier = Modifier.padding(end = 10.dp).size(20.dp))
+            }
             // Just the space's name: no RAIN mark in the pill (Nani, Dec 15).
             Column(Modifier.weight(1f)) {
                 // Shrinks a step or two before it cuts off, so "Connections"
@@ -758,7 +783,7 @@ private fun NavRow(screen: Screen, onPick: (Screen) -> Unit, browsing: Boolean, 
                             .press(role = Role.Tab, haptic = true) { onPick(t) }
                             .semantics {
                                 selected = here
-                                contentDescription = if (here && t == Screen.Today) "Today, pick a day" else t.label
+                                contentDescription = t.label
                             },
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,

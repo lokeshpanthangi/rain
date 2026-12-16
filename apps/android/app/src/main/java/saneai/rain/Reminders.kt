@@ -33,6 +33,7 @@ import kotlinx.coroutines.sync.withLock
 object Reminders {
     const val CHANNEL = "reminders"
     private const val FIRE = "saneai.rain.REMINDER"
+    const val DONE = "saneai.rain.REMINDER_DONE"
     private const val SCHEDULED = "reminders.scheduled"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val lock = Mutex()
@@ -63,7 +64,7 @@ object Reminders {
         for (gone in before - now) alarms.cancel(pending(app, gone, null))
         for (reminder in upcoming) {
             val at = reminder.dueAt * 1000
-            val intent = pending(app, reminder.id, reminder.text)
+            val intent = pending(app, reminder.id, reminder.text, reminder.everyMinutes != null)
             if (exactAllowed(app)) {
                 alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
             } else {
@@ -88,24 +89,39 @@ object Reminders {
      * reminder's own words show.
      */
     private fun writeLines(app: RainApp, missing: List<uniffi.rain_core.Reminder>) {
-        if (missing.isEmpty()) return
+        // Only those ringing in the next few hours, and one writer at a time:
+        // setting many reminders at once used to start a model call for
+        // each, all together, and the service turned them away. The rest
+        // get theirs at a later sync (each reminder that rings syncs again).
+        val soon = System.currentTimeMillis() / 1000 + LINE_AHEAD_SECONDS
+        val due = missing.filter { it.dueAt <= soon }.sortedBy { it.dueAt }.take(LINES_PER_SYNC)
+        if (due.isEmpty() || !writing.compareAndSet(false, true)) return
         scope.launch {
-            val lines = app.getSharedPreferences(LINES, Context.MODE_PRIVATE)
-            for (reminder in missing) {
-                val line = runCatching {
-                    app.core.reminderLine(reminder.text, reminder.dueAt, Models.choice(app), OnDeviceModel)
-                }.getOrNull() ?: continue
-                lines.edit().putString(reminder.id, line).apply()
+            try {
+                val lines = app.getSharedPreferences(LINES, Context.MODE_PRIVATE)
+                for (reminder in due) {
+                    val line = runCatching {
+                        app.core.reminderLine(reminder.text, reminder.dueAt, Models.choice(app), OnDeviceModel)
+                    }.getOrNull() ?: continue
+                    lines.edit().putString(reminder.id, line).apply()
+                }
+            } finally {
+                writing.set(false)
             }
         }
     }
 
+    private const val LINE_AHEAD_SECONDS = 6 * 3_600L
+    private const val LINES_PER_SYNC = 4
+    private val writing = java.util.concurrent.atomic.AtomicBoolean(false)
+
     /** One alarm per reminder: the id in the address keeps them apart. */
-    private fun pending(context: Context, id: String, text: String?): PendingIntent {
+    private fun pending(context: Context, id: String, text: String?, repeats: Boolean = false): PendingIntent {
         val intent = Intent(context, ReminderReceiver::class.java)
             .setAction(FIRE)
             .setData(Uri.parse("rain://reminder/$id"))
         if (text != null) intent.putExtra("text", text)
+        if (repeats) intent.putExtra("repeats", true)
         return PendingIntent.getBroadcast(
             context, 0, intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
@@ -127,7 +143,7 @@ object Reminders {
     }
 
     @SuppressLint("MissingPermission") // checked first
-    fun show(context: Context, id: String, text: String) {
+    fun show(context: Context, id: String, text: String, repeats: Boolean = false) {
         if (!RoutineRunner.notesAllowed(context)) return
         val app = context.applicationContext as RainApp
         val name = runCatching { app.core.assistantName() }.getOrDefault("RAIN")
@@ -142,6 +158,17 @@ object Reminders {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(RoutineRunner.openApp(context))
             .setAutoCancel(true)
+            .apply {
+                // One that comes back until it's done: Done stops every go to come.
+                if (repeats) {
+                    val stop = PendingIntent.getBroadcast(
+                        context, 1,
+                        Intent(context, ReminderReceiver::class.java).setAction(DONE).setData(Uri.parse("rain://reminder/$id")),
+                        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                    )
+                    addAction(0, "Done", stop)
+                }
+            }
             .build()
         NotificationManagerCompat.from(context).notify(id.hashCode(), note)
         // With replies read aloud, the reminder is spoken too.
@@ -158,8 +185,18 @@ fun RainApp.syncClock() {
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val id = intent.data?.lastPathSegment ?: return
+        val app = context.applicationContext as RainApp
+        if (intent.action == Reminders.DONE) {
+            runCatching { app.core.finishReminder(id) }
+            NotificationManagerCompat.from(context).cancel(id.hashCode())
+            Reminders.sync(app)
+            return
+        }
         val text = intent.getStringExtra("text") ?: return
-        Reminders.show(context, id, text)
+        val repeats = intent.getBooleanExtra("repeats", false)
+        Reminders.show(context, id, text, repeats)
+        // A repeating one is set again for its next go.
+        if (repeats) Reminders.sync(app)
         if ((context.applicationContext as RainApp).prefs.readAloud.value) {
             // Keep the app awake long enough for the phone's voice to say it.
             val done = goAsync()

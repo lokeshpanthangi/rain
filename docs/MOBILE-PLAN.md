@@ -369,3 +369,63 @@ The data was real; she had lost sight of her own searches.
     is refused; thinking blocks are signed). A message sent mid-reply waits a
     round while a web search waits on its result, since that turn may hold
     tool results only.
+
+## 1.0.6 Beta: fewer tools, a steady prompt, routines that finish (Dec 16)
+
+Built on main after 1.0.5 (Nani, 17:05 UTC: "Good go for it then"). Not live
+until Nani asks. Checked with code tests and the three screen walks only; no
+live-model prompt tests (Nani, 16:46 UTC: "Stop testing with the haiku model
+now").
+
+- **A prompt that stays the same**: the instructions are fixed. The date,
+  the city and what Mira knows (recent notes and those that match, dated) go
+  in a short note at the end of the newest message. Each message keeps its
+  note once sent, and a later note only carries what changed, so the earlier
+  part of the chat is cached and a memory save no longer breaks it.
+- **About ten tools** (crates/rain-core/src/unified.rs): `web_search`,
+  `web_fetch`, `watch_video`, `browser` (one tool with an `action`),
+  `browser_secret`, `schedule` (type reminder, routine, bill, trip, task or
+  event, with "when" in plain words), `memory` (add, update, find, forget;
+  forget all keeps its card), `document`, `places`, and `messages` (mail or
+  texts, when connected). The forty narrow tools still run inside; old names
+  still work.
+- **Fallbacks the person never sees**: forgiving input (other field names,
+  times in words), safe defaults (a reminder with no time is 9 AM tomorrow; a
+  list covers the next 7 days, 20 at most), a short fix-it line back to Mira
+  when something is missing, at most two bad tries, then she says plainly
+  what she couldn't do. Paying, sending and forgetting everything are never
+  guessed.
+- **No raw service errors**: busy or refused calls are retried quietly; at
+  most three model calls at once (one for quiet background calls). If the
+  service still says no, one last call asks Mira to say what's done and ask
+  whether to carry on, else a friendly line. Reminder lines on Android are
+  written one at a time, only for reminders due within 6 hours (this caused
+  the "too many requests at once" message).
+- **Reminders and routines** (Nani's rule): once is a reminder, anything that
+  repeats is a routine. Reminders are the alarms. Repeats can be as short as 5
+  minutes. "12 AM" is midnight. A repeat that runs until done stops at one
+  "done", in the chat or with the Done button on its notification. Routines
+  can have a start date and an end date or a number of runs, and each run
+  tells Mira which routine it is and when it stops, so she can pause it.
+  Mira's prompt and the tool text explain all this.
+- **Order card**: it may come before the last tap, but can't be approved
+  until how they pay is known (picked on the page or given in
+  `order.pay_with`); it shows "Pay with …". An icon-only pay button and a
+  ticket site's "Continue" at checkout now need the card. Their yes holds for
+  15 minutes while the total on the page stays the same.
+- **Review call**: sends an answer back only with one real step (3 words or
+  more, not one already sent), keeps the earlier draft when that one was
+  better ("KEEP EARLIER"), also runs after memory saves, and wants at least 2
+  pages really opened for a price, fare or "best".
+- **Quick messages**: a message sent while Mira is still writing joins that
+  reply, with or without tools. A message sent after the reply has finished
+  still gets its own reply.
+- **Calendar on Today**: the date line is plain text. The top-bar "Today"
+  pill has a calendar icon; a tap slides a month down from the top, today
+  ringed, dots on days with plans. Tapping a day closes it and shows that
+  day (the pill then reads like "Fri, 18 Dec"); tapping today goes back.
+  Swipe up or tap outside to close; less motion shows it without the slide.
+  Repeating reminders show on each day they ring (core `busy_days`).
+- Tests: core tests for the order card (icon-only, Continue, early card,
+  their yes holding), the review (keeps the better draft), quick messages
+  joined, busy days; screen walk steps `today-calendar` and `today-back`.

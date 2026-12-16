@@ -949,6 +949,13 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
     func addReminder(text: String, dueAt: Int64) throws  -> Reminder
     
     /**
+     * A reminder that rings at `due_at` and then every `every_minutes`
+     * ([`MIN_NAG_MINUTES`] at least) until `until`, or until the person
+     * says it's done ([`RainCore::finish_reminder`]).
+     */
+    func addRepeating(text: String, dueAt: Int64, everyMinutes: UInt32?, until: Int64?) throws  -> Reminder
+    
+    /**
      * A routine sends `prompt` to RAIN every `every_minutes` (15 at least).
      * Its first run is one interval from now.
      */
@@ -1024,6 +1031,12 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
      * Finish a sign-in with the address the sign-in page sent back.
      */
     func finishMcpSignIn(callbackUrl: String, host: ToolHost) throws  -> McpServer
+    
+    /**
+     * The person has done what a repeating reminder was for: it stops,
+     * with every go still to come, in one step.
+     */
+    func finishReminder(id: String) throws 
     
     /**
      * Bring in a skill from a SKILL.md, or a .skill or .zip with one inside.
@@ -1365,6 +1378,14 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
     func briefFor(picked: String?, phone: [PhoneItem]) throws  -> DayBrief
     
     /**
+     * The days from `from` to `to` (YYYY-MM-DD, both kept) that have
+     * something on them, for the dots on the Today calendar: tasks due,
+     * reminders and their repeats, calendar events read by the brief, bills
+     * and trips. The phone's own calendar is added by the app.
+     */
+    func busyDays(from: String, to: String) throws  -> [String]
+    
+    /**
      * Remove every done task. Returns how many went.
      */
     func clearDoneTasks() throws  -> UInt32
@@ -1571,6 +1592,24 @@ open func addReminder(text: String, dueAt: Int64)throws  -> Reminder  {
             self.uniffiCloneHandle(),
         FfiConverterString.lower(text),
         FfiConverterInt64.lower(dueAt),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * A reminder that rings at `due_at` and then every `every_minutes`
+     * ([`MIN_NAG_MINUTES`] at least) until `until`, or until the person
+     * says it's done ([`RainCore::finish_reminder`]).
+     */
+open func addRepeating(text: String, dueAt: Int64, everyMinutes: UInt32?, until: Int64?)throws  -> Reminder  {
+    return try  FfiConverterTypeReminder_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_add_repeating(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(text),
+        FfiConverterInt64.lower(dueAt),
+        FfiConverterOptionUInt32.lower(everyMinutes),
+        FfiConverterOptionInt64.lower(until),uniffiCallStatus
     )
 })
 }
@@ -1786,6 +1825,19 @@ open func finishMcpSignIn(callbackUrl: String, host: ToolHost)throws  -> McpServ
         FfiConverterTypeToolHost_lower(host),uniffiCallStatus
     )
 })
+}
+    
+    /**
+     * The person has done what a repeating reminder was for: it stops,
+     * with every go still to come, in one step.
+     */
+open func finishReminder(id: String)throws   {try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_finish_reminder(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),uniffiCallStatus
+    )
+}
 }
     
     /**
@@ -2683,6 +2735,23 @@ open func briefFor(picked: String?, phone: [PhoneItem])throws  -> DayBrief  {
             self.uniffiCloneHandle(),
         FfiConverterOptionString.lower(picked),
         FfiConverterSequenceTypePhoneItem.lower(phone),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The days from `from` to `to` (YYYY-MM-DD, both kept) that have
+     * something on them, for the dots on the Today calendar: tasks due,
+     * reminders and their repeats, calendar events read by the brief, bills
+     * and trips. The phone's own calendar is added by the app.
+     */
+open func busyDays(from: String, to: String)throws  -> [String]  {
+    return try  FfiConverterSequenceString.lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_busy_days(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(from),
+        FfiConverterString.lower(to),uniffiCallStatus
     )
 })
 }
@@ -6613,19 +6682,29 @@ public struct Reminder: Equatable, Hashable {
     public var id: String
     public var text: String
     /**
-     * Unix seconds.
+     * Unix seconds: the next time it goes off.
      */
     public var dueAt: Int64
+    /**
+     * Minutes between goes, for one that repeats until the person is done
+     * (a nag: "every 5 minutes until I've wished him").
+     */
+    public var everyMinutes: UInt32?
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
     public init(id: String, text: String, 
         /**
-         * Unix seconds.
-         */dueAt: Int64) {
+         * Unix seconds: the next time it goes off.
+         */dueAt: Int64, 
+        /**
+         * Minutes between goes, for one that repeats until the person is done
+         * (a nag: "every 5 minutes until I've wished him").
+         */everyMinutes: UInt32?) {
         self.id = id
         self.text = text
         self.dueAt = dueAt
+        self.everyMinutes = everyMinutes
     }
 
     
@@ -6646,7 +6725,8 @@ public struct FfiConverterTypeReminder: FfiConverterRustBuffer {
             try Reminder(
                 id: FfiConverterString.read(from: &buf), 
                 text: FfiConverterString.read(from: &buf), 
-                dueAt: FfiConverterInt64.read(from: &buf)
+                dueAt: FfiConverterInt64.read(from: &buf), 
+                everyMinutes: FfiConverterOptionUInt32.read(from: &buf)
         )
     }
 
@@ -6654,6 +6734,7 @@ public struct FfiConverterTypeReminder: FfiConverterRustBuffer {
         FfiConverterString.write(value.id, into: &buf)
         FfiConverterString.write(value.text, into: &buf)
         FfiConverterInt64.write(value.dueAt, into: &buf)
+        FfiConverterOptionUInt32.write(value.everyMinutes, into: &buf)
     }
 }
 
@@ -9637,6 +9718,30 @@ public func FfiConverterTypeTripMode_lift(_ buf: RustBuffer) throws -> TripMode 
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionUInt32: FfiConverterRustBuffer {
+    typealias SwiftType = UInt32?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterUInt32.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterUInt32.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionUInt64: FfiConverterRustBuffer {
     typealias SwiftType = UInt64?
 
@@ -10797,6 +10902,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_rain_core_checksum_method_raincore_add_reminder() != 22008) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_rain_core_checksum_method_raincore_add_repeating() != 50119) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_rain_core_checksum_method_raincore_add_routine() != 14404) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -10846,6 +10954,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_finish_mcp_sign_in() != 9032) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_finish_reminder() != 17967) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_import_skill() != 53112) {
@@ -11047,6 +11158,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_brief_for() != 34096) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_busy_days() != 39101) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_clear_done_tasks() != 51361) {

@@ -466,19 +466,9 @@ impl RainCore {
             });
         }
 
-        // RAIN's own reminders for today.
-        let mut stmt = db.prepare_cached(
-            "SELECT id, text, due_at FROM reminder WHERE due_at >= ?1 AND due_at < ?2",
-        )?;
-        let reminders = stmt.query_map(params![start, end], |r| {
-            Ok((
-                r.get::<_, String>(0)?,
-                r.get::<_, String>(1)?,
-                r.get::<_, i64>(2)?,
-            ))
-        })?;
-        for r in reminders {
-            let (id, text, due_at) = r?;
+        // RAIN's own reminders for the day, and the days a repeating one
+        // comes back.
+        for (id, text, due_at, repeat) in reminders_between(&db, start, end, &clock)? {
             // Heads-ups for bills and trips show as their own lines below.
             if id.starts_with("due:") || id.starts_with("trip:") {
                 continue;
@@ -488,7 +478,7 @@ impl RainCore {
                 done: ticked.contains(&key) || due_at < at - 3_600,
                 key,
                 title: text,
-                detail: "Reminder".into(),
+                detail: repeat.unwrap_or_else(|| "Reminder".into()),
                 at: Some(due_at),
                 kind: BriefKind::Reminder,
                 task_id: None,
@@ -682,6 +672,58 @@ impl RainCore {
             made_at: made.map(|m| m.0),
             day,
         })
+    }
+
+    /// The days from `from` to `to` (YYYY-MM-DD, both kept) that have
+    /// something on them, for the dots on the Today calendar: tasks due,
+    /// reminders and their repeats, calendar events read by the brief, bills
+    /// and trips. The phone's own calendar is added by the app.
+    pub fn busy_days(&self, from: String, to: String) -> Result<Vec<String>, RainError> {
+        let clock = self.clock();
+        let (Some(start), Some(last)) = (clock.day_start(from.trim()), clock.day_start(to.trim()))
+        else {
+            return Err(RainError::InvalidInput {
+                reason: "Pick the days as YYYY-MM-DD.".into(),
+            });
+        };
+        let end = last + 86_400;
+        if end <= start || end - start > 62 * 86_400 {
+            return Err(RainError::InvalidInput {
+                reason: "Ask for two months at most.".into(),
+            });
+        }
+        let mut days = std::collections::BTreeSet::new();
+        let (from, to) = (clock.day(start), clock.day(last));
+        let dues = self.dues_list()?;
+        let trips = self.trips_list()?;
+        let db = self.db();
+        let mut stmt = db.prepare_cached(
+            "SELECT due_day FROM task WHERE done_at IS NULL AND due_day >= ?1 AND due_day <= ?2",
+        )?;
+        for d in stmt.query_map(params![from, to], |r| r.get::<_, String>(0))? {
+            days.insert(d?);
+        }
+        let mut stmt = db
+            .prepare_cached("SELECT DISTINCT day FROM brief_event WHERE day >= ?1 AND day <= ?2")?;
+        for d in stmt.query_map(params![from, to], |r| r.get::<_, String>(0))? {
+            days.insert(d?);
+        }
+        for (_, _, at, _) in reminders_between(&db, start, end, &clock)? {
+            days.insert(clock.day(at));
+        }
+        let today_start = clock.day_start(&clock.day(now())).unwrap_or(start);
+        for d in dues.iter().filter(|d| !d.guessed && !d.paid) {
+            let at = today_start + d.days_left * 86_400 + 43_200;
+            if (start..end).contains(&at) {
+                days.insert(clock.day(at));
+            }
+        }
+        for t in &trips {
+            if let Some(at) = t.departs_at.filter(|at| (start..end).contains(at)) {
+                days.insert(clock.day(at));
+            }
+        }
+        Ok(days.into_iter().collect())
     }
 
     /// Tick a line of the brief. Tasks are ticked as tasks; other lines
@@ -1152,5 +1194,112 @@ impl AppKind {
             Self::Google => "Google Calendar",
             Self::Microsoft => "Outlook",
         }
+    }
+}
+
+/// A reminder on a day: id, text, when it rings, and how it repeats.
+type DayReminder = (String, String, i64, Option<String>);
+
+/// RAIN's own reminders between two times: (id, text, time, how it repeats).
+/// A repeating one that is still on comes back on each day it would ring,
+/// once a day at its first time that day.
+fn reminders_between(
+    db: &rusqlite::Connection,
+    start: i64,
+    end: i64,
+    clock: &crate::assist::Clock,
+) -> Result<Vec<DayReminder>, RainError> {
+    let mut stmt = db.prepare_cached(
+        "SELECT id, text, due_at, repeat_minutes, repeat_until FROM reminder
+          WHERE done = 0 AND due_at < ?2
+            AND (due_at >= ?1 OR (repeat_minutes > 0 AND (repeat_until IS NULL OR repeat_until >= ?1)))",
+    )?;
+    let rows = stmt.query_map(params![start, end], |r| {
+        Ok((
+            r.get::<_, String>(0)?,
+            r.get::<_, String>(1)?,
+            r.get::<_, i64>(2)?,
+            r.get::<_, Option<i64>>(3)?,
+            r.get::<_, Option<i64>>(4)?,
+        ))
+    })?;
+    let mut out = Vec::new();
+    for row in rows {
+        let (id, text, due_at, every, until) = row?;
+        let step = every.filter(|m| *m > 0).map(|m| m * 60);
+        let Some(step) = step else {
+            out.push((id, text, due_at, None));
+            continue;
+        };
+        let how = Some(match every.unwrap_or(0) {
+            1_440 => "Reminder, every day".to_owned(),
+            10_080 => "Reminder, every week".to_owned(),
+            m if m % 60 == 0 => format!("Reminder, every {} h", m / 60),
+            m => format!("Reminder, every {m} min"),
+        });
+        // Each day from the first, at the first time it rings that day.
+        let mut day = clock
+            .day_start(&clock.day(due_at.max(start)))
+            .unwrap_or(start);
+        while day < end {
+            let from = day.max(due_at);
+            let k = (from - due_at + step - 1).div_euclid(step);
+            let at = due_at + k * step;
+            if at >= day + 86_400 || at >= end || until.is_some_and(|u| at > u) {
+                if until.is_some_and(|u| at > u) {
+                    break;
+                }
+            } else if at >= start {
+                out.push((id.clone(), text.clone(), at, how.clone()));
+            }
+            day += 86_400;
+        }
+    }
+    Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_calendar_marks_busy_days_and_a_later_day_shows_a_repeat() {
+        let path =
+            std::env::temp_dir().join(format!("rain-plan-{}-{}.db", std::process::id(), now()));
+        let core = RainCore::open(path.to_string_lossy().into_owned()).expect("open");
+        let clock = core.clock();
+        let today = clock.day(now());
+        let start = clock.day_start(&today).expect("today");
+        let day = |n: i64| clock.day(start + n * 86_400 + 43_200);
+        core.add_task(
+            "Return the parcel".into(),
+            String::new(),
+            Some(day(3)),
+            None,
+        )
+        .expect("task");
+        // Every day at 9 PM, for a week.
+        let first = start + 86_400 + 21 * 3_600;
+        core.add_repeating(
+            "Take the tablet".into(),
+            first,
+            Some(1_440),
+            Some(first + 6 * 86_400),
+        )
+        .expect("repeat");
+        let busy = core.busy_days(day(0), day(20)).expect("days");
+        assert!(busy.contains(&day(3)), "{busy:?}");
+        assert!((1..=7).all(|n| busy.contains(&day(n))), "{busy:?}");
+        assert!(!busy.contains(&day(8)), "{busy:?}");
+        let later = core.day_brief_on(day(5), vec![]).expect("brief");
+        let line = later
+            .items
+            .iter()
+            .find(|i| i.title == "Take the tablet")
+            .expect("the repeat shows");
+        assert_eq!(line.detail, "Reminder, every day");
+        assert_eq!(line.at, Some(first + 4 * 86_400));
+        assert!(core.busy_days(day(0), day(90)).is_err());
+        let _ = std::fs::remove_file(path);
     }
 }

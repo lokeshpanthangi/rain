@@ -939,6 +939,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_add_reminder(
     ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_add_repeating(
+    ): Int
     external fun uniffi_rain_core_checksum_method_raincore_add_routine(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_add_routine_on(
@@ -972,6 +974,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_rain_core_checksum_method_raincore_due_routines(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_finish_mcp_sign_in(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_finish_reminder(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_import_skill(
     ): Int
@@ -1107,6 +1111,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_brief_for(
     ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_busy_days(
+    ): Int
     external fun uniffi_rain_core_checksum_method_raincore_clear_done_tasks(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_day_brief(
@@ -1227,6 +1233,8 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_add_reminder(`ptr`: Long,`text`: RustBuffer.ByValue,`dueAt`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_add_repeating(`ptr`: Long,`text`: RustBuffer.ByValue,`dueAt`: Long,`everyMinutes`: RustBuffer.ByValue,`until`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_add_routine(`ptr`: Long,`title`: RustBuffer.ByValue,`prompt`: RustBuffer.ByValue,`everyMinutes`: Int,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_add_routine_on(`ptr`: Long,`title`: RustBuffer.ByValue,`prompt`: RustBuffer.ByValue,`everyMinutes`: Int,`times`: RustBuffer.ByValue,`days`: RustBuffer.ByValue,`from`: RustBuffer.ByValue,`until`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1261,6 +1269,8 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_finish_mcp_sign_in(`ptr`: Long,`callbackUrl`: RustBuffer.ByValue,`host`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_finish_reminder(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
     external fun uniffi_rain_core_fn_method_raincore_import_skill(`ptr`: Long,`path`: RustBuffer.ByValue,`fileName`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_install_phone_model(`ptr`: Long,`id`: RustBuffer.ByValue,`downloadedPath`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1394,6 +1404,8 @@ internal object UniffiLib {
     external fun uniffi_rain_core_fn_method_raincore_brief_due(`ptr`: Long,uniffi_out_err: Pointer, 
     ): Byte
     external fun uniffi_rain_core_fn_method_raincore_brief_for(`ptr`: Long,`picked`: RustBuffer.ByValue,`phone`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_busy_days(`ptr`: Long,`from`: RustBuffer.ByValue,`to`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_clear_done_tasks(`ptr`: Long,uniffi_out_err: Pointer, 
     ): Int
@@ -1683,6 +1695,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_rain_core_checksum_method_raincore_add_reminder() and 0xFFFF) != 22008) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_add_repeating() and 0xFFFF) != 50119) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_rain_core_checksum_method_raincore_add_routine() and 0xFFFF) != 14404) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1732,6 +1747,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_finish_mcp_sign_in() and 0xFFFF) != 9032) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_finish_reminder() and 0xFFFF) != 17967) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_import_skill() and 0xFFFF) != 53112) {
@@ -1933,6 +1951,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_brief_for() and 0xFFFF) != 34096) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_busy_days() and 0xFFFF) != 39101) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_clear_done_tasks() and 0xFFFF) != 51361) {
@@ -2953,6 +2974,13 @@ public interface RainCoreInterface {
     fun `addReminder`(`text`: kotlin.String, `dueAt`: kotlin.Long): Reminder
     
     /**
+     * A reminder that rings at `due_at` and then every `every_minutes`
+     * ([`MIN_NAG_MINUTES`] at least) until `until`, or until the person
+     * says it's done ([`RainCore::finish_reminder`]).
+     */
+    fun `addRepeating`(`text`: kotlin.String, `dueAt`: kotlin.Long, `everyMinutes`: kotlin.UInt?, `until`: kotlin.Long?): Reminder
+    
+    /**
      * A routine sends `prompt` to RAIN every `every_minutes` (15 at least).
      * Its first run is one interval from now.
      */
@@ -3028,6 +3056,12 @@ public interface RainCoreInterface {
      * Finish a sign-in with the address the sign-in page sent back.
      */
     fun `finishMcpSignIn`(`callbackUrl`: kotlin.String, `host`: ToolHost): McpServer
+    
+    /**
+     * The person has done what a repeating reminder was for: it stops,
+     * with every go still to come, in one step.
+     */
+    fun `finishReminder`(`id`: kotlin.String)
     
     /**
      * Bring in a skill from a SKILL.md, or a .skill or .zip with one inside.
@@ -3369,6 +3403,14 @@ public interface RainCoreInterface {
     fun `briefFor`(`picked`: kotlin.String?, `phone`: List<PhoneItem>): DayBrief
     
     /**
+     * The days from `from` to `to` (YYYY-MM-DD, both kept) that have
+     * something on them, for the dots on the Today calendar: tasks due,
+     * reminders and their repeats, calendar events read by the brief, bills
+     * and trips. The phone's own calendar is added by the app.
+     */
+    fun `busyDays`(`from`: kotlin.String, `to`: kotlin.String): List<kotlin.String>
+    
+    /**
      * Remove every done task. Returns how many went.
      */
     fun `clearDoneTasks`(): kotlin.UInt
@@ -3631,6 +3673,29 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
         
         FfiConverterString.lower(`text`),
         FfiConverterLong.lower(`dueAt`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * A reminder that rings at `due_at` and then every `every_minutes`
+     * ([`MIN_NAG_MINUTES`] at least) until `until`, or until the person
+     * says it's done ([`RainCore::finish_reminder`]).
+     */
+    @Throws(RainException::class)override fun `addRepeating`(`text`: kotlin.String, `dueAt`: kotlin.Long, `everyMinutes`: kotlin.UInt?, `until`: kotlin.Long?): Reminder {
+            return FfiConverterTypeReminder.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_add_repeating(
+        it,
+        
+        FfiConverterString.lower(`text`),
+        FfiConverterLong.lower(`dueAt`),
+        FfiConverterOptionalUInt.lower(`everyMinutes`),
+        FfiConverterOptionalLong.lower(`until`),_status)
 }
     }
     )
@@ -3931,6 +3996,24 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
     }
     )
     }
+    
+
+    
+    /**
+     * The person has done what a repeating reminder was for: it stops,
+     * with every go still to come, in one step.
+     */
+    @Throws(RainException::class)override fun `finishReminder`(`id`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_finish_reminder(
+        it,
+        
+        FfiConverterString.lower(`id`),_status)
+}
+    }
+    
     
 
     
@@ -5151,6 +5234,28 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
         
         FfiConverterOptionalString.lower(`picked`),
         FfiConverterSequenceTypePhoneItem.lower(`phone`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The days from `from` to `to` (YYYY-MM-DD, both kept) that have
+     * something on them, for the dots on the Today calendar: tasks due,
+     * reminders and their repeats, calendar events read by the brief, bills
+     * and trips. The phone's own calendar is added by the app.
+     */
+    @Throws(RainException::class)override fun `busyDays`(`from`: kotlin.String, `to`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_busy_days(
+        it,
+        
+        FfiConverterString.lower(`from`),
+        FfiConverterString.lower(`to`),_status)
 }
     }
     )
@@ -8707,9 +8812,15 @@ data class Reminder (
     var `text`: kotlin.String
     , 
     /**
-     * Unix seconds.
+     * Unix seconds: the next time it goes off.
      */
     var `dueAt`: kotlin.Long
+    , 
+    /**
+     * Minutes between goes, for one that repeats until the person is done
+     * (a nag: "every 5 minutes until I've wished him").
+     */
+    var `everyMinutes`: kotlin.UInt?
     
 ){
     
@@ -8729,19 +8840,22 @@ public object FfiConverterTypeReminder: FfiConverterRustBuffer<Reminder> {
             FfiConverterString.read(buf),
             FfiConverterString.read(buf),
             FfiConverterLong.read(buf),
+            FfiConverterOptionalUInt.read(buf),
         )
     }
 
     override fun allocationSize(value: Reminder) = (
             FfiConverterString.allocationSize(value.`id`) +
             FfiConverterString.allocationSize(value.`text`) +
-            FfiConverterLong.allocationSize(value.`dueAt`)
+            FfiConverterLong.allocationSize(value.`dueAt`) +
+            FfiConverterOptionalUInt.allocationSize(value.`everyMinutes`)
     )
 
     override fun write(value: Reminder, buf: ByteBuffer) {
             FfiConverterString.write(value.`id`, buf)
             FfiConverterString.write(value.`text`, buf)
             FfiConverterLong.write(value.`dueAt`, buf)
+            FfiConverterOptionalUInt.write(value.`everyMinutes`, buf)
     }
 }
 
@@ -11102,6 +11216,38 @@ public object FfiConverterTypeTripMode: FfiConverterRustBuffer<TripMode> {
 }
 
 
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalUInt: FfiConverterRustBuffer<kotlin.UInt?> {
+    override fun read(buf: ByteBuffer): kotlin.UInt? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterUInt.read(buf)
+    }
+
+    override fun allocationSize(value: kotlin.UInt?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterUInt.allocationSize(value)
+        }
+    }
+
+    override fun write(value: kotlin.UInt?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterUInt.write(value, buf)
+        }
+    }
+}
 
 
 

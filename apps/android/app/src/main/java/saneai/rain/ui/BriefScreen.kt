@@ -72,9 +72,6 @@ fun BriefScreen(
     /** The day shown; null is today. */
     day: java.time.LocalDate? = null,
     onDay: (java.time.LocalDate?) -> Unit = {},
-    /** The calendar to pick a day is open. */
-    picking: Boolean = false,
-    onPicking: (Boolean) -> Unit = {},
 ) {
     val shownDay = day?.takeIf { it != java.time.LocalDate.now() }
     val scope = rememberCoroutineScope()
@@ -140,34 +137,17 @@ fun BriefScreen(
         }
     }
 
-    if (picking) {
-        DayPicker(
-            initial = shownDay ?: java.time.LocalDate.now(),
-            confirm = "Show",
-            onPick = { picked ->
-                onPicking(false)
-                onDay(picked.takeIf { it != java.time.LocalDate.now() })
-            },
-            onClose = { onPicking(false) },
-        )
-    }
-
     PageList(top, bottom) {
         item(key = "head") {
             Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                // The date opens the calendar, to see any other day.
-                Row(
-                    Modifier
-                        .clip(RoundedCornerShape(50))
-                        .clickable(onClickLabel = "Pick a day") { onPicking(true) }
-                        .semantics(mergeDescendants = true) { contentDescription = "Pick a day, showing ${brief?.dateLine.orEmpty()}" }
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Icon(RainIcons.Calendar, null, tint = Rain.muted, modifier = Modifier.size(18.dp))
-                    Text(brief?.dateLine.orEmpty(), color = Rain.muted, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                }
+                // Plain text: the Today pill at the top opens the calendar.
+                Text(
+                    brief?.dateLine.orEmpty(),
+                    color = Rain.muted,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(vertical = 4.dp),
+                )
                 Text(
                     brief?.greeting ?: " ",
                     color = Rain.ink,
