@@ -585,11 +585,46 @@ fn squeeze(text: &str) -> String {
 
 /// Cut text to `max` characters, saying it was cut.
 pub(crate) fn cap(text: &str, max: usize) -> String {
-    if text.chars().count() <= max {
+    let total = text.chars().count();
+    if total <= max {
         return text.to_owned();
     }
     let cut: String = text.chars().take(max).collect();
-    format!("{cut}\n\n[Cut here: the rest was too long to read.]")
+    let rest: String = text.chars().skip(max).collect();
+    let id = keep_rest(rest);
+    format!(
+        "{cut}\n\n[Cut here: you have read {max} of {total} characters. Call read_on with id \
+         \"{id}\" for the rest before you count, total or list everything; never give a count \
+         from a cut list.]"
+    )
+}
+
+/// What was cut from long tool answers, newest last, so the model can read on.
+static RESTS: std::sync::Mutex<Vec<(String, String)>> = std::sync::Mutex::new(Vec::new());
+static NEXT_REST: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(1);
+/// Cut answers kept at once; older ones are dropped.
+const RESTS_KEPT: usize = 12;
+
+fn keep_rest(rest: String) -> String {
+    let id = format!(
+        "r{}",
+        NEXT_REST.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+    );
+    let mut rests = RESTS.lock().unwrap_or_else(|p| p.into_inner());
+    rests.push((id.clone(), rest));
+    let over = rests.len().saturating_sub(RESTS_KEPT);
+    rests.drain(..over);
+    id
+}
+
+/// The next part of a cut answer, cut again (with a new id) when still long.
+pub(crate) fn read_on(id: &str, max: usize) -> Option<String> {
+    let rest = {
+        let mut rests = RESTS.lock().unwrap_or_else(|p| p.into_inner());
+        let at = rests.iter().position(|(i, _)| i == id)?;
+        rests.remove(at).1
+    };
+    Some(cap(&rest, max))
 }
 
 #[cfg(test)]
@@ -681,6 +716,12 @@ mod tests {
     fn long_text_is_cut_with_a_note() {
         let text = "a".repeat(20);
         assert_eq!(cap(&text, 30), text);
-        assert!(cap(&text, 5).starts_with("aaaaa\n\n[Cut here"));
+        let cut = cap(&text, 5);
+        assert!(cut.starts_with("aaaaa\n\n[Cut here"));
+        // The rest can be read on, once.
+        let id = cut.split('"').nth(1).expect("id");
+        let rest = read_on(id, 1_000).expect("rest");
+        assert_eq!(rest.len(), text.len() - 5);
+        assert!(read_on(id, 1_000).is_none());
     }
 }
