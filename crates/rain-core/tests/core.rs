@@ -3692,3 +3692,163 @@ fn a_background_jobs_report_says_what_the_job_looked_up() {
         "{follow_up}"
     );
 }
+
+#[test]
+fn an_ask_for_a_number_of_sites_is_held_to_it() {
+    // Nani, Dec 16: "search at least 5 sites and find the best one" got one
+    // search and "Shall I open the Flipkart page?". RAIN counts, and sends her back.
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create").id;
+    let page = "[e1 link] Roadster wool sweater ₹899 -> https://shop.example/a\n\
+                [e2 link] HRX knit sweater ₹1,099 -> https://shop.example/b\n\
+                [e3 link] Allen Solly crew sweater ₹1,299 -> https://shop.example/c";
+    let host = Arc::new(Host {
+        page: Some(page.into()),
+        ..Host::default()
+    });
+    let open = |u: &str| tool_call_reply("browser_open", &format!(r#"{{"url":"{u}"}}"#));
+    let ok = |body: String| ("200 OK", "text/event-stream", body);
+    let (base, server) = serve_many(vec![
+        ok(tool_call_reply("web_search", r#"{"query":"wool sweater"}"#)),
+        ok(text_reply(
+            "The Roadster one looks best. Shall I open the Flipkart page to check it?",
+        )),
+        ok(open("https://shop.example/a")),
+        ok(open("https://shop.example/b")),
+        ok(open("https://shop.example/c")),
+        ok(tool_call_reply(
+            "web_search",
+            r#"{"query":"wool sweater reviews"}"#,
+        )),
+        ok(text_reply("Roadster wool sweater, ₹899, rated 4.3.")),
+    ]);
+    let listener = Arc::new(Collect::default());
+    let reply = core
+        .send_message(
+            chat.clone(),
+            "Find me a wool sweater, search at least 5 sites and find the best one".into(),
+            home_model(&base),
+            listener.clone(),
+            None,
+            Some(host.clone()),
+            vec![],
+        )
+        .expect("send");
+    let requests = server.join().expect("server");
+    assert_eq!(requests.len(), 7);
+    // The checklist rides with the ask, and the early answer goes back with the count.
+    assert!(
+        requests[0].contains("This ask, step by step"),
+        "{}",
+        requests[0]
+    );
+    assert!(requests[2].contains("1 of 5 checked"), "{}", requests[2]);
+    assert_eq!(reply.text, "Roadster wool sweater, ₹899, rated 4.3.");
+    // The early answer, with its question, never reached the screen.
+    assert!(
+        !listener.joined().contains("Shall I"),
+        "{}",
+        listener.joined()
+    );
+}
+
+#[test]
+fn asking_whether_to_open_what_was_asked_for_gets_it_done() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create").id;
+    let (base, server) = serve_many(vec![
+        (
+            "200 OK",
+            "text/event-stream",
+            text_reply("Bus fares change daily. Want me to check redBus for tonight?"),
+        ),
+        (
+            "200 OK",
+            "text/event-stream",
+            text_reply("I couldn't reach redBus just now."),
+        ),
+    ]);
+    let host = Arc::new(Host {
+        page: Some("No buses".into()),
+        ..Host::default()
+    });
+    let reply = core
+        .send_message(
+            chat,
+            "Check the cheapest bus to Bangalore tonight".into(),
+            home_model(&base),
+            Arc::new(Collect::default()),
+            None,
+            Some(host),
+            vec![],
+        )
+        .expect("send");
+    let requests = server.join().expect("server");
+    assert_eq!(requests.len(), 2);
+    assert!(
+        requests[1].contains("they already asked you to do this work"),
+        "{}",
+        requests[1]
+    );
+    assert_eq!(reply.text, "I couldn't reach redBus just now.");
+}
+
+#[test]
+fn a_short_answer_at_the_end_of_the_chat_turns_into_a_job() {
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create").id;
+    let host = Arc::new(Host {
+        page: Some("[e1 link] A -> https://shop.example/a".into()),
+        jobs_on: true,
+        ..Host::default()
+    });
+    // Twelve rounds of the chat: eleven searches, then an answer short of 20.
+    let mut replies: Vec<(&'static str, &'static str, String)> = (0..11)
+        .map(|i| {
+            (
+                "200 OK",
+                "text/event-stream",
+                tool_call_reply("web_search", &format!(r#"{{"query":"laptop {i}"}}"#)),
+            )
+        })
+        .collect();
+    replies.push(("200 OK", "text/event-stream", text_reply("Here are a few.")));
+    let (base, server) = serve_many(replies);
+    let listener = Arc::new(Collect::default());
+    let reply = core
+        .send_message(
+            chat.clone(),
+            "Compare 20 laptops under 60000 and find the best".into(),
+            home_model(&base),
+            listener,
+            None,
+            Some(host.clone()),
+            vec![],
+        )
+        .expect("send");
+    server.join().expect("server");
+    assert!(
+        reply.text.contains("carrying on in the background"),
+        "{}",
+        reply.text
+    );
+    let id = host.jobs.lock().expect("lock")[0].clone();
+    // The job starts from the count the chat reached, and keeps going to 20.
+    let (base, server) = serve_many(vec![(
+        "200 OK",
+        "text/event-stream",
+        tool_call_reply("web_search", r#"{"query":"laptop reviews"}"#),
+    )]);
+    let _ = core.run_job(id, home_model(&base), None, host.clone());
+    let requests = server.join().expect("server");
+    assert!(
+        requests[0].contains("Already checked in the chat: 11 searches, 0 pages opened."),
+        "{}",
+        requests[0]
+    );
+    assert!(
+        requests[0].contains("This ask, step by step"),
+        "{}",
+        requests[0]
+    );
+}

@@ -261,7 +261,8 @@ with your tools until it's done. Then write what came of it, in full: the \
 answer, the options with their prices and times, the links, and anything only \
 the person can decide. Steps that need the person's yes still ask them. If you \
 can't finish, say how far you got and what's missing. You'll tell the person \
-yourself afterwards, so write the result for yourself, plainly.";
+yourself afterwards, so write the result for yourself, plainly. Split a long job into small \
+steps before you start, do them one at a time, and after each one check what's left.";
 
 /// Passes the app everything but the step, which the job's card shows.
 struct JobHost<'a> {
@@ -396,6 +397,7 @@ impl RainCore {
         asked: &str,
         so_far: &str,
         used: &[String],
+        checked: Option<crate::effort::Progress>,
         host: &dyn ToolHost,
     ) -> Result<Job, String> {
         let asked = asked.trim();
@@ -412,7 +414,7 @@ impl RainCore {
                 tools_used.push(name);
             }
         }
-        let brief = format!(
+        let mut brief = format!(
             "The person asked: {asked}\n\nYou started on it in the chat and used these tools: {}.\n\
              What you had written so far: {}\n\nCarry on from there and finish it.",
             if tools_used.is_empty() {
@@ -426,6 +428,10 @@ impl RainCore {
                 so_far.trim()
             },
         );
+        if let Some(done) = checked {
+            brief.push('\n');
+            brief.push_str(&done.brief_line());
+        }
         self.new_job(chat, &goal, &brief, host)
     }
 

@@ -41,6 +41,7 @@ mod dates;
 mod db;
 mod docs;
 mod dues;
+mod effort;
 mod filing;
 mod mcp;
 mod model;
@@ -142,7 +143,9 @@ one-off questions aren't worth saving. Never save passwords, codes, card or acco
 /// Added to the instructions when the model has tools, after the map of them.
 const TOOL_NOTE: &str = "Use your tools to do what they ask, yourself, and carry it to the end. \
 Never hand back a step a tool can do: don't ask them to open, tap, scroll, copy or paste anything \
-for you, and don't answer with a menu of options when you can just do the best one. Prefer the \
+for you, and don't answer with a menu of options when you can just do the best one. When they \
+asked you to search, check, compare or find something, open the pages and finish it yourself: \
+never end with \"Shall I open…?\" or \"Want me to check…?\". Prefer the \
 direct tool: search_mail and read_mail over the browser for mail, set_alarm over a reminder when \
 they want to be woken.
 
@@ -2392,12 +2395,37 @@ impl RainCore {
                 .iter()
                 .any(|t| t.name == tools::SEARCH_TOOL || t.name == tools::FETCH_TOOL);
         let wants_sources = can_look && sources::wants_sources(&asked);
+        // A number of searches or sites they asked for is counted here, in code.
+        let goal = if can_look {
+            effort::goal(effort::asked_part(&asked))
+        } else {
+            None
+        };
+        let mut done = if opts.job {
+            effort::Progress::from_brief(&asked)
+        } else {
+            effort::Progress::default()
+        };
+        let mut nudges = 0;
+        let asked_to_look = can_look
+            && (goal.is_some()
+                || wants_sources
+                || effort::asks_to_look(effort::asked_part(&asked)));
+        let mut offer_checked = false;
+        // The reply is held back while an ask for sources is unsearched, or
+        // fewer were checked than they asked for.
+        let held = |looked: bool, done: &effort::Progress| {
+            (wants_sources && !looked) || goal.is_some_and(|g| !g.met(done))
+        };
         let mut looked = false;
         let mut checked = false;
         let mut pending = String::new();
         if !kit.is_empty() {
             system.push_str(&tool_map(&kit));
             system.push_str(&skills::prompt_block(&kit.skills));
+        }
+        if let Some(goal) = goal {
+            system.push_str(&goal.checklist());
         }
         let mut total =
             model::Reply::new(String::new(), Usage::default(), StopReason::EndTurn, false);
@@ -2412,7 +2440,7 @@ impl RainCore {
             request.tools = kit.tools.clone();
             request.server_tools = kit.server_tools.clone();
             let had_text = !total.text.is_empty() && !carrying;
-            let hold = wants_sources && !looked;
+            let hold = held(looked, &done);
             let mut first = true;
             let mut on_text = |piece: &str| {
                 if hold {
@@ -2478,9 +2506,10 @@ impl RainCore {
             }
             if let Some(raw) = &reply.raw {
                 looked |= sources::searched_in_raw(raw);
+                done.add_raw(raw);
                 record.raw(raw);
             }
-            if looked && !pending.is_empty() {
+            if !held(looked, &done) && !pending.is_empty() {
                 relay.on_text(std::mem::take(&mut pending));
             }
             carrying = false;
@@ -2527,19 +2556,64 @@ impl RainCore {
                     turns.push(Turn::user(sources::SEARCH_FIRST));
                     continue;
                 }
-                break;
+                // Fewer checked than they asked for: back to work, with the count.
+                let mut short = false;
+                if let Some(goal) = goal
+                    && !goal.met(&done)
+                    && nudges < effort::MAX_NUDGES
+                    && !self.stopped()
+                {
+                    if round + 1 < max_rounds {
+                        nudges += 1;
+                        pending.clear();
+                        total.text.clear();
+                        turns.push(Turn::assistant(reply.text.clone()));
+                        turns.push(Turn::user(goal.nudge(&done)));
+                        continue;
+                    }
+                    short = can_hand_off;
+                }
+                // "Shall I open the page?" when opening it was the ask: do it.
+                if !short
+                    && asked_to_look
+                    && !offer_checked
+                    && round + 1 < max_rounds
+                    && !self.stopped()
+                    && effort::ends_with_look_offer(&reply.text)
+                {
+                    offer_checked = true;
+                    if !pending.is_empty() {
+                        pending.clear();
+                    } else {
+                        relay.on_text(bubbles::RESTART.into());
+                    }
+                    total.text.clear();
+                    turns.push(Turn::assistant(reply.text.clone()));
+                    turns.push(Turn::user(effort::DO_IT));
+                    continue;
+                }
+                if !short {
+                    break;
+                }
             }
             if round + 1 == max_rounds && can_hand_off {
                 // Long work: a background job carries on, and the chat is free again.
-                let done: Vec<String> = total
+                let used: Vec<String> = total
                     .tool_calls
                     .iter()
                     .chain(reply.tool_calls.iter())
                     .map(|c| c.name.clone())
                     .collect();
+                let checked = goal.map(|_| done);
+                let so_far = total.text.clone();
+                if held(looked, &done) {
+                    // The job writes the whole answer; a short one held here goes.
+                    pending.clear();
+                    total.text.clear();
+                }
                 let note = match (opts.chat.as_deref(), host) {
                     (Some(chat), Some(host)) => {
-                        match self.hand_off(chat, &asked, &total.text, &done, host) {
+                        match self.hand_off(chat, &asked, &so_far, &used, checked, host) {
                             Ok(_) => {
                                 "This needs a few more steps, so I'm carrying on in the background. I'll tell you as soon as it's done."
                             }
@@ -2561,6 +2635,9 @@ impl RainCore {
                 break;
             }
             if round + 1 == max_rounds {
+                if !pending.is_empty() {
+                    relay.on_text(std::mem::take(&mut pending));
+                }
                 let note = "(I stopped after using tools many times in a row. Ask me to carry on if you'd like.)";
                 if !total.text.is_empty() {
                     total.text.push_str("\n\n");
@@ -2593,6 +2670,16 @@ impl RainCore {
                         || call.name == video::WATCH
                         || browser::is_browser_tool(&call.name)
                         || kit.mcp.contains_key(&call.name);
+                    if !out.is_error {
+                        if call.name == tools::SEARCH_TOOL {
+                            done.searches += 1;
+                        } else if call.name == tools::FETCH_TOOL
+                            || call.name == browser::OPEN
+                            || call.name == video::WATCH
+                        {
+                            done.pages += 1;
+                        }
+                    }
                     if web && !out.is_error {
                         looked = true;
                         record.output(&out.content);
@@ -2625,7 +2712,7 @@ impl RainCore {
                     }
                 }
                 turns.push(back);
-                if looked && !pending.is_empty() {
+                if !held(looked, &done) && !pending.is_empty() {
                     relay.on_text(std::mem::take(&mut pending));
                 }
                 if let Some(checkpoint) = opts.checkpoint {
