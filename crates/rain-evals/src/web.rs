@@ -148,6 +148,8 @@ pub struct Log {
     pub rides_seen: Vec<(String, String, String, u32)>,
     /// Every address opened or reached, in order.
     pub visits: Vec<String>,
+    /// Searches on the fake DuckDuckGo: (query, where the results came from).
+    pub searches: Vec<(String, String)>,
     /// Flight result pages read: (site, cheapest fare there in rupees).
     pub fares_seen: Vec<(String, u32)>,
     /// Product pages opened on the shop: (site, product id).
@@ -211,6 +213,8 @@ pub struct FakeWeb {
     transit: HashMap<String, TransitForm>,
     pub setup: Setup,
     pub log: Log,
+    /// Search results already given, by query.
+    hits: HashMap<String, Vec<crate::search::Hit>>,
 }
 
 #[derive(Debug, Default)]
@@ -236,7 +240,7 @@ struct TransitForm {
     day: Option<u32>,
 }
 
-fn host_of(url: &str) -> String {
+pub(crate) fn host_of(url: &str) -> String {
     let rest = url
         .trim()
         .trim_start_matches("https://")
@@ -248,7 +252,7 @@ fn host_of(url: &str) -> String {
 }
 
 /// Which fake site serves this address, if any.
-fn site_of(url: &str) -> Option<&'static str> {
+pub(crate) fn site_of(url: &str) -> Option<&'static str> {
     let host = host_of(url);
     const SITES: &[&str] = &[
         "amazon.in",
@@ -734,7 +738,7 @@ impl FakeWeb {
         let google_other = site_of(url) == Some("google.com")
             && !path_of(url).starts_with("/travel/flights")
             && !path_of(url).starts_with("/flights");
-        if site_of(url).is_none() || google_other {
+        if (site_of(url).is_none() && !crate::search::is_search(url)) || google_other {
             return BrowserPage {
                 url: url.into(),
                 title: String::new(),
@@ -749,7 +753,55 @@ impl FakeWeb {
     }
 
     fn render(&mut self, url: &str) -> BrowserPage {
-        let page = match site_of(url).unwrap_or("") {
+        let page = if crate::search::is_search(url) {
+            self.search_page(url)
+        } else {
+            self.site_page(url)
+        };
+        self.show(page)
+    }
+
+    /// DuckDuckGo's plain results page, as RAIN reads it.
+    fn search_page(&mut self, url: &str) -> Page {
+        let query = crate::search::query_of(url);
+        let mut p = Page::new(url, &format!("{query} at DuckDuckGo"));
+        p.text("# DuckDuckGo");
+        p.input(&["search"], "Search", &query, Act::None);
+        let (hits, from) = if self.log.searches.iter().any(|(q, _)| *q == query) {
+            // The same search again: same results, no second lookup.
+            self.cached_hits(&query)
+        } else {
+            let (hits, from) = crate::search::results(&query);
+            self.hits.insert(query.clone(), hits.clone());
+            (hits, from.to_owned())
+        };
+        self.log.searches.push((query.clone(), from));
+        if hits.is_empty() {
+            p.text(format!("No results found for {query}."));
+        }
+        for (title, link, about) in hits {
+            let shown = link
+                .trim_start_matches("https://")
+                .trim_start_matches("http://")
+                .to_owned();
+            p.link(title, link.clone());
+            p.link(shown, link.clone());
+            if !about.is_empty() {
+                p.link(about, link);
+            }
+        }
+        p
+    }
+
+    fn cached_hits(&self, query: &str) -> (Vec<crate::search::Hit>, String) {
+        (
+            self.hits.get(query).cloned().unwrap_or_default(),
+            "same as before".into(),
+        )
+    }
+
+    fn site_page(&mut self, url: &str) -> Page {
+        match site_of(url).unwrap_or("") {
             "amazon.in" | "flipkart.com" | "myntra.com" => self.shop_page(url),
             "bookmyshow.com" | "district.in" => self.movie_page(url),
             "swiggy.com" => self.food_page(url),
@@ -758,8 +810,7 @@ impl FakeWeb {
                 self.transit_page(url)
             }
             _ => self.flight_page(url),
-        };
-        self.show(page)
+        }
     }
 
     fn show(&mut self, page: Page) -> BrowserPage {

@@ -1,6 +1,7 @@
 //! A tiny local stand-in for the model's address. RAIN talks to it as it
-//! would to Anthropic; it either passes each request on to the real API
-//! (live runs) or answers from a script (offline runs). Either way it keeps
+//! would to Anthropic or OpenAI; it either passes each request on to the
+//! real API (live runs) or answers from a script (offline runs, Anthropic's
+//! format). Either way it keeps
 //! what the model did each round, server-side web searches and fetches
 //! included, which the phone never sees on its own.
 //!
@@ -58,6 +59,13 @@ struct Usage {
 /// List price in USD for a round of `model` (per million tokens).
 fn price(model: &str, u: Usage) -> f64 {
     let all_in = u.fresh + u.cache_read + u.cache_write;
+    let m = 1e-6;
+    if model.starts_with("gpt-4o-mini") {
+        // OpenAI: cached input at half price, no cache writes, no search fee.
+        return u.fresh as f64 * 0.15 * m
+            + (u.cache_read + u.cache_write) as f64 * 0.075 * m
+            + u.output as f64 * 0.60 * m;
+    }
     let (inp, out) = if model.contains("haiku-5-5") {
         if all_in > 100_000 {
             (0.50, 2.50)
@@ -71,7 +79,6 @@ fn price(model: &str, u: Usage) -> f64 {
     } else {
         (0.10, 0.50)
     };
-    let m = 1e-6;
     u.fresh as f64 * inp * m
         + u.cache_read as f64 * inp * 0.1 * m
         + u.cache_write as f64 * inp * 1.25 * m
@@ -159,6 +166,8 @@ enum Mode {
     Live {
         upstream: String,
         agent: ureq::Agent,
+        /// OpenAI's chat completions instead of Anthropic's messages.
+        openai: bool,
     },
     Script(Mutex<std::collections::VecDeque<Step>>),
 }
@@ -176,6 +185,15 @@ impl std::fmt::Debug for Proxy {
 
 impl Proxy {
     pub fn live() -> Self {
+        Self::live_at("https://api.anthropic.com", false)
+    }
+
+    /// Passes requests on to OpenAI (RAIN posts to `{base}/chat/completions`).
+    pub fn live_openai() -> Self {
+        Self::live_at("https://api.openai.com/v1", true)
+    }
+
+    fn live_at(upstream: &str, openai: bool) -> Self {
         let agent: ureq::Agent = ureq::Agent::config_builder()
             .http_status_as_error(false)
             .timeout_connect(Some(Duration::from_secs(15)))
@@ -183,8 +201,9 @@ impl Proxy {
             .build()
             .into();
         Self::start(Mode::Live {
-            upstream: "https://api.anthropic.com".into(),
+            upstream: upstream.into(),
             agent,
+            openai,
         })
     }
 
@@ -254,46 +273,52 @@ fn serve(stream: TcpStream, mode: &Mode, log: &Mutex<Vec<Round>>) -> std::io::Re
             .chars()
             .take(120)
             .collect(),
-        _ => String::new(),
+        // OpenAI: the system prompt is the first message.
+        _ => match request.pointer("/messages/0") {
+            Some(m) if m["role"] == "system" => match &m["content"] {
+                Value::String(s) => s.chars().take(120).collect(),
+                Value::Array(parts) => parts
+                    .first()
+                    .and_then(|p| p["text"].as_str())
+                    .unwrap_or("")
+                    .chars()
+                    .take(120)
+                    .collect(),
+                _ => String::new(),
+            },
+            _ => String::new(),
+        },
     };
+    let openai_live = matches!(mode, Mode::Live { openai: true, .. });
 
     let (status, content_type, answer) = match mode {
-        Mode::Live { upstream, agent } => {
-            let mut builder = agent.post(format!("{upstream}{path}"));
-            for (k, v) in &headers {
-                if [
-                    "x-api-key",
-                    "anthropic-version",
-                    "anthropic-beta",
-                    "content-type",
-                    "accept",
-                ]
-                .contains(&k.as_str())
-                {
-                    builder = builder.header(k.as_str(), v.as_str());
+        Mode::Live {
+            upstream, agent, ..
+        } => {
+            let builder = || {
+                let mut builder = agent.post(format!("{upstream}{path}"));
+                for (k, v) in &headers {
+                    if [
+                        "x-api-key",
+                        "authorization",
+                        "anthropic-version",
+                        "anthropic-beta",
+                        "content-type",
+                        "accept",
+                    ]
+                    .contains(&k.as_str())
+                    {
+                        builder = builder.header(k.as_str(), v.as_str());
+                    }
                 }
-            }
-            let body = block_fake_sites(&body);
-            match builder.send(&body[..]) {
-                Ok(response) => {
-                    let status = response.status().as_u16();
-                    let ct = response
-                        .headers()
-                        .get("content-type")
-                        .and_then(|v| v.to_str().ok())
-                        .unwrap_or("text/event-stream")
-                        .to_owned();
-                    let mut text = String::new();
-                    let _ = response.into_body().into_reader().read_to_string(&mut text);
-                    (status, ct, text)
-                }
-                Err(e) => (
-                    502,
-                    "application/json".into(),
-                    json!({"type":"error","error":{"type":"api_error","message":format!("eval proxy: {e}")}})
-                        .to_string(),
-                ),
-            }
+                builder
+            };
+            let body = if openai_live {
+                body.clone()
+            } else {
+                block_fake_sites(&body)
+            };
+            send_with_waits(builder, &body, openai_live)
         }
         Mode::Script(steps) => {
             if std::env::var_os("MIRA_EVALS_DEBUG").is_some() {
@@ -348,7 +373,18 @@ fn serve(stream: TcpStream, mode: &Mode, log: &Mutex<Vec<Round>>) -> std::io::Re
     };
 
     let mut round = if (200..300).contains(&status) && content_type.contains("event-stream") {
-        parse_sse(&answer)
+        if openai_live {
+            let mut r = parse_openai_sse(&answer);
+            // Search results and pages come back as tool messages in the
+            // next request; their addresses count as found.
+            let found = urls_in_tool_messages(&request);
+            if !found.is_empty() {
+                r.blocks.push(Block::Found(found));
+            }
+            r
+        } else {
+            parse_sse(&answer)
+        }
     } else {
         Round {
             blocks: Vec::new(),
@@ -380,6 +416,106 @@ fn serve(stream: TcpStream, mode: &Mode, log: &Mutex<Vec<Round>>) -> std::io::Re
     out.write_all(head.as_bytes())?;
     out.write_all(answer.as_bytes())?;
     out.flush()
+}
+
+/// Times the run waited out a rate limit, and the seconds spent waiting.
+pub static RATE_WAITS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+pub static RATE_WAIT_SECS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Seconds a rate-limit answer asks to wait: retry-after, or OpenAI's
+/// reset headers ("1.5s", "2m3s", "120ms").
+fn wait_secs(headers: &ureq::http::HeaderMap, tries: u32) -> u64 {
+    let read = |name: &str| {
+        headers
+            .get(name)
+            .and_then(|v| v.to_str().ok())
+            .map(str::to_owned)
+    };
+    if let Some(s) = read("retry-after").and_then(|v| v.trim().parse::<f64>().ok()) {
+        return s.ceil().clamp(1.0, 60.0) as u64;
+    }
+    let reset = ["x-ratelimit-reset-tokens", "x-ratelimit-reset-requests"]
+        .iter()
+        .filter_map(|h| read(h))
+        .map(|v| duration_secs(&v))
+        .fold(0.0_f64, f64::max);
+    if reset > 0.0 {
+        return reset.ceil().clamp(1.0, 60.0) as u64;
+    }
+    (2u64 << tries.min(4)).min(30)
+}
+
+/// "2m3.5s" or "120ms" in seconds.
+fn duration_secs(v: &str) -> f64 {
+    let mut total = 0.0;
+    let mut num = String::new();
+    let mut chars = v.trim().chars().peekable();
+    while let Some(c) = chars.next() {
+        if c.is_ascii_digit() || c == '.' {
+            num.push(c);
+            continue;
+        }
+        let n: f64 = num.parse().unwrap_or(0.0);
+        num.clear();
+        match c {
+            'h' => total += n * 3600.0,
+            'm' if chars.peek() == Some(&'s') => {
+                chars.next();
+                total += n / 1000.0;
+            }
+            'm' => total += n * 60.0,
+            's' => total += n,
+            _ => {}
+        }
+    }
+    total
+}
+
+/// Send to the model's API. In OpenAI runs, a rate limit or a passing
+/// server error is waited out here, so Mira never sees it: the test is
+/// about her, not about the key's limits.
+fn send_with_waits(
+    builder: impl Fn() -> ureq::RequestBuilder<ureq::typestate::WithBody>,
+    body: &[u8],
+    wait_out: bool,
+) -> (u16, String, String) {
+    let tries_allowed = if wait_out { 10 } else { 1 };
+    let mut tries = 0;
+    loop {
+        tries += 1;
+        match builder().send(body) {
+            Ok(response) => {
+                let status = response.status().as_u16();
+                if (status == 429 || status >= 500) && tries < tries_allowed {
+                    let secs = wait_secs(response.headers(), tries);
+                    RATE_WAITS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    RATE_WAIT_SECS.fetch_add(secs, std::sync::atomic::Ordering::Relaxed);
+                    std::thread::sleep(Duration::from_secs(secs));
+                    continue;
+                }
+                let ct = response
+                    .headers()
+                    .get("content-type")
+                    .and_then(|v| v.to_str().ok())
+                    .unwrap_or("text/event-stream")
+                    .to_owned();
+                let mut text = String::new();
+                let _ = response.into_body().into_reader().read_to_string(&mut text);
+                return (status, ct, text);
+            }
+            Err(_) if tries < tries_allowed => {
+                std::thread::sleep(Duration::from_secs(3));
+            }
+            Err(e) => {
+                return (
+                    502,
+                    "application/json".into(),
+                    json!({"type":"error","error":{"type":"api_error","message":format!("eval proxy: {e}")}})
+                        .to_string(),
+                );
+            }
+        }
+    }
 }
 
 /// What an Anthropic stream said, block by block.
@@ -489,6 +625,106 @@ pub fn parse_sse(text: &str) -> Round {
         cost_usd: 0.0,
         usage,
     }
+}
+
+/// What an OpenAI chat completions stream said: text, tool calls (put
+/// together from their pieces), why it stopped, and the tokens used.
+pub fn parse_openai_sse(text: &str) -> Round {
+    let mut said = String::new();
+    // index -> (name, arguments)
+    let mut calls: std::collections::BTreeMap<u64, (String, String)> = Default::default();
+    let mut stop = String::new();
+    let mut usage = Usage::default();
+    let (mut input_tokens, mut output_tokens) = (0, 0);
+    for line in text.lines() {
+        let Some(data) = line.strip_prefix("data:") else {
+            continue;
+        };
+        let Ok(ev) = serde_json::from_str::<Value>(data.trim()) else {
+            continue;
+        };
+        if let Some(choice) = ev.pointer("/choices/0") {
+            let delta = &choice["delta"];
+            if let Some(t) = delta["content"].as_str() {
+                said.push_str(t);
+            }
+            for c in delta["tool_calls"].as_array().into_iter().flatten() {
+                let entry = calls.entry(c["index"].as_u64().unwrap_or(0)).or_default();
+                if let Some(n) = c.pointer("/function/name").and_then(Value::as_str) {
+                    entry.0.push_str(n);
+                }
+                if let Some(a) = c.pointer("/function/arguments").and_then(Value::as_str) {
+                    entry.1.push_str(a);
+                }
+            }
+            if let Some(r) = choice["finish_reason"].as_str() {
+                stop = match r {
+                    "tool_calls" | "function_call" => "tool_use",
+                    "stop" => "end_turn",
+                    "length" => "max_tokens",
+                    other => other,
+                }
+                .to_owned();
+            }
+        }
+        if let Some(u) = ev.get("usage").filter(|u| u.is_object()) {
+            let prompt = u["prompt_tokens"].as_u64().unwrap_or(0);
+            let cached = u
+                .pointer("/prompt_tokens_details/cached_tokens")
+                .and_then(Value::as_u64)
+                .unwrap_or(0);
+            let out = u["completion_tokens"].as_u64().unwrap_or(0);
+            usage.fresh = prompt.saturating_sub(cached);
+            usage.cache_read = cached;
+            usage.output = out;
+            input_tokens = prompt;
+            output_tokens = out;
+        }
+    }
+    let mut blocks = Vec::new();
+    if !said.is_empty() {
+        blocks.push(Block::Text(said));
+    }
+    for (name, args) in calls.into_values() {
+        let input = serde_json::from_str(&args).unwrap_or(json!({}));
+        blocks.push(Block::Tool(name, input));
+    }
+    Round {
+        blocks,
+        stop,
+        input_tokens,
+        output_tokens,
+        system_head: String::new(),
+        http_status: 200,
+        error: None,
+        cost_usd: 0.0,
+        usage,
+    }
+}
+
+/// Web addresses in the tool results of an OpenAI request.
+fn urls_in_tool_messages(request: &Value) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for m in request["messages"].as_array().into_iter().flatten() {
+        if m["role"] != "tool" {
+            continue;
+        }
+        let text = match &m["content"] {
+            Value::String(s) => s.clone(),
+            other => other.to_string(),
+        };
+        for word in text.split(|c: char| c.is_whitespace() || "<>\"'()[]{}|".contains(c)) {
+            if let Some(i) = word.find("http") {
+                let url = word[i..].trim_end_matches(['.', ',', ';', ':']);
+                if (url.starts_with("https://") || url.starts_with("http://"))
+                    && !out.iter().any(|u| u == url)
+                {
+                    out.push(url.to_owned());
+                }
+            }
+        }
+    }
+    out
 }
 
 /// Every "url" value in a JSON text.
@@ -607,6 +843,41 @@ mod tests {
         assert_eq!(round.blocks.len(), 3);
         assert!(
             matches!(&round.blocks[1], Block::Server(n, v) if n == "web_search" && v["query"] == "tea")
+        );
+    }
+
+    #[test]
+    fn openai_streams_read_back_with_their_tool_calls_and_cost() {
+        let chunks = [
+            json!({"choices":[{"index":0,"delta":{"role":"assistant","content":"Look"}}]}),
+            json!({"choices":[{"index":0,"delta":{"content":"ing"}}]}),
+            json!({"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"call_1","type":"function","function":{"name":"web_search","arguments":"{\"qu"}}]}}]}),
+            json!({"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":"ery\":\"tea\"}"}}]}}]}),
+            json!({"choices":[{"index":0,"delta":{},"finish_reason":"tool_calls"}]}),
+            json!({"choices":[],"usage":{"prompt_tokens":1000,"completion_tokens":100,"prompt_tokens_details":{"cached_tokens":400}}}),
+        ];
+        let text: String = chunks
+            .iter()
+            .map(|c| format!("data: {c}\n\n"))
+            .chain(std::iter::once("data: [DONE]\n\n".to_owned()))
+            .collect();
+        let round = parse_openai_sse(&text);
+        assert_eq!(round.stop, "tool_use");
+        assert!(matches!(&round.blocks[0], Block::Text(t) if t == "Looking"));
+        assert!(
+            matches!(&round.blocks[1], Block::Tool(n, v) if n == "web_search" && v["query"] == "tea")
+        );
+        assert_eq!(round.input_tokens, 1000);
+        // 600 fresh at $0.15/M, 400 cached at $0.075/M, 100 out at $0.60/M.
+        let cost = price("gpt-4o-mini", round.usage);
+        assert!((cost - (600.0 * 0.15 + 400.0 * 0.075 + 100.0 * 0.60) / 1e6).abs() < 1e-12);
+        let request = json!({"messages":[
+            {"role":"system","content":"You are Mira"},
+            {"role":"tool","tool_call_id":"call_1","content":"1. Tea\nhttps://tea.example/a.\n\n2. More (https://tea.example/b)"}
+        ]});
+        assert_eq!(
+            urls_in_tool_messages(&request),
+            vec!["https://tea.example/a", "https://tea.example/b"]
         );
     }
 }

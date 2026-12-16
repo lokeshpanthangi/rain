@@ -126,8 +126,14 @@ impl Ctx {
             RainCore::open(dir.join("rain.db").to_string_lossy().into_owned()).expect("open core");
         core.set_clock("Asia/Kolkata".into(), 330);
         let _ = core.set_assistant_name("Mira".into());
+        // Offline runs always speak Anthropic's format (the scripts do).
+        let provider = if key == "offline" || crate::is_claude(model) {
+            Provider::Anthropic
+        } else {
+            Provider::OpenAi
+        };
         let choice = ModelChoice {
-            provider: Provider::Anthropic,
+            provider,
             model: model.into(),
             api_key: Some(key.into()),
             base_url: Some(proxy.base.clone()),
