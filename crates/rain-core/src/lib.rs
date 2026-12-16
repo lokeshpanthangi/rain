@@ -49,6 +49,7 @@ mod nudge;
 mod phone_models;
 mod places;
 mod plan;
+mod review;
 mod same;
 mod schedule;
 mod skills;
@@ -2429,28 +2430,22 @@ impl RainCore {
             effort::Viewed::default()
         };
         let mut nudges = 0;
-        let asked_to_look = can_look
-            && (goal.is_some()
-                || wants_sources
-                || effort::asks_to_look(effort::asked_part(&asked)));
-        let mut offer_checked = false;
         // The reply is held back while an ask for sources is unsearched, or
         // fewer were checked than they asked for.
-        let held = |looked: bool, done: &effort::Progress, viewed: &effort::Viewed| {
-            (wants_sources && !looked) || goal.is_some_and(|g| !g.met(done, viewed.products()))
+        let held = |looked: bool, done: &effort::Progress| {
+            (wants_sources && !looked) || goal.is_some_and(|g| !g.met(done))
         };
-        // Prices, fares and "the best one" are checked on the pages themselves.
-        let wants_pages = can_look && effort::wants_pages(effort::asked_part(&asked));
-        // Words written before any page was opened wait, in case they go back.
-        let unread = |viewed: &effort::Viewed, sent_back: bool| {
-            wants_pages && !sent_back && viewed.count() == 0
-        };
+        // Once tools were used, the answer waits for the review call: the
+        // person sees "Looking into it…", never a draft sent back.
+        let review_on = !kit.is_empty();
+        let mut log = review::Log::default();
+        let mut sent_back = 0;
+        let reviewing = |log: &review::Log| review_on && log.worked();
         let mut looked = false;
         let mut checked = false;
         let mut pending = String::new();
         // An answer sent back for more work, kept in case the next call fails.
         let mut set_aside = String::new();
-        let mut pick_checked = false;
         if !kit.is_empty() {
             system.push_str(&tool_map(&kit));
             system.push_str(&skills::prompt_block(&kit.skills));
@@ -2474,7 +2469,7 @@ impl RainCore {
             request.tools = kit.tools.clone();
             request.server_tools = kit.server_tools.clone();
             let had_text = !total.text.is_empty() && !carrying;
-            let hold = held(looked, &done, &viewed) || unread(&viewed, pick_checked);
+            let hold = held(looked, &done) || reviewing(&log);
             let mut first = true;
             let mut on_text = |piece: &str| {
                 if hold {
@@ -2508,6 +2503,9 @@ impl RainCore {
                 // Part of the work is done (words said, files made): keep it,
                 // and say where it stopped, rather than lose the whole reply.
                 Err(err) if !total.text.is_empty() || !kit.made.is_empty() => {
+                    if !pending.is_empty() {
+                        relay.on_text(std::mem::take(&mut pending));
+                    }
                     let why = if matches!(err, LlmError::Network(_) | LlmError::StreamCut) {
                         "the internet connection dropped"
                     } else {
@@ -2554,11 +2552,9 @@ impl RainCore {
                     viewed.add(url, "");
                 }
                 record.raw(raw);
+                log.raw(raw);
             }
-            if !held(looked, &done, &viewed)
-                && !unread(&viewed, pick_checked)
-                && !pending.is_empty()
-            {
+            if !held(looked, &done) && !reviewing(&log) && !pending.is_empty() {
                 relay.on_text(std::mem::take(&mut pending));
             }
             carrying = false;
@@ -2609,7 +2605,7 @@ impl RainCore {
                 // Fewer checked than they asked for: back to work, with the count.
                 let mut short = false;
                 if let Some(goal) = goal
-                    && !goal.met(&done, viewed.products())
+                    && !goal.met(&done)
                     && nudges < effort::MAX_NUDGES
                     && !self.stopped()
                 {
@@ -2619,63 +2615,52 @@ impl RainCore {
                         set_aside = reply.text.clone();
                         total.text.clear();
                         turns.push(Turn::assistant(reply.text.clone()));
-                        turns.push(Turn::user(goal.nudge(&done, viewed.products())));
+                        turns.push(Turn::user(goal.nudge(&done)));
                         continue;
                     }
                     short = can_hand_off;
                 }
-                // "Shall I open the page?" when opening it was the ask: do it.
+                // The review call: is the ask done? If not, back to work with
+                // the next step, twice at most.
                 if !short
-                    && asked_to_look
-                    && !offer_checked
+                    && reviewing(&log)
+                    && sent_back < review::MAX_SEND_BACKS
                     && round + 1 < max_rounds
                     && !self.stopped()
-                    && effort::ends_with_look_offer(&reply.text)
                 {
-                    offer_checked = true;
-                    // One send-back for looking is enough.
-                    pick_checked = true;
-                    if !pending.is_empty() {
-                        pending.clear();
-                    } else {
-                        relay.on_text(bubbles::RESTART.into());
+                    if let Some(host) = host {
+                        host.on_activity(review::LOOKING.into());
                     }
-                    set_aside = reply.text.clone();
-                    total.text.clear();
-                    turns.push(Turn::assistant(reply.text.clone()));
-                    turns.push(Turn::user(effort::DO_IT));
-                    continue;
-                }
-                // A pick from a search snippet, or an answer with no page
-                // opened at all: open the pages before answering.
-                let unopened = if !short
-                    && !pick_checked
-                    && (wants_pages || goal.is_some_and(|g| g.pages > 0))
-                    && round + 1 < max_rounds
-                    && !self.stopped()
-                {
-                    match sources::links(&reply.text).into_iter().next() {
-                        Some(link) if !viewed.opened(&link.url) => {
-                            Some(effort::open_pick(&link.url))
+                    let mut check =
+                        Request::new(vec![Turn::user(review::prompt(&asked, &total.text, &log))])
+                            .with_system(review::SYSTEM);
+                    check.model = model_name.to_owned();
+                    check.max_tokens = 1_000;
+                    check.effort = Some(rain_llm::Effort::Low);
+                    if let Ok(verdict) = model::call(&self.http, wire, &check, &mut |_| true) {
+                        total.usage.input += verdict.usage.input;
+                        total.usage.cached_input += verdict.usage.cached_input;
+                        total.usage.cache_write += verdict.usage.cache_write;
+                        total.usage.output += verdict.usage.output;
+                        if let Some(step) = review::next_step(&verdict.text) {
+                            sent_back += 1;
+                            let shown = total.text.len() > pending.len();
+                            pending.clear();
+                            if shown {
+                                relay.on_text(bubbles::RESTART.into());
+                            }
+                            set_aside = total.text.clone();
+                            total.text.clear();
+                            let said = if reply.text.trim().is_empty() {
+                                "…".to_owned()
+                            } else {
+                                reply.text.clone()
+                            };
+                            turns.push(Turn::assistant(said));
+                            turns.push(Turn::user(review::send_back(&step)));
+                            continue;
                         }
-                        _ if viewed.count() == 0 => Some(effort::OPEN_PAGES.to_owned()),
-                        _ => None,
                     }
-                } else {
-                    None
-                };
-                if let Some(note) = unopened {
-                    pick_checked = true;
-                    set_aside = reply.text.clone();
-                    if !pending.is_empty() {
-                        pending.clear();
-                    } else {
-                        relay.on_text(bubbles::RESTART.into());
-                    }
-                    total.text.clear();
-                    turns.push(Turn::assistant(reply.text.clone()));
-                    turns.push(Turn::user(note));
-                    continue;
                 }
                 if !short {
                     break;
@@ -2701,10 +2686,13 @@ impl RainCore {
                     .collect();
                 let checked = goal.map(|_| done);
                 let so_far = total.text.clone();
-                if held(looked, &done, &viewed) {
+                if held(looked, &done) {
                     // The job writes the whole answer; a short one held here goes.
                     pending.clear();
                     total.text.clear();
+                }
+                if !pending.is_empty() {
+                    relay.on_text(std::mem::take(&mut pending));
                 }
                 let note = match (opts.chat.as_deref(), host) {
                     (Some(chat), Some(host)) => {
@@ -2790,6 +2778,8 @@ impl RainCore {
                         record.output(&out.content);
                     }
                     record.call(&call.name, &call.input, out.is_error);
+                    let page = browser::is_browser_tool(&call.name).then(|| kit.browser.page());
+                    log.call(&call.name, &call.input, &out, page, web);
                     results.push(out);
                 }
                 if self.stopped() {
@@ -2820,31 +2810,13 @@ impl RainCore {
                     }
                 }
                 turns.push(back);
-                if !held(looked, &done, &viewed) && !pending.is_empty() {
+                if !held(looked, &done) && !reviewing(&log) && !pending.is_empty() {
                     relay.on_text(std::mem::take(&mut pending));
                 }
                 if let Some(checkpoint) = opts.checkpoint {
                     checkpoint(&turns);
                 }
             }
-        }
-        // "Want me to…?" endings go, however often the instructions say so.
-        if let Some(kept) = effort::drop_closing_offer(&total.text) {
-            if pending.is_empty() {
-                relay.on_text(bubbles::RESTART.into());
-                relay.on_text(kept.clone());
-            } else if total.text.ends_with(&pending) && total.text.len() > pending.len() {
-                let shown = total.text.len() - pending.len();
-                pending = kept.get(shown..).unwrap_or("").to_owned();
-                if !kept.starts_with(&total.text[..shown]) {
-                    pending.clear();
-                    relay.on_text(bubbles::RESTART.into());
-                    relay.on_text(kept.clone());
-                }
-            } else {
-                pending = kept.clone();
-            }
-            total.text = kept;
         }
         if !pending.is_empty() {
             relay.on_text(std::mem::take(&mut pending));

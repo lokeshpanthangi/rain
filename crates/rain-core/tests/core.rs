@@ -923,6 +923,11 @@ fn tool_call_reply(name: &str, arguments: &str) -> String {
     ])
 }
 
+/// The review call's answer after a reply that looked things up.
+fn review_done() -> (&'static str, &'static str, String) {
+    ("200 OK", "text/event-stream", text_reply("DONE"))
+}
+
 fn text_reply(text: &str) -> String {
     let delta = serde_json::json!({ "choices": [{ "delta": { "content": text }, "finish_reason": "stop" }] });
     sse(&[
@@ -995,6 +1000,7 @@ fn the_model_cannot_open_an_address_nobody_gave_it() {
             "text/event-stream",
             text_reply("I couldn't open that."),
         ),
+        review_done(),
     ]);
     let host = Arc::new(Host::default());
     let listener = Arc::new(Collect::default());
@@ -1011,7 +1017,7 @@ fn the_model_cannot_open_an_address_nobody_gave_it() {
         .expect("send");
     assert_eq!(reply.text, "I couldn't open that.");
     let requests = server.join().expect("server");
-    assert_eq!(requests.len(), 2);
+    assert_eq!(requests.len(), 3);
     // The first request offers page reading (no Brave key, so no search).
     assert!(requests[0].contains(r#""name":"fetch_page""#));
     assert!(!requests[0].contains(r#""name":"web_search""#));
@@ -1022,13 +1028,19 @@ fn the_model_cannot_open_an_address_nobody_gave_it() {
         requests[1]
     );
     assert!(requests[1].contains("didn't come from the person"));
-    assert!(host.activity.lock().expect("lock").is_empty());
-    // Both rounds count as one reply and one usage row.
+    // The review call checked the answer before it went out.
+    assert!(
+        requests[2].contains("Mira's draft answer"),
+        "{}",
+        requests[2]
+    );
+    assert_eq!(*host.activity.lock().expect("lock"), ["Looking into it…"]);
+    // Both rounds and the review count as one reply and one usage row.
     assert_eq!(core.messages(chat.id).expect("messages").len(), 2);
     let usage = core.usage_since(0).expect("usage");
     assert_eq!(
         (usage.calls, usage.input_tokens, usage.output_tokens),
-        (1, 30, 8)
+        (1, 50, 11)
     );
 }
 
@@ -1199,6 +1211,7 @@ fn allowed_actions_run_on_the_connection_and_the_result_goes_back() {
             tool_call_reply("notes__create_note", r#"{"text":"milk"}"#),
         ),
         ("200 OK", "text/event-stream", text_reply("Saved.")),
+        review_done(),
     ]);
     let reply = core
         .send_message(
@@ -1225,7 +1238,7 @@ fn allowed_actions_run_on_the_connection_and_the_result_goes_back() {
     assert_eq!(host.asked.lock().expect("lock").len(), 1);
     assert_eq!(
         *host.activity.lock().expect("lock"),
-        ["Using Notes: create_note"]
+        ["Using Notes: create_note", "Looking into it…"]
     );
 }
 
@@ -3366,11 +3379,6 @@ fn long_work_goes_to_a_background_job_that_reports_back() {
         (
             "200 OK",
             "text/event-stream",
-            text_reply("Buses run all evening."),
-        ),
-        (
-            "200 OK",
-            "text/event-stream",
             text_reply("Three buses: A at 900, B at 1100."),
         ),
         (
@@ -3385,9 +3393,7 @@ fn long_work_goes_to_a_background_job_that_reports_back() {
     let requests = server.join().expect("server");
     assert!(requests[0].contains("background job"), "{}", requests[0]);
     assert!(requests[0].contains("Compare buses Hyderabad to Bangalore"));
-    // Fares answered from search results alone go back to open the pages.
-    assert!(requests[1].contains("opened no page"), "{}", requests[1]);
-    assert!(requests[2].contains("A note from your background job"));
+    assert!(requests[1].contains("A note from your background job"));
     assert_eq!(job.status, JobStatus::Done);
     assert!(
         job.result
@@ -3573,6 +3579,7 @@ fn mira_keeps_sight_of_what_she_looked_up_even_after_a_long_chat() {
             ),
         ),
         ("200 OK", "text/event-stream", text_reply("Done, the PDF is attached.")),
+        review_done(),
         ("200 OK", "text/event-stream", text_reply("Yes, I opened it.")),
     ]);
     for text in [
@@ -3591,9 +3598,9 @@ fn mira_keeps_sight_of_what_she_looked_up_even_after_a_long_chat() {
         .expect("send");
     }
     let requests = server.join().expect("server");
-    assert_eq!(requests.len(), 4);
+    assert_eq!(requests.len(), 5);
     // The follow-up carries what the first reply really did.
-    let follow_up = &requests[3];
+    let follow_up = &requests[4];
     assert!(
         follow_up.contains("what this reply really did"),
         "{follow_up}"
@@ -3705,6 +3712,7 @@ fn a_background_jobs_report_says_what_the_job_looked_up() {
             "text/event-stream",
             text_reply("A at 900, B at 1100."),
         ),
+        review_done(),
         (
             "200 OK",
             "text/event-stream",
@@ -3729,7 +3737,7 @@ fn a_background_jobs_report_says_what_the_job_looked_up() {
     )
     .expect("send");
     let requests = server.join().expect("server");
-    let follow_up = &requests[3];
+    let follow_up = &requests[4];
     assert!(
         follow_up.contains(r#"a background job: browser_open \"https://buses.example/hyd-blr\""#),
         "{follow_up}"
@@ -3802,47 +3810,6 @@ fn an_ask_for_a_number_of_sites_is_held_to_it() {
         "{}",
         listener.joined()
     );
-}
-
-#[test]
-fn asking_whether_to_open_what_was_asked_for_gets_it_done() {
-    let (core, _dir) = core();
-    let chat = core.create_conversation().expect("create").id;
-    let (base, server) = serve_many(vec![
-        (
-            "200 OK",
-            "text/event-stream",
-            text_reply("Bus fares change daily. Want me to check redBus for tonight?"),
-        ),
-        (
-            "200 OK",
-            "text/event-stream",
-            text_reply("I couldn't reach redBus just now."),
-        ),
-    ]);
-    let host = Arc::new(Host {
-        page: Some("No buses".into()),
-        ..Host::default()
-    });
-    let reply = core
-        .send_message(
-            chat,
-            "Check the cheapest bus to Bangalore tonight".into(),
-            home_model(&base),
-            Arc::new(Collect::default()),
-            None,
-            Some(host),
-            vec![],
-        )
-        .expect("send");
-    let requests = server.join().expect("server");
-    assert_eq!(requests.len(), 2);
-    assert!(
-        requests[1].contains("they already asked you to do this work"),
-        "{}",
-        requests[1]
-    );
-    assert_eq!(reply.text, "I couldn't reach redBus just now.");
 }
 
 #[test]
@@ -4277,48 +4244,42 @@ fn every_page_she_lands_on_counts_and_a_job_carries_them_on() {
 }
 
 #[test]
-fn a_pick_seen_only_in_search_results_is_opened_before_the_answer() {
-    // Seen in the prompt tests: the pick came from search snippets, no page opened.
+fn a_draft_the_review_finds_unfinished_goes_back_to_work() {
+    // Nani's review call: after a reply that looked things up, the same
+    // model checks the draft against what was done. Not done: back to work,
+    // and the person only sees "Looking into it…", never the draft.
     let (core, _dir) = core();
     let chat = core.create_conversation().expect("create").id;
-    let page = "[e1 link] Roadster wool sweater ₹899 -> https://shop.example/a\n\
-                [e2 link] HRX knit sweater ₹1,099 -> https://shop.example/b\n\
-                [e3 link] Allen Solly crew sweater ₹1,299 -> https://shop.example/c\n\
-                [e4 link] Woodland wool sweater ₹1,199 -> https://shop.example/d";
+    let page = "[e1 link] Woodland wool sweater ₹1,199 -> https://shop.example/d";
     let host = Arc::new(Host {
         page: Some(page.into()),
-        pages: pages(&[
-            ("https://shop.example/a", page),
-            ("https://shop.example/b", page),
-            ("https://shop.example/c", page),
-            ("https://shop.example/d", page),
-        ]),
+        pages: pages(&[(
+            "https://shop.example/d",
+            "Woodland wool sweater ₹1,199 In stock",
+        )]),
         ..Host::default()
     });
-    let open = |u: &str| tool_call_reply("browser_open", &format!(r#"{{"url":"{u}"}}"#));
     let ok = |body: String| ("200 OK", "text/event-stream", body);
     let (base, server) = serve_many(vec![
         ok(tool_call_reply("web_search", r#"{"query":"wool sweater"}"#)),
-        ok(open("https://shop.example/a")),
-        ok(open("https://shop.example/b")),
-        ok(open("https://shop.example/c")),
-        ok(tool_call_reply(
-            "web_search",
-            r#"{"query":"wool sweater reviews"}"#,
-        )),
+        ok(text_reply("Woodland is the best, ₹1,199 per the search.")),
         ok(text_reply(
-            "Get the Woodland wool sweater, ₹1,199: https://shop.example/d",
+            "NOT DONE: Open the Woodland page and check the price and stock.",
         )),
-        ok(open("https://shop.example/d")),
+        ok(tool_call_reply(
+            "browser_open",
+            r#"{"url":"https://shop.example/d"}"#,
+        )),
         ok(text_reply(
             "Get the Woodland wool sweater, ₹1,199 and in stock: https://shop.example/d",
         )),
+        review_done(),
     ]);
     let listener = Arc::new(Collect::default());
     let reply = core
         .send_message(
             chat,
-            "Find me a wool sweater, search at least 5 sites and find the best one".into(),
+            "Find me a wool sweater and pick the best one".into(),
             home_model(&base),
             listener.clone(),
             None,
@@ -4327,37 +4288,33 @@ fn a_pick_seen_only_in_search_results_is_opened_before_the_answer() {
         )
         .expect("send");
     let requests = server.join().expect("server");
-    assert_eq!(requests.len(), 8);
-    assert!(requests[6].contains("never opened"), "{}", requests[6]);
+    assert_eq!(requests.len(), 6);
+    assert!(
+        requests[2].contains("Mira's draft answer"),
+        "{}",
+        requests[2]
+    );
+    assert!(requests[2].contains("web_search"), "{}", requests[2]);
+    assert!(
+        requests[3].contains("this isn't done yet"),
+        "{}",
+        requests[3]
+    );
+    assert!(requests[3].contains("Open the Woodland page"));
+    assert!(requests[5].contains("browser_open"), "{}", requests[5]);
     assert!(reply.text.contains("in stock"), "{}", reply.text);
-}
-
-#[test]
-fn a_closing_offer_to_do_more_is_left_off() {
-    // Seen in the prompt tests: "Want me to set up a moving checklist?"
-    let (core, _dir) = core();
-    let chat = core.create_conversation().expect("create").id;
-    let (base, server) = serve_many(vec![(
-        "200 OK",
-        "text/event-stream",
-        text_reply(
-            "Congrats on the new job!\n[[next]]\nSaved: moving on Wednesday 30 December.\n[[next]]\nWant me to set up a moving checklist?",
-        ),
-    )]);
-    let reply = core
-        .send_message(
-            chat,
-            "btw im moving to bangalore on dec 30th".into(),
-            home_model(&base),
-            Arc::new(Collect::default()),
-            None,
-            None,
-            vec![],
-        )
-        .expect("send");
-    server.join().expect("server");
-    assert!(!reply.text.contains("Want me to"), "{}", reply.text);
-    assert!(reply.text.contains("Saved: moving"), "{}", reply.text);
+    assert!(
+        !listener.joined().contains("per the search"),
+        "{}",
+        listener.joined()
+    );
+    assert!(
+        host.activity
+            .lock()
+            .expect("lock")
+            .iter()
+            .any(|a| a == "Looking into it…")
+    );
 }
 
 #[test]
@@ -4398,71 +4355,27 @@ fn a_failed_call_after_a_sent_back_answer_keeps_that_answer() {
 }
 
 #[test]
-fn fares_answered_from_search_results_alone_go_back_to_open_pages() {
-    // Seen in the second prompt test: flights compared from snippets.
-    let (core, _dir) = core();
-    let chat = core.create_conversation().expect("create").id;
-    let host = Arc::new(Host {
-        page: Some("No flights".into()),
-        ..Host::default()
-    });
-    let (base, server) = serve_many(vec![
-        (
-            "200 OK",
-            "text/event-stream",
-            text_reply("The cheapest I found is IndiGo at ₹5,294."),
-        ),
-        (
-            "200 OK",
-            "text/event-stream",
-            text_reply("IndiGo 6E-512 at 21:10 is ₹3,460 on two booking sites."),
-        ),
-    ]);
-    let collect = Arc::new(Collect::default());
-    let reply = core
-        .send_message(
-            chat,
-            "find me cheapest flight hyd to blr on 30th".into(),
-            home_model(&base),
-            collect.clone(),
-            None,
-            Some(host),
-            vec![],
-        )
-        .expect("send");
-    let requests = server.join().expect("server");
-    assert_eq!(requests.len(), 2);
-    assert!(requests[1].contains("opened no page"), "{}", requests[1]);
-    assert_eq!(
-        reply.text,
-        "IndiGo 6E-512 at 21:10 is ₹3,460 on two booking sites."
-    );
-    // The first try never showed on the screen.
-    assert!(!collect.joined().contains("5,294"), "{}", collect.joined());
-}
-
-#[test]
-fn a_greeting_gets_no_offer_tacked_on() {
+fn a_reply_that_used_no_tools_is_not_reviewed() {
     let (core, _dir) = core();
     let chat = core.create_conversation().expect("create").id;
     let (base, server) = serve_many(vec![(
         "200 OK",
         "text/event-stream",
-        text_reply("Hey! What's up? Anything you need me to sort out tonight?"),
+        text_reply("Hey! Good evening."),
     )]);
     let reply = core
         .send_message(
             chat,
-            "heyy mira".into(),
+            "hi".into(),
             home_model(&base),
             Arc::new(Collect::default()),
             None,
-            None,
+            Some(Arc::new(Host::default())),
             vec![],
         )
         .expect("send");
-    server.join().expect("server");
-    assert_eq!(reply.text, "Hey! What's up?");
+    assert_eq!(server.join().expect("server").len(), 1);
+    assert_eq!(reply.text, "Hey! Good evening.");
 }
 
 #[test]

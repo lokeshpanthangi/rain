@@ -345,3 +345,27 @@ The data was real; she had lost sight of her own searches.
     "...or should I save it for later?" are left off. Prompt: messages under
     about 40 words, short list lines, a greeting gets a short line back, no
     plan question unless a plan fits, and no "I need to correct" openings.
+- **Review call, order card by page, blank reply** (Nani, Dec 16: "Go, start
+  building"):
+  - Review call (Nani's idea): after a reply that looked something up or
+    worked on a site or a connection, one more call to the same model reads
+    the ask, the draft and a plain log of what was done (searches, pages with
+    their addresses, taps, cards shown) and answers DONE or NOT DONE with the
+    next step. Not done goes back to work, twice at most, then she answers
+    with what she has. The person sees "Looking into it…", never the draft.
+    It never lets a payment or a send through: those still wait for the
+    person's own tap. Small talk and alarms or notes alone skip it.
+  - Word lists it replaces are gone: the shopping/trip lists that sent
+    answers back to open pages, the "Shall I open…?" catch, the closing-offer
+    list and the product-page address rule.
+  - Order card by page state: on a page that shows an amount and how the
+    person pays (a checked way to pay, a masked card, a UPI ID, "Paying
+    with"), any button but an edit ("Change", "Apply", "Remove") gets the
+    order card, in any language, Buy Now with one-tap ordering included.
+    Button words stay only as a backup. After their tap on Pay, a page asking
+    for a UPI PIN, card or bank code stops there: that step is theirs.
+  - Blank reply: a live test against the API showed the history must go back
+    exactly as it came (moving a late web search result, or dropping blocks,
+    is refused; thinking blocks are signed). A message sent mid-reply waits a
+    round while a web search waits on its result, since that turn may hold
+    tool results only.

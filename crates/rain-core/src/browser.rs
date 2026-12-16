@@ -743,8 +743,7 @@ fn shows_amount(snapshot: &str) -> bool {
             }
             let next = lower[after_at..]
                 .chars()
-                .skip_while(|c| *c == '.' || c.is_whitespace())
-                .next();
+                .find(|c| *c != '.' && !c.is_whitespace());
             let prev = lower[..at].chars().rev().find(|c| !c.is_whitespace());
             next.is_some_and(|c| c.is_ascii_digit()) || prev.is_some_and(|c| c.is_ascii_digit())
         })

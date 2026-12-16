@@ -16,9 +16,8 @@ pub(crate) const MAX_NUDGES: u32 = 6;
 pub(crate) struct Goal {
     /// Searches and pages, together.
     pub target: u32,
-    /// Product or compare pages that have to be opened, not just seen in results.
+    /// Pages that have to be opened, not just seen in results.
     pub pages: u32,
-    pub shopping: bool,
 }
 
 /// What this reply has looked at so far.
@@ -117,25 +116,6 @@ impl Viewed {
         true
     }
 
-    /// Whether this address was opened, written any way (with or without
-    /// "www.", a slash at the end or tracking tags).
-    pub(crate) fn opened(&self, url: &str) -> bool {
-        let want = crate::sources::normal(url);
-        self.pages
-            .iter()
-            .any(|(u, _)| crate::sources::normal(u) == want)
-    }
-
-    /// How many of the opened pages are a store's product pages.
-    pub(crate) fn products(&self) -> u32 {
-        self.pages.iter().filter(|(u, _)| is_product_url(u)).count() as u32
-    }
-
-    /// How many pages were opened at all.
-    pub(crate) fn count(&self) -> u32 {
-        self.pages.len() as u32
-    }
-
     /// The list a hand-off leaves in a job's brief.
     pub(crate) fn brief_block(&self) -> String {
         if self.pages.is_empty() {
@@ -172,66 +152,23 @@ impl Viewed {
     }
 }
 
-/// True when an address looks like one product's own page in a store, not a
-/// list, a blog or a coupon site: Amazon's /dp/, Flipkart's and Ajio's /p/,
-/// Myntra's /buy and the like.
-pub(crate) fn is_product_url(url: &str) -> bool {
-    let l = url.to_lowercase();
-    let path = l
-        .split_once("://")
-        .map_or(l.as_str(), |(_, rest)| rest)
-        .split_once('/')
-        .map_or("", |(_, p)| p);
-    let path = format!("/{path}");
-    [
-        "/dp/",
-        "/gp/product/",
-        "/p/",
-        "/product/",
-        "/products/",
-        "/buy",
-        "/ip/",
-        "/itm/",
-    ]
-    .iter()
-    .any(|w| path.contains(w))
-        || path.contains("pid=")
-}
-
 impl Goal {
-    /// The pages that count toward `pages`: product pages when shopping.
-    fn opened(&self, done: &Progress, products: u32) -> u32 {
-        if self.shopping { products } else { done.pages }
-    }
-
-    pub(crate) fn met(&self, done: &Progress, products: u32) -> bool {
-        done.checked() >= self.target && self.opened(done, products) >= self.pages
+    pub(crate) fn met(&self, done: &Progress) -> bool {
+        done.checked() >= self.target && done.pages >= self.pages
     }
 
     /// The note that sends an early answer back to work.
-    pub(crate) fn nudge(&self, done: &Progress, products: u32) -> String {
+    pub(crate) fn nudge(&self, done: &Progress) -> String {
         let next = if done.searches < 3 {
             "search it another way (other words, a store's or brand's name, or reviews)"
-        } else if self.shopping && products < self.pages {
-            "open the next product page itself on a store's site (not a list, blog or coupon \
-             page) and note its price, rating and stock"
         } else if done.pages < self.pages.max(3) {
-            if self.shopping {
-                "open the next product page from your results and note its price and rating"
-            } else {
-                "open the next most useful page from your results"
-            }
+            "open the next most useful page from your results itself and note what it shows"
         } else {
             "search or open the next one you haven't checked"
         };
-        let shop = if self.shopping {
-            format!(", {products} of them product pages, {} needed", self.pages)
-        } else {
-            String::new()
-        };
         format!(
             "[A check from RAIN, not from the person: they asked you to check {}; so far {} \
-             searches and {} pages opened{shop} ({} of {} checked). Next: {next}. Keep going with your \
+             searches and {} pages opened ({} of {} checked). Next: {next}. Keep going with your \
              tools until you reach {}. Don't ask whether to go on and don't answer yet. They \
              haven't seen your answer above, so never mention, correct or apologise for it. \
              Don't mention this note.]",
@@ -253,10 +190,9 @@ impl Goal {
         ];
         if self.pages > 0 {
             steps.push(format!(
-                "Open the top {} {} pages themselves, not just the results, and note each one's \
+                "Open the top {} pages themselves, not just the results, and note each one's \
                  name, price, rating and site.",
-                self.pages,
-                if self.shopping { "product" } else { "result" }
+                self.pages
             ));
         }
         steps.push(format!(
@@ -405,29 +341,6 @@ const PRICE_BEFORE: &[&str] = &[
     "rs", "inr", "under", "below", "above", "over", "within", "budget", "upto",
 ];
 
-const SHOPPING: &[&str] = &[
-    "buy", "buying", "price", "prices", "priced", "cheapest", "cheap", "deal", "deals", "purchase",
-    "shop", "shopping", "flipkart", "amazon", "myntra", "ajio", "meesho", "nykaa", "croma",
-    "product", "products", "budget", "rs", "inr",
-];
-
-/// Words of a trip: fares live on booking sites, not on a store's product page.
-const TRAVEL: &[&str] = &[
-    "flight", "flights", "fly", "train", "trains", "bus", "buses", "hotel", "hotels", "ticket",
-    "tickets", "fare", "fares", "airline", "airlines", "stay", "stays", "trip",
-];
-
-const COMPARE: &[&str] = &[
-    "compare",
-    "comparison",
-    "best",
-    "review",
-    "reviews",
-    "rated",
-    "vs",
-    "versus",
-];
-
 /// What the person's words ask to have checked, if they give a number.
 pub(crate) fn goal(asked: &str) -> Option<Goal> {
     let lower = asked.to_lowercase();
@@ -468,93 +381,9 @@ pub(crate) fn goal(asked: &str) -> Option<Goal> {
         }
     }
     let target = best?.min(MOST);
-    let has = |list: &[&str]| words.iter().any(|w| list.contains(w));
-    // "under 1500": a price limit means things to buy.
-    let priced = words.windows(2).any(|w| {
-        PRICE_BEFORE.contains(&w[0]) && w[1].len() >= 3 && w[1].chars().all(|c| c.is_ascii_digit())
-    });
-    let shopping = (has(SHOPPING) || priced) && !has(TRAVEL);
-    let pages = if has(SHOPPING) || priced || has(COMPARE) {
-        (target / 5).clamp(3, 6).min(target)
-    } else {
-        0
-    };
-    Some(Goal {
-        target,
-        pages,
-        shopping,
-    })
-}
-
-/// Whether the person's words ask for looking things up at all.
-pub(crate) fn asks_to_look(asked: &str) -> bool {
-    let lower = asked.to_lowercase();
-    let words: Vec<&str> = lower
-        .split(|c: char| !c.is_alphanumeric())
-        .filter(|w| !w.is_empty())
-        .collect();
-    words.iter().any(|w| {
-        matches!(
-            *w,
-            "search"
-                | "find"
-                | "check"
-                | "compare"
-                | "research"
-                | "look"
-                | "best"
-                | "cheapest"
-                | "options"
-                | "reviews"
-                | "recommend"
-                | "suggest"
-        )
-    })
-}
-
-/// Whether an answer to these words needs pages opened, not just search
-/// results read: prices, fares, stock and "the best one" go stale in
-/// snippets. True for an ask to look that shops, compares or travels.
-pub(crate) fn wants_pages(asked: &str) -> bool {
-    if !asks_to_look(asked) {
-        return false;
-    }
-    let lower = asked.to_lowercase().replace(['₹', '$'], " rs ");
-    let words: Vec<&str> = lower
-        .split(|c: char| !c.is_alphanumeric())
-        .filter(|w| !w.is_empty())
-        .collect();
-    words
-        .iter()
-        .any(|w| SHOPPING.contains(w) || COMPARE.contains(w) || TRAVEL.contains(w))
-}
-
-/// Sends back an answer given from search results alone, when the ask needed
-/// prices, fares or a pick checked on the pages themselves.
-pub(crate) const OPEN_PAGES: &str = "[A check from RAIN, not from the person: you answered from \
-search results alone and opened no page. Prices, fares and stock in results are often out of \
-date. Open the two or three most useful pages now: a store's own product pages, or for a trip \
-two booking or airline sites' results for that date (in the browser when a fetch shows no \
-fares). Compare what they show, then give the finished answer from those pages, with the site \
-for each price. They haven't seen your answer above, so never mention, correct or apologise for \
-it, and don't mention this note.]";
-
-/// The note when a reply asks whether to do the looking it was asked for.
-pub(crate) const DO_IT: &str = "[A check from RAIN, not from the person: you ended by asking \
-whether to open, check or search something, but they already asked you to do this work. Do it \
-now with your tools, then give the finished answer. Don't ask again. They haven't seen your \
-answer above, so never mention, correct or apologise for it, and don't mention this note.]";
-
-/// Sends an answer back when its pick comes from a search result whose page
-/// was never opened: prices and stock in snippets are often out of date.
-pub(crate) fn open_pick(url: &str) -> String {
-    format!(
-        "[A check from RAIN, not from the person: your pick links to {url}, but that page was \
-         never opened, only seen in search results. Open it now (fetch it, or open it in the \
-         browser), check the price, rating and that it's in stock, then give the finished \
-         answer from what the page says. They haven't seen your answer above, so never \
-         mention, correct or apologise for it, and don't mention this note.]"
-    )
+    // Some of what was asked for is checked on the pages themselves.
+    let pages = (target / 5).clamp(3, 6).min(target);
+    Some(Goal { target, pages })
 }
 
 /// Addresses that the model's own fetch tool opened, in one reply's raw content.
@@ -580,179 +409,9 @@ pub(crate) fn fetched_in_raw(raw: &Value, out: &mut Vec<String>) {
     }
 }
 
-/// Whether a reply ends by offering to do more looking ("Shall I open the
-/// Flipkart page?") rather than doing it. Offers to buy, book, pay or send
-/// are left alone: those wait for the person's yes.
-pub(crate) fn ends_with_look_offer(reply: &str) -> bool {
-    let text = reply.trim();
-    if !text.ends_with('?') {
-        return false;
-    }
-    let body = &text[..text.len() - 1];
-    let start = body.rfind(['.', '!', '?', '\n']).map_or(0, |at| at + 1);
-    let last = body[start..].to_lowercase();
-    let offers = [
-        "shall i",
-        "should i",
-        "want me to",
-        "would you like me to",
-        "do you want me to",
-        "can i",
-        "may i",
-        "would you like me",
-    ];
-    if !offers.iter().any(|o| last.contains(o)) {
-        return false;
-    }
-    let words: Vec<&str> = last
-        .split(|c: char| !c.is_alphanumeric())
-        .filter(|w| !w.is_empty())
-        .collect();
-    let has = |list: &[&str]| words.iter().any(|w| list.contains(w));
-    has(&[
-        "open", "check", "look", "search", "compare", "fetch", "visit", "find", "browse", "read",
-        "dig", "explore", "pull",
-    ]) && !has(&[
-        "buy", "order", "book", "pay", "send", "checkout", "purchase", "place", "sign", "add",
-        "cart", "reserve", "delete", "post",
-    ])
-}
-
-/// The reply without a closing offer to do more ("Want me to set up a
-/// checklist?"), which the instructions rule out and small models still add.
-/// Offers to buy, book, pay or send stay: those wait for the person's yes.
-/// None when there is nothing to drop, or the offer is the whole reply.
-pub(crate) fn drop_closing_offer(reply: &str) -> Option<String> {
-    let text = reply.trim_end();
-    let body = text.strip_suffix('?')?;
-    let start = body.rfind(['.', '!', '?', '\n']).map_or(0, |at| at + 1);
-    let last = body[start..].trim().to_lowercase();
-    let offers = [
-        "want me to",
-        "would you like me to",
-        "do you want me to",
-        "shall i also",
-        "should i also",
-        "let me know if you",
-        "should i save",
-        "shall i save",
-        "should i remember",
-        "should i note",
-        "anything you need",
-        "anything else you need",
-        "anything i can",
-        "anything else i can",
-        "need anything else",
-        "need help with anything",
-        "what else can i",
-    ];
-    if !offers.iter().any(|o| {
-        last.starts_with(o)
-            || last.contains(&format!(", {o}"))
-            || last.contains(&format!(" or {o}"))
-            || last.contains(&format!("? {o}"))
-    }) {
-        return None;
-    }
-    let words: Vec<&str> = last
-        .split(|c: char| !c.is_alphanumeric())
-        .filter(|w| !w.is_empty())
-        .collect();
-    let commits = [
-        "buy", "order", "book", "pay", "send", "checkout", "purchase", "place", "reserve",
-        "delete", "post", "sign", "cancel",
-    ];
-    if words.iter().any(|w| commits.contains(w)) {
-        return None;
-    }
-    let mut kept = text[..start].trim_end();
-    while let Some(rest) = kept.strip_suffix(crate::bubbles::NEXT) {
-        kept = rest.trim_end();
-    }
-    (!kept.is_empty()).then(|| kept.to_owned())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_closing_offer_is_dropped_and_a_real_ask_stays() {
-        assert_eq!(
-            drop_closing_offer(
-                "Congrats on the new job!\n[[next]]\nSaved: moving on 30 December.\n[[next]]\nWant me to set up a moving checklist or a reminder?"
-            )
-            .as_deref(),
-            Some("Congrats on the new job!\n[[next]]\nSaved: moving on 30 December.")
-        );
-        assert_eq!(
-            drop_closing_offer("Here are three buses. Want me to compare a few more?").as_deref(),
-            Some("Here are three buses.")
-        );
-        assert_eq!(drop_closing_offer("Want me to look closer?"), None);
-        assert_eq!(drop_closing_offer("It's ₹899. Want me to order it?"), None);
-        assert_eq!(
-            drop_closing_offer("Is this for your move on the 30th?"),
-            None
-        );
-        assert_eq!(drop_closing_offer("Done. Your alarm is set."), None);
-        // Seen in the second prompt test.
-        assert_eq!(
-            drop_closing_offer("Hey! What's up? Anything you need me to sort out tonight?")
-                .as_deref(),
-            Some("Hey! What's up?")
-        );
-        assert_eq!(
-            drop_closing_offer(
-                "The cheapest is ₹3,460 on IndiGo.\n[[next]]\nIs this for a trip you have planned, or should I save it for later?"
-            )
-            .as_deref(),
-            Some("The cheapest is ₹3,460 on IndiGo.")
-        );
-    }
-
-    #[test]
-    fn product_pages_and_asks_that_need_pages() {
-        assert!(is_product_url("https://www.amazon.in/dp/B0SW1000"));
-        assert!(is_product_url(
-            "https://www.flipkart.com/allen-solly-sweater/p/itm123?pid=SWT"
-        ));
-        assert!(is_product_url(
-            "https://www.myntra.com/sweaters/thomas-scott/x/12345/buy"
-        ));
-        assert!(!is_product_url(
-            "https://www.zoutons.com/myntra-sweaters-under-1500"
-        ));
-        assert!(!is_product_url("https://www.amazon.in/s?k=sweater"));
-        assert!(!is_product_url("https://blog.example.com/best-sweaters"));
-
-        assert!(wants_pages("find me cheapest flight hyd to blr on 30th"));
-        assert!(wants_pages(
-            "search atleast 15 and find the best sweater under 1500"
-        ));
-        assert!(!wants_pages("whats 18% of 2450"));
-        assert!(!wants_pages("find the meaning of serendipity"));
-
-        // Shopping: blogs and coupon pages don't count as product pages.
-        let g = goal("search atleast 15 and find the best sweater under 1500").expect("goal");
-        let done = Progress {
-            searches: 12,
-            pages: 3,
-        };
-        assert!(!g.met(&done, 0));
-        assert!(g.nudge(&done, 0).contains("product page itself"));
-        assert!(g.met(&done, 3));
-        // A trip isn't shopping, so its pages count as they are.
-        let g = goal("check 10 sites for the cheapest flight price").expect("goal");
-        assert!(!g.shopping);
-        assert!(g.met(
-            &Progress {
-                searches: 7,
-                pages: 3
-            },
-            0
-        ));
-    }
 
     #[test]
     fn the_number_asked_for_is_read() {
@@ -761,7 +420,6 @@ mod tests {
         assert!(g.pages >= 3);
         let g = goal("Find me a good woollen sweater under ₹2000, check 15 sites").expect("goal");
         assert_eq!(g.target, 15);
-        assert!(g.shopping);
         assert_eq!(g.pages, 3);
         assert_eq!(
             goal("give me the top five laptops").map(|g| g.target),
@@ -812,21 +470,6 @@ mod tests {
                 pages: 2
             }
         );
-    }
-
-    #[test]
-    fn offers_to_look_are_caught_but_not_offers_to_buy() {
-        assert!(ends_with_look_offer(
-            "The Roadster one is ₹899. Shall I open the Flipkart page to check the size chart?"
-        ));
-        assert!(ends_with_look_offer(
-            "Here are three. Want me to compare a few more?"
-        ));
-        assert!(!ends_with_look_offer(
-            "It's ₹899. Should I add it to your cart?"
-        ));
-        assert!(!ends_with_look_offer("Shall I book the 7:15?"));
-        assert!(!ends_with_look_offer("Here's the pick. Enjoy!"));
     }
 
     #[test]

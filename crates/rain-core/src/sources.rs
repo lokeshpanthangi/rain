@@ -318,7 +318,7 @@ impl Record {
 }
 
 /// A tool call in a few words: its name and what it looked for or made.
-fn describe(name: &str, input: &Value) -> String {
+pub(crate) fn describe(name: &str, input: &Value) -> String {
     const KEYS: &[&str] = &[
         "query", "q", "url", "urls", "title", "goal", "name", "text", "to",
     ];
