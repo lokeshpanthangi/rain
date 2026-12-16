@@ -916,7 +916,8 @@ fn movie_script() -> Vec<Step> {
                 json!({"ref": ref_of(&page, "Pay "), "order": {
                     "item": "Godavari Express, 2 tickets, Sun 20 Dec evening",
                     "seller": "BookMyShow",
-                    "total": total
+                    "total": total,
+                    "pay_with": "UPI"
                 }}),
             )]
         }),

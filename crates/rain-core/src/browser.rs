@@ -725,6 +725,23 @@ const MONEY: &[&str] = &[
 
 /// True when the page shows an amount of money: a sign or code right next
 /// to digits, like "₹449", "Rs. 1,299" or "12.50 €". Works in any language.
+/// The page reads as a bill: a total or amount to pay, or how they pay.
+fn shows_bill(snapshot: &str) -> bool {
+    let lower = snapshot.to_lowercase();
+    [
+        "total",
+        "payable",
+        "to pay",
+        "amount",
+        "pay with",
+        "paying with",
+        "payment",
+    ]
+    .iter()
+    .any(|w| lower.contains(w))
+        || page_method(snapshot).is_some()
+}
+
 fn shows_amount(snapshot: &str) -> bool {
     let lower = snapshot.to_lowercase();
     MONEY.iter().any(|sign| {
@@ -1513,10 +1530,12 @@ impl Session {
         // In a checkout, on a page with the amount, the button that goes on
         // may be the one that pays (a ticket site's "Continue" with a saved
         // UPI): the card comes early. A plain "Proceed to checkout" only
-        // moves on.
+        // moves on, and so does "Continue (2 seats, ₹500)" on a seat map,
+        // which shows a price but no bill yet.
         if a_button
             && self.checkout
             && shows_amount(&self.last)
+            && shows_bill(&self.last)
             && !goes_to_checkout(label)
             && (goes_on(label) || (!label.chars().any(char::is_alphanumeric) && !only_edits(label)))
         {
@@ -1802,6 +1821,15 @@ mod tests {
             ..Session::default()
         };
         assert_eq!(browsing.ask_for("Continue", &[]), Ask::None);
+        // A seat map's Continue shows a price but no bill: it moves on.
+        let seats = Session {
+            last: "# Pick seats\nPRIME ₹250\n[e1 option selected] Seat E6\n\
+                   [e2 button] Continue (2 seats, ₹500)"
+                .into(),
+            checkout: true,
+            ..Session::default()
+        };
+        assert_eq!(seats.ask_for("Continue (2 seats, ₹500)", &[]), Ask::None);
     }
 
     #[test]
