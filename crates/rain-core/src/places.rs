@@ -815,7 +815,18 @@ impl RainCore {
                 _ => (None, String::new()),
             },
         };
-        let stops = best_order(start, end, &options);
+        let mut stops = best_order(start, end, &options);
+        // A place asked for by its own name ("Chai Buster") says where it is
+        // on the second line, not its name again.
+        for s in &mut stops {
+            if same_words(&s.what, &s.name) {
+                let at = GeoPoint {
+                    lat: s.lat,
+                    lon: s.lon,
+                };
+                s.what = self.address_at(at).unwrap_or_default();
+            }
+        }
         let plan = self.finish_route(start, stops, end, end_name, mode);
         self.save_route(&plan).map_err(failed)?;
         host.route_ready();
@@ -892,6 +903,17 @@ impl RainCore {
 }
 
 /// The second line under a saved place on the map: its address, or that it's saved.
+/// Whether two labels say the same thing, like a stop's name and what was asked for.
+pub(crate) fn same_words(a: &str, b: &str) -> bool {
+    let tidy = |t: &str| {
+        t.split_whitespace()
+            .map(str::to_lowercase)
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    tidy(a) == tidy(b)
+}
+
 pub(crate) fn saved_detail(address: &str) -> String {
     if address.trim().is_empty() {
         "A place you saved".into()
@@ -1403,6 +1425,8 @@ mod tests {
         );
         assert_eq!(saved_detail(""), "A place you saved");
         assert_eq!(saved_detail(" Road No. 2 "), "Road No. 2");
+        assert!(same_words("Chai Buster", " chai  buster"));
+        assert!(!same_words("Chai Buster", "tea"));
     }
 
     #[test]

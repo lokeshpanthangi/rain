@@ -563,7 +563,18 @@ class UiTour {
             // The map itself must paint streets, not just a grey card.
             compose.waitUntil(60_000) { Maps.drawn.value.startsWith("drawn") || Maps.drawn.value.startsWith("error") }
             check(Maps.drawn.value.startsWith("drawn")) { "The map drew nothing: ${Maps.drawn.value}" }
-            android.util.Log.i("UiTour", "DID map ${Maps.drawn.value}")
+            // And the streets must reach the screen: a blank card is one colour.
+            Thread.sleep(2000)
+            val box = compose.onNodeWithContentDescription("Map of the route").fetchSemanticsNode().boundsInWindow
+            val screen = instrumentation.uiAutomation.takeScreenshot() ?: error("No screenshot")
+            val colours = HashSet<Int>()
+            for (i in 1..19) for (j in 1..19) {
+                val x = (box.left + box.width * i / 20).toInt().coerceIn(0, screen.width - 1)
+                val y = (box.top + box.height * j / 20).toInt().coerceIn(0, screen.height - 1)
+                colours.add(screen.getPixel(x, y))
+            }
+            check(colours.size >= 6) { "The map card shows ${colours.size} colour(s) on screen: no streets" }
+            android.util.Log.i("UiTour", "DID map ${Maps.drawn.value}, ${colours.size} colours on screen")
         }
         step("map-drop-stop") {
             compose.onNodeWithContentDescription("Take Cult Gym off the route").performClick()

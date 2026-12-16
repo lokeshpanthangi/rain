@@ -4,7 +4,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="maplibre-gl.css">
 <style>
-  html,body,#map{margin:0;height:100%;background:#e9ebe6}
+  html,body{margin:0;height:100%;background:#e9ebe6}
+  #map{position:fixed;top:0;left:0;right:0;bottom:0;background:#e9ebe6}
   .stop{width:30px;height:30px;border-radius:50%;background:#9fd36a;border:3px solid #fff;color:#161814;
         font:700 14px/24px sans-serif;text-align:center;box-shadow:0 1px 4px rgba(22,24,20,.35)}
   .home{background:#161814;color:#fff;font-size:12px}
@@ -37,6 +38,11 @@
   // Once the tiles in view are in: count what was painted from the map's own data.
   map.on("idle", () => {
     if (!ready) return;
+    const box = map.getContainer();
+    if (!box.clientHeight || !box.clientWidth) {
+      report("error: the map got no room on screen (" + box.clientWidth + "x" + box.clientHeight + ")");
+      return;
+    }
     const n = map.queryRenderedFeatures().filter(f => f.source === "om").length;
     report(n > 0 ? "drawn " + n : "empty");
   });

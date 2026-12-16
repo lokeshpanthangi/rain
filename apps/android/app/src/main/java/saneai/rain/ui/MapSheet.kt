@@ -3,6 +3,7 @@ package saneai.rain.ui
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.util.Log
+import android.view.ViewGroup
 import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
@@ -32,6 +33,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +50,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.webkit.WebViewAssetLoader
 import kotlin.concurrent.thread
+import kotlinx.coroutines.delay
 import saneai.rain.Maps
 import saneai.rain.RainApp
 import uniffi.rain_core.RoutePlan
@@ -67,6 +71,7 @@ fun MapSheet(app: RainApp) {
     val web = remember {
         val loader = WebViewAssetLoader.Builder().addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(context)).build()
         WebView(context).apply {
+            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             settings.javaScriptEnabled = true
             settings.allowFileAccess = false
             settings.allowContentAccess = false
@@ -136,14 +141,37 @@ fun MapSheet(app: RainApp) {
                     .clip(RoundedCornerShape(26.dp))
                     .semantics { contentDescription = "Map of the route" },
             ) {
-                AndroidView(factory = { web }, modifier = Modifier.fillMaxSize())
-                // The stops and Google Maps still work without the drawing; say so plainly.
-                if (drawn.startsWith("error")) {
+                AndroidView(
+                    factory = {
+                        // The page must fill the frame. Left to wrap its content, a WebView gives
+                        // the page 0 px of height, and the map is drawn into nothing.
+                        web.apply {
+                            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                        }
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+                // The stops and Google Maps still work without the drawing; say so plainly, with why.
+                var slow by remember { mutableStateOf(false) }
+                LaunchedEffect(Unit) {
+                    delay(20_000)
+                    slow = true
+                }
+                val note = when {
+                    drawn.startsWith("error") -> "The map couldn't load just now (${drawn.removePrefix("error:").trim()}). The stops below and Google Maps still work."
+                    slow && !drawn.startsWith("drawn") -> "The map is still loading. The stops below and Google Maps work now."
+                    else -> null
+                }
+                note?.let {
                     Text(
-                        "The map couldn't load just now. The stops below and Google Maps still work.",
-                        color = Rain.muted,
+                        it,
+                        color = Rain.ink,
                         fontSize = 14.sp,
-                        modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(24.dp)
+                            .background(Rain.bg, RoundedCornerShape(14.dp))
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
                     )
                 }
             }
@@ -166,13 +194,12 @@ fun MapSheet(app: RainApp) {
                             }
                             Column(Modifier.weight(1f)) {
                                 Text(stop.name, color = Rain.ink, fontWeight = Heavy, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(
-                                    stop.taskTitle?.let { "For \"$it\"" } ?: stop.what,
-                                    color = Rain.muted,
-                                    fontSize = 13.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
+                                // The task it's for, else where it is; never the name a second time.
+                                val second = stop.taskTitle?.let { "For \"$it\"" }
+                                    ?: stop.what.trim().takeUnless { it.isEmpty() || it.equals(stop.name.trim(), ignoreCase = true) }
+                                second?.let {
+                                    Text(it, color = Rain.muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
                             }
                             Box(
                                 Modifier
