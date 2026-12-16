@@ -13,6 +13,7 @@ mod cases;
 mod eval;
 mod host;
 mod proxy;
+mod search;
 mod specs;
 mod web;
 
@@ -24,7 +25,24 @@ use crate::eval::{Check, Ctx};
 use crate::host::{OrderCard, lock};
 use crate::proxy::Proxy;
 
-const KEY_VAR: &str = "RAIN_EVAL_ANTHROPIC_KEY";
+/// Where the key comes from: Anthropic's for Claude models, OpenAI's for
+/// the rest (gpt-4o-mini by default).
+const ANTHROPIC_KEY_VAR: &str = "RAIN_EVAL_ANTHROPIC_KEY";
+const OPENAI_KEY_VAR: &str = "RAIN_EVAL_OPENAI_KEY";
+const DEFAULT_MODEL: &str = "gpt-4o-mini";
+
+/// True for Anthropic's models, which RAIN talks to in Anthropic's format.
+pub fn is_claude(model: &str) -> bool {
+    model.starts_with("claude")
+}
+
+fn key_var(model: &str) -> &'static str {
+    if is_claude(model) {
+        ANTHROPIC_KEY_VAR
+    } else {
+        OPENAI_KEY_VAR
+    }
+}
 
 #[derive(Debug)]
 struct Args {
@@ -37,18 +55,21 @@ struct Args {
     hidden: Option<std::path::PathBuf>,
     /// Leave out the visible set (for a hidden-only run).
     no_visible: bool,
+    /// Leave out the hidden set (for a quick check of a few cases).
+    no_hidden: bool,
 }
 
 fn args() -> Args {
     let mut a = Args {
         live: false,
-        model: "claude-haiku-5-5".into(),
+        model: DEFAULT_MODEL.into(),
         only: Vec::new(),
         runs: 1,
         jobs: 6,
         out: "evals/out".into(),
         hidden: None,
         no_visible: false,
+        no_hidden: false,
     };
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {
@@ -77,6 +98,7 @@ fn args() -> Args {
             "--out" => a.out = it.next().map(Into::into).unwrap_or(a.out),
             "--hidden" => a.hidden = it.next().map(Into::into),
             "--no-visible" => a.no_visible = true,
+            "--no-hidden" => a.no_hidden = true,
             "--list" => {
                 for c in cases::all() {
                     println!("{:30} {}", c.name, c.about);
@@ -208,11 +230,13 @@ impl Outcome {
 fn main() {
     let a = args();
     let key = if a.live {
-        match std::env::var(KEY_VAR) {
-            Ok(k) if !k.trim().is_empty() => k,
+        let var = key_var(&a.model);
+        match std::env::var(var) {
+            Ok(k) if !k.trim().is_empty() => k.trim().to_owned(),
             _ => {
                 eprintln!(
-                    "--live needs the {KEY_VAR} environment variable (in GitHub: a repository secret with that name)."
+                    "--live with {} needs the {var} environment variable (in GitHub: a repository secret with that name).",
+                    a.model
                 );
                 std::process::exit(2);
             }
@@ -220,6 +244,18 @@ fn main() {
     } else {
         "offline".into()
     };
+    if a.live && !is_claude(&a.model) {
+        // Search on the fake phone gets real results for news and facts.
+        search::REAL_RESULTS.store(true, std::sync::atomic::Ordering::Relaxed);
+        // Mira's page reader goes through the guard when the run points
+        // HTTPS_PROXY at it, so it can't reach the real fake-site domains.
+        if let Ok(addr) = std::env::var("MIRA_EVALS_WEB_GUARD")
+            && let Err(e) = search::start_guard(addr.trim())
+        {
+            eprintln!("couldn't start the page-reader guard on {addr}: {e}");
+            std::process::exit(2);
+        }
+    }
 
     let wanted = |name: &str, family: &str| {
         a.only.is_empty() || a.only.iter().any(|n| n == name || n == family)
@@ -246,7 +282,7 @@ fn main() {
         }
     }
     let mut hidden_note = None;
-    if let Some(path) = &a.hidden {
+    if let Some(path) = a.hidden.as_ref().filter(|_| !a.no_hidden) {
         match specs::load(path) {
             Ok(list) => {
                 for (i, s) in list.into_iter().enumerate() {
@@ -327,7 +363,8 @@ fn main() {
 fn run_one(unit: &Unit, u: usize, run: usize, live: bool, model: &str, key: &str) -> Outcome {
     eprintln!("· {} (run {run})", unit.name());
     let proxy = match (live, unit) {
-        (true, _) => Proxy::live(),
+        (true, _) if is_claude(model) => Proxy::live(),
+        (true, _) => Proxy::live_openai(),
         (false, Unit::Case(c)) => Proxy::scripted(c.script.map(|s| s()).unwrap_or_default()),
         (false, Unit::Spec { .. }) => Proxy::scripted(Vec::new()),
     };
@@ -445,6 +482,18 @@ fn render(a: &Args, units: &[Unit], outcomes: &[Outcome], hidden_note: Option<&s
         shown.len(),
         a.runs
     );
+    if a.live && !is_claude(&a.model) {
+        use std::sync::atomic::Ordering::Relaxed;
+        let _ = writeln!(
+            s,
+            "Waited out {} rate limits or server errors ({} s). Real searches: {} from DuckDuckGo, {} from Bing News and Wikipedia, {} with nothing found.\n",
+            proxy::RATE_WAITS.load(Relaxed),
+            proxy::RATE_WAIT_SECS.load(Relaxed),
+            search::FROM_DDG.load(Relaxed),
+            search::FROM_FALLBACK.load(Relaxed),
+            search::FROM_NOTHING.load(Relaxed),
+        );
+    }
     if !hidden.is_empty() || hidden_note.is_some() {
         let hp = hidden.iter().filter(|u| unit_pass(**u)).count();
         let _ = writeln!(
