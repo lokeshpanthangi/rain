@@ -712,7 +712,6 @@ pub(crate) fn pays(label: &str) -> bool {
     words.contains(&"pay")
         || lower.contains("place order")
         || lower.contains("place your order")
-        || lower.contains("buy now")
         || lower.contains("confirm order")
         || lower.contains("complete purchase")
         || lower.contains("complete order")
@@ -849,7 +848,9 @@ pub(crate) fn browser_tools() -> Vec<rain_llm::Tool> {
              an open list, a date, a menu entry), the words on it as `text`. The person is asked \
              before a tap that could book, buy, pay, send, post, sign up, delete or accept terms. \
              A pay or place-order button also needs `order` (item, seller, total from the page): \
-             RAIN shows them one card, and only their tap on Pay places it. Never tap through \
+             RAIN shows them one card, and only their tap on Pay places it. That's the checkout's \
+             last page, once the address and payment are picked and the total shows; Buy Now \
+             only opens the checkout. Never tap through \
              what they didn't ask for.",
             json!({
                 "type": "object",
@@ -962,10 +963,13 @@ fn picks(flags: &[String]) -> bool {
 }
 
 /// Buttons that only move on to the checkout's next page, like "Proceed to
-/// Buy": nothing is paid or placed until the order card's tap.
+/// Buy" or a product page's "Buy Now": nothing is paid or placed until the
+/// order card's tap on the last page, once the address and payment are picked.
 fn goes_to_checkout(label: &str) -> bool {
     let lower = label.to_lowercase();
     [
+        "buy now",
+        "buy it now",
         "proceed to buy",
         "proceed to checkout",
         "proceed to payment",
@@ -1433,6 +1437,9 @@ mod tests {
             assert_eq!(s.ask_for(label, &[]), Ask::Order, "{label}");
         }
         assert_eq!(s.ask_for("Proceed to Buy", &[]), Ask::None);
+        // Seen in the second prompt test: the card came on the product page.
+        // Buy Now opens the checkout; the card waits for its last page.
+        assert_eq!(s.ask_for("Buy Now", &[]), Ask::None);
         assert_eq!(s.ask_for("Book tickets", &[]), Ask::None);
         assert_eq!(s.ask_for("Use this payment method", &[]), Ask::None);
         assert_eq!(s.ask_for("Place your order", &[]), Ask::Order);

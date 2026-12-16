@@ -126,6 +126,16 @@ impl Viewed {
             .any(|(u, _)| crate::sources::normal(u) == want)
     }
 
+    /// How many of the opened pages are a store's product pages.
+    pub(crate) fn products(&self) -> u32 {
+        self.pages.iter().filter(|(u, _)| is_product_url(u)).count() as u32
+    }
+
+    /// How many pages were opened at all.
+    pub(crate) fn count(&self) -> u32 {
+        self.pages.len() as u32
+    }
+
     /// The list a hand-off leaves in a job's brief.
     pub(crate) fn brief_block(&self) -> String {
         if self.pages.is_empty() {
@@ -162,15 +172,49 @@ impl Viewed {
     }
 }
 
+/// True when an address looks like one product's own page in a store, not a
+/// list, a blog or a coupon site: Amazon's /dp/, Flipkart's and Ajio's /p/,
+/// Myntra's /buy and the like.
+pub(crate) fn is_product_url(url: &str) -> bool {
+    let l = url.to_lowercase();
+    let path = l
+        .split_once("://")
+        .map_or(l.as_str(), |(_, rest)| rest)
+        .split_once('/')
+        .map_or("", |(_, p)| p);
+    let path = format!("/{path}");
+    [
+        "/dp/",
+        "/gp/product/",
+        "/p/",
+        "/product/",
+        "/products/",
+        "/buy",
+        "/ip/",
+        "/itm/",
+    ]
+    .iter()
+    .any(|w| path.contains(w))
+        || path.contains("pid=")
+}
+
 impl Goal {
-    pub(crate) fn met(&self, done: &Progress) -> bool {
-        done.checked() >= self.target && done.pages >= self.pages
+    /// The pages that count toward `pages`: product pages when shopping.
+    fn opened(&self, done: &Progress, products: u32) -> u32 {
+        if self.shopping { products } else { done.pages }
+    }
+
+    pub(crate) fn met(&self, done: &Progress, products: u32) -> bool {
+        done.checked() >= self.target && self.opened(done, products) >= self.pages
     }
 
     /// The note that sends an early answer back to work.
-    pub(crate) fn nudge(&self, done: &Progress) -> String {
+    pub(crate) fn nudge(&self, done: &Progress, products: u32) -> String {
         let next = if done.searches < 3 {
             "search it another way (other words, a store's or brand's name, or reviews)"
+        } else if self.shopping && products < self.pages {
+            "open the next product page itself on a store's site (not a list, blog or coupon \
+             page) and note its price, rating and stock"
         } else if done.pages < self.pages.max(3) {
             if self.shopping {
                 "open the next product page from your results and note its price and rating"
@@ -180,9 +224,14 @@ impl Goal {
         } else {
             "search or open the next one you haven't checked"
         };
+        let shop = if self.shopping {
+            format!(", {products} of them product pages, {} needed", self.pages)
+        } else {
+            String::new()
+        };
         format!(
             "[A check from RAIN, not from the person: they asked you to check {}; so far {} \
-             searches and {} pages opened ({} of {} checked). Next: {next}. Keep going with your \
+             searches and {} pages opened{shop} ({} of {} checked). Next: {next}. Keep going with your \
              tools until you reach {}. Don't ask whether to go on and don't answer yet. They \
              haven't seen your answer above, so never mention, correct or apologise for it. \
              Don't mention this note.]",
@@ -362,6 +411,12 @@ const SHOPPING: &[&str] = &[
     "product", "products", "budget", "rs", "inr",
 ];
 
+/// Words of a trip: fares live on booking sites, not on a store's product page.
+const TRAVEL: &[&str] = &[
+    "flight", "flights", "fly", "train", "trains", "bus", "buses", "hotel", "hotels", "ticket",
+    "tickets", "fare", "fares", "airline", "airlines", "stay", "stays", "trip",
+];
+
 const COMPARE: &[&str] = &[
     "compare",
     "comparison",
@@ -414,8 +469,12 @@ pub(crate) fn goal(asked: &str) -> Option<Goal> {
     }
     let target = best?.min(MOST);
     let has = |list: &[&str]| words.iter().any(|w| list.contains(w));
-    let shopping = has(SHOPPING);
-    let pages = if shopping || has(COMPARE) {
+    // "under 1500": a price limit means things to buy.
+    let priced = words.windows(2).any(|w| {
+        PRICE_BEFORE.contains(&w[0]) && w[1].len() >= 3 && w[1].chars().all(|c| c.is_ascii_digit())
+    });
+    let shopping = (has(SHOPPING) || priced) && !has(TRAVEL);
+    let pages = if has(SHOPPING) || priced || has(COMPARE) {
         (target / 5).clamp(3, 6).min(target)
     } else {
         0
@@ -452,6 +511,33 @@ pub(crate) fn asks_to_look(asked: &str) -> bool {
         )
     })
 }
+
+/// Whether an answer to these words needs pages opened, not just search
+/// results read: prices, fares, stock and "the best one" go stale in
+/// snippets. True for an ask to look that shops, compares or travels.
+pub(crate) fn wants_pages(asked: &str) -> bool {
+    if !asks_to_look(asked) {
+        return false;
+    }
+    let lower = asked.to_lowercase().replace(['₹', '$'], " rs ");
+    let words: Vec<&str> = lower
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .collect();
+    words
+        .iter()
+        .any(|w| SHOPPING.contains(w) || COMPARE.contains(w) || TRAVEL.contains(w))
+}
+
+/// Sends back an answer given from search results alone, when the ask needed
+/// prices, fares or a pick checked on the pages themselves.
+pub(crate) const OPEN_PAGES: &str = "[A check from RAIN, not from the person: you answered from \
+search results alone and opened no page. Prices, fares and stock in results are often out of \
+date. Open the two or three most useful pages now: a store's own product pages, or for a trip \
+two booking or airline sites' results for that date (in the browser when a fetch shows no \
+fares). Compare what they show, then give the finished answer from those pages, with the site \
+for each price. They haven't seen your answer above, so never mention, correct or apologise for \
+it, and don't mention this note.]";
 
 /// The note when a reply asks whether to do the looking it was asked for.
 pub(crate) const DO_IT: &str = "[A check from RAIN, not from the person: you ended by asking \
@@ -548,11 +634,24 @@ pub(crate) fn drop_closing_offer(reply: &str) -> Option<String> {
         "shall i also",
         "should i also",
         "let me know if you",
+        "should i save",
+        "shall i save",
+        "should i remember",
+        "should i note",
+        "anything you need",
+        "anything else you need",
+        "anything i can",
+        "anything else i can",
+        "need anything else",
+        "need help with anything",
+        "what else can i",
     ];
-    if !offers
-        .iter()
-        .any(|o| last.starts_with(o) || last.contains(&format!(", {o}")))
-    {
+    if !offers.iter().any(|o| {
+        last.starts_with(o)
+            || last.contains(&format!(", {o}"))
+            || last.contains(&format!(" or {o}"))
+            || last.contains(&format!("? {o}"))
+    }) {
         return None;
     }
     let words: Vec<&str> = last
@@ -597,6 +696,62 @@ mod tests {
             None
         );
         assert_eq!(drop_closing_offer("Done. Your alarm is set."), None);
+        // Seen in the second prompt test.
+        assert_eq!(
+            drop_closing_offer("Hey! What's up? Anything you need me to sort out tonight?")
+                .as_deref(),
+            Some("Hey! What's up?")
+        );
+        assert_eq!(
+            drop_closing_offer(
+                "The cheapest is ₹3,460 on IndiGo.\n[[next]]\nIs this for a trip you have planned, or should I save it for later?"
+            )
+            .as_deref(),
+            Some("The cheapest is ₹3,460 on IndiGo.")
+        );
+    }
+
+    #[test]
+    fn product_pages_and_asks_that_need_pages() {
+        assert!(is_product_url("https://www.amazon.in/dp/B0SW1000"));
+        assert!(is_product_url(
+            "https://www.flipkart.com/allen-solly-sweater/p/itm123?pid=SWT"
+        ));
+        assert!(is_product_url(
+            "https://www.myntra.com/sweaters/thomas-scott/x/12345/buy"
+        ));
+        assert!(!is_product_url(
+            "https://www.zoutons.com/myntra-sweaters-under-1500"
+        ));
+        assert!(!is_product_url("https://www.amazon.in/s?k=sweater"));
+        assert!(!is_product_url("https://blog.example.com/best-sweaters"));
+
+        assert!(wants_pages("find me cheapest flight hyd to blr on 30th"));
+        assert!(wants_pages(
+            "search atleast 15 and find the best sweater under 1500"
+        ));
+        assert!(!wants_pages("whats 18% of 2450"));
+        assert!(!wants_pages("find the meaning of serendipity"));
+
+        // Shopping: blogs and coupon pages don't count as product pages.
+        let g = goal("search atleast 15 and find the best sweater under 1500").expect("goal");
+        let done = Progress {
+            searches: 12,
+            pages: 3,
+        };
+        assert!(!g.met(&done, 0));
+        assert!(g.nudge(&done, 0).contains("product page itself"));
+        assert!(g.met(&done, 3));
+        // A trip isn't shopping, so its pages count as they are.
+        let g = goal("check 10 sites for the cheapest flight price").expect("goal");
+        assert!(!g.shopping);
+        assert!(g.met(
+            &Progress {
+                searches: 7,
+                pages: 3
+            },
+            0
+        ));
     }
 
     #[test]

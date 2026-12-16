@@ -331,3 +331,17 @@ The data was real; she had lost sight of her own searches.
   - Prompt: make small choices on the way to the order card (show time,
     seats) instead of stopping to ask; when "find buses" leaves out where or
     when and a plan fits, ask whether it's for that plan first.
+- **Fixes from the second Mira prompt tests** (8 of 12 passed; Nani: "Fix them
+  in 1.0.5"):
+  - "Buy Now" only opens the checkout. The order card comes on the last page,
+    once the address and payment are picked and the total shows.
+  - Prices, fares, stock or "the best one" (a shopping, compare or trip ask)
+    answered from search results alone, with no page opened, go back once to
+    open two or three pages first; the first try never shows on the screen.
+  - "Under ₹1,500" makes an ask shopping, and the pages a shopping count asks
+    for must be store product pages (/dp/, /p/, /buy...), not blogs or coupon
+    sites. Trips aren't shopping, so their pages count as they are.
+  - Closing questions like "Anything you need me to sort out tonight?" or
+    "...or should I save it for later?" are left off. Prompt: messages under
+    about 40 words, short list lines, a greeting gets a short line back, no
+    plan question unless a plan fits, and no "I need to correct" openings.
