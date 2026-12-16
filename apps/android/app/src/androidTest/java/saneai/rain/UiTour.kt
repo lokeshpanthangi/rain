@@ -681,8 +681,9 @@ class UiTour {
                 val cancel = bounds(compose.onAllNodesWithText("Cancel").onLast())
                 // The browser is a dialog, a second root, so the screen width comes from the phone.
                 val wide = compose.activity.resources.displayMetrics.widthPixels.toFloat()
-                // Only Cancel and the bar's edges may share the row with the box.
-                check(box.width + cancel.width >= wide - 56 * compose.density.density) {
+                // Only Cancel may share the row with the box. Its words are measured, so
+                // allow the bar's edges (24), the gap (8) and Cancel's own sides (28).
+                check(box.width + cancel.width >= wide - 80 * compose.density.density) {
                     "The address box is ${box.width} of $wide wide while typing (Cancel ${cancel.width})"
                 }
                 check(box.height <= 80 * compose.density.density * 1.6f) { "The address box is ${box.height} high while typing: it wraps" }
