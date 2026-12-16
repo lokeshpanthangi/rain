@@ -454,6 +454,17 @@ impl Role {
     }
 }
 
+/// The newest thing an agent routine said, for Today.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct RoutineResult {
+    pub routine_id: String,
+    pub title: String,
+    /// The routine's own chat, where the person can answer.
+    pub conversation_id: String,
+    pub text: String,
+    pub at: i64,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct Conversation {
     pub id: String,
@@ -1118,19 +1129,28 @@ impl RainCore {
                       ORDER BY m.rowid DESC LIMIT 1),
                     c.color
                FROM conversation c
+              WHERE NOT EXISTS (SELECT 1 FROM routine r WHERE r.conversation_id = c.id)
               ORDER BY c.updated_at DESC, c.rowid DESC",
         )?;
-        let rows = stmt.query_map([], |r| {
-            Ok(Conversation {
-                id: r.get(0)?,
-                title: r.get(1)?,
-                created_at: r.get(2)?,
-                updated_at: r.get(3)?,
-                preview: r.get::<_, Option<String>>(4)?.map(|p| bubbles::clean(&p)),
-                color: r.get(5)?,
-            })
-        })?;
+        let rows = stmt.query_map([], read_conversation)?;
         Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+    /// One chat by its id, a routine's own chat too (the chat list leaves those out).
+    pub fn conversation(&self, id: String) -> Result<Option<Conversation>, RainError> {
+        let db = self.db();
+        Ok(db
+            .query_row(
+                "SELECT c.id, c.title, c.created_at, c.updated_at,
+                        (SELECT substr(m.text, 1, 120) FROM message m
+                          WHERE m.conversation_id = c.id AND m.hidden = 0
+                          ORDER BY m.rowid DESC LIMIT 1),
+                        c.color
+                   FROM conversation c WHERE c.id = ?1",
+                params![id],
+                read_conversation,
+            )
+            .optional()?)
     }
 
     /// A new, empty chat. Its title comes from the first message.
@@ -1977,6 +1997,43 @@ impl RainCore {
     }
 
     // --- Routines -----------------------------------------------------------
+
+    /// What agent routines said since `since` (seconds), newest first, one
+    /// for each routine: Today shows them, so a missed notification isn't lost.
+    pub fn routine_results(&self, since: i64) -> Result<Vec<RoutineResult>, RainError> {
+        let db = self.db();
+        let mut stmt = db.prepare_cached(
+            "SELECT r.id, r.title, r.prompt, r.kind, r.conversation_id, m.text, m.created_at
+               FROM routine r
+               JOIN message m ON m.id = (
+                    SELECT m2.id FROM message m2
+                     WHERE m2.conversation_id = r.conversation_id AND m2.role = 'assistant'
+                       AND m2.hidden = 0 AND m2.created_at >= ?1
+                     ORDER BY m2.rowid DESC LIMIT 1)
+              ORDER BY m.created_at DESC, m.rowid DESC",
+        )?;
+        let rows = stmt.query_map(params![since], |r| {
+            let prompt: String = r.get(2)?;
+            Ok((
+                routine_kind(r.get(3)?, &prompt),
+                RoutineResult {
+                    routine_id: r.get(0)?,
+                    title: r.get(1)?,
+                    conversation_id: r.get(4)?,
+                    text: bubbles::clean(&r.get::<_, String>(5)?),
+                    at: r.get(6)?,
+                },
+            ))
+        })?;
+        let mut out = Vec::new();
+        for row in rows {
+            let (kind, result) = row?;
+            if kind == RoutineKind::Agent && !result.text.trim().is_empty() {
+                out.push(result);
+            }
+        }
+        Ok(out)
+    }
 
     pub fn routines(&self) -> Result<Vec<Routine>, RainError> {
         let db = self.db();
@@ -4918,6 +4975,17 @@ pub(crate) struct RoutineChange {
     pub from: Option<String>,
     pub until: Option<String>,
     pub enabled: Option<bool>,
+}
+
+fn read_conversation(r: &rusqlite::Row) -> rusqlite::Result<Conversation> {
+    Ok(Conversation {
+        id: r.get(0)?,
+        title: r.get(1)?,
+        created_at: r.get(2)?,
+        updated_at: r.get(3)?,
+        preview: r.get::<_, Option<String>>(4)?.map(|p| bubbles::clean(&p)),
+        color: r.get(5)?,
+    })
 }
 
 const ROUTINE_SELECT: &str = "SELECT id, title, prompt, every_minutes, enabled, conversation_id,

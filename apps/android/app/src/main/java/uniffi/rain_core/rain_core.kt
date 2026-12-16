@@ -955,6 +955,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_check_mcp_server(
     ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_conversation(
+    ): Int
     external fun uniffi_rain_core_checksum_method_raincore_create_conversation(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_current_instructions(
@@ -1006,6 +1008,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_rain_core_checksum_method_raincore_rename_conversation(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_reply_suggestions(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_routine_results(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_routines(
     ): Int
@@ -1251,6 +1255,8 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_rain_core_fn_method_raincore_check_mcp_server(`ptr`: Long,`id`: RustBuffer.ByValue,`host`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_conversation(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_create_conversation(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_current_instructions(`ptr`: Long,uniffi_out_err: Pointer, 
@@ -1302,6 +1308,8 @@ internal object UniffiLib {
     external fun uniffi_rain_core_fn_method_raincore_rename_conversation(`ptr`: Long,`id`: RustBuffer.ByValue,`title`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
     external fun uniffi_rain_core_fn_method_raincore_reply_suggestions(`ptr`: Long,`conversationId`: RustBuffer.ByValue,`choice`: RustBuffer.ByValue,`localModel`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_routine_results(`ptr`: Long,`since`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_routines(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1723,6 +1731,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_rain_core_checksum_method_raincore_check_mcp_server() and 0xFFFF) != 13735) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_conversation() and 0xFFFF) != 53421) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_rain_core_checksum_method_raincore_create_conversation() and 0xFFFF) != 15728) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1799,6 +1810,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_reply_suggestions() and 0xFFFF) != 52169) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_routine_results() and 0xFFFF) != 32510) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_routines() and 0xFFFF) != 14072) {
@@ -3026,6 +3040,11 @@ public interface RainCoreInterface {
     fun `checkMcpServer`(`id`: kotlin.String, `host`: ToolHost): McpServer
     
     /**
+     * One chat by its id, a routine's own chat too (the chat list leaves those out).
+     */
+    fun `conversation`(`id`: kotlin.String): Conversation?
+    
+    /**
      * A new, empty chat. Its title comes from the first message.
      */
     fun `createConversation`(): Conversation
@@ -3137,6 +3156,12 @@ public interface RainCoreInterface {
      * empty when there's no model, or nothing natural to suggest.
      */
     fun `replySuggestions`(`conversationId`: kotlin.String, `choice`: ModelChoice, `localModel`: LocalModel?): List<kotlin.String>
+    
+    /**
+     * What agent routines said since `since` (seconds), newest first, one
+     * for each routine: Today shows them, so a missed notification isn't lost.
+     */
+    fun `routineResults`(`since`: kotlin.Long): List<RoutineResult>
     
     fun `routines`(): List<Routine>
     
@@ -3850,6 +3875,24 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
 
     
     /**
+     * One chat by its id, a routine's own chat too (the chat list leaves those out).
+     */
+    @Throws(RainException::class)override fun `conversation`(`id`: kotlin.String): Conversation? {
+            return FfiConverterOptionalTypeConversation.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_conversation(
+        it,
+        
+        FfiConverterString.lower(`id`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * A new, empty chat. Its title comes from the first message.
      */
     @Throws(RainException::class)override fun `createConversation`(): Conversation {
@@ -4284,6 +4327,25 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
         FfiConverterString.lower(`conversationId`),
         FfiConverterTypeModelChoice.lower(`choice`),
         FfiConverterOptionalTypeLocalModel.lower(`localModel`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * What agent routines said since `since` (seconds), newest first, one
+     * for each routine: Today shows them, so a missed notification isn't lost.
+     */
+    @Throws(RainException::class)override fun `routineResults`(`since`: kotlin.Long): List<RoutineResult> {
+            return FfiConverterSequenceTypeRoutineResult.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_routine_results(
+        it,
+        
+        FfiConverterLong.lower(`since`),_status)
 }
     }
     )
@@ -9147,6 +9209,65 @@ public object FfiConverterTypeRoutine: FfiConverterRustBuffer<Routine> {
 
 
 /**
+ * The newest thing an agent routine said, for Today.
+ */
+data class RoutineResult (
+    var `routineId`: kotlin.String
+    , 
+    var `title`: kotlin.String
+    , 
+    /**
+     * The routine's own chat, where the person can answer.
+     */
+    var `conversationId`: kotlin.String
+    , 
+    var `text`: kotlin.String
+    , 
+    var `at`: kotlin.Long
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeRoutineResult: FfiConverterRustBuffer<RoutineResult> {
+    override fun read(buf: ByteBuffer): RoutineResult {
+        return RoutineResult(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterLong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: RoutineResult) = (
+            FfiConverterString.allocationSize(value.`routineId`) +
+            FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterString.allocationSize(value.`conversationId`) +
+            FfiConverterString.allocationSize(value.`text`) +
+            FfiConverterLong.allocationSize(value.`at`)
+    )
+
+    override fun write(value: RoutineResult, buf: ByteBuffer) {
+            FfiConverterString.write(value.`routineId`, buf)
+            FfiConverterString.write(value.`title`, buf)
+            FfiConverterString.write(value.`conversationId`, buf)
+            FfiConverterString.write(value.`text`, buf)
+            FfiConverterLong.write(value.`at`, buf)
+    }
+}
+
+
+
+/**
  * A code found for a sign-in, and who sent it, for the browser to fill and show.
  */
 data class SignInCode (
@@ -11499,6 +11620,38 @@ public object FfiConverterOptionalTypeToolHost: FfiConverterRustBuffer<ToolHost?
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeConversation: FfiConverterRustBuffer<Conversation?> {
+    override fun read(buf: ByteBuffer): Conversation? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeConversation.read(buf)
+    }
+
+    override fun allocationSize(value: Conversation?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeConversation.allocationSize(value)
+        }
+    }
+
+    override fun write(value: Conversation?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeConversation.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeGeoPoint: FfiConverterRustBuffer<GeoPoint?> {
     override fun read(buf: ByteBuffer): GeoPoint? {
         if (buf.get().toInt() == 0) {
@@ -12237,6 +12390,34 @@ public object FfiConverterSequenceTypeRoutine: FfiConverterRustBuffer<List<Routi
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeRoutine.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeRoutineResult: FfiConverterRustBuffer<List<RoutineResult>> {
+    override fun read(buf: ByteBuffer): List<RoutineResult> {
+        val len = buf.getInt()
+        return List<RoutineResult>(len) {
+            FfiConverterTypeRoutineResult.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<RoutineResult>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeRoutineResult.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<RoutineResult>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeRoutineResult.write(it, buf)
         }
     }
 }

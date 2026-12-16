@@ -324,7 +324,8 @@ class ChatController(private val app: RainApp, private val scope: CoroutineScope
     private suspend fun load() {
         val id = conversationId ?: run { loaded = true; return }
         io {
-            val chat = app.core.listConversations().firstOrNull { it.id == id }
+            // A routine's own chat isn't in the list, so read it by its id.
+            val chat = app.core.conversation(id)
             Triple(chat?.title, chat?.color, if (chat != null) app.core.messages(id) else emptyList())
         }.onSuccess { (t, c, m) ->
             color = c
@@ -600,7 +601,7 @@ class ChatController(private val app: RainApp, private val scope: CoroutineScope
         // is shown fresh from what was saved when they come back.
         if (conversationId != id) return
         if (shown) failure?.let { error = it.friendly() }
-        if (title.isBlank()) io { app.core.listConversations().firstOrNull { it.id == id }?.title }.getOrNull()?.let { title = it }
+        if (title.isBlank()) io { app.core.conversation(id)?.title }.getOrNull()?.let { title = it }
         val user = saved?.lastOrNull { it.role == Role.USER && it.text.trim() == run.words }
             ?: saved?.lastOrNull { it.role == Role.USER }
         val answer = reply ?: saved?.lastOrNull()?.takeIf { it.role == Role.ASSISTANT && failure == null }

@@ -522,6 +522,11 @@ void uniffi_rain_core_fn_method_raincore_cancel_conversation(uint64_t ptr, RustB
 RustBuffer uniffi_rain_core_fn_method_raincore_check_mcp_server(uint64_t ptr, RustBuffer id, uint64_t host, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_CONVERSATION
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_CONVERSATION
+RustBuffer uniffi_rain_core_fn_method_raincore_conversation(uint64_t ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_CREATE_CONVERSATION
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_CREATE_CONVERSATION
 RustBuffer uniffi_rain_core_fn_method_raincore_create_conversation(uint64_t ptr, RustCallStatus *_Nonnull out_status
@@ -650,6 +655,11 @@ void uniffi_rain_core_fn_method_raincore_rename_conversation(uint64_t ptr, RustB
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_REPLY_SUGGESTIONS
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_REPLY_SUGGESTIONS
 RustBuffer uniffi_rain_core_fn_method_raincore_reply_suggestions(uint64_t ptr, RustBuffer conversation_id, RustBuffer choice, RustBuffer local_model, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_ROUTINE_RESULTS
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_ROUTINE_RESULTS
+RustBuffer uniffi_rain_core_fn_method_raincore_routine_results(uint64_t ptr, int64_t since, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_ROUTINES
@@ -1636,6 +1646,12 @@ uint16_t uniffi_rain_core_checksum_method_raincore_check_mcp_server(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_CONVERSATION
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_CONVERSATION
+uint16_t uniffi_rain_core_checksum_method_raincore_conversation(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_CREATE_CONVERSATION
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_CREATE_CONVERSATION
 uint16_t uniffi_rain_core_checksum_method_raincore_create_conversation(void
@@ -1789,6 +1805,12 @@ uint16_t uniffi_rain_core_checksum_method_raincore_rename_conversation(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_REPLY_SUGGESTIONS
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_REPLY_SUGGESTIONS
 uint16_t uniffi_rain_core_checksum_method_raincore_reply_suggestions(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_ROUTINE_RESULTS
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_ROUTINE_RESULTS
+uint16_t uniffi_rain_core_checksum_method_raincore_routine_results(void
     
 );
 #endif

@@ -464,6 +464,14 @@ now").
   be refused). Whenever work waits on a yes while RAIN isn't open (a
   routine, a background job or a chat), one note says "Needs your approval:
   <task>", opens the routine's chat with the card, and goes once answered.
+- Background routines (Nani, Dec 17 1:00 AM IST): runs happen out of
+  sight. A routine's chat is left out of the chat list and never opens by
+  itself; Routines > Open chat shows it, and so does tapping a routine's
+  notification. Run now on the Routines page no longer jumps into the chat.
+  Today shows "From your routines": the newest result of each agent
+  routine in the last day (core `routine_results`), and tapping one opens
+  its chat to answer. A card waiting for a yes already shows over any
+  screen while RAIN is open.
 - Tests: `a_routine_whose_words_read_like_a_command_gets_a_nudge_and_stays_on`
   (fails on the old code), `a_notify_routine_sends_its_line_with_no_model_call`,
   `older_routines_are_notify_when_they_only_nudge`.

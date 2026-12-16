@@ -47,6 +47,7 @@ import saneai.rain.RainApp
 import uniffi.rain_core.BriefItem
 import uniffi.rain_core.BriefKind
 import uniffi.rain_core.DayBrief
+import uniffi.rain_core.RoutineResult
 import uniffi.rain_core.SpendPeriod
 import uniffi.rain_core.SpendSummary
 
@@ -69,6 +70,8 @@ fun BriefScreen(
     onTexts: () -> Unit = {},
     onBills: () -> Unit = {},
     onTrips: () -> Unit = {},
+    /** Open a routine's own chat, to answer what it said. */
+    onRoutineChat: (String) -> Unit = {},
     /** The day shown; null is today. */
     day: java.time.LocalDate? = null,
     onDay: (java.time.LocalDate?) -> Unit = {},
@@ -81,6 +84,7 @@ fun BriefScreen(
     var error by remember { mutableStateOf<String?>(null) }
     var linked by remember { mutableStateOf(true) }
     var spend by remember { mutableStateOf<SpendSummary?>(null) }
+    var results by remember { mutableStateOf<List<RoutineResult>>(emptyList()) }
     val stale by Briefs.stale.collectAsState()
     val phoneCalendar by app.prefs.phoneCalendar.collectAsState()
     val readTexts by app.prefs.readTexts.collectAsState()
@@ -92,6 +96,13 @@ fun BriefScreen(
             else app.core.dayBriefOn(shownDay.toString(), Phone.on(app, shownDay))
         }.onSuccess { brief = it; error = null }.onFailure { error = it.friendly() }
         io { app.core.appLinks().any { it.linked } }.onSuccess { linked = it }
+        // What routines said in the last day, so a missed notification isn't lost.
+        if (shownDay == null) {
+            io { app.core.routineResults(System.currentTimeMillis() / 1000 - 24 * 3600) }
+                .onSuccess { results = it.take(5) }
+        } else {
+            results = emptyList()
+        }
         if (shownDay == null && Phone.canReadTexts(app)) {
             io { app.core.spendSummary(AppTools(app), SpendPeriod.TODAY) }.onSuccess { spend = it }
         } else {
@@ -195,6 +206,39 @@ fun BriefScreen(
         }
         brief?.note?.takeIf { it.isNotBlank() && !looking }?.let { note -> item(key = "note") { Note(note) } }
         item(key = "err") { ErrorLine(error) }
+        if (results.isNotEmpty()) {
+            item(key = "routines-head") { Note("From your routines") }
+            results.forEach { result ->
+                item(key = "routine-" + result.routineId) {
+                    Card(
+                        Modifier
+                            .clip(RoundedCornerShape(26.dp))
+                            .clickable { onRoutineChat(result.conversationId) }
+                            .semantics { contentDescription = result.title + ": " + result.text + ". Open its chat" },
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                result.title,
+                                color = Rain.ink,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(timeText(result.at), color = Rain.muted, fontSize = 14.sp)
+                        }
+                        Text(
+                            result.text,
+                            color = Rain.ink2,
+                            fontSize = 15.sp,
+                            maxLines = 3,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
 
         val b = brief
         if (b != null) {

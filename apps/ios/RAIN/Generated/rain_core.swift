@@ -994,6 +994,11 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
     func checkMcpServer(id: String, host: ToolHost) throws  -> McpServer
     
     /**
+     * One chat by its id, a routine's own chat too (the chat list leaves those out).
+     */
+    func conversation(id: String) throws  -> Conversation?
+    
+    /**
      * A new, empty chat. Its title comes from the first message.
      */
     func createConversation() throws  -> Conversation
@@ -1105,6 +1110,12 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
      * empty when there's no model, or nothing natural to suggest.
      */
     func replySuggestions(conversationId: String, choice: ModelChoice, localModel: LocalModel?)  -> [String]
+    
+    /**
+     * What agent routines said since `since` (seconds), newest first, one
+     * for each routine: Today shows them, so a missed notification isn't lost.
+     */
+    func routineResults(since: Int64) throws  -> [RoutineResult]
     
     func routines() throws  -> [Routine]
     
@@ -1721,6 +1732,19 @@ open func checkMcpServer(id: String, host: ToolHost)throws  -> McpServer  {
 }
     
     /**
+     * One chat by its id, a routine's own chat too (the chat list leaves those out).
+     */
+open func conversation(id: String)throws  -> Conversation?  {
+    return try  FfiConverterOptionTypeConversation.lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_conversation(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),uniffiCallStatus
+    )
+})
+}
+    
+    /**
      * A new, empty chat. Its title comes from the first message.
      */
 open func createConversation()throws  -> Conversation  {
@@ -2032,6 +2056,20 @@ open func replySuggestions(conversationId: String, choice: ModelChoice, localMod
         FfiConverterString.lower(conversationId),
         FfiConverterTypeModelChoice_lower(choice),
         FfiConverterOptionTypeLocalModel.lower(localModel),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * What agent routines said since `since` (seconds), newest first, one
+     * for each routine: Today shows them, so a missed notification isn't lost.
+     */
+open func routineResults(since: Int64)throws  -> [RoutineResult]  {
+    return try  FfiConverterSequenceTypeRoutineResult.lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_routine_results(
+            self.uniffiCloneHandle(),
+        FfiConverterInt64.lower(since),uniffiCallStatus
     )
 })
 }
@@ -7090,6 +7128,81 @@ public func FfiConverterTypeRoutine_lift(_ buf: RustBuffer) throws -> Routine {
 
 
 /**
+ * The newest thing an agent routine said, for Today.
+ */
+public struct RoutineResult: Equatable, Hashable {
+    public var routineId: String
+    public var title: String
+    /**
+     * The routine's own chat, where the person can answer.
+     */
+    public var conversationId: String
+    public var text: String
+    public var at: Int64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(routineId: String, title: String, 
+        /**
+         * The routine's own chat, where the person can answer.
+         */conversationId: String, text: String, at: Int64) {
+        self.routineId = routineId
+        self.title = title
+        self.conversationId = conversationId
+        self.text = text
+        self.at = at
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension RoutineResult: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeRoutineResult: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> RoutineResult {
+        return
+            try RoutineResult(
+                routineId: FfiConverterString.read(from: &buf), 
+                title: FfiConverterString.read(from: &buf), 
+                conversationId: FfiConverterString.read(from: &buf), 
+                text: FfiConverterString.read(from: &buf), 
+                at: FfiConverterInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: RoutineResult, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.routineId, into: &buf)
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterString.write(value.conversationId, into: &buf)
+        FfiConverterString.write(value.text, into: &buf)
+        FfiConverterInt64.write(value.at, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRoutineResult_lift(_ buf: RustBuffer) throws -> RoutineResult {
+    return try FfiConverterTypeRoutineResult.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeRoutineResult_lower(_ value: RoutineResult) -> RustBuffer {
+    return FfiConverterTypeRoutineResult.lower(value)
+}
+
+
+/**
  * A code found for a sign-in, and who sent it, for the browser to fill and show.
  */
 public struct SignInCode: Equatable, Hashable {
@@ -9968,6 +10081,30 @@ fileprivate struct FfiConverterOptionTypeToolHost: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeConversation: FfiConverterRustBuffer {
+    typealias SwiftType = Conversation?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeConversation.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeConversation.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeGeoPoint: FfiConverterRustBuffer {
     typealias SwiftType = GeoPoint?
 
@@ -10613,6 +10750,31 @@ fileprivate struct FfiConverterSequenceTypeRoutine: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeRoutineResult: FfiConverterRustBuffer {
+    typealias SwiftType = [RoutineResult]
+
+    public static func write(_ value: [RoutineResult], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeRoutineResult.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [RoutineResult] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [RoutineResult]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeRoutineResult.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeSkill: FfiConverterRustBuffer {
     typealias SwiftType = [Skill]
 
@@ -11032,6 +11194,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_rain_core_checksum_method_raincore_check_mcp_server() != 13735) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_rain_core_checksum_method_raincore_conversation() != 53421) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_rain_core_checksum_method_raincore_create_conversation() != 15728) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -11108,6 +11273,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_reply_suggestions() != 52169) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_routine_results() != 32510) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_routines() != 14072) {

@@ -62,6 +62,7 @@ fun RoutinesScreen(app: RainApp, name: String, top: Dp, bottom: Dp, onOpen: (Str
     var prompt by remember { mutableStateOf("") }
     var every by remember { mutableStateOf(60u) }
     var running by remember { mutableStateOf<String?>(null) }
+    var ran by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var reminders by remember { mutableStateOf<List<Reminder>>(emptyList()) }
     val remindersChanged by Reminders.changed.collectAsState()
@@ -94,7 +95,7 @@ fun RoutinesScreen(app: RainApp, name: String, top: Dp, bottom: Dp, onOpen: (Str
     }
 
     PageList(top, bottom) {
-            item { Note("$name runs these on its own and tells you when there's a reply. Reminders you ask for show here until they go off.") }
+            item { Note("$name runs these in the background and tells you with a notification. Each routine keeps its own chat: Open chat shows it. Reminders you ask for show here until they go off.") }
             item {
                 Card {
                     OutlinedTextField(
@@ -188,12 +189,15 @@ fun RoutinesScreen(app: RainApp, name: String, top: Dp, bottom: Dp, onOpen: (Str
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (running == routine.id) {
                             Note("Running…")
+                        } else if (ran == routine.id) {
+                            Note("Done")
                         } else {
                             QuietButton("Run now", onClick = {
                                 running = routine.id
                                 scope.launch {
                                     io { app.core.runRoutine(routine.id, Models.choice(app), Quiet, OnDeviceModel, AppTools(app)) }
-                                        .onSuccess { reply -> running = null; onOpen(reply.conversationId) }
+                                        // It runs out of sight: its chat opens only from Open chat.
+                                        .onSuccess { running = null; ran = routine.id; reload() }
                                         .onFailure { running = null; error = it.friendly(); reload() }
                                 }
                             })

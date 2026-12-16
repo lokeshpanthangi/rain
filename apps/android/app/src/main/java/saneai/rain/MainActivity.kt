@@ -510,6 +510,10 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
                     onTexts = { screen = Screen.Texts },
                     onBills = { screen = Screen.Bills },
                     onTrips = { screen = Screen.Trips },
+                    onRoutineChat = { id ->
+                        chat.open(id)
+                        screen = Screen.Chat
+                    },
                 )
                 Screen.Tasks -> TasksScreen(app, name, top, bottom)
                 Screen.Memory -> MemoryScreen(app, name, top, bottom)

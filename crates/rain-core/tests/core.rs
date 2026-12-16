@@ -696,8 +696,15 @@ fn routines_come_due_run_into_their_own_chat_and_move_on() {
         after.next_run_at,
         after.last_run_at.unwrap_or_default() + 3600
     );
-    let list = core.list_conversations().expect("list");
-    assert_eq!(list[0].title, "Morning plan");
+    // Its chat is its own, kept out of the chat list.
+    assert!(core.list_conversations().expect("list").is_empty());
+    assert_eq!(
+        core.conversation(chat.clone())
+            .expect("chat")
+            .expect("found")
+            .title,
+        "Morning plan"
+    );
 
     // The second run reuses the chat.
     core.run_routine(
@@ -5284,11 +5291,31 @@ fn a_routine_whose_words_read_like_a_command_gets_a_nudge_and_stays_on() {
     assert!(after.enabled, "the run paused its own routine");
     // The chat shows only Mira's nudge, never the run as their message.
     let messages = core
-        .messages(after.conversation_id.expect("chat"))
+        .messages(after.conversation_id.clone().expect("chat"))
         .expect("messages");
     assert_eq!(messages.len(), 1, "{messages:?}");
     assert_eq!(messages[0].role, Role::Assistant);
     assert_eq!(messages[0].text, "Time to stop walking and head home.");
+    // The routine's chat stays out of the chat list, opened only from its routine,
+    // and Today keeps its newest result.
+    let chat = after.conversation_id.clone().expect("chat");
+    assert!(
+        core.list_conversations()
+            .expect("list")
+            .iter()
+            .all(|c| c.id != chat)
+    );
+    assert_eq!(
+        core.conversation(chat.clone())
+            .expect("chat")
+            .expect("found")
+            .title,
+        "Stop walking"
+    );
+    let results = core.routine_results(0).expect("results");
+    assert_eq!(results.len(), 1, "{results:?}");
+    assert_eq!(results[0].conversation_id, chat);
+    assert_eq!(results[0].text, "Time to stop walking and head home.");
 }
 
 /// A notify routine says its line as it is: no model call, nothing to misread.
@@ -5316,6 +5343,8 @@ fn a_notify_routine_sends_its_line_with_no_model_call() {
     let messages = core.messages(reply.conversation_id).expect("messages");
     assert_eq!(messages.len(), 1, "{messages:?}");
     assert!(core.routines().expect("routines")[0].enabled);
+    // Its line was the notification itself: nothing waits on Today.
+    assert!(core.routine_results(0).expect("results").is_empty());
 }
 
 /// Routines made before kinds existed are sorted by what they ask.
