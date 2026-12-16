@@ -729,6 +729,10 @@ impl FakeWeb {
                 let Some(ctl) = self.refs.get(&target).cloned() else {
                     return self.error("No such box on the page.");
                 };
+                if ctl.kind != "textbox" {
+                    // As on the phone: RAIN's secret only goes into a box.
+                    return self.error("That box is gone. Read the page again.");
+                }
                 self.log.secrets.push((site, kind, ctl.label.clone()));
                 if let Act::Do(what, _) = ctl.act {
                     self.act(what, "filled");
