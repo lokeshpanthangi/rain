@@ -78,14 +78,14 @@ pub const PLACE_NUDGES: &str = "place.nudges";
 const ROUTE: &str = "map.route";
 /// Test hooks: other addresses for the services.
 const OVERPASS_URL: &str = "map.overpass_url";
-const NOMINATIM_URL: &str = "map.nominatim_url";
+pub(crate) const NOMINATIM_URL: &str = "map.nominatim_url";
 const ROUTER_URL: &str = "map.router_url";
 
 const OVERPASS: &[&str] = &[
     "https://overpass-api.de/api/interpreter",
     "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
 ];
-const NOMINATIM: &str = "https://nominatim.openstreetmap.org";
+pub(crate) const NOMINATIM: &str = "https://nominatim.openstreetmap.org";
 const ROUTER: &str = "https://routing.openstreetmap.de";
 
 /// The circle the phone watches round each place.
@@ -270,7 +270,7 @@ pub(crate) fn distance_words(m: f64) -> String {
     }
 }
 
-fn agent() -> ureq::Agent {
+pub(crate) fn agent() -> ureq::Agent {
     ureq::Agent::config_builder()
         .http_status_as_error(false)
         .timeout_global(Some(Duration::from_secs(25)))
@@ -284,7 +284,7 @@ fn agent() -> ureq::Agent {
         .into()
 }
 
-fn get_json(agent: &ureq::Agent, url: &str) -> Option<Value> {
+pub(crate) fn get_json(agent: &ureq::Agent, url: &str) -> Option<Value> {
     let response = agent.get(url).call().ok()?;
     if response.status().as_u16() != 200 {
         return None;

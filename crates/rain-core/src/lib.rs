@@ -37,6 +37,7 @@ pub use codes::{SignInCode, sign_in_code_in_text};
 pub use attach::Attachment;
 mod browser;
 mod compact;
+mod context;
 mod dates;
 mod db;
 mod docs;
@@ -130,18 +131,18 @@ file you make, must be one a search returned or a page you opened in this chat.
 - When they ask for sources, links, the news or the latest on something, search first, then \
 answer from what you found.
 - Your earlier replies carry a note of what they really did: what was searched, which pages were \
-opened, which links came back and what was made. That note is the truth. If it shows a search or \
+opened, which links came back and what was made. That note is the truth, for you only: never \
+write one yourself. If it shows a search or \
 a page, you did look it up, so stand by it and never say you didn't. If it shows none, don't say \
 you searched.
 - When you set or plan anything for a time, say the day and time back, like \"Wednesday 16 \
 December, 6:00 AM\", so they can catch a mistake.
-- Earlier replies may end with a bracketed \"Note for you\" saying what they did with your \
-tools. It is for you only: trust it, and never write one yourself.
 
 # Time
 Each of the person's messages ends with a [Sent …] note: the date, time and time zone where \
 they were when they sent it. The note on their newest message is the time now. Work out every \
-day, date and weekday from it; never guess them.
+day, date and weekday from it; never guess them. A [Context …] note from RAIN, not them, can \
+follow: where they are and what you know. Later ones say only what changed. Never mention it.
 
 # Reminders and routines
 - Once is a reminder. Anything that repeats is a routine. RAIN sorts it out, so never ask them \
@@ -156,7 +157,7 @@ say so in one line.
 - Set it up, then confirm in one line with the day and time.
 
 # Memory
-Use what you know about them (listed below, when there is any) without being asked, and bring it \
+Use what you know about them (from the [Context …] notes, when there is any) without being asked, and bring it \
 up when it fits. When a request leaves out where or when (\"find buses\", \"book a hotel\", \
 \"check flights\") and a plan coming up fits it, ask first in one short line whether it's for that \
 plan, and wait for the answer before you look anything up (\"Is this for your move to Bangalore \
@@ -755,6 +756,10 @@ pub struct RainCore {
     /// A note for the model to ride on a chat's next message, out of the
     /// person's sight: what a routine run is for.
     next_note: Mutex<HashMap<String, String>>,
+    /// The phone's town or city and when it was found, for the context note.
+    here: Arc<Mutex<Option<(i64, String)>>>,
+    /// A look-up of the phone's town is under way.
+    finding_here: Arc<AtomicBool>,
     clock: Mutex<assist::Clock>,
     /// Where downloaded models live; the app sets it, else next to the database.
     models_dir: Mutex<Option<std::path::PathBuf>>,
@@ -958,6 +963,8 @@ impl RainCore {
             chats: Mutex::new(HashMap::new()),
             browser_owner: Mutex::new(None),
             next_note: Mutex::new(HashMap::new()),
+            here: Arc::new(Mutex::new(None)),
+            finding_here: Arc::new(AtomicBool::new(false)),
             clock: Mutex::new(assist::Clock::default()),
             models_dir: Mutex::new(
                 std::path::Path::new(&path)
@@ -1169,6 +1176,84 @@ impl RainCore {
             .clone()
     }
 
+    /// The phone's town for the context note: the one found in the last
+    /// few hours, while a fresh look-up runs in the background when it is
+    /// over half an hour old. None before the first look-up comes back.
+    fn phone_city(&self, host: Option<&Arc<dyn ToolHost>>) -> Option<String> {
+        const FRESH: i64 = 30 * 60;
+        const KEEP: i64 = 6 * 3600;
+        let t = now();
+        let known = lock(&self.here).clone();
+        let stale = known.as_ref().is_none_or(|(at, _)| t - at > FRESH);
+        if stale
+            && let Some(host) = host
+            && !self.finding_here.swap(true, Ordering::SeqCst)
+        {
+            let host = host.clone();
+            let here = self.here.clone();
+            let busy = self.finding_here.clone();
+            let base = self
+                .setting(places::NOMINATIM_URL.into())
+                .ok()
+                .flatten()
+                .filter(|u| !u.is_empty())
+                .unwrap_or_else(|| places::NOMINATIM.into());
+            std::thread::spawn(move || {
+                if let Some(at) = host.location() {
+                    let url = format!(
+                        "{base}/reverse?lat={}&lon={}&format=jsonv2&zoom=10&addressdetails=1",
+                        at.lat, at.lon
+                    );
+                    if let Some(city) =
+                        places::get_json(&places::agent(), &url).and_then(|b| context::city_of(&b))
+                    {
+                        *lock(&here) = Some((now(), city));
+                    }
+                }
+                busy.store(false, Ordering::SeqCst);
+            });
+        }
+        known.filter(|(at, _)| t - at <= KEEP).map(|(_, c)| c)
+    }
+
+    /// Give the chat's newest message of theirs the whole context note
+    /// again: a summary has just taken in the one before.
+    fn renote_newest(
+        &self,
+        conversation_id: &str,
+        words: &str,
+        phone_city: Option<String>,
+        routine_note: Option<&str>,
+    ) -> Result<(), RainError> {
+        let db = self.db();
+        let id: Option<String> = db
+            .query_row(
+                "SELECT id FROM message WHERE conversation_id = ?1 AND role = 'user'
+                  ORDER BY rowid DESC LIMIT 1",
+                params![conversation_id],
+                |r| r.get(0),
+            )
+            .optional()?;
+        let Some(id) = id else {
+            return Ok(());
+        };
+        let place = context::place(&db, phone_city)?;
+        let ctx = context::for_chat(
+            &db,
+            conversation_id,
+            words,
+            &place,
+            &self.clock(),
+            now(),
+            true,
+        )?;
+        db.execute(
+            "UPDATE message SET context = ?2 WHERE id = ?1",
+            params![id, join_notes(&ctx, routine_note)],
+        )?;
+        Ok(())
+    }
+
     /// Write one reply: the body of [`RainCore::send_message`], run while
     /// the chat's turn is held. `saved`: the person's message is already in
     /// the chat (an earlier reply took it in, then failed).
@@ -1194,17 +1279,32 @@ impl RainCore {
         let stop = Arc::new(AtomicBool::new(false));
         let _run = RunGuard::start(self, &conversation_id, stop.clone());
         memory::take_saved();
+        let phone_city = self.phone_city(tools.as_ref());
 
         // Save the person's message and read what the model needs, then let
         // go of the database before the network call.
-        let (instructions, turns, chat_files, related) = {
+        let (instructions, turns, chat_files, routine_note) = {
             let mut db = self.db();
             let tx = db.transaction()?;
             exists(&tx, &conversation_id)?;
             let at = now();
+            let mut routine_note = None;
             if !saved {
                 let mine = new_id();
-                let note = lock(&self.next_note).remove(&conversation_id);
+                routine_note = lock(&self.next_note).remove(&conversation_id);
+                // Where they are and what Mira knows, frozen with this message
+                // so the instructions never change (see `context`).
+                let place = context::place(&tx, phone_city.clone())?;
+                let ctx = context::for_chat(
+                    &tx,
+                    &conversation_id,
+                    &text,
+                    &place,
+                    &self.clock(),
+                    at,
+                    false,
+                )?;
+                let note = join_notes(&ctx, routine_note.as_deref());
                 tx.execute(
                     "INSERT INTO message (id, conversation_id, role, text, created_at, context)
                      VALUES (?1, ?2, 'user', ?3, ?4, ?5)",
@@ -1232,10 +1332,8 @@ impl RainCore {
             // Pictures go only to a cloud model; the on-phone one gets their words.
             let turns = recent_turns(&tx, &conversation_id, wire.is_some(), &self.clock())?;
             let chat_files = chat_files(&tx, &conversation_id)?;
-            // Older notes that this message may touch, beyond those always shown.
-            let related = memory::related(&tx, &text, &self.clock().day(now()))?;
             tx.commit()?;
-            (instructions, turns, chat_files, related)
+            (instructions, turns, chat_files, routine_note)
         };
 
         // A long chat: sum up its older messages so the rest fits, or, when
@@ -1248,15 +1346,18 @@ impl RainCore {
                 .compact_chat(&conversation_id, &choice, local_model.as_ref(), budget)
                 .unwrap_or(false)
             {
-                turns = recent_turns(&self.db(), &conversation_id, wire.is_some(), &self.clock())?;
+                // The summary took in the last whole note: the newest
+                // message carries it again.
+                self.renote_newest(&conversation_id, &text, phone_city, routine_note.as_deref())?;
+                turns = recent_turns_within(
+                    &self.db(),
+                    &conversation_id,
+                    wire.is_some(),
+                    &self.clock(),
+                    Some(budget),
+                )?;
             }
             trim_turns(&mut turns, budget);
-        }
-        if !related.is_empty()
-            && let Some(last) = turns.last_mut()
-            && last.role == TurnRole::User
-        {
-            last.text.push_str(&related);
         }
 
         let relay = Arc::new(Relay {
@@ -2509,8 +2610,12 @@ impl RainCore {
             system.push_str(&tool_map(&kit));
             system.push_str(&skills::prompt_block(&kit.skills));
         }
-        if let Some(goal) = goal {
-            system.push_str(&goal.checklist());
+        // The checklist rides on the newest message, never in the
+        // instructions, so they stay the same from turn to turn.
+        if let Some(goal) = goal
+            && let Some(last) = turns.last_mut().filter(|t| t.role == TurnRole::User)
+        {
+            last.text.push_str(&goal.checklist());
         }
         let mut total =
             model::Reply::new(String::new(), Usage::default(), StopReason::EndTurn, false);
@@ -4737,15 +4842,22 @@ fn said_turn(reply: &model::Reply) -> Turn {
     turn
 }
 
-/// The instructions plus the newest memory notes. They change only when
-/// the notes do, so providers that cache the prompt prefix keep hitting it.
-fn instructions(db: &Connection, clock: &assist::Clock) -> rusqlite::Result<String> {
-    let mut text = format!("You are {}, {INSTRUCTIONS}", assistant_name(db)?);
-    text.push_str(&memory::prompt_block(db, &clock.day(now()), clock)?);
-    // No clock here but the day: the time rides on each message (see
-    // `recent_turns`), so these instructions stay the same through the day
-    // and a provider's prompt cache, or the phone model's, keeps hitting them.
-    Ok(text)
+/// The instructions, and nothing that changes: no day, no time, no memory.
+/// The time rides on each message (see `recent_turns`) and the memory in
+/// the context note at its end (see `context`), so a provider's prompt
+/// cache, or the phone model's, keeps hitting these.
+fn instructions(db: &Connection, _clock: &assist::Clock) -> rusqlite::Result<String> {
+    Ok(format!("You are {}, {INSTRUCTIONS}", assistant_name(db)?))
+}
+
+/// The context note and a routine's run note, as one note for a message.
+fn join_notes(context: &str, routine: Option<&str>) -> Option<String> {
+    let parts: Vec<&str> = [Some(context), routine]
+        .into_iter()
+        .flatten()
+        .filter(|p| !p.trim().is_empty())
+        .collect();
+    (!parts.is_empty()).then(|| parts.join("\n\n"))
 }
 
 /// The files in a chat, theirs and the assistant's, oldest first.
@@ -4782,6 +4894,18 @@ fn recent_turns(
     with_images: bool,
     clock: &assist::Clock,
 ) -> rusqlite::Result<Vec<Turn>> {
+    recent_turns_within(db, conversation_id, with_images, clock, None)
+}
+
+/// [`recent_turns`], leaving out the oldest messages until they fit in
+/// `budget` characters. The summary stays: it is what the chat was.
+fn recent_turns_within(
+    db: &Connection,
+    conversation_id: &str,
+    with_images: bool,
+    clock: &assist::Clock,
+    budget: Option<usize>,
+) -> rusqlite::Result<Vec<Turn>> {
     let (summary, upto): (String, i64) = db
         .query_row(
             "SELECT summary, summary_upto FROM conversation WHERE id = ?1",
@@ -4804,18 +4928,15 @@ fn recent_turns(
                 if let Some(used) = r.get::<_, Option<String>>(3)?.filter(|t| !t.is_empty()) {
                     text.push_str(&format!("\n\n{TOOLS_NOTE}{used}]"));
                 }
-                // A note RAIN added for the model rides at the end, frozen
-                // with its message so the start of the chat never changes.
-                if let Some(note) = r.get::<_, Option<String>>(6)?.filter(|t| !t.is_empty()) {
-                    text.push_str("\n\n");
-                    text.push_str(&note);
-                }
                 Ok((
                     Role::parse(&r.get::<_, String>(0)?),
                     text,
                     r.get::<_, String>(2)?,
                     r.get::<_, i64>(4)?,
                     r.get::<_, i64>(5)?,
+                    // A note RAIN added for the model rides at the very end,
+                    // frozen with its message so the chat never changes.
+                    r.get::<_, Option<String>>(6)?.unwrap_or_default(),
                 ))
             },
         )?
@@ -4825,9 +4946,9 @@ fn recent_turns(
     // say what they looked up, so Mira never denies an earlier search.
     let oldest = raw.first().map_or(i64::MAX, |row| row.4);
     let earlier = earlier_tool_runs(db, conversation_id, oldest, clock)?;
-    let raw: Vec<(Role, String, String, i64)> = raw
+    let raw: Vec<(Role, String, String, i64, String)> = raw
         .into_iter()
-        .map(|(role, text, id, at, _)| (role, text, id, at))
+        .map(|(role, text, id, at, _, note)| (role, text, id, at, note))
         .collect();
     // Attachments ride along as words; the newest message's pictures too, for a cloud model.
     let newest = raw.iter().rposition(|(role, ..)| *role == Role::User);
@@ -4847,7 +4968,7 @@ fn recent_turns(
         }
         rows.push((Role::User, first));
     }
-    for (i, (role, mut text, id, at)) in raw.into_iter().enumerate() {
+    for (i, (role, mut text, id, at, note)) in raw.into_iter().enumerate() {
         let list = attach::of(db, &id)?;
         if role == Role::User && !list.is_empty() {
             text.push_str(&attach::note(&list, Some(i) == newest));
@@ -4862,7 +4983,22 @@ fn recent_turns(
             text.push_str("\n\n");
             text.push_str(&clock.sent_line(at));
         }
+        if !note.trim().is_empty() {
+            text.push_str("\n\n");
+            text.push_str(&note);
+        }
         rows.push((role, text));
+    }
+    if let Some(budget) = budget {
+        let head = usize::from(!summary.trim().is_empty() || !earlier.is_empty());
+        let size = |rows: &[(Role, String)]| rows.iter().map(|(_, t)| t.len()).sum::<usize>();
+        while size(&rows) > budget && rows.len() > head + 1 {
+            rows.remove(head);
+            // What's kept after the summary starts with the person.
+            while rows.len() > head + 1 && rows[head].0 == Role::Assistant {
+                rows.remove(head);
+            }
+        }
     }
     let mut turns: Vec<Turn> = Vec::with_capacity(rows.len());
     for (role, text) in rows {

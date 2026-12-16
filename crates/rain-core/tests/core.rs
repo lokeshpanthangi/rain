@@ -520,7 +520,12 @@ fn the_phones_own_model_gets_instructions_and_turns() {
     assert_eq!(reply.text, "From the phone");
     assert_eq!(listener.joined(), "From the phone");
     let (instructions, turns) = local.seen.lock().expect("lock").clone().expect("called");
-    assert!(instructions.contains("My cat is Miso"));
+    assert!(!instructions.contains("My cat is Miso"));
+    assert!(
+        turns[0].text.contains("My cat is Miso"),
+        "{}",
+        turns[0].text
+    );
     assert_eq!(turns.len(), 1);
     assert_eq!(turns[0].role, Role::User);
     // Counted as a call, at no cost.
@@ -647,8 +652,11 @@ fn memory_notes_are_kept_searched_and_changed() {
         core.delete_memory(tea.id),
         Err(RainError::NotFound)
     ));
+    // Notes ride in the context note on a message, never in the
+    // instructions, so the instructions stay the same.
     assert!(
-        core.current_instructions()
+        !core
+            .current_instructions()
             .expect("instructions")
             .contains("Sister's birthday")
     );
@@ -1382,7 +1390,8 @@ fn a_long_chat_on_the_phone_stays_within_what_its_model_reads() {
         "{}",
         turns[0].text
     );
-    assert!(turns.last().expect("last").text.starts_with("what now?"));
+    // The summary stays even when the older messages after it don't fit.
+    assert!(turns.last().expect("last").text.contains("what now?"));
     let chars: usize = turns.iter().map(|t| t.text.len()).sum();
     assert!(chars < 9_000, "{chars}");
     assert!(!turns.iter().any(|t| t.text.contains("note0 ")));
@@ -3256,7 +3265,11 @@ fn a_plan_in_memory_comes_up_in_a_new_chat() {
     )
     .expect("send");
     let requests = server.join().expect("server");
-    assert!(requests[0].contains("Coming up:"), "{}", requests[0]);
+    assert!(
+        requests[0].contains("[Context, from RAIN"),
+        "{}",
+        requests[0]
+    );
     assert!(requests[0].contains("Moving from Hyderabad to Bangalore"));
 }
 
@@ -4854,4 +4867,82 @@ fn each_run_names_its_routine_and_mira_can_pause_it_when_its_end_has_come() {
     let shown = core.messages(chat).expect("messages");
     assert!(shown.iter().all(|m| !m.text.contains("From RAIN")));
     assert_eq!(message.text, "He replied, so I stopped checking.");
+}
+
+/// The JSON body of a captured request.
+fn body_of(request: &str) -> serde_json::Value {
+    let (_, body) = request.split_once("\r\n\r\n").expect("body");
+    serde_json::from_str(body).expect("json")
+}
+
+#[test]
+fn the_cached_start_of_a_request_stays_the_same_across_turns_and_memory_saves() {
+    let (core, _dir) = core();
+    core.save_memory("My cat is Miso".into(), "about".into(), None)
+        .expect("save");
+    let chat = core.create_conversation().expect("create");
+    let (base, server) = serve_many(vec![
+        ("200 OK", "text/event-stream", text_reply("Hi!")),
+        ("200 OK", "text/event-stream", text_reply("Sure.")),
+        ("200 OK", "text/event-stream", text_reply("Got it.")),
+    ]);
+    for (i, words) in ["hi", "what's up", "tell me about my cat"]
+        .iter()
+        .enumerate()
+    {
+        if i == 2 {
+            // A note saved between turns changes nothing that came before.
+            core.save_memory("Sister is Asha".into(), "person".into(), None)
+                .expect("save");
+        }
+        core.send_message(
+            chat.id.clone(),
+            (*words).into(),
+            home_model(&base),
+            Arc::new(Collect::default()),
+            None,
+            None,
+            vec![],
+        )
+        .expect("send");
+    }
+    let bodies: Vec<serde_json::Value> = server
+        .join()
+        .expect("server")
+        .iter()
+        .map(|r| body_of(r))
+        .collect();
+    let system = |b: &serde_json::Value| {
+        b["messages"][0]["content"]
+            .as_str()
+            .unwrap_or("")
+            .to_owned()
+    };
+    let users = |b: &serde_json::Value| -> Vec<String> {
+        b["messages"]
+            .as_array()
+            .expect("messages")
+            .iter()
+            .filter(|m| m["role"] == "user")
+            .map(|m| m["content"].as_str().unwrap_or("").to_owned())
+            .collect()
+    };
+    // The instructions and the tools are byte for byte the same each time,
+    // and hold no memory and no date.
+    assert_eq!(system(&bodies[0]), system(&bodies[1]));
+    assert_eq!(system(&bodies[1]), system(&bodies[2]));
+    assert_eq!(bodies[0]["tools"], bodies[2]["tools"]);
+    assert!(!system(&bodies[0]).contains("Miso"));
+    assert!(!system(&bodies[0]).contains("2026"));
+    // Every earlier message reads the same in the next request.
+    let (one, two, three) = (users(&bodies[0]), users(&bodies[1]), users(&bodies[2]));
+    assert_eq!(one[0], two[0]);
+    assert_eq!(two[0..2], three[0..2]);
+    // The first message carries the whole note; the next only what changed.
+    assert!(one[0].contains("[Context, from RAIN"), "{}", one[0]);
+    assert!(one[0].contains("My cat is Miso"));
+    assert!(!two[1].contains("[Context"), "{}", two[1]);
+    assert!(three[2].contains("Saved:"), "{}", three[2]);
+    assert!(three[2].contains("Sister is Asha"));
+    assert!(!three[2].contains("My cat is Miso"), "{}", three[2]);
 }

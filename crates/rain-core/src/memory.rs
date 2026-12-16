@@ -18,11 +18,6 @@ use crate::{MemoryNote, RainCore, RainError, assist, found, new_id, not_blank, n
 
 /// What a note can be about. Anything else is a plain note.
 pub(crate) const KINDS: &[&str] = &["about", "person", "place", "plan", "like", "habit", "note"];
-/// Notes in the instructions besides plans, newest first, and the most text they take.
-const NOTES_SHOWN: usize = 40;
-const NOTES_CHARS: usize = 6_000;
-/// Plans that passed stay in view this many days, then only search finds them.
-const PASSED_DAYS: i64 = 14;
 /// The longest note kept.
 pub(crate) const NOTE_MAX: usize = 300;
 
@@ -315,73 +310,9 @@ pub(crate) fn by_tag(db: &Connection, tag: &str) -> rusqlite::Result<Option<(Str
 }
 
 /// Days between two YYYY-MM-DD days, `b` minus `a`.
-fn days_between(a: &str, b: &str) -> Option<i64> {
+pub(crate) fn days_between(a: &str, b: &str) -> Option<i64> {
     let (a, b) = (crate::dates::parse_day(a)?, crate::dates::parse_day(b)?);
     Some(crate::dates::ordinal(b) - crate::dates::ordinal(a))
-}
-
-/// Notes as the instructions show them: plans coming up first, then the
-/// rest, newest first. `today` is the person's local day.
-pub(crate) fn prompt_block(
-    db: &Connection,
-    today: &str,
-    clock: &assist::Clock,
-) -> rusqlite::Result<String> {
-    let mut stmt = db.prepare_cached(&format!("{NOTE_SELECT} ORDER BY updated_at DESC, n DESC"))?;
-    let notes = stmt
-        .query_map([], read_note)?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
-    if notes.is_empty() {
-        return Ok(String::new());
-    }
-    let mut coming: Vec<&MemoryNote> = Vec::new();
-    let mut passed: Vec<&MemoryNote> = Vec::new();
-    let mut rest: Vec<&MemoryNote> = Vec::new();
-    for note in &notes {
-        match note.day.as_deref().and_then(|d| days_between(today, d)) {
-            Some(ahead) if ahead >= 0 => coming.push(note),
-            Some(ahead) if ahead >= -PASSED_DAYS => passed.push(note),
-            Some(_) if note.kind == "plan" => {}
-            _ => rest.push(note),
-        }
-    }
-    coming.sort_by(|a, b| a.day.cmp(&b.day));
-    let line = |n: &MemoryNote| {
-        let text = n.text.replace('\n', " ");
-        match &n.day {
-            Some(d) => format!("\n- [{}] {}: {}", n.tag, clock.date_line(d), text),
-            None if n.kind != "note" => format!("\n- [{}] ({}) {}", n.tag, n.kind, text),
-            None => format!("\n- [{}] {}", n.tag, text),
-        }
-    };
-    let mut out = String::from(
-        "\n\n# What you know about this person\nFrom what they told you. The [m…] tags are for \
-         update_memory and forget only; never write them in a reply.",
-    );
-    if !coming.is_empty() {
-        out.push_str("\n\nComing up:");
-        for n in coming.iter().take(30) {
-            out.push_str(&line(n));
-        }
-    }
-    if !passed.is_empty() {
-        out.push_str("\n\nPassed lately:");
-        for n in passed.iter().take(10) {
-            out.push_str(&line(n));
-        }
-    }
-    if !rest.is_empty() {
-        out.push_str("\n\nNotes:");
-        let mut used = 0;
-        for n in rest.iter().take(NOTES_SHOWN) {
-            used += n.text.len();
-            if used > NOTES_CHARS {
-                break;
-            }
-            out.push_str(&line(n));
-        }
-    }
-    Ok(out)
 }
 
 /// Words that point at travel, so "buses" finds the move and the trip.
@@ -390,9 +321,9 @@ const TRAVEL: &[&str] = &[
     "travel", "trip", "journey", "move", "moving", "shift", "shifting", "hotel", "stay",
 ];
 
-/// Older notes the new message touches that the instructions leave out,
-/// as one line to add to that message for the model. Empty when none.
-pub(crate) fn related(db: &Connection, text: &str, today: &str) -> rusqlite::Result<String> {
+/// A message's words for a memory search: travel words also look for a
+/// trip or a move, so "find buses" finds the move on the 30th.
+pub(crate) fn search_words(text: &str) -> String {
     let mut query = text.to_owned();
     if same::words(text)
         .iter()
@@ -400,55 +331,7 @@ pub(crate) fn related(db: &Connection, text: &str, today: &str) -> rusqlite::Res
     {
         query.push_str(" trip move moving travel journey");
     }
-    let Some(fts) = crate::fts_query(&query) else {
-        return Ok(String::new());
-    };
-    // Shown already: the newest notes without a day, and plans not long passed.
-    let shown: BTreeSet<String> = {
-        let mut stmt = db.prepare_cached(
-            "SELECT id FROM memory WHERE day IS NULL ORDER BY updated_at DESC, n DESC LIMIT ?1",
-        )?;
-        let mut set: BTreeSet<String> = stmt
-            .query_map(params![NOTES_SHOWN as i64], |r| r.get(0))?
-            .collect::<rusqlite::Result<_>>()?;
-        let mut stmt = db.prepare_cached("SELECT id, day FROM memory WHERE day IS NOT NULL")?;
-        for row in stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))? {
-            let (id, day) = row?;
-            if days_between(today, &day).is_some_and(|d| d >= -PASSED_DAYS) {
-                set.insert(id);
-            }
-        }
-        set
-    };
-    let mut stmt = db.prepare_cached(
-        "SELECT m.id, m.text, m.day FROM memory_search s JOIN memory m ON m.n = s.rowid
-          WHERE memory_search MATCH ?1 ORDER BY bm25(memory_search) LIMIT 12",
-    )?;
-    let found = stmt
-        .query_map(params![fts], |r| {
-            Ok((
-                r.get::<_, String>(0)?,
-                r.get::<_, String>(1)?,
-                r.get::<_, Option<String>>(2)?,
-            ))
-        })?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
-    let lines: Vec<String> = found
-        .into_iter()
-        .filter(|(id, ..)| !shown.contains(id))
-        .take(6)
-        .map(|(_, text, day)| match day {
-            Some(d) => format!("{d}: {}", text.replace('\n', " ")),
-            None => text.replace('\n', " "),
-        })
-        .collect();
-    if lines.is_empty() {
-        return Ok(String::new());
-    }
-    Ok(format!(
-        "\n\n[Older notes from memory that may matter here: {}]",
-        lines.join("; ")
-    ))
+    query
 }
 
 /// Whether a note holds something memory never keeps: passwords, codes,
