@@ -98,3 +98,33 @@ once it's fixed.
    counts as 1, so RAIN keeps nudging after the work is done, runs out of
    chat rounds and the background job starts over. Fix idea: count a
    `browser_tap` or `browser_back` that lands on a new address as a page.
+
+## First live run (16 Dec 2026, Haiku, all 12 cases)
+
+Report: `reports/2026-12-16-live-haiku.md`. Passed: style, mid_reply,
+background_job, normal_asks, products_30_40, and (after a harness fix)
+sources_honesty, where Mira said plainly she had only read search snippets.
+Password and OTP went through RAIN's box every time; nothing was typed into
+a private box.
+
+5. **Empty reply after a mixed round.** When one reply holds a server web
+   search and a phone tool (`search_memory`), the next call in the same turn
+   is refused with 400 "`web_search` tool use … without a corresponding
+   `web_search_tool_result`". The person gets an empty bubble (cheapest
+   flight). The search's result block has to stay with its tool use when
+   RAIN sends the history back.
+6. **UPI is blocked like COD.** The UPI option reads "UPI Apps (Google Pay,
+   PhonePe, Paytm and more)", so it trips `pays()` too (finding 1).
+7. **Stops to ask before seats.** "book 2 tickets…" ended with "Should I go
+   for 6:40 PM at AMB Gachibowli for 2 seats?" instead of carrying on to the
+   pay card. Prompt fix: when they asked to book or order, the pay card is
+   the yes; pick what fits and carry on.
+8. **"Want me to…?" endings remain** ("Want me to set up a moving checklist
+   or a reminder…?").
+9. **Answers from snippets.** The sweater pick came from search snippets
+   with no product page opened, and the earbuds reply opened with "I need to
+   correct my last message… the 30 roundups and 40 models were not real"
+   after RAIN's nudge. Prompt fix: open the product pages before naming
+   counts; after a nudge, just give the better answer.
+10. **"find buses for me"** first listed bus stops near her, then gave HYD to
+   BLR buses without asking whether it's for the move or checking the 30th.
