@@ -18,6 +18,7 @@ pub(crate) const CHANGE_ROUTINE: &str = "change_routine";
 pub(crate) const DELETE_ROUTINE: &str = "delete_routine";
 pub(crate) const REMEMBER: &str = "remember";
 pub(crate) const SEARCH_MEMORY: &str = "search_memory";
+pub(crate) const READ_ON: &str = "read_on";
 pub(crate) const ADD_TASK: &str = "add_task";
 pub(crate) const LIST_TASKS: &str = "list_tasks";
 pub(crate) const COMPLETE_TASK: &str = "complete_task";
@@ -470,6 +471,15 @@ pub(crate) fn memory_tools() -> Vec<Tool> {
                 "required": ["query"]
             }),
         ),
+        tool(
+            READ_ON,
+            "Read the rest of a tool answer that was cut, by the id in its [Cut here] note.",
+            json!({
+                "type": "object",
+                "properties": { "id": { "type": "string" } },
+                "required": ["id"]
+            }),
+        ),
     ]
 }
 
@@ -563,6 +573,7 @@ pub(crate) fn is_builtin(name: &str) -> bool {
         DELETE_ROUTINE,
         REMEMBER,
         SEARCH_MEMORY,
+        READ_ON,
         ADD_TASK,
         LIST_TASKS,
         COMPLETE_TASK,

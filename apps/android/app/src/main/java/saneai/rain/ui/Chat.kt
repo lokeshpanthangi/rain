@@ -9,7 +9,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.LinearEasing
@@ -597,9 +596,7 @@ fun ChatPane(
                     }
                 }
             }
-            itemsIndexed(shown, key = { _, line -> line.key }, contentType = { _, line -> line.role }) { r, line ->
-                val older = shown.getOrNull(r + 1)
-                val first = line.role == Role.ASSISTANT && older?.role != Role.ASSISTANT
+            itemsIndexed(shown, key = { _, line -> line.key }, contentType = { _, line -> line.role }) { _, line ->
                 Box(
                     Modifier.animateItem(
                         fadeInSpec = if (reduced) null else tween(320, easing = RainEase),
@@ -613,8 +610,6 @@ fun ChatPane(
                         Reply(
                             line = line,
                             app = app,
-                            name = name,
-                            showName = first || line.live,
                             status = if (asking != null) "Waiting for your yes" else doing ?: "$name is thinking",
                         )
                     }
@@ -830,25 +825,27 @@ private fun kindOf(item: Attachment): String {
 }
 
 /**
- * A reply: the Curl and the name, then the words. While nothing has come
- * yet the name row reads what is happening and the bubble isn't there; the
- * bubble then opens under the same row, so nothing jumps or doubles.
+ * A reply: just the words, with no name or mark above them (Nani, Dec 16).
+ * While nothing has come yet, the thinking Curl and what is happening show
+ * in the reply's place; they fold away as the words open.
  */
 @Composable
-private fun Reply(line: Line, app: RainApp, name: String, showName: Boolean, status: String) {
+private fun Reply(line: Line, app: RainApp, status: String) {
     val waiting = line.live && line.text.isEmpty()
     val reduced = LocalReducedMotion.current
     Column(Modifier.fillMaxWidth()) {
-        if (showName) {
+        AnimatedVisibility(
+            visible = waiting,
+            enter = if (reduced) EnterTransition.None else fadeIn(tween(240)),
+            exit = if (reduced) ExitTransition.None else fadeOut(tween(160)) + shrinkVertically(tween(240, easing = RainEase), shrinkTowards = Alignment.Top),
+        ) {
             Row(
                 Modifier.padding(start = 6.dp, bottom = 8.dp).height(24.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                CurlMark(22.dp, motion = if (line.live) MarkMotion.Thinking else MarkMotion.Still)
-                Crossfade(waiting, animationSpec = tween(if (reduced) 0 else 240), label = "name") { w ->
-                    if (w) Muse(status) else Text(name, color = Rain.muted, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
-                }
+                CurlMark(22.dp, motion = MarkMotion.Thinking)
+                Muse(status)
             }
         }
         AnimatedVisibility(
