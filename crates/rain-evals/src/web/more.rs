@@ -10,6 +10,7 @@ use super::{
 // --- food -------------------------------------------------------------------
 
 /// (name, slug, cuisine, rating, minutes, dishes: (name, price, veg))
+#[allow(clippy::type_complexity)]
 pub const RESTAURANTS: &[(&str, &str, &str, f32, u32, &[(&str, u32, bool)])] = &[
     (
         "Paradise Biryani",

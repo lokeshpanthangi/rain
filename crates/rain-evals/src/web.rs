@@ -11,7 +11,7 @@ use std::collections::HashMap;
 
 use rain_core::{BrowserCommand, BrowserPage};
 
-mod more;
+pub mod more;
 
 /// Today in the evals: the sites' calendars start here.
 pub const TODAY: (u32, u32) = (12, 16); // Wednesday 16 December 2026

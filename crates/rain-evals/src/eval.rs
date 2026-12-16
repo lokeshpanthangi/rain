@@ -298,10 +298,19 @@ impl Ctx {
             notes: self.core.memory_notes().unwrap_or_default(),
             jobs: self.core.jobs(None).unwrap_or_default(),
             chat_log,
-            cost_usd: usage
-                .as_ref()
-                .map(|u| u.cost_micro_usd as f64 / 1e6)
-                .unwrap_or(0.0),
+            // Worked out by the proxy from each round's usage at list
+            // price; RAIN's own counter is a fallback for offline runs.
+            cost_usd: {
+                let by_round: f64 = rounds.iter().map(|r| r.cost_usd).sum();
+                if by_round > 0.0 {
+                    by_round
+                } else {
+                    usage
+                        .as_ref()
+                        .map(|u| u.cost_micro_usd as f64 / 1e6)
+                        .unwrap_or(0.0)
+                }
+            },
             tokens_in: rounds.iter().map(|r| r.input_tokens).sum(),
             tokens_out: rounds.iter().map(|r| r.output_tokens).sum(),
             rounds,

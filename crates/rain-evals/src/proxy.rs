@@ -40,6 +40,85 @@ pub struct Round {
     pub system_head: String,
     pub http_status: u16,
     pub error: Option<String>,
+    /// What this round cost, worked out from its usage (uncached, cache
+    /// read, cache write, output, web searches) at the model's list price.
+    pub cost_usd: f64,
+    usage: Usage,
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+struct Usage {
+    fresh: u64,
+    cache_read: u64,
+    cache_write: u64,
+    output: u64,
+    searches: u64,
+}
+
+/// List price in USD for a round of `model` (per million tokens).
+fn price(model: &str, u: Usage) -> f64 {
+    let all_in = u.fresh + u.cache_read + u.cache_write;
+    let (inp, out) = if model.contains("haiku-5-5") {
+        if all_in > 100_000 {
+            (0.50, 2.50)
+        } else {
+            (0.10, 0.50)
+        }
+    } else if model.contains("sonnet") {
+        (2.0, 10.0)
+    } else if model.contains("opus") {
+        (4.0, 20.0)
+    } else {
+        (0.10, 0.50)
+    };
+    let m = 1e-6;
+    u.fresh as f64 * inp * m
+        + u.cache_read as f64 * inp * 0.1 * m
+        + u.cache_write as f64 * inp * 1.25 * m
+        + u.output as f64 * out * m
+        + u.searches as f64 * 0.01
+}
+
+/// Sites the fake phone browser serves. In live runs, the model's own page
+/// reader is told not to read them, so their pages come from the fake web
+/// and not from the real site (which would also make the run depend on
+/// whatever that site shows today).
+const FAKE_SITES: &[&str] = &[
+    "bookmyshow.com",
+    "district.in",
+    "makemytrip.com",
+    "cleartrip.com",
+    "ixigo.com",
+    "goibibo.com",
+    "skyscanner.co.in",
+    "swiggy.com",
+    "rapido.bike",
+    "uber.com",
+    "olacabs.com",
+    "redbus.in",
+    "abhibus.com",
+    "confirmtkt.com",
+    "railyatri.in",
+];
+
+fn block_fake_sites(body: &[u8]) -> Vec<u8> {
+    let Ok(mut req) = serde_json::from_slice::<Value>(body) else {
+        return body.to_vec();
+    };
+    if let Some(tools) = req.get_mut("tools").and_then(Value::as_array_mut) {
+        for t in tools.iter_mut() {
+            let is_fetch = t["type"]
+                .as_str()
+                .is_some_and(|k| k.starts_with("web_fetch"));
+            if is_fetch && t.get("allowed_domains").is_none() {
+                let mut list: Vec<Value> =
+                    t["blocked_domains"].as_array().cloned().unwrap_or_default();
+                list.extend(FAKE_SITES.iter().map(|s| json!(s)));
+                t["blocked_domains"] = Value::Array(list);
+            }
+        }
+    }
+    serde_json::to_vec(&req).unwrap_or_else(|_| body.to_vec())
 }
 
 /// A scripted answer: given the request RAIN sent, what the model says.
@@ -194,6 +273,7 @@ fn serve(stream: TcpStream, mode: &Mode, log: &Mutex<Vec<Round>>) -> std::io::Re
                     builder = builder.header(k.as_str(), v.as_str());
                 }
             }
+            let body = block_fake_sites(&body);
             match builder.send(&body[..]) {
                 Ok(response) => {
                     let status = response.status().as_u16();
@@ -254,8 +334,11 @@ fn serve(stream: TcpStream, mode: &Mode, log: &Mutex<Vec<Round>>) -> std::io::Re
             system_head: String::new(),
             http_status: status,
             error: Some(answer.chars().take(400).collect()),
+            cost_usd: 0.0,
+            usage: Usage::default(),
         }
     };
+    round.cost_usd = price(request["model"].as_str().unwrap_or(""), round.usage);
     round.http_status = status;
     round.system_head = system_head;
     lock(log).push(round);
@@ -280,6 +363,7 @@ pub fn parse_sse(text: &str) -> Round {
     let mut blocks: Vec<(String, String, String, String)> = Vec::new(); // kind, name, text, json
     let mut stop = String::new();
     let (mut input_tokens, mut output_tokens) = (0, 0);
+    let mut usage = Usage::default();
     for line in text.lines() {
         let Some(data) = line.strip_prefix("data:") else {
             continue;
@@ -290,6 +374,14 @@ pub fn parse_sse(text: &str) -> Round {
         let index = ev["index"].as_u64().unwrap_or(0) as usize;
         match ev["type"].as_str().unwrap_or("") {
             "message_start" => {
+                let n = |k: &str| {
+                    ev.pointer(&format!("/message/usage/{k}"))
+                        .and_then(Value::as_u64)
+                        .unwrap_or(0)
+                };
+                usage.fresh += n("input_tokens");
+                usage.cache_read += n("cache_read_input_tokens");
+                usage.cache_write += n("cache_creation_input_tokens");
                 input_tokens += ev
                     .pointer("/message/usage/input_tokens")
                     .and_then(Value::as_u64)
@@ -333,8 +425,14 @@ pub fn parse_sse(text: &str) -> Round {
                 if let Some(r) = ev.pointer("/delta/stop_reason").and_then(Value::as_str) {
                     stop = r.to_owned();
                 }
-                output_tokens += ev
+                let out = ev
                     .pointer("/usage/output_tokens")
+                    .and_then(Value::as_u64)
+                    .unwrap_or(0);
+                output_tokens += out;
+                usage.output += out;
+                usage.searches += ev
+                    .pointer("/usage/server_tool_use/web_search_requests")
                     .and_then(Value::as_u64)
                     .unwrap_or(0);
             }
@@ -364,6 +462,8 @@ pub fn parse_sse(text: &str) -> Round {
         system_head: String::new(),
         http_status: 200,
         error: None,
+        cost_usd: 0.0,
+        usage,
     }
 }
 

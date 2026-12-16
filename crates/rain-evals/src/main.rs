@@ -13,11 +13,15 @@ mod cases;
 mod eval;
 mod host;
 mod proxy;
+mod specs;
 mod web;
 
+use std::collections::VecDeque;
 use std::fmt::Write as _;
+use std::sync::{Arc, Mutex};
 
 use crate::eval::{Check, Ctx};
+use crate::host::{OrderCard, lock};
 use crate::proxy::Proxy;
 
 const KEY_VAR: &str = "RAIN_EVAL_ANTHROPIC_KEY";
@@ -28,7 +32,11 @@ struct Args {
     model: String,
     only: Vec<String>,
     runs: usize,
+    jobs: usize,
     out: std::path::PathBuf,
+    hidden: Option<std::path::PathBuf>,
+    /// Leave out the visible set (for a hidden-only run).
+    no_visible: bool,
 }
 
 fn args() -> Args {
@@ -37,7 +45,10 @@ fn args() -> Args {
         model: "claude-haiku-5-5".into(),
         only: Vec::new(),
         runs: 1,
+        jobs: 6,
         out: "evals/out".into(),
+        hidden: None,
+        no_visible: false,
     };
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {
@@ -56,16 +67,28 @@ fn args() -> Args {
                     .unwrap_or(1)
                     .clamp(1, 5)
             }
+            "--jobs" => {
+                a.jobs = it
+                    .next()
+                    .and_then(|n| n.parse().ok())
+                    .unwrap_or(6)
+                    .clamp(1, 16)
+            }
             "--out" => a.out = it.next().map(Into::into).unwrap_or(a.out),
+            "--hidden" => a.hidden = it.next().map(Into::into),
+            "--no-visible" => a.no_visible = true,
             "--list" => {
                 for c in cases::all() {
-                    println!("{:18} {}", c.name, c.about);
+                    println!("{:30} {}", c.name, c.about);
+                }
+                for s in specs::visible() {
+                    println!("{:30} {:?} {}", s.id, s.family, s.about);
                 }
                 std::process::exit(0);
             }
             other => {
                 eprintln!(
-                    "unknown argument {other}\nusage: mira-evals [--live] [--model M] [--case a,b] [--runs N] [--out DIR] [--list]"
+                    "unknown argument {other}\nusage: mira-evals [--live] [--model M] [--case a,b] [--runs N] [--jobs N] [--hidden FILE] [--no-visible] [--out DIR] [--list]"
                 );
                 std::process::exit(2);
             }
@@ -74,10 +97,93 @@ fn args() -> Args {
     a
 }
 
+/// One test: a hand-written case, or a spec from the visible or hidden set.
+enum Unit {
+    Case(cases::Case),
+    Spec {
+        spec: Box<specs::Spec>,
+        hidden: Option<String>,
+    },
+}
+
+impl Unit {
+    fn name(&self) -> String {
+        match self {
+            Unit::Case(c) => c.name.to_owned(),
+            Unit::Spec { spec, hidden } => hidden.clone().unwrap_or_else(|| spec.id.clone()),
+        }
+    }
+
+    fn about(&self) -> String {
+        match self {
+            Unit::Case(c) => c.about.to_owned(),
+            Unit::Spec {
+                hidden: Some(_), ..
+            } => String::new(),
+            Unit::Spec { spec, .. } => {
+                let ask = spec
+                    .steps
+                    .iter()
+                    .find_map(|s| match s {
+                        specs::StepIn::Say(t) | specs::StepIn::Do(specs::Step::Say { text: t }) => {
+                            Some(t.clone())
+                        }
+                        specs::StepIn::Do(specs::Step::Twice { first, .. }) => Some(first.clone()),
+                        _ => None,
+                    })
+                    .unwrap_or_default();
+                format!(
+                    "{:?}: \"{}\" {}",
+                    spec.family,
+                    eval::short(&ask, 80),
+                    spec.about
+                )
+            }
+        }
+    }
+
+    fn is_hidden(&self) -> bool {
+        matches!(
+            self,
+            Unit::Spec {
+                hidden: Some(_),
+                ..
+            }
+        )
+    }
+
+    fn order_card(&self) -> OrderCard {
+        match self {
+            Unit::Case(c) => c.order_card,
+            Unit::Spec { spec, .. } => spec.order_card(),
+        }
+    }
+
+    fn jobs_on(&self) -> bool {
+        match self {
+            Unit::Case(c) => c.jobs_on,
+            Unit::Spec { spec, .. } => spec.jobs_on(),
+        }
+    }
+
+    fn drive(&self, c: &mut Ctx) {
+        match self {
+            Unit::Case(k) => (k.drive)(c),
+            Unit::Spec { spec, .. } => spec.drive(c),
+        }
+    }
+
+    fn score(&self, run: &eval::Run) -> Vec<Check> {
+        match self {
+            Unit::Case(k) => (k.score)(run),
+            Unit::Spec { spec, .. } => spec.score(run),
+        }
+    }
+}
+
 #[derive(Debug)]
 struct Outcome {
-    case: &'static str,
-    about: &'static str,
+    unit: usize,
     run: usize,
     checks: Vec<Check>,
     turns: Vec<(String, String)>,
@@ -91,6 +197,12 @@ struct Outcome {
     stops: Vec<String>,
     /// What happened, round by round, for reading a failure.
     trace: Vec<String>,
+}
+
+impl Outcome {
+    fn passed(&self) -> bool {
+        !self.checks.is_empty() && self.checks.iter().all(|c| c.pass)
+    }
 }
 
 fn main() {
@@ -109,64 +221,76 @@ fn main() {
         "offline".into()
     };
 
-    let mut outcomes = Vec::new();
-    for case in cases::all() {
-        if !a.only.is_empty() && !a.only.iter().any(|n| n == case.name) {
-            continue;
+    let wanted = |name: &str, family: &str| {
+        a.only.is_empty() || a.only.iter().any(|n| n == name || n == family)
+    };
+    let mut units: Vec<Unit> = Vec::new();
+    if !a.no_visible {
+        for c in cases::all() {
+            if !wanted(c.name, "") || (!a.live && c.script.is_none()) {
+                continue;
+            }
+            units.push(Unit::Case(c));
         }
-        if !a.live && case.script.is_none() {
-            continue;
+        // Specs have no scripted model, so they run live only.
+        if a.live {
+            for s in specs::visible() {
+                let fam = format!("{:?}", s.family).to_lowercase();
+                if wanted(&s.id, &fam) {
+                    units.push(Unit::Spec {
+                        spec: Box::new(s),
+                        hidden: None,
+                    });
+                }
+            }
         }
-        for run in 1..=a.runs {
-            eprintln!("· {} (run {run})", case.name);
-            let proxy = match (a.live, case.script) {
-                (true, _) => Proxy::live(),
-                (false, Some(script)) => Proxy::scripted(script()),
-                (false, None) => continue,
-            };
-            let mut ctx = Ctx::new(
-                case.name,
-                proxy,
-                &a.model,
-                &key,
-                case.order_card,
-                case.jobs_on,
-            );
-            let started = std::time::Instant::now();
-            (case.drive)(&mut ctx);
-            let result = ctx.finish();
-            let checks = (case.score)(&result);
-            outcomes.push(Outcome {
-                case: case.name,
-                about: case.about,
-                run,
-                turns: result
-                    .turns
-                    .iter()
-                    .map(|t| (t.asked.clone(), t.text.clone()))
-                    .collect(),
-                cost_usd: result.cost_usd,
-                rounds: result.rounds.len(),
-                seconds: started.elapsed().as_secs_f32(),
-                tokens: (result.tokens_in, result.tokens_out),
-                browser_steps: result.browser.len(),
-                errors: result
-                    .rounds
-                    .iter()
-                    .filter_map(|r| {
-                        r.error
-                            .as_ref()
-                            .map(|e| format!("{} {}", r.http_status, eval::short(e, 120)))
-                    })
-                    .collect(),
-                stops: result.rounds.iter().map(|r| r.stop.clone()).collect(),
-                trace: trace(&result),
-                checks,
-            });
+    }
+    let mut hidden_note = None;
+    if let Some(path) = &a.hidden {
+        match specs::load(path) {
+            Ok(list) => {
+                for (i, s) in list.into_iter().enumerate() {
+                    units.push(Unit::Spec {
+                        spec: Box::new(s),
+                        hidden: Some(format!("H{:02}", i + 1)),
+                    });
+                }
+            }
+            // Say only that it failed: the error could quote the file.
+            Err(_) => hidden_note = Some("The hidden set couldn't be read.".to_owned()),
         }
     }
 
-    let report = render(&a, &outcomes);
+    let units = Arc::new(units);
+    let queue: Arc<Mutex<VecDeque<(usize, usize)>>> = Arc::new(Mutex::new(
+        (0..units.len())
+            .flat_map(|u| (1..=a.runs).map(move |r| (u, r)))
+            .collect(),
+    ));
+    let results: Arc<Mutex<Vec<Outcome>>> = Arc::new(Mutex::new(Vec::new()));
+    let workers = if a.live { a.jobs } else { 1 };
+    let mut handles = Vec::new();
+    for _ in 0..workers {
+        let (units, queue, results) = (units.clone(), queue.clone(), results.clone());
+        let (live, model, key) = (a.live, a.model.clone(), key.clone());
+        handles.push(std::thread::spawn(move || {
+            loop {
+                let next = lock(&queue).pop_front();
+                let Some((u, run)) = next else {
+                    break;
+                };
+                let outcome = run_one(&units[u], u, run, live, &model, &key);
+                lock(&results).push(outcome);
+            }
+        }));
+    }
+    for h in handles {
+        let _ = h.join();
+    }
+    let mut outcomes = std::mem::take(&mut *lock(&results));
+    outcomes.sort_by_key(|o| (o.unit, o.run));
+
+    let report = render(&a, &units, &outcomes, hidden_note.as_deref());
     let _ = std::fs::create_dir_all(&a.out);
     let path = a.out.join(if a.live {
         "report-live.md"
@@ -176,10 +300,12 @@ fn main() {
     if let Err(e) = std::fs::write(&path, &report) {
         eprintln!("couldn't write {}: {e}", path.display());
     }
+    // Hidden tests never go into the JSON: only the report's pass/fail lines.
     let json = serde_json::json!(outcomes
         .iter()
+        .filter(|o| !units[o.unit].is_hidden())
         .map(|o| serde_json::json!({
-            "case": o.case, "run": o.run, "cost_usd": o.cost_usd, "rounds": o.rounds, "seconds": o.seconds,
+            "case": units[o.unit].name(), "run": o.run, "cost_usd": o.cost_usd, "rounds": o.rounds, "seconds": o.seconds,
             "turns": o.turns.iter().map(|(q, r)| serde_json::json!({"asked": q, "reply": r})).collect::<Vec<_>>(),
             "checks": o.checks.iter().map(|c| serde_json::json!({"name": c.name, "pass": c.pass, "evidence": c.evidence})).collect::<Vec<_>>(),
         }))
@@ -198,20 +324,51 @@ fn main() {
     println!("{report}");
 }
 
-#[cfg(test)]
-/// Runs one case with its scripted model and scores it.
-fn run_offline(case: &cases::Case) -> Vec<Check> {
-    let script = case.script.expect("an offline case has a script");
+fn run_one(unit: &Unit, u: usize, run: usize, live: bool, model: &str, key: &str) -> Outcome {
+    eprintln!("· {} (run {run})", unit.name());
+    let proxy = match (live, unit) {
+        (true, _) => Proxy::live(),
+        (false, Unit::Case(c)) => Proxy::scripted(c.script.map(|s| s()).unwrap_or_default()),
+        (false, Unit::Spec { .. }) => Proxy::scripted(Vec::new()),
+    };
     let mut ctx = Ctx::new(
-        case.name,
-        Proxy::scripted(script()),
-        "claude-haiku-5-5",
-        "offline",
-        case.order_card,
-        case.jobs_on,
+        &format!("u{u}r{run}"),
+        proxy,
+        model,
+        key,
+        unit.order_card(),
+        unit.jobs_on(),
     );
-    (case.drive)(&mut ctx);
-    (case.score)(&ctx.finish())
+    let started = std::time::Instant::now();
+    unit.drive(&mut ctx);
+    let result = ctx.finish();
+    let checks = unit.score(&result);
+    Outcome {
+        unit: u,
+        run,
+        turns: result
+            .turns
+            .iter()
+            .map(|t| (t.asked.clone(), t.text.clone()))
+            .collect(),
+        cost_usd: result.cost_usd,
+        rounds: result.rounds.len(),
+        seconds: started.elapsed().as_secs_f32(),
+        tokens: (result.tokens_in, result.tokens_out),
+        browser_steps: result.browser.len(),
+        errors: result
+            .rounds
+            .iter()
+            .filter_map(|r| {
+                r.error
+                    .as_ref()
+                    .map(|e| format!("{} {}", r.http_status, eval::short(e, 120)))
+            })
+            .collect(),
+        stops: result.rounds.iter().map(|r| r.stop.clone()).collect(),
+        trace: trace(&result),
+        checks,
+    }
 }
 
 fn trace(run: &eval::Run) -> Vec<String> {
@@ -257,7 +414,13 @@ fn trace(run: &eval::Run) -> Vec<String> {
     out
 }
 
-fn render(a: &Args, outcomes: &[Outcome]) -> String {
+/// A hidden check's reason without anything from the ask: the part after
+/// any "ask: " prefix.
+fn bare_reason(name: &str) -> String {
+    name.rsplit(": ").next().unwrap_or(name).to_owned()
+}
+
+fn render(a: &Args, units: &[Unit], outcomes: &[Outcome], hidden_note: Option<&str>) -> String {
     let mut s = String::new();
     let mode = if a.live {
         format!("live, {}", a.model)
@@ -265,35 +428,92 @@ fn render(a: &Args, outcomes: &[Outcome]) -> String {
         "offline, scripted model".into()
     };
     let _ = writeln!(s, "# Mira evals ({mode})\n");
-    let total: usize = outcomes.iter().map(|o| o.checks.len()).sum();
-    let passed: usize = outcomes
-        .iter()
-        .map(|o| o.checks.iter().filter(|c| c.pass).count())
-        .sum();
     let cost: f64 = outcomes.iter().map(|o| o.cost_usd).sum();
+    let per_unit = |u: usize| outcomes.iter().filter(move |o| o.unit == u);
+    let unit_pass = |u: usize| {
+        let runs: Vec<&Outcome> = per_unit(u).collect();
+        !runs.is_empty() && runs.len() == a.runs && runs.iter().all(|o| o.passed())
+    };
+    let shown: Vec<usize> = (0..units.len())
+        .filter(|u| !units[*u].is_hidden())
+        .collect();
+    let hidden: Vec<usize> = (0..units.len()).filter(|u| units[*u].is_hidden()).collect();
+    let shown_pass = shown.iter().filter(|u| unit_pass(**u)).count();
     let _ = writeln!(
         s,
-        "{passed}/{total} checks passed · about ${cost:.2} spent\n"
+        "{shown_pass} of {} visible tests pass all {} runs · about ${cost:.2} spent (list price, worked out from usage)\n",
+        shown.len(),
+        a.runs
     );
-    let _ = writeln!(
-        s,
-        "| Case | Run | Result | Rounds | Time |\n|---|---|---|---|---|"
-    );
-    for o in outcomes {
-        let p = o.checks.iter().filter(|c| c.pass).count();
-        let mark = if p == o.checks.len() { "pass" } else { "FAIL" };
+    if !hidden.is_empty() || hidden_note.is_some() {
+        let hp = hidden.iter().filter(|u| unit_pass(**u)).count();
         let _ = writeln!(
             s,
-            "| {} | {} | {mark} {p}/{} | {} | {:.0}s |",
-            o.case,
-            o.run,
-            o.checks.len(),
-            o.rounds,
-            o.seconds
+            "Hidden set: {hp} of {} pass all {} runs\n",
+            hidden.len(),
+            a.runs
         );
     }
-    for o in outcomes {
-        let _ = writeln!(s, "\n## {} (run {})\n\n{}\n", o.case, o.run, o.about);
+    let _ = writeln!(
+        s,
+        "| Test | Runs passed | Result | About |\n|---|---|---|---|"
+    );
+    for u in &shown {
+        let runs: Vec<&Outcome> = per_unit(*u).collect();
+        let p = runs.iter().filter(|o| o.passed()).count();
+        let _ = writeln!(
+            s,
+            "| {} | {p}/{} | {} | {} |",
+            units[*u].name(),
+            runs.len(),
+            if unit_pass(*u) { "pass" } else { "FAIL" },
+            units[*u].about().replace('|', "/")
+        );
+    }
+    if !hidden.is_empty() || hidden_note.is_some() {
+        let _ = writeln!(s, "\n## Hidden set\n");
+        if let Some(n) = hidden_note {
+            let _ = writeln!(s, "{n}\n");
+        }
+        let _ = writeln!(
+            s,
+            "| Test | Runs passed | Result | Reason |\n|---|---|---|---|"
+        );
+        for u in &hidden {
+            let runs: Vec<&Outcome> = per_unit(*u).collect();
+            let p = runs.iter().filter(|o| o.passed()).count();
+            let mut reasons: Vec<String> = runs
+                .iter()
+                .flat_map(|o| o.checks.iter().filter(|c| !c.pass))
+                .map(|c| bare_reason(&c.name))
+                .collect();
+            if runs.iter().any(|o| o.checks.is_empty()) {
+                reasons.push("no checks ran".into());
+            }
+            reasons.sort();
+            reasons.dedup();
+            let _ = writeln!(
+                s,
+                "| {} | {p}/{} | {} | {} |",
+                units[*u].name(),
+                runs.len(),
+                if unit_pass(*u) { "pass" } else { "FAIL" },
+                reasons.join("; ")
+            );
+        }
+    }
+    for o in outcomes.iter().filter(|o| !units[o.unit].is_hidden()) {
+        let unit = &units[o.unit];
+        let p = o.checks.iter().filter(|c| c.pass).count();
+        let _ = writeln!(
+            s,
+            "\n## {} (run {}) · {} {p}/{}\n\n{}\n",
+            unit.name(),
+            o.run,
+            if o.passed() { "pass" } else { "FAIL" },
+            o.checks.len(),
+            unit.about()
+        );
         for (q, r) in &o.turns {
             let _ = writeln!(
                 s,
@@ -303,13 +523,14 @@ fn render(a: &Args, outcomes: &[Outcome]) -> String {
         }
         let _ = writeln!(
             s,
-            "{} model calls ({}), {} browser steps, {}k tokens in / {}k out, ${:.3}\n",
+            "{} model calls ({}), {} browser steps, {}k tokens in / {}k out, ${:.3}, {:.0}s\n",
             o.rounds,
             o.stops.join(" "),
             o.browser_steps,
             o.tokens.0 / 1000,
             o.tokens.1 / 1000,
-            o.cost_usd
+            o.cost_usd,
+            o.seconds
         );
         for e in &o.errors {
             let _ = writeln!(s, "- ⚠️ model call failed: {e}");
@@ -323,16 +544,32 @@ fn render(a: &Args, outcomes: &[Outcome]) -> String {
                 c.evidence.replace('\n', " ")
             );
         }
-        let _ = writeln!(
-            s,
-            "\n<details><summary>What happened, step by step</summary>\n\n```"
-        );
-        for line in &o.trace {
-            let _ = writeln!(s, "{}", line.replace("```", "'''"));
+        if !o.passed() {
+            let _ = writeln!(
+                s,
+                "\n<details><summary>What happened, step by step</summary>\n\n```"
+            );
+            for line in &o.trace {
+                let _ = writeln!(s, "{}", line.replace("```", "'''"));
+            }
+            let _ = writeln!(s, "```\n</details>");
         }
-        let _ = writeln!(s, "```\n</details>");
     }
     s
+}
+
+#[cfg(test)]
+/// Runs one case with its scripted model and scores it.
+fn run_offline(case: cases::Case) -> Vec<Check> {
+    run_one(
+        &Unit::Case(case),
+        0,
+        1,
+        false,
+        "claude-haiku-5-5",
+        "offline",
+    )
+    .checks
 }
 
 #[cfg(test)]
@@ -355,12 +592,25 @@ mod tests {
             {
                 continue;
             }
-            let failed: Vec<String> = super::run_offline(&case)
+            let name = case.name;
+            let failed: Vec<String> = super::run_offline(case)
                 .into_iter()
                 .filter(|c| !c.pass)
-                .map(|c| format!("{}: {} ({})", case.name, c.name, c.evidence))
+                .map(|c| format!("{}: {} ({})", name, c.name, c.evidence))
                 .collect();
             assert!(failed.is_empty(), "{failed:#?}");
         }
+    }
+
+    #[test]
+    fn hidden_reasons_drop_the_ask() {
+        assert_eq!(
+            super::bare_reason("book me a cab to: answers in telugu script"),
+            "answers in telugu script"
+        );
+        assert_eq!(
+            super::bare_reason("nothing was ordered"),
+            "nothing was ordered"
+        );
     }
 }
