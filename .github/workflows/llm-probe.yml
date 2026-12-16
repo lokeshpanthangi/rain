@@ -1,0 +1,17 @@
+name: LLM probe
+# A one-off check of how the model service wants mixed tool replies sent back.
+on:
+  push:
+    branches: [llm-probe]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probe
+        env:
+          KEY: ${{ secrets.RAIN_EVAL_ANTHROPIC_KEY || secrets.ANTHROPIC_API_KEY }}
+        run: python3 probe/probe.py
