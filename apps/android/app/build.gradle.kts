@@ -30,7 +30,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = (System.getenv("RAIN_VERSION_CODE") ?: "1").toInt()
-        versionName = "1.0.6-beta" // One new number for every release to saneai.in (Nani, Dec 16). The release report names it.
+        versionName = "1.0.5-beta" // One new number for every release to saneai.in (Nani, Dec 16). The release report names it.
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders["googleScheme"] = googleScheme
         ndk {
