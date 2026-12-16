@@ -30,15 +30,13 @@ class MapProbe {
                 """"on_roads":true,"meters":3200,"minutes":10,"made_at":0}""",
         )
         val folder = File(compose.activity.filesDir, "shots").apply { mkdirs() }
-        var n = 0
-        for (h in listOf("#gl1", "", "#gl1", "", "#gl1")) {
-            Maps.hash = h
-            Maps.drawn.value = ""
-            Maps.open(app)
-            compose.waitUntil(20_000) { compose.onAllNodesWithText("Start in Google Maps").fetchSemanticsNodes().isNotEmpty() }
-            runCatching { compose.waitUntil(60_000) { Maps.drawn.value.startsWith("drawn") || Maps.drawn.value.startsWith("error") } }
-            Thread.sleep(4000)
-            for (round in 0..1) { if (round == 1) Thread.sleep(10_000)
+        Maps.hash = ""
+        Maps.drawn.value = ""
+        Maps.open(app)
+        compose.waitUntil(20_000) { compose.onAllNodesWithText("Start in Google Maps").fetchSemanticsNodes().isNotEmpty() }
+        runCatching { compose.waitUntil(60_000) { Maps.drawn.value.startsWith("drawn") || Maps.drawn.value.startsWith("error") } }
+        Thread.sleep(4000)
+        fun shot(step: String) {
             val spot = IntArray(2)
             var w = 0
             var hh = 0
@@ -48,11 +46,30 @@ class MapProbe {
             if (image != null && w > 0) for (i in 0 until 40) for (j in 0 until 30) {
                 set.add(image.getPixel((spot[0] + w * (i + 0.5) / 40).toInt().coerceIn(0, image.width - 1), (spot[1] + hh * 0.7 * (j + 0.5) / 30).toInt().coerceIn(0, image.height - 1)))
             }
-            image?.let { img -> File(folder, "probe$n${h.ifEmpty { "#plain" }.drop(1)}r$round.png").outputStream().use { img.compress(Bitmap.CompressFormat.PNG, 100, it) } }
-            Log.i("RAIN-PROBE", "open=$n round=$round hash='$h' drawn='${Maps.drawn.value}' colors=${set.size}") }
-            n++
-            Maps.showing.value = false
-            Thread.sleep(2000)
+            image?.let { img -> File(folder, "probe-$step.png").outputStream().use { img.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+            Log.i("RAIN-PROBE", "step=$step drawn='${Maps.drawn.value}' colors=${set.size}")
         }
+        fun js(code: String) { instrumentation.runOnMainSync { Maps.web?.get()?.evaluateJavascript(code, null) }; Thread.sleep(3000) }
+        fun view(f: (android.webkit.WebView) -> Unit) { instrumentation.runOnMainSync { Maps.web?.get()?.let(f) }; Thread.sleep(3000) }
+        shot("0-first")
+        js("map.triggerRepaint()"); shot("1-repaint")
+        js("map.jumpTo({zoom: map.getZoom() + 0.01})"); shot("2-move")
+        js("map.resize()"); shot("3-resize")
+        js("document.getElementById('map').style.bottom = '1px'; map.resize()"); shot("4-boxsize")
+        view { it.invalidate() }; shot("5-invalidate")
+        view { it.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null) }; shot("6-hwlayer")
+        view { it.setLayerType(android.view.View.LAYER_TYPE_NONE, null) }; shot("7-nolayer")
+        view { it.visibility = android.view.View.INVISIBLE }; view { it.visibility = android.view.View.VISIBLE }; shot("8-hideshow")
+        js("(function(){const c=map.getCanvas(); c.style.display='none'; c.offsetHeight; c.style.display='';})()"); shot("9-canvasshow")
+        Maps.drawn.value = ""
+        view { it.reload() }
+        runCatching { compose.waitUntil(60_000) { Maps.drawn.value.startsWith("drawn") } }
+        Thread.sleep(4000); shot("10-reload")
+        Maps.showing.value = false
+        Thread.sleep(2000)
+        Maps.drawn.value = ""
+        Maps.open(app)
+        runCatching { compose.waitUntil(60_000) { Maps.drawn.value.startsWith("drawn") } }
+        Thread.sleep(4000); shot("11-reopen")
     }
 }
