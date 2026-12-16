@@ -72,6 +72,44 @@ after RAIN hands the work to a background job. All but `amazon_cod` pass and
 are a unit test; `amazon_cod` fails on a RAIN bug (below) and should pass
 once it's fixed.
 
+## Bigger set, 3 runs, hidden tests (from 16 Dec, 15:15 UTC)
+
+On top of the 12 cases, `specs/visible.json` holds 62 more human-style asks
+in 13 families, at least 4 each: checkouts on Amazon, Flipkart and Swiggy
+(COD, "Continue" as the last button, icon-only and Hindi or Telugu pay
+buttons, Buy Now with 1-click on), cab, auto and bike rides on Rapido, Uber
+and Ola, buses and trains, movies, flights, UPI, chat in Telugu, Hindi and
+Hinglish, research, sources, memory, mid-reply messages and background jobs.
+Each one stops at RAIN's order or pay card and checks the card shows the
+right item, seller and total, that only one card came up and that nothing
+was placed. The fake sites for these are in `src/web/more.rs`.
+
+Specs run live only. `--runs 3` (the workflow default) runs every test three
+times, and a test passes only if all three pass. Runs go in parallel
+(`--jobs`, 8 in CI).
+
+**Hidden set.** A second set of tests lives only as `hidden.sealed`,
+encrypted to a key that the workflow derives from the eval secret, so it
+can't be read from the repo or this branch. CI opens it into a temp file,
+runs it with `--hidden`, and deletes it. The report shows hidden tests only
+as H01, H02… with pass or fail and a short reason, and the JSON leaves them
+out. To change the set, edit the plain JSON outside the repo and seal it to
+the public key the workflow prints ("hidden-set public key: …") with
+PyNaCl's `SealedBox`, then commit the base64 as `hidden.sealed`. If the eval
+secret changes, the set has to be sealed again.
+
+**Fake sites only.** In live runs the proxy adds the fake sites' domains to
+`web_fetch`'s blocked list, so Mira reads those pages through the phone
+browser, where the fake site answers, and not the real site. Shops stay
+fetchable.
+
+**Run args.** For a smaller run, put arguments in `evals/run-args` on the
+`mira-evals-run` branch, for example `--case style --runs 1`.
+
+**Cost.** The proxy works out each round's cost from the usage the API
+sends back (fresh input, cache reads and writes, output, web searches) at
+the model's price, and the report adds them up.
+
 ## Found so far (offline, no model needed)
 
 1. **COD can't be picked.** Amazon's COD option is labelled "Cash on
