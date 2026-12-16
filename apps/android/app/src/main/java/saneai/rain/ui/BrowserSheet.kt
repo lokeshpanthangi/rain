@@ -335,7 +335,7 @@ private fun Strip(onClick: (() -> Unit)? = null, content: @Composable androidx.c
 
 
 @Composable
-private fun RoundIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+internal fun RoundIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
     Box(
         Modifier
             .size(40.dp)

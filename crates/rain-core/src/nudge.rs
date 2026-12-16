@@ -87,6 +87,22 @@ fn is_quiet(now: i64, from: i64, to: i64) -> bool {
     }
 }
 
+/// Whether `at` falls in the person's quiet hours.
+pub(crate) fn quiet_now(
+    core: &RainCore,
+    clock: &crate::assist::Clock,
+    at: i64,
+) -> Result<bool, RainError> {
+    let settings = core.nudge_settings()?;
+    let local_minute = (at + i64::from(clock.offset_minutes) * 60).rem_euclid(86_400) / 60;
+    Ok(
+        match (minutes(&settings.quiet_from), minutes(&settings.quiet_to)) {
+            (Some(from), Some(to)) => is_quiet(local_minute, from, to),
+            _ => false,
+        },
+    )
+}
+
 fn ago(secs: i64) -> String {
     let mins = secs / 60;
     match mins {

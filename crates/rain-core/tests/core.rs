@@ -698,8 +698,8 @@ fn data_survives_reopening_the_file() {
 // --- tools: web and connections ---------------------------------------------------
 
 use rain_core::{
-    BrowserCommand, BrowserPage, CodeResult, CodeRun, ConnectionStatus, SpendPeriod, TextMessage,
-    ToolApproval, ToolHost,
+    BrowserCommand, BrowserPage, CodeResult, CodeRun, ConnectionStatus, GeoPoint, SpendPeriod,
+    TextMessage, ToolApproval, ToolHost,
 };
 
 /// Serves one canned response per connection, in order, and hands back the
@@ -756,6 +756,9 @@ struct Host {
     page: Option<String>,
     browsed: Mutex<Vec<BrowserCommand>>,
     alarms: Mutex<Vec<(u8, u8, String)>>,
+    /// Where the phone is, when the test gives it.
+    here: Option<GeoPoint>,
+    routes_shown: Mutex<u32>,
 }
 
 impl ToolHost for Host {
@@ -803,6 +806,12 @@ impl ToolHost for Host {
     }
     fn has_browser(&self) -> bool {
         self.page.is_some()
+    }
+    fn location(&self) -> Option<GeoPoint> {
+        self.here
+    }
+    fn route_ready(&self) {
+        *self.routes_shown.lock().expect("lock") += 1;
     }
     fn browser(&self, command: BrowserCommand) -> BrowserPage {
         self.browsed.lock().expect("lock").push(command);
@@ -2798,4 +2807,135 @@ fn mira_changes_pauses_and_deletes_routines_instead_of_adding_twins() {
         "Delete a routine"
     );
     assert!(core.routines().expect("list").is_empty());
+}
+
+#[test]
+fn mira_plans_a_route_through_errands_and_nudges_near_a_place_once_a_day() {
+    let (core, _dir) = core();
+    core.set_clock("Asia/Kolkata".into(), 330);
+    // No quiet hours, so the test runs at any time of day.
+    core.set_setting("nudge.quiet_from".into(), "00:00".into())
+        .expect("set");
+    core.set_setting("nudge.quiet_to".into(), "00:00".into())
+        .expect("set");
+    let host = Arc::new(Host {
+        here: Some(GeoPoint {
+            lat: 17.3850,
+            lon: 78.4867,
+        }),
+        ..Host::default()
+    });
+
+    let told = one_tool_turn(
+        &core,
+        &host,
+        "add_task",
+        r#"{"title":"Buy groceries","place":"supermarket"}"#,
+    );
+    assert!(told.contains("Added"), "{told}");
+    let task = core.tasks(false).expect("tasks").remove(0);
+    let listed = one_tool_turn(&core, &host, "list_tasks", "{}");
+    assert!(listed.contains("(place: supermarket)"), "{listed}");
+
+    let shops = r#"{"elements":[
+        {"type":"node","lat":17.4021,"lon":78.4842,"tags":{"name":"More","shop":"supermarket"}},
+        {"type":"node","lat":17.3700,"lon":78.5000,"tags":{"name":"Far Mart","shop":"supermarket"}}]}"#;
+    let gyms = r#"{"elements":[{"type":"node","lat":17.3900,"lon":78.4900,"tags":{"name":"Iron Gym","leisure":"fitness_centre"}}]}"#;
+    let road = r#"{"code":"Ok","routes":[{"distance":3200.0,"duration":600.0,
+        "geometry":{"coordinates":[[78.4867,17.385],[78.49,17.39],[78.4842,17.4021]]}}]}"#;
+    let (map, map_server) = serve_many(vec![
+        ("200 OK", "application/json", gyms.into()),
+        ("200 OK", "application/json", shops.into()),
+        ("200 OK", "application/json", road.into()),
+        ("200 OK", "application/json", road.into()),
+    ]);
+    core.set_setting("map.overpass_url".into(), format!("{map}/overpass"))
+        .expect("set");
+    core.set_setting("map.router_url".into(), map.clone())
+        .expect("set");
+    let told = one_tool_turn(
+        &core,
+        &host,
+        "plan_route",
+        &format!(
+            r#"{{"stops":[{{"place":"gym"}},{{"place":"groceries","task_id":"{}"}}],"end":"none"}}"#,
+            task.id
+        ),
+    );
+    assert!(told.contains("Route ready on the map"), "{told}");
+    assert!(told.contains("Iron Gym") && told.contains("More"), "{told}");
+    assert!(!told.contains("Far Mart"), "the nearer shop wins: {told}");
+    assert_eq!(*host.routes_shown.lock().expect("lock"), 1);
+    let plan = core.route().expect("route").expect("a route");
+    assert!(plan.on_roads);
+    assert_eq!(plan.meters, 3200);
+    assert_eq!(plan.minutes, 10);
+    assert_eq!(plan.stops.len(), 2);
+    // Gym first: it is on the way to the shop.
+    assert_eq!(plan.stops[0].name, "Iron Gym");
+    assert_eq!(
+        plan.stops[1].task_title.as_deref(),
+        Some("Buy groceries"),
+        "{told}"
+    );
+
+    // "Only groceries now": a tap drops the gym.
+    let plan = core.drop_route_stop(0).expect("drop").expect("a route");
+    assert_eq!(plan.stops.len(), 1);
+    assert_eq!(plan.stops[0].name, "More");
+    let asked = map_server.join().expect("server");
+    // The kind of place and points go online; the to-do's title never does.
+    assert!(
+        asked
+            .iter()
+            .all(|r| !r.contains("groceries") && !r.contains("Buy"))
+    );
+    assert!(asked[0].contains("fitness_centre"));
+    assert!(asked[1].contains("supermarket"));
+    assert!(asked[0].contains("RAIN/"));
+
+    // The phone watches the places the to-do needs.
+    let (map, map_server) = serve_many(vec![("200 OK", "application/json", shops.into())]);
+    core.set_setting("map.overpass_url".into(), format!("{map}/overpass"))
+        .expect("set");
+    let here = GeoPoint {
+        lat: 17.3850,
+        lon: 78.4867,
+    };
+    let fences = core.place_fences(here).expect("fences");
+    map_server.join().expect("server");
+    assert_eq!(fences.len(), 2);
+    assert_eq!(fences[0].task_title, "Buy groceries");
+    // A second look uses the places it already found, with no request.
+    assert_eq!(core.place_fences(here).expect("fences").len(), 2);
+
+    let near = fences
+        .iter()
+        .find(|f| f.place_name == "More")
+        .expect("More");
+    assert_eq!(
+        core.fence_entered(near.id.clone()).expect("enter"),
+        None,
+        "off until turned on"
+    );
+    core.set_setting(rain_core::PLACE_NUDGES.into(), "on".into())
+        .expect("set");
+    let nudge = core
+        .fence_entered(near.id.clone())
+        .expect("enter")
+        .expect("a nudge");
+    assert_eq!(
+        nudge,
+        "More is about 200 m away, and \"Buy groceries\" is on your list."
+    );
+    assert_eq!(
+        core.fence_entered(near.id.clone()).expect("enter"),
+        None,
+        "once a day"
+    );
+    core.set_task_done(task.id.clone(), true).expect("done");
+    assert!(
+        core.place_fences(here).expect("fences").is_empty(),
+        "done to-dos aren't watched"
+    );
 }

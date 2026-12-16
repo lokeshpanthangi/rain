@@ -21,6 +21,12 @@
          The download on saneai.in doesn't ask for them, so Play Protect lets it install. -->
     <!-- The phone's calendar for the day brief, only after the person turns it on. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <!-- Where the phone is, for routes on the map, only while RAIN is open. Asked in setup. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- Nudges near a place a to-do needs, with RAIN closed: asked only when the person turns
+         those nudges on. Android watches a few circles round the places; RAIN isn't running. -->
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
 
     <!-- The phone's own speech recogniser and voice, for talking and reading aloud. -->
     <queries>
@@ -51,6 +57,11 @@
                 <action android:name="android.intent.action.DOWNLOAD_COMPLETE" />
             </intent-filter>
         </receiver>
+
+        <!-- The phone came near a place an open to-do needs. -->
+        <receiver
+            android:name=".FenceReceiver"
+            android:exported="false" />
 
         <activity
             android:name=".MainActivity"

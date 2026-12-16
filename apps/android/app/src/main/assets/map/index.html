@@ -1,0 +1,59 @@
+<!doctype html>
+<html><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="maplibre-gl.css">
+<style>
+  html,body,#map{margin:0;height:100%;background:#e9ebe6}
+  .stop{width:30px;height:30px;border-radius:50%;background:#9fd36a;border:3px solid #fff;color:#161814;
+        font:700 14px/24px sans-serif;text-align:center;box-shadow:0 1px 4px rgba(22,24,20,.35)}
+  .home{background:#161814;color:#fff;font-size:12px}
+  .me{width:16px;height:16px;border-radius:50%;background:#161814;border:3px solid #fff;box-shadow:0 0 0 6px rgba(22,24,20,.12)}
+  .maplibregl-popup-content{font:14px sans-serif;color:#161814;border-radius:14px;padding:10px 14px}
+  .maplibregl-ctrl-attrib a{color:#44701c}
+</style>
+</head><body>
+<div id="map"></div>
+<script src="maplibre-gl.js"></script>
+<script>
+  // RAIN's map. The app hands it the route as JSON through show(); nothing
+  // about the person's to-dos goes to the map servers, only tile requests.
+  const map = new maplibregl.Map({container: "map", style: "style.json", center: [78.48, 17.39], zoom: 11,
+    attributionControl: {compact: true}, pitchWithRotate: false, dragRotate: false});
+  let markers = [], ready = false, pending = null;
+  const empty = {type: "Feature", geometry: {type: "LineString", coordinates: []}};
+  map.on("load", () => {
+    map.addSource("route", {type: "geojson", data: empty});
+    map.addLayer({id: "route-casing", type: "line", source: "route", layout: {"line-cap": "round", "line-join": "round"},
+      paint: {"line-color": "#44701c", "line-width": 9}});
+    map.addLayer({id: "route", type: "line", source: "route", layout: {"line-cap": "round", "line-join": "round"},
+      paint: {"line-color": "#9fd36a", "line-width": 6}});
+    ready = true;
+    if (pending) show(pending);
+  });
+  function mark(lon, lat, cls, text, label, popup) {
+    const el = document.createElement("div");
+    el.className = cls; el.textContent = text || ""; el.setAttribute("aria-label", label);
+    const m = new maplibregl.Marker({element: el}).setLngLat([lon, lat]);
+    if (popup) m.setPopup(new maplibregl.Popup({offset: 18, closeButton: false}).setText(popup));
+    m.addTo(map); markers.push(m);
+  }
+  function show(plan) {
+    if (!ready) { pending = plan; return; }
+    markers.forEach(m => m.remove()); markers = [];
+    if (!plan) { map.getSource("route").setData(empty); return; }
+    const line = plan.line.map(p => [p.lon, p.lat]);
+    map.getSource("route").setData({type: "Feature", geometry: {type: "LineString", coordinates: line}});
+    map.setPaintProperty("route", "line-dasharray", plan.onRoads ? null : [1.2, 1.2]);
+    mark(plan.start.lon, plan.start.lat, "me", "", "You are here");
+    if (plan.end) mark(plan.end.lon, plan.end.lat, "stop home", "⌂", plan.endName || "End", plan.endName || "End");
+    plan.stops.forEach((s, i) => mark(s.lon, s.lat, "stop", String(i + 1), (i + 1) + ". " + s.name,
+      s.name + (s.taskTitle ? " · " + s.taskTitle : "")));
+    const all = line.length ? line : [[plan.start.lon, plan.start.lat]].concat(plan.stops.map(s => [s.lon, s.lat]));
+    const b = all.reduce((b, c) => b.extend(c), new maplibregl.LngLatBounds(all[0], all[0]));
+    map.fitBounds(b, {padding: {top: 60, bottom: 60, left: 40, right: 40}, maxZoom: 16, duration: 0});
+  }
+  window.show = show;
+  if (window.RainMap) RainMap.ready();
+</script>
+</body></html>

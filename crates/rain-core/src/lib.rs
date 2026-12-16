@@ -38,6 +38,7 @@ mod mcp;
 mod model;
 mod nudge;
 mod phone_models;
+mod places;
 mod plan;
 mod same;
 mod schedule;
@@ -54,6 +55,7 @@ pub use browser::{BrowserCommand, BrowserPage, browser_script, browser_start_scr
 pub use dues::{Due, DueKind, DuesRadar};
 pub use nudge::{Nudge, NudgeSettings};
 pub use phone_models::PhoneModel;
+pub use places::{GeoPoint, PLACE_NUDGES, PlaceFence, RoutePlan, RouteStop};
 pub use plan::{BriefItem, BriefKind, DayBrief, PhoneItem, TaskSource, TodoTask};
 pub use texts::{
     SpendLine, SpendPeriod, SpendSummary, TextGroup, TextGroupList, TextItem, TextMessage,
@@ -163,6 +165,10 @@ const TOOL_GROUPS: &[(&str, &[&str])] = &[
         ],
     ),
     ("Tasks", &["add_task", "list_tasks", "complete_task"]),
+    (
+        "Places and the map",
+        &["find_places", "plan_route", "save_place"],
+    ),
     ("Memory", &["remember", "search_memory"]),
     (
         "Mail and calendar",
@@ -550,6 +556,11 @@ pub trait ToolHost: Send + Sync {
     /// Whether the phone's own browser is there for RAIN to use. False in
     /// the background, where nobody can watch or take over.
     fn has_browser(&self) -> bool;
+    /// Where the phone is now, when the person allowed location; none
+    /// otherwise. May wait a few seconds for a fix.
+    fn location(&self) -> Option<places::GeoPoint>;
+    /// A new route was saved: show it on the map ([`RainCore::route`]).
+    fn route_ready(&self);
     /// Do one thing in the phone's browser and return the page after it.
     /// Blocks until the page settles.
     fn browser(&self, command: BrowserCommand) -> BrowserPage;
@@ -2236,6 +2247,7 @@ impl RainCore {
         if host.is_some() {
             kit.tools.extend(assist::reminder_tools());
             kit.tools.extend(assist::routine_tools());
+            kit.tools.extend(places::place_tools());
             if !self.linked_apps()?.is_empty() {
                 kit.tools.extend(assist::app_tools());
             }
@@ -2829,6 +2841,21 @@ impl RainCore {
                 self.task_from_model(input)
             }
             assist::LIST_TASKS => self.tasks_for_model().map_err(failed),
+            places::FIND_PLACES => {
+                let host = host.ok_or("Places can only be found while the person is here.")?;
+                activity("Looking at the map");
+                self.places_for_model(input, host)
+            }
+            places::PLAN_ROUTE => {
+                let host = host.ok_or("A route can only be planned while the person is here.")?;
+                activity("Planning a route");
+                self.route_from_model(input, host)
+            }
+            places::SAVE_PLACE => {
+                let host = host.ok_or("Places can only be saved while the person is here.")?;
+                activity("Saving a place");
+                self.place_from_model(input, host)
+            }
             assist::COMPLETE_TASK => {
                 let id = text_of("id")?;
                 let task = self

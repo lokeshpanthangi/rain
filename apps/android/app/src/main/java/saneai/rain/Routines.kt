@@ -46,6 +46,7 @@ object RoutineRunner {
             }
             morningBrief(app, name)
             checkIn(app, name)
+            Places.syncFences(app)
             RainWidget.refresh(app)
         }
     }
@@ -77,7 +78,7 @@ object RoutineRunner {
         runCatching { app.core.routines().filter { it.enabled }.minOfOrNull { it.nextRunAt } }.getOrNull()
 
     @SuppressLint("MissingPermission") // checked just below
-    private fun notify(context: Context, channel: String, name: String, title: String, text: String, id: Int, open: String) {
+    fun notify(context: Context, channel: String, name: String, title: String, text: String, id: Int, open: String) {
         if (!notesAllowed(context)) return
         val note = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_notification)

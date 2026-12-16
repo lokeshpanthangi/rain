@@ -461,7 +461,8 @@ pub(crate) fn task_tools() -> Vec<Tool> {
                 "properties": {
                     "title": { "type": "string", "description": "Short, starting with a verb, like \"Pay the electricity bill\"" },
                     "due": { "type": "string", "description": "YYYY-MM-DD or YYYY-MM-DD HH:MM, local time" },
-                    "notes": { "type": "string" }
+                    "notes": { "type": "string" },
+                    "place": { "type": "string", "description": "The kind of place it needs, if any: supermarket, gym, pharmacy, ATM, post office, or a place's name. RAIN can nudge them when they pass one and plan a route." }
                 },
                 "required": ["title"]
             }),
@@ -552,6 +553,9 @@ pub(crate) fn is_builtin(name: &str) -> bool {
         crate::filing::SAVE_BILL,
         crate::filing::BILL_PAID,
         crate::filing::SAVE_TRIP,
+        crate::places::FIND_PLACES,
+        crate::places::PLAN_ROUTE,
+        crate::places::SAVE_PLACE,
     ]
     .contains(&name)
 }

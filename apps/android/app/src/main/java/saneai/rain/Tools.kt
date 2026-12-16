@@ -5,6 +5,7 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import uniffi.rain_core.GeoPoint
 import uniffi.rain_core.BrowserCommand
 import uniffi.rain_core.BrowserPage
 import uniffi.rain_core.CodeResult
@@ -81,6 +82,14 @@ class AppTools(private val app: RainApp, private val background: Boolean = false
     override fun browser(command: BrowserCommand): BrowserPage = Browser.run(app, command)
 
     override fun runCode(run: CodeRun): CodeResult = CodeBox.run(app, run)
+
+    // A routine running in the background reads the last known place only.
+    override fun location(): GeoPoint? = Places.here(app, fresh = !background)
+
+    override fun routeReady() {
+        Maps.load(app)
+        if (!background) Maps.showing.value = true
+    }
 
     companion object {
         private val pending = MutableStateFlow<AskFirst?>(null)

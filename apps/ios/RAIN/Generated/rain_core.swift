@@ -573,6 +573,22 @@ fileprivate struct FfiConverterInt64: FfiConverterPrimitive {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterDouble: FfiConverterPrimitive {
+    typealias FfiType = Double
+    typealias SwiftType = Double
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Double {
+        return try lift(readDouble(&buf))
+    }
+
+    public static func write(_ value: Double, into buf: inout [UInt8]) {
+        writeDouble(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterBool : FfiConverter {
     typealias FfiType = Int8
     typealias SwiftType = Bool
@@ -1249,6 +1265,39 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
     func nudgeSettings() throws  -> NudgeSettings
     
     func setNudgeSettings(settings: NudgeSettings) throws  -> NudgeSettings
+    
+    func clearRoute() throws 
+    
+    /**
+     * Drop one stop (by its place in the list) and lay the route again.
+     * Reaches the road service, so call it off the main thread.
+     */
+    func dropRouteStop(index: UInt32) throws  -> RoutePlan?
+    
+    /**
+     * The phone entered a circle from `place_fences`. The nudge to show, or
+     * none: nudges off, quiet hours, the to-do done, or already nudged today.
+     */
+    func fenceEntered(fenceId: String) throws  -> String?
+    
+    func forgetSavedPlace(name: String) throws 
+    
+    /**
+     * The circles the phone should watch: the nearest places each open
+     * to-do with a place needs. Looks places up online when the saved ones
+     * are old or far, so call it off the main thread.
+     */
+    func placeFences(here: GeoPoint) throws  -> [PlaceFence]
+    
+    /**
+     * The route the assistant last planned, for the map.
+     */
+    func route() throws  -> RoutePlan?
+    
+    /**
+     * Places the person saved ("home", "work"), for Settings.
+     */
+    func savedPlaceNames() throws  -> [String]
     
     /**
      * Add a task. `due_at` (a time) wins over `due_day` when both are set.
@@ -2312,6 +2361,90 @@ open func setNudgeSettings(settings: NudgeSettings)throws  -> NudgeSettings  {
 })
 }
     
+open func clearRoute()throws   {try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_clear_route(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Drop one stop (by its place in the list) and lay the route again.
+     * Reaches the road service, so call it off the main thread.
+     */
+open func dropRouteStop(index: UInt32)throws  -> RoutePlan?  {
+    return try  FfiConverterOptionTypeRoutePlan.lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_drop_route_stop(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt32.lower(index),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The phone entered a circle from `place_fences`. The nudge to show, or
+     * none: nudges off, quiet hours, the to-do done, or already nudged today.
+     */
+open func fenceEntered(fenceId: String)throws  -> String?  {
+    return try  FfiConverterOptionString.lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_fence_entered(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(fenceId),uniffiCallStatus
+    )
+})
+}
+    
+open func forgetSavedPlace(name: String)throws   {try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_forget_saved_place(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(name),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * The circles the phone should watch: the nearest places each open
+     * to-do with a place needs. Looks places up online when the saved ones
+     * are old or far, so call it off the main thread.
+     */
+open func placeFences(here: GeoPoint)throws  -> [PlaceFence]  {
+    return try  FfiConverterSequenceTypePlaceFence.lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_place_fences(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeGeoPoint_lower(here),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The route the assistant last planned, for the map.
+     */
+open func route()throws  -> RoutePlan?  {
+    return try  FfiConverterOptionTypeRoutePlan.lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_route(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Places the person saved ("home", "work"), for Settings.
+     */
+open func savedPlaceNames()throws  -> [String]  {
+    return try  FfiConverterSequenceString.lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_saved_place_names(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
     /**
      * Add a task. `due_at` (a time) wins over `due_day` when both are set.
      */
@@ -2866,6 +2999,17 @@ public protocol ToolHost: AnyObject, Sendable {
     func hasBrowser()  -> Bool
     
     /**
+     * Where the phone is now, when the person allowed location; none
+     * otherwise. May wait a few seconds for a fix.
+     */
+    func location()  -> GeoPoint?
+    
+    /**
+     * A new route was saved: show it on the map ([`RainCore::route`]).
+     */
+    func routeReady() 
+    
+    /**
      * Do one thing in the phone's browser and return the page after it.
      * Blocks until the page settles.
      */
@@ -3056,6 +3200,30 @@ open func hasBrowser() -> Bool  {
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
+}
+    
+    /**
+     * Where the phone is now, when the person allowed location; none
+     * otherwise. May wait a few seconds for a fix.
+     */
+open func location() -> GeoPoint?  {
+    return try!  FfiConverterOptionTypeGeoPoint.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_toolhost_location(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * A new route was saved: show it on the map ([`RainCore::route`]).
+     */
+open func routeReady()  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_toolhost_route_ready(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+}
 }
     
     /**
@@ -3342,6 +3510,52 @@ fileprivate struct UniffiCallbackInterfaceToolHost {
 
             
             let writeReturn = { uniffiOutReturn.pointee = FfiConverterBool.lower($0) }
+            uniffiTraitInterfaceCall(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn
+            )
+        },
+        location: { (
+            uniffiHandle: UInt64,
+            uniffiOutReturn: UnsafeMutablePointer<RustBuffer>,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+
+            let makeCall: @Sendable () throws -> GeoPoint? = {
+                () throws -> GeoPoint? in
+                guard let uniffiObj = try? FfiConverterTypeToolHost.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return uniffiObj.location(
+                )
+            }
+
+            
+            let writeReturn = { uniffiOutReturn.pointee = FfiConverterOptionTypeGeoPoint.lower($0) }
+            uniffiTraitInterfaceCall(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn
+            )
+        },
+        routeReady: { (
+            uniffiHandle: UInt64,
+            uniffiOutReturn: UnsafeMutableRawPointer,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+
+            let makeCall: @Sendable () throws -> () = {
+                () throws -> () in
+                guard let uniffiObj = try? FfiConverterTypeToolHost.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return uniffiObj.routeReady(
+                )
+            }
+
+            
+            let writeReturn = { () }
             uniffiTraitInterfaceCall(
                 callStatus: uniffiCallStatus,
                 makeCall: makeCall,
@@ -4585,6 +4799,63 @@ public func FfiConverterTypeDuesRadar_lift(_ buf: RustBuffer) throws -> DuesRada
 
 
 /**
+ * A point on the map.
+ */
+public struct GeoPoint: Equatable, Hashable {
+    public var lat: Double
+    public var lon: Double
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(lat: Double, lon: Double) {
+        self.lat = lat
+        self.lon = lon
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension GeoPoint: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGeoPoint: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GeoPoint {
+        return
+            try GeoPoint(
+                lat: FfiConverterDouble.read(from: &buf), 
+                lon: FfiConverterDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: GeoPoint, into buf: inout [UInt8]) {
+        FfiConverterDouble.write(value.lat, into: &buf)
+        FfiConverterDouble.write(value.lon, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGeoPoint_lift(_ buf: RustBuffer) throws -> GeoPoint {
+    return try FfiConverterTypeGeoPoint.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeGeoPoint_lower(_ value: GeoPoint) -> RustBuffer {
+    return FfiConverterTypeGeoPoint.lower(value)
+}
+
+
+/**
  * A remote MCP server the person connected.
  */
 public struct McpServer: Equatable, Hashable {
@@ -5312,6 +5583,83 @@ public func FfiConverterTypePhoneModel_lift(_ buf: RustBuffer) throws -> PhoneMo
 
 
 /**
+ * A circle round a place that one open to-do needs, for the phone to watch.
+ */
+public struct PlaceFence: Equatable, Hashable {
+    public var id: String
+    public var taskId: String
+    public var taskTitle: String
+    public var placeName: String
+    public var lat: Double
+    public var lon: Double
+    public var radiusM: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, taskId: String, taskTitle: String, placeName: String, lat: Double, lon: Double, radiusM: UInt32) {
+        self.id = id
+        self.taskId = taskId
+        self.taskTitle = taskTitle
+        self.placeName = placeName
+        self.lat = lat
+        self.lon = lon
+        self.radiusM = radiusM
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension PlaceFence: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePlaceFence: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PlaceFence {
+        return
+            try PlaceFence(
+                id: FfiConverterString.read(from: &buf), 
+                taskId: FfiConverterString.read(from: &buf), 
+                taskTitle: FfiConverterString.read(from: &buf), 
+                placeName: FfiConverterString.read(from: &buf), 
+                lat: FfiConverterDouble.read(from: &buf), 
+                lon: FfiConverterDouble.read(from: &buf), 
+                radiusM: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PlaceFence, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.taskId, into: &buf)
+        FfiConverterString.write(value.taskTitle, into: &buf)
+        FfiConverterString.write(value.placeName, into: &buf)
+        FfiConverterDouble.write(value.lat, into: &buf)
+        FfiConverterDouble.write(value.lon, into: &buf)
+        FfiConverterUInt32.write(value.radiusM, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePlaceFence_lift(_ buf: RustBuffer) throws -> PlaceFence {
+    return try FfiConverterTypePlaceFence.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypePlaceFence_lower(_ value: PlaceFence) -> RustBuffer {
+    return FfiConverterTypePlaceFence.lower(value)
+}
+
+
+/**
  * A one-off notification at a set time.
  */
 public struct Reminder: Equatable, Hashable {
@@ -5375,6 +5723,218 @@ public func FfiConverterTypeReminder_lift(_ buf: RustBuffer) throws -> Reminder 
 #endif
 @Sendable public func FfiConverterTypeReminder_lower(_ value: Reminder) -> RustBuffer {
     return FfiConverterTypeReminder.lower(value)
+}
+
+
+/**
+ * A route the assistant planned, as the map shows it.
+ */
+public struct RoutePlan: Equatable, Hashable {
+    public var start: GeoPoint
+    /**
+     * In the order to visit them.
+     */
+    public var stops: [RouteStop]
+    /**
+     * Where the route ends after the last stop, if not there.
+     */
+    public var end: GeoPoint?
+    /**
+     * "Home", "Back to the start", or empty.
+     */
+    public var endName: String
+    /**
+     * "car", "bike" or "foot".
+     */
+    public var mode: String
+    /**
+     * The line to draw: along the roads, or straight lines when the road
+     * service couldn't be reached.
+     */
+    public var line: [GeoPoint]
+    public var onRoads: Bool
+    public var meters: UInt32
+    public var minutes: UInt32
+    public var madeAt: Int64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(start: GeoPoint, 
+        /**
+         * In the order to visit them.
+         */stops: [RouteStop], 
+        /**
+         * Where the route ends after the last stop, if not there.
+         */end: GeoPoint?, 
+        /**
+         * "Home", "Back to the start", or empty.
+         */endName: String, 
+        /**
+         * "car", "bike" or "foot".
+         */mode: String, 
+        /**
+         * The line to draw: along the roads, or straight lines when the road
+         * service couldn't be reached.
+         */line: [GeoPoint], onRoads: Bool, meters: UInt32, minutes: UInt32, madeAt: Int64) {
+        self.start = start
+        self.stops = stops
+        self.end = end
+        self.endName = endName
+        self.mode = mode
+        self.line = line
+        self.onRoads = onRoads
+        self.meters = meters
+        self.minutes = minutes
+        self.madeAt = madeAt
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension RoutePlan: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeRoutePlan: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> RoutePlan {
+        return
+            try RoutePlan(
+                start: FfiConverterTypeGeoPoint.read(from: &buf), 
+                stops: FfiConverterSequenceTypeRouteStop.read(from: &buf), 
+                end: FfiConverterOptionTypeGeoPoint.read(from: &buf), 
+                endName: FfiConverterString.read(from: &buf), 
+                mode: FfiConverterString.read(from: &buf), 
+                line: FfiConverterSequenceTypeGeoPoint.read(from: &buf), 
+                onRoads: FfiConverterBool.read(from: &buf), 
+                meters: FfiConverterUInt32.read(from: &buf), 
+                minutes: FfiConverterUInt32.read(from: &buf), 
+                madeAt: FfiConverterInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: RoutePlan, into buf: inout [UInt8]) {
+        FfiConverterTypeGeoPoint.write(value.start, into: &buf)
+        FfiConverterSequenceTypeRouteStop.write(value.stops, into: &buf)
+        FfiConverterOptionTypeGeoPoint.write(value.end, into: &buf)
+        FfiConverterString.write(value.endName, into: &buf)
+        FfiConverterString.write(value.mode, into: &buf)
+        FfiConverterSequenceTypeGeoPoint.write(value.line, into: &buf)
+        FfiConverterBool.write(value.onRoads, into: &buf)
+        FfiConverterUInt32.write(value.meters, into: &buf)
+        FfiConverterUInt32.write(value.minutes, into: &buf)
+        FfiConverterInt64.write(value.madeAt, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRoutePlan_lift(_ buf: RustBuffer) throws -> RoutePlan {
+    return try FfiConverterTypeRoutePlan.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeRoutePlan_lower(_ value: RoutePlan) -> RustBuffer {
+    return FfiConverterTypeRoutePlan.lower(value)
+}
+
+
+/**
+ * One stop on a route.
+ */
+public struct RouteStop: Equatable, Hashable {
+    /**
+     * The place's own name, like "More Supermarket".
+     */
+    public var name: String
+    /**
+     * What it is, like "supermarket" or "gym".
+     */
+    public var what: String
+    public var lat: Double
+    public var lon: Double
+    /**
+     * The to-do this stop is for, if any.
+     */
+    public var taskId: String?
+    public var taskTitle: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * The place's own name, like "More Supermarket".
+         */name: String, 
+        /**
+         * What it is, like "supermarket" or "gym".
+         */what: String, lat: Double, lon: Double, 
+        /**
+         * The to-do this stop is for, if any.
+         */taskId: String?, taskTitle: String?) {
+        self.name = name
+        self.what = what
+        self.lat = lat
+        self.lon = lon
+        self.taskId = taskId
+        self.taskTitle = taskTitle
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension RouteStop: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeRouteStop: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> RouteStop {
+        return
+            try RouteStop(
+                name: FfiConverterString.read(from: &buf), 
+                what: FfiConverterString.read(from: &buf), 
+                lat: FfiConverterDouble.read(from: &buf), 
+                lon: FfiConverterDouble.read(from: &buf), 
+                taskId: FfiConverterOptionString.read(from: &buf), 
+                taskTitle: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: RouteStop, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterString.write(value.what, into: &buf)
+        FfiConverterDouble.write(value.lat, into: &buf)
+        FfiConverterDouble.write(value.lon, into: &buf)
+        FfiConverterOptionString.write(value.taskId, into: &buf)
+        FfiConverterOptionString.write(value.taskTitle, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRouteStop_lift(_ buf: RustBuffer) throws -> RouteStop {
+    return try FfiConverterTypeRouteStop.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeRouteStop_lower(_ value: RouteStop) -> RustBuffer {
+    return FfiConverterTypeRouteStop.lower(value)
 }
 
 
@@ -8137,6 +8697,30 @@ fileprivate struct FfiConverterOptionTypeToolHost: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeGeoPoint: FfiConverterRustBuffer {
+    typealias SwiftType = GeoPoint?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeGeoPoint.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeGeoPoint.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeNudge: FfiConverterRustBuffer {
     typealias SwiftType = Nudge?
 
@@ -8153,6 +8737,30 @@ fileprivate struct FfiConverterOptionTypeNudge: FfiConverterRustBuffer {
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterTypeNudge.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeRoutePlan: FfiConverterRustBuffer {
+    typealias SwiftType = RoutePlan?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeRoutePlan.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeRoutePlan.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }
@@ -8409,6 +9017,31 @@ fileprivate struct FfiConverterSequenceTypeDue: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeGeoPoint: FfiConverterRustBuffer {
+    typealias SwiftType = [GeoPoint]
+
+    public static func write(_ value: [GeoPoint], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeGeoPoint.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [GeoPoint] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [GeoPoint]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeGeoPoint.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeMcpServer: FfiConverterRustBuffer {
     typealias SwiftType = [McpServer]
 
@@ -8534,6 +9167,31 @@ fileprivate struct FfiConverterSequenceTypePhoneModel: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypePlaceFence: FfiConverterRustBuffer {
+    typealias SwiftType = [PlaceFence]
+
+    public static func write(_ value: [PlaceFence], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypePlaceFence.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [PlaceFence] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [PlaceFence]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypePlaceFence.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeReminder: FfiConverterRustBuffer {
     typealias SwiftType = [Reminder]
 
@@ -8551,6 +9209,31 @@ fileprivate struct FfiConverterSequenceTypeReminder: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeReminder.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeRouteStop: FfiConverterRustBuffer {
+    typealias SwiftType = [RouteStop]
+
+    public static func write(_ value: [RouteStop], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeRouteStop.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [RouteStop] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [RouteStop]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeRouteStop.read(from: &buf))
         }
         return seq
     }
@@ -9174,6 +9857,27 @@ private let initializationResult: InitializationResult = {
     if (uniffi_rain_core_checksum_method_raincore_set_nudge_settings() != 50522) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_rain_core_checksum_method_raincore_clear_route() != 9026) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_drop_route_stop() != 42840) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_fence_entered() != 49832) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_forget_saved_place() != 37169) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_place_fences() != 11264) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_route() != 9929) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_saved_place_names() != 17166) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_rain_core_checksum_method_raincore_add_task() != 10134) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -9255,10 +9959,16 @@ private let initializationResult: InitializationResult = {
     if (uniffi_rain_core_checksum_method_toolhost_has_browser() != 41097) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_rain_core_checksum_method_toolhost_browser() != 57409) {
+    if (uniffi_rain_core_checksum_method_toolhost_location() != 59506) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_rain_core_checksum_method_toolhost_run_code() != 32729) {
+    if (uniffi_rain_core_checksum_method_toolhost_route_ready() != 34751) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_toolhost_browser() != 56918) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_toolhost_run_code() != 11166) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_constructor_raincore_open() != 36938) {

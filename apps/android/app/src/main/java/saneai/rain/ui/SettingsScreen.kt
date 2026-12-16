@@ -389,6 +389,7 @@ fun SettingsContent(
         item { InTheBackground(app, name) }
         item { GroupLabel("$name starts the talk") }
         item { OnItsOwn(app, name) }
+        item { PlaceNudges(app, name) }
         item { GroupLabel("Apps and the internet") }
         item {
             Group {
@@ -583,5 +584,88 @@ private fun AssistantRow(name: String) {
         onClick = { Phone.openAssistantSettings(context) },
     ) {
         Text(if (on) "On" else "Off", color = Rain.muted, fontSize = 15.sp)
+    }
+}
+
+/**
+ * Nudges near places. Turning it on is the one time RAIN asks for location
+ * "all the time": Android needs it to tell RAIN, while closed, that the
+ * phone is near a place a to-do needs.
+ */
+@Composable
+private fun PlaceNudges(app: RainApp, name: String) {
+    val context = LocalContext.current
+    var on by remember { mutableStateOf(false) }
+    var explain by remember { mutableStateOf(false) }
+    var wanted by remember { mutableStateOf(false) }
+    var note by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) { io { saneai.rain.Places.nudgesOn(app) }.onSuccess { on = it } }
+
+    fun turnOn() {
+        wanted = false
+        on = true
+        note = null
+        saneai.rain.Places.setNudges(app, true)
+    }
+    val always = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) turnOn() else note = "Nudges need location set to \"Allow all the time\" for RAIN."
+    }
+    val whileOpen = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions(),
+    ) {
+        if (saneai.rain.Places.hasLocation(context)) explain = true else note = "Nudges need location."
+    }
+    // The person may allow it on the phone's settings page and come back.
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+        if (wanted && saneai.rain.Places.hasBackground(context)) turnOn()
+    }
+
+    Group {
+        ToggleRow(
+            "Nudges near places",
+            on,
+            { want ->
+                when {
+                    !want -> {
+                        on = false
+                        note = null
+                        saneai.rain.Places.setNudges(app, false)
+                    }
+                    saneai.rain.Places.hasBackground(context) -> turnOn()
+                    !saneai.rain.Places.hasLocation(context) -> whileOpen.launch(
+                        arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION),
+                    )
+                    else -> explain = true
+                }
+            },
+            sub = note ?: "When you pass a place a to-do needs, like a supermarket for \"buy groceries\", $name lets you know. Once a day for each to-do, never in quiet hours. Your to-dos stay on the phone.",
+            icon = RainIcons.Pin,
+        )
+    }
+    if (explain) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { explain = false },
+            containerColor = Rain.s1,
+            title = { Text("Location all the time", color = Rain.ink, fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    "So $name can nudge you while RAIN is closed, Android needs location set to \"Allow all the time\". " +
+                        "On the next screen, pick that option. Android checks a few places near you, not where you go all day.",
+                    color = Rain.ink,
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    explain = false
+                    wanted = true
+                    if (android.os.Build.VERSION.SDK_INT >= 29) always.launch(android.Manifest.permission.ACCESS_BACKGROUND_LOCATION) else turnOn()
+                }) { Text("Continue", color = Rain.ink, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { explain = false }) { Text("Not now", color = Rain.ink) }
+            },
+        )
     }
 }

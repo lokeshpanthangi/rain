@@ -745,9 +745,15 @@ internal interface UniffiCallbackInterfaceToolHostMethod8 : com.sun.jna.Callback
     fun callback(`uniffiHandle`: Long,`uniffiOutReturn`: ByteByReference,uniffiCallStatus: UniffiRustCallStatus,)
 }
 internal interface UniffiCallbackInterfaceToolHostMethod9 : com.sun.jna.Callback {
-    fun callback(`uniffiHandle`: Long,`command`: RustBuffer.ByValue,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,)
+    fun callback(`uniffiHandle`: Long,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,)
 }
 internal interface UniffiCallbackInterfaceToolHostMethod10 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
+}
+internal interface UniffiCallbackInterfaceToolHostMethod11 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`command`: RustBuffer.ByValue,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,)
+}
+internal interface UniffiCallbackInterfaceToolHostMethod12 : com.sun.jna.Callback {
     fun callback(`uniffiHandle`: Long,`run`: RustBuffer.ByValue,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,)
 }
 @Structure.FieldOrder("uniffiFree", "uniffiClone", "isAvailable", "generate")
@@ -791,7 +797,7 @@ internal open class UniffiVTableCallbackInterfaceReplyListener(
     }
 
 }
-@Structure.FieldOrder("uniffiFree", "uniffiClone", "secret", "saveSecret", "approve", "onActivity", "remindersChanged", "setAlarm", "canReadTexts", "textMessages", "hasBrowser", "browser", "runCode")
+@Structure.FieldOrder("uniffiFree", "uniffiClone", "secret", "saveSecret", "approve", "onActivity", "remindersChanged", "setAlarm", "canReadTexts", "textMessages", "hasBrowser", "location", "routeReady", "browser", "runCode")
 internal open class UniffiVTableCallbackInterfaceToolHost(
     @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
     @JvmField internal var `uniffiClone`: UniffiCallbackInterfaceClone? = null,
@@ -804,8 +810,10 @@ internal open class UniffiVTableCallbackInterfaceToolHost(
     @JvmField internal var `canReadTexts`: UniffiCallbackInterfaceToolHostMethod6? = null,
     @JvmField internal var `textMessages`: UniffiCallbackInterfaceToolHostMethod7? = null,
     @JvmField internal var `hasBrowser`: UniffiCallbackInterfaceToolHostMethod8? = null,
-    @JvmField internal var `browser`: UniffiCallbackInterfaceToolHostMethod9? = null,
-    @JvmField internal var `runCode`: UniffiCallbackInterfaceToolHostMethod10? = null,
+    @JvmField internal var `location`: UniffiCallbackInterfaceToolHostMethod9? = null,
+    @JvmField internal var `routeReady`: UniffiCallbackInterfaceToolHostMethod10? = null,
+    @JvmField internal var `browser`: UniffiCallbackInterfaceToolHostMethod11? = null,
+    @JvmField internal var `runCode`: UniffiCallbackInterfaceToolHostMethod12? = null,
 ) : Structure() {
     class UniffiByValue(
         `uniffiFree`: UniffiCallbackInterfaceFree? = null,
@@ -819,9 +827,11 @@ internal open class UniffiVTableCallbackInterfaceToolHost(
         `canReadTexts`: UniffiCallbackInterfaceToolHostMethod6? = null,
         `textMessages`: UniffiCallbackInterfaceToolHostMethod7? = null,
         `hasBrowser`: UniffiCallbackInterfaceToolHostMethod8? = null,
-        `browser`: UniffiCallbackInterfaceToolHostMethod9? = null,
-        `runCode`: UniffiCallbackInterfaceToolHostMethod10? = null,
-    ): UniffiVTableCallbackInterfaceToolHost(`uniffiFree`,`uniffiClone`,`secret`,`saveSecret`,`approve`,`onActivity`,`remindersChanged`,`setAlarm`,`canReadTexts`,`textMessages`,`hasBrowser`,`browser`,`runCode`,), Structure.ByValue
+        `location`: UniffiCallbackInterfaceToolHostMethod9? = null,
+        `routeReady`: UniffiCallbackInterfaceToolHostMethod10? = null,
+        `browser`: UniffiCallbackInterfaceToolHostMethod11? = null,
+        `runCode`: UniffiCallbackInterfaceToolHostMethod12? = null,
+    ): UniffiVTableCallbackInterfaceToolHost(`uniffiFree`,`uniffiClone`,`secret`,`saveSecret`,`approve`,`onActivity`,`remindersChanged`,`setAlarm`,`canReadTexts`,`textMessages`,`hasBrowser`,`location`,`routeReady`,`browser`,`runCode`,), Structure.ByValue
 
    internal fun uniffiSetValue(other: UniffiVTableCallbackInterfaceToolHost) {
         `uniffiFree` = other.`uniffiFree`
@@ -835,6 +845,8 @@ internal open class UniffiVTableCallbackInterfaceToolHost(
         `canReadTexts` = other.`canReadTexts`
         `textMessages` = other.`textMessages`
         `hasBrowser` = other.`hasBrowser`
+        `location` = other.`location`
+        `routeReady` = other.`routeReady`
         `browser` = other.`browser`
         `runCode` = other.`runCode`
     }
@@ -1033,6 +1045,20 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_set_nudge_settings(
     ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_clear_route(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_drop_route_stop(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_fence_entered(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_forget_saved_place(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_place_fences(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_route(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_saved_place_names(
+    ): Int
     external fun uniffi_rain_core_checksum_method_raincore_add_task(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_brief_due(
@@ -1086,6 +1112,10 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_rain_core_checksum_method_toolhost_text_messages(
     ): Int
     external fun uniffi_rain_core_checksum_method_toolhost_has_browser(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_toolhost_location(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_toolhost_route_ready(
     ): Int
     external fun uniffi_rain_core_checksum_method_toolhost_browser(
     ): Int
@@ -1269,6 +1299,20 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_set_nudge_settings(`ptr`: Long,`settings`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_clear_route(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_rain_core_fn_method_raincore_drop_route_stop(`ptr`: Long,`index`: Int,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_fence_entered(`ptr`: Long,`fenceId`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_forget_saved_place(`ptr`: Long,`name`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_rain_core_fn_method_raincore_place_fences(`ptr`: Long,`here`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_route(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_saved_place_names(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_add_task(`ptr`: Long,`title`: RustBuffer.ByValue,`notes`: RustBuffer.ByValue,`dueDay`: RustBuffer.ByValue,`dueAt`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_brief_due(`ptr`: Long,uniffi_out_err: Pointer, 
@@ -1335,6 +1379,10 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_toolhost_has_browser(`ptr`: Long,uniffi_out_err: Pointer, 
     ): Byte
+    external fun uniffi_rain_core_fn_method_toolhost_location(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_toolhost_route_ready(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): Unit
     external fun uniffi_rain_core_fn_method_toolhost_browser(`ptr`: Long,`command`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_toolhost_run_code(`ptr`: Long,`run`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1738,6 +1786,27 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_rain_core_checksum_method_raincore_set_nudge_settings() and 0xFFFF) != 50522) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_clear_route() and 0xFFFF) != 9026) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_drop_route_stop() and 0xFFFF) != 42840) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_fence_entered() and 0xFFFF) != 49832) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_forget_saved_place() and 0xFFFF) != 37169) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_place_fences() and 0xFFFF) != 11264) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_route() and 0xFFFF) != 9929) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_saved_place_names() and 0xFFFF) != 17166) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_rain_core_checksum_method_raincore_add_task() and 0xFFFF) != 10134) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1819,10 +1888,16 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_rain_core_checksum_method_toolhost_has_browser() and 0xFFFF) != 41097) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_rain_core_checksum_method_toolhost_browser() and 0xFFFF) != 57409) {
+    if ((lib.uniffi_rain_core_checksum_method_toolhost_location() and 0xFFFF) != 59506) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_rain_core_checksum_method_toolhost_run_code() and 0xFFFF) != 32729) {
+    if ((lib.uniffi_rain_core_checksum_method_toolhost_route_ready() and 0xFFFF) != 34751) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_toolhost_browser() and 0xFFFF) != 56918) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_toolhost_run_code() and 0xFFFF) != 11166) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_constructor_raincore_open() and 0xFFFF) != 36938) {
@@ -2132,6 +2207,29 @@ public object FfiConverterLong: FfiConverter<Long, Long> {
 
     override fun write(value: Long, buf: ByteBuffer) {
         buf.putLong(value)
+    }
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterDouble: FfiConverter<Double, Double> {
+    override fun lift(value: Double): Double {
+        return value
+    }
+
+    override fun read(buf: ByteBuffer): Double {
+        return buf.getDouble()
+    }
+
+    override fun lower(value: Double): Double {
+        return value
+    }
+
+    override fun allocationSize(value: Double) = 8UL
+
+    override fun write(value: Double, buf: ByteBuffer) {
+        buf.putDouble(value)
     }
 }
 
@@ -3028,6 +3126,39 @@ public interface RainCoreInterface {
     fun `nudgeSettings`(): NudgeSettings
     
     fun `setNudgeSettings`(`settings`: NudgeSettings): NudgeSettings
+    
+    fun `clearRoute`()
+    
+    /**
+     * Drop one stop (by its place in the list) and lay the route again.
+     * Reaches the road service, so call it off the main thread.
+     */
+    fun `dropRouteStop`(`index`: kotlin.UInt): RoutePlan?
+    
+    /**
+     * The phone entered a circle from `place_fences`. The nudge to show, or
+     * none: nudges off, quiet hours, the to-do done, or already nudged today.
+     */
+    fun `fenceEntered`(`fenceId`: kotlin.String): kotlin.String?
+    
+    fun `forgetSavedPlace`(`name`: kotlin.String)
+    
+    /**
+     * The circles the phone should watch: the nearest places each open
+     * to-do with a place needs. Looks places up online when the saved ones
+     * are old or far, so call it off the main thread.
+     */
+    fun `placeFences`(`here`: GeoPoint): List<PlaceFence>
+    
+    /**
+     * The route the assistant last planned, for the map.
+     */
+    fun `route`(): RoutePlan?
+    
+    /**
+     * Places the person saved ("home", "work"), for Settings.
+     */
+    fun `savedPlaceNames`(): List<kotlin.String>
     
     /**
      * Add a task. `due_at` (a time) wins over `due_day` when both are set.
@@ -4463,6 +4594,125 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
     
 
     
+    @Throws(RainException::class)override fun `clearRoute`()
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_clear_route(
+        it,
+        _status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Drop one stop (by its place in the list) and lay the route again.
+     * Reaches the road service, so call it off the main thread.
+     */
+    @Throws(RainException::class)override fun `dropRouteStop`(`index`: kotlin.UInt): RoutePlan? {
+            return FfiConverterOptionalTypeRoutePlan.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_drop_route_stop(
+        it,
+        
+        FfiConverterUInt.lower(`index`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The phone entered a circle from `place_fences`. The nudge to show, or
+     * none: nudges off, quiet hours, the to-do done, or already nudged today.
+     */
+    @Throws(RainException::class)override fun `fenceEntered`(`fenceId`: kotlin.String): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_fence_entered(
+        it,
+        
+        FfiConverterString.lower(`fenceId`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(RainException::class)override fun `forgetSavedPlace`(`name`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_forget_saved_place(
+        it,
+        
+        FfiConverterString.lower(`name`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * The circles the phone should watch: the nearest places each open
+     * to-do with a place needs. Looks places up online when the saved ones
+     * are old or far, so call it off the main thread.
+     */
+    @Throws(RainException::class)override fun `placeFences`(`here`: GeoPoint): List<PlaceFence> {
+            return FfiConverterSequenceTypePlaceFence.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_place_fences(
+        it,
+        
+        FfiConverterTypeGeoPoint.lower(`here`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The route the assistant last planned, for the map.
+     */
+    @Throws(RainException::class)override fun `route`(): RoutePlan? {
+            return FfiConverterOptionalTypeRoutePlan.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_route(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Places the person saved ("home", "work"), for Settings.
+     */
+    @Throws(RainException::class)override fun `savedPlaceNames`(): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_saved_place_names(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
     /**
      * Add a task. `due_at` (a time) wins over `due_day` when both are set.
      */
@@ -5315,6 +5565,17 @@ public interface ToolHost {
     fun `hasBrowser`(): kotlin.Boolean
     
     /**
+     * Where the phone is now, when the person allowed location; none
+     * otherwise. May wait a few seconds for a fix.
+     */
+    fun `location`(): GeoPoint?
+    
+    /**
+     * A new route was saved: show it on the map ([`RainCore::route`]).
+     */
+    fun `routeReady`()
+    
+    /**
      * Do one thing in the phone's browser and return the page after it.
      * Blocks until the page settles.
      */
@@ -5600,6 +5861,38 @@ open class ToolHostImpl: Disposable, AutoCloseable, ToolHost
 
     
     /**
+     * Where the phone is now, when the person allowed location; none
+     * otherwise. May wait a few seconds for a fix.
+     */override fun `location`(): GeoPoint? {
+            return FfiConverterOptionalTypeGeoPoint.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_toolhost_location(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * A new route was saved: show it on the map ([`RainCore::route`]).
+     */override fun `routeReady`()
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_toolhost_route_ready(
+        it,
+        _status)
+}
+    }
+    
+    
+
+    
+    /**
      * Do one thing in the phone's browser and return the page after it.
      * Blocks until the page settles.
      */override fun `browser`(`command`: BrowserCommand): BrowserPage {
@@ -5762,7 +6055,29 @@ internal object uniffiCallbackInterfaceToolHost {
             uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
         }
     }
-    internal object `browser`: UniffiCallbackInterfaceToolHostMethod9 {
+    internal object `location`: UniffiCallbackInterfaceToolHostMethod9 {
+        override fun callback(`uniffiHandle`: Long,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeToolHost.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`location`(
+                )
+            }
+            val writeReturn = { value: GeoPoint? -> uniffiOutReturn.setValue(FfiConverterOptionalTypeGeoPoint.lower(value)) }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
+    internal object `routeReady`: UniffiCallbackInterfaceToolHostMethod10 {
+        override fun callback(`uniffiHandle`: Long,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeToolHost.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`routeReady`(
+                )
+            }
+            val writeReturn = { _: Unit -> Unit }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
+    internal object `browser`: UniffiCallbackInterfaceToolHostMethod11 {
         override fun callback(`uniffiHandle`: Long,`command`: RustBuffer.ByValue,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,) {
             val uniffiObj = FfiConverterTypeToolHost.handleMap.get(uniffiHandle)
             val makeCall = { ->
@@ -5774,7 +6089,7 @@ internal object uniffiCallbackInterfaceToolHost {
             uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
         }
     }
-    internal object `runCode`: UniffiCallbackInterfaceToolHostMethod10 {
+    internal object `runCode`: UniffiCallbackInterfaceToolHostMethod12 {
         override fun callback(`uniffiHandle`: Long,`run`: RustBuffer.ByValue,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,) {
             val uniffiObj = FfiConverterTypeToolHost.handleMap.get(uniffiHandle)
             val makeCall = { ->
@@ -5811,6 +6126,8 @@ internal object uniffiCallbackInterfaceToolHost {
         `canReadTexts`,
         `textMessages`,
         `hasBrowser`,
+        `location`,
+        `routeReady`,
         `browser`,
         `runCode`,
     )
@@ -6700,6 +7017,47 @@ public object FfiConverterTypeDuesRadar: FfiConverterRustBuffer<DuesRadar> {
 
 
 /**
+ * A point on the map.
+ */
+data class GeoPoint (
+    var `lat`: kotlin.Double
+    , 
+    var `lon`: kotlin.Double
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeGeoPoint: FfiConverterRustBuffer<GeoPoint> {
+    override fun read(buf: ByteBuffer): GeoPoint {
+        return GeoPoint(
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: GeoPoint) = (
+            FfiConverterDouble.allocationSize(value.`lat`) +
+            FfiConverterDouble.allocationSize(value.`lon`)
+    )
+
+    override fun write(value: GeoPoint, buf: ByteBuffer) {
+            FfiConverterDouble.write(value.`lat`, buf)
+            FfiConverterDouble.write(value.`lon`, buf)
+    }
+}
+
+
+
+/**
  * A remote MCP server the person connected.
  */
 data class McpServer (
@@ -7273,6 +7631,72 @@ public object FfiConverterTypePhoneModel: FfiConverterRustBuffer<PhoneModel> {
 
 
 /**
+ * A circle round a place that one open to-do needs, for the phone to watch.
+ */
+data class PlaceFence (
+    var `id`: kotlin.String
+    , 
+    var `taskId`: kotlin.String
+    , 
+    var `taskTitle`: kotlin.String
+    , 
+    var `placeName`: kotlin.String
+    , 
+    var `lat`: kotlin.Double
+    , 
+    var `lon`: kotlin.Double
+    , 
+    var `radiusM`: kotlin.UInt
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePlaceFence: FfiConverterRustBuffer<PlaceFence> {
+    override fun read(buf: ByteBuffer): PlaceFence {
+        return PlaceFence(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: PlaceFence) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`taskId`) +
+            FfiConverterString.allocationSize(value.`taskTitle`) +
+            FfiConverterString.allocationSize(value.`placeName`) +
+            FfiConverterDouble.allocationSize(value.`lat`) +
+            FfiConverterDouble.allocationSize(value.`lon`) +
+            FfiConverterUInt.allocationSize(value.`radiusM`)
+    )
+
+    override fun write(value: PlaceFence, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`taskId`, buf)
+            FfiConverterString.write(value.`taskTitle`, buf)
+            FfiConverterString.write(value.`placeName`, buf)
+            FfiConverterDouble.write(value.`lat`, buf)
+            FfiConverterDouble.write(value.`lon`, buf)
+            FfiConverterUInt.write(value.`radiusM`, buf)
+    }
+}
+
+
+
+/**
  * A one-off notification at a set time.
  */
 data class Reminder (
@@ -7316,6 +7740,173 @@ public object FfiConverterTypeReminder: FfiConverterRustBuffer<Reminder> {
             FfiConverterString.write(value.`id`, buf)
             FfiConverterString.write(value.`text`, buf)
             FfiConverterLong.write(value.`dueAt`, buf)
+    }
+}
+
+
+
+/**
+ * A route the assistant planned, as the map shows it.
+ */
+data class RoutePlan (
+    var `start`: GeoPoint
+    , 
+    /**
+     * In the order to visit them.
+     */
+    var `stops`: List<RouteStop>
+    , 
+    /**
+     * Where the route ends after the last stop, if not there.
+     */
+    var `end`: GeoPoint?
+    , 
+    /**
+     * "Home", "Back to the start", or empty.
+     */
+    var `endName`: kotlin.String
+    , 
+    /**
+     * "car", "bike" or "foot".
+     */
+    var `mode`: kotlin.String
+    , 
+    /**
+     * The line to draw: along the roads, or straight lines when the road
+     * service couldn't be reached.
+     */
+    var `line`: List<GeoPoint>
+    , 
+    var `onRoads`: kotlin.Boolean
+    , 
+    var `meters`: kotlin.UInt
+    , 
+    var `minutes`: kotlin.UInt
+    , 
+    var `madeAt`: kotlin.Long
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeRoutePlan: FfiConverterRustBuffer<RoutePlan> {
+    override fun read(buf: ByteBuffer): RoutePlan {
+        return RoutePlan(
+            FfiConverterTypeGeoPoint.read(buf),
+            FfiConverterSequenceTypeRouteStop.read(buf),
+            FfiConverterOptionalTypeGeoPoint.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterSequenceTypeGeoPoint.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterLong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: RoutePlan) = (
+            FfiConverterTypeGeoPoint.allocationSize(value.`start`) +
+            FfiConverterSequenceTypeRouteStop.allocationSize(value.`stops`) +
+            FfiConverterOptionalTypeGeoPoint.allocationSize(value.`end`) +
+            FfiConverterString.allocationSize(value.`endName`) +
+            FfiConverterString.allocationSize(value.`mode`) +
+            FfiConverterSequenceTypeGeoPoint.allocationSize(value.`line`) +
+            FfiConverterBoolean.allocationSize(value.`onRoads`) +
+            FfiConverterUInt.allocationSize(value.`meters`) +
+            FfiConverterUInt.allocationSize(value.`minutes`) +
+            FfiConverterLong.allocationSize(value.`madeAt`)
+    )
+
+    override fun write(value: RoutePlan, buf: ByteBuffer) {
+            FfiConverterTypeGeoPoint.write(value.`start`, buf)
+            FfiConverterSequenceTypeRouteStop.write(value.`stops`, buf)
+            FfiConverterOptionalTypeGeoPoint.write(value.`end`, buf)
+            FfiConverterString.write(value.`endName`, buf)
+            FfiConverterString.write(value.`mode`, buf)
+            FfiConverterSequenceTypeGeoPoint.write(value.`line`, buf)
+            FfiConverterBoolean.write(value.`onRoads`, buf)
+            FfiConverterUInt.write(value.`meters`, buf)
+            FfiConverterUInt.write(value.`minutes`, buf)
+            FfiConverterLong.write(value.`madeAt`, buf)
+    }
+}
+
+
+
+/**
+ * One stop on a route.
+ */
+data class RouteStop (
+    /**
+     * The place's own name, like "More Supermarket".
+     */
+    var `name`: kotlin.String
+    , 
+    /**
+     * What it is, like "supermarket" or "gym".
+     */
+    var `what`: kotlin.String
+    , 
+    var `lat`: kotlin.Double
+    , 
+    var `lon`: kotlin.Double
+    , 
+    /**
+     * The to-do this stop is for, if any.
+     */
+    var `taskId`: kotlin.String?
+    , 
+    var `taskTitle`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeRouteStop: FfiConverterRustBuffer<RouteStop> {
+    override fun read(buf: ByteBuffer): RouteStop {
+        return RouteStop(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: RouteStop) = (
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterString.allocationSize(value.`what`) +
+            FfiConverterDouble.allocationSize(value.`lat`) +
+            FfiConverterDouble.allocationSize(value.`lon`) +
+            FfiConverterOptionalString.allocationSize(value.`taskId`) +
+            FfiConverterOptionalString.allocationSize(value.`taskTitle`)
+    )
+
+    override fun write(value: RouteStop, buf: ByteBuffer) {
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterString.write(value.`what`, buf)
+            FfiConverterDouble.write(value.`lat`, buf)
+            FfiConverterDouble.write(value.`lon`, buf)
+            FfiConverterOptionalString.write(value.`taskId`, buf)
+            FfiConverterOptionalString.write(value.`taskTitle`, buf)
     }
 }
 
@@ -9593,6 +10184,38 @@ public object FfiConverterOptionalTypeToolHost: FfiConverterRustBuffer<ToolHost?
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeGeoPoint: FfiConverterRustBuffer<GeoPoint?> {
+    override fun read(buf: ByteBuffer): GeoPoint? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeGeoPoint.read(buf)
+    }
+
+    override fun allocationSize(value: GeoPoint?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeGeoPoint.allocationSize(value)
+        }
+    }
+
+    override fun write(value: GeoPoint?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeGeoPoint.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeNudge: FfiConverterRustBuffer<Nudge?> {
     override fun read(buf: ByteBuffer): Nudge? {
         if (buf.get().toInt() == 0) {
@@ -9615,6 +10238,38 @@ public object FfiConverterOptionalTypeNudge: FfiConverterRustBuffer<Nudge?> {
         } else {
             buf.put(1)
             FfiConverterTypeNudge.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeRoutePlan: FfiConverterRustBuffer<RoutePlan?> {
+    override fun read(buf: ByteBuffer): RoutePlan? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeRoutePlan.read(buf)
+    }
+
+    override fun allocationSize(value: RoutePlan?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeRoutePlan.allocationSize(value)
+        }
+    }
+
+    override fun write(value: RoutePlan?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeRoutePlan.write(value, buf)
         }
     }
 }
@@ -9913,6 +10568,34 @@ public object FfiConverterSequenceTypeDue: FfiConverterRustBuffer<List<Due>> {
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeGeoPoint: FfiConverterRustBuffer<List<GeoPoint>> {
+    override fun read(buf: ByteBuffer): List<GeoPoint> {
+        val len = buf.getInt()
+        return List<GeoPoint>(len) {
+            FfiConverterTypeGeoPoint.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<GeoPoint>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeGeoPoint.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<GeoPoint>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeGeoPoint.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeMcpServer: FfiConverterRustBuffer<List<McpServer>> {
     override fun read(buf: ByteBuffer): List<McpServer> {
         val len = buf.getInt()
@@ -10053,6 +10736,34 @@ public object FfiConverterSequenceTypePhoneModel: FfiConverterRustBuffer<List<Ph
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypePlaceFence: FfiConverterRustBuffer<List<PlaceFence>> {
+    override fun read(buf: ByteBuffer): List<PlaceFence> {
+        val len = buf.getInt()
+        return List<PlaceFence>(len) {
+            FfiConverterTypePlaceFence.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<PlaceFence>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypePlaceFence.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<PlaceFence>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypePlaceFence.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeReminder: FfiConverterRustBuffer<List<Reminder>> {
     override fun read(buf: ByteBuffer): List<Reminder> {
         val len = buf.getInt()
@@ -10071,6 +10782,34 @@ public object FfiConverterSequenceTypeReminder: FfiConverterRustBuffer<List<Remi
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeReminder.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeRouteStop: FfiConverterRustBuffer<List<RouteStop>> {
+    override fun read(buf: ByteBuffer): List<RouteStop> {
+        val len = buf.getInt()
+        return List<RouteStop>(len) {
+            FfiConverterTypeRouteStop.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<RouteStop>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeRouteStop.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<RouteStop>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeRouteStop.write(it, buf)
         }
     }
 }

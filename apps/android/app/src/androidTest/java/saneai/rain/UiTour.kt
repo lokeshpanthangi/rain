@@ -366,6 +366,7 @@ class UiTour {
             text("Continue").performClick()
             waitFor("What Juno can use on this phone")
             text("Microphone").assertIsDisplayed()
+            text("Location").performScrollTo().assertIsDisplayed()
             text("Assistant app").performScrollTo().assertIsDisplayed()
             text("Allow all").assertIsDisplayed()
         }
@@ -532,6 +533,36 @@ class UiTour {
             text("Add task").performClick()
             waitFor("Pay the electricity bill")
         }
+        step("map") {
+            // A route as the assistant saves one, so the map opens without a model or the internet.
+            val app = compose.activity.application as RainApp
+            app.core.setSetting("map.router_url", "http://127.0.0.1:9")
+            app.core.setSetting(
+                "map.route",
+                """{"start":[17.4401,78.3489],"stops":[""" +
+                    """{"name":"Cult Gym","what":"gym","lat":17.4452,"lon":78.3555,"task_id":null,"task_title":"Go to the gym"},""" +
+                    """{"name":"More Supermarket","what":"supermarket","lat":17.4483,"lon":78.3631,"task_id":null,"task_title":"Buy groceries"}],""" +
+                    """"end":[17.4370,78.3440],"end_name":"home","mode":"car",""" +
+                    """"line":[[17.4401,78.3489],[17.4452,78.3555],[17.4483,78.3631],[17.4370,78.3440]],""" +
+                    """"on_roads":true,"meters":3200,"minutes":10,"made_at":0}""",
+            )
+            Maps.open(app)
+            waitFor("Start in Google Maps")
+            waitFor("More Supermarket")
+            waitFor("For \"Buy groceries\"")
+            text("Route").assertIsDisplayed()
+        }
+        step("map-drop-stop") {
+            compose.onNodeWithContentDescription("Take Cult Gym off the route").performClick()
+            compose.waitUntil(15_000) { count("Cult Gym") == 0 }
+            waitFor("More Supermarket")
+            waitFor("1 stop", substring = true)
+        }
+        step("map-closed") {
+            compose.onNodeWithContentDescription("Close the map").performClick()
+            compose.waitUntil(5000) { count("Start in Google Maps") == 0 }
+            waitFor("Show route", substring = true)
+        }
         step("memory") {
             // Memory lives in the side menu now; the button by the tabs is the browser.
             compose.onNodeWithContentDescription("Spaces").performClick()
@@ -674,6 +705,9 @@ class UiTour {
         }
         step("settings-on-its-own") {
             reveal("Message me on my own")
+        }
+        step("settings-place-nudges") {
+            reveal("Nudges near places")
         }
         step("settings-phone-models") {
             reveal("On this phone")

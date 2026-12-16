@@ -286,6 +286,35 @@ const MIGRATIONS: &[&str] = &[
     ",
     // 12: a colour per space, for its messages.
     "ALTER TABLE conversation ADD COLUMN color TEXT;",
+    // 13: places. The kind of place a to-do needs, places the person saved,
+    // the places the phone watches for each to-do, and the day each was nudged.
+    "
+    CREATE TABLE task_place (
+        task_id TEXT PRIMARY KEY REFERENCES task (id) ON DELETE CASCADE,
+        place   TEXT NOT NULL
+    );
+    CREATE TABLE saved_place (
+        name    TEXT PRIMARY KEY COLLATE NOCASE,
+        lat     REAL NOT NULL,
+        lon     REAL NOT NULL,
+        address TEXT NOT NULL DEFAULT ''
+    );
+    CREATE TABLE place_fence (
+        id         TEXT PRIMARY KEY,
+        task_id    TEXT NOT NULL REFERENCES task (id) ON DELETE CASCADE,
+        place_name TEXT NOT NULL,
+        lat        REAL NOT NULL,
+        lon        REAL NOT NULL,
+        near_lat   REAL NOT NULL,
+        near_lon   REAL NOT NULL,
+        found_at   INTEGER NOT NULL
+    );
+    CREATE INDEX place_fence_by_task ON place_fence (task_id);
+    CREATE TABLE place_nudge (
+        task_id TEXT PRIMARY KEY REFERENCES task (id) ON DELETE CASCADE,
+        day     TEXT NOT NULL
+    );
+    ",
 ];
 
 /// Open (or create) the database at `path` and bring its schema up to date.

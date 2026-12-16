@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -294,6 +295,8 @@ fun TasksScreen(app: RainApp, name: String, top: Dp, bottom: Dp) {
         io { app.core.tasks(true) }.onSuccess { tasks = it; error = null }.onFailure { error = it.friendly() }
     }
     LaunchedEffect(Unit) { reload() }
+    val route by saneai.rain.Maps.plan.collectAsState()
+    LaunchedEffect(Unit) { io { saneai.rain.Maps.load(app) } }
 
     fun act(block: () -> Unit) {
         scope.launch {
@@ -349,6 +352,18 @@ fun TasksScreen(app: RainApp, name: String, top: Dp, bottom: Dp) {
             }
         }
         item { ErrorLine(error) }
+        if (route != null) {
+            item(key = "route") {
+                Pill(
+                    (route?.stops?.size ?: 0).let { n -> "Show route · $n stop" + if (n == 1) "" else "s" },
+                    onClick = { saneai.rain.Maps.showing.value = true },
+                    kind = PillKind.Soft,
+                    icon = RainIcons.Pin,
+                    height = 48.dp,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
         if (tasks != null && open.isEmpty()) {
             item {
                 Card {

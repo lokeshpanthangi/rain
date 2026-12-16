@@ -85,6 +85,11 @@ final class AppTools: ToolHost, @unchecked Sendable {
     // Only with the person there to watch and take over, never in the background.
     func hasBrowser() -> Bool { !background }
 
+    /// Places and the map are Android only for now.
+    func location() -> GeoPoint? { nil }
+
+    func routeReady() {}
+
     func browser(command: BrowserCommand) -> BrowserPage {
         if Thread.isMainThread {
             return BrowserPage(url: "", title: "", snapshot: "", error: "The browser can't be used from here.", held: false)

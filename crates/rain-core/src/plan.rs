@@ -1093,7 +1093,11 @@ impl RainCore {
                     (None, Some(day)) => format!(" (due {})", clock.date_line(day)),
                     _ => String::new(),
                 };
-                format!("- {}{when} [id {}]", t.title, t.id)
+                let place = match self.task_place(&t.id) {
+                    Ok(Some(p)) => format!(" (place: {p})"),
+                    _ => String::new(),
+                };
+                format!("- {}{when}{place} [id {}]", t.title, t.id)
             })
             .collect::<Vec<_>>()
             .join("\n"))
@@ -1116,6 +1120,14 @@ impl RainCore {
         let (t, new) = self
             .insert_task(title, notes, due_day, due_at, TaskSource::Rain, None, None)
             .map_err(|e| e.to_string())?;
+        if let Some(place) = input["place"]
+            .as_str()
+            .map(str::trim)
+            .filter(|p| !p.is_empty())
+        {
+            self.set_task_place(&t.id, place)
+                .map_err(|e| e.to_string())?;
+        }
         if !new {
             return Ok(format!(
                 "\"{}\" is already in Tasks (id {}), so nothing was added.",

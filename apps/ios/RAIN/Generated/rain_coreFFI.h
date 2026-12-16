@@ -329,14 +329,28 @@ typedef void (*UniffiCallbackInterfaceToolHostMethod8)(uint64_t, int8_t* _Nonnul
 #endif
 #ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD9
 #define UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD9
-typedef void (*UniffiCallbackInterfaceToolHostMethod9)(uint64_t, RustBuffer, RustBuffer* _Nonnull, 
+typedef void (*UniffiCallbackInterfaceToolHostMethod9)(uint64_t, RustBuffer* _Nonnull, 
         RustCallStatus *_Nonnull uniffiCallStatus
     );
 
 #endif
 #ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD10
 #define UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD10
-typedef void (*UniffiCallbackInterfaceToolHostMethod10)(uint64_t, RustBuffer, RustBuffer* _Nonnull, 
+typedef void (*UniffiCallbackInterfaceToolHostMethod10)(uint64_t, void* _Nonnull, 
+        RustCallStatus *_Nonnull uniffiCallStatus
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD11
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD11
+typedef void (*UniffiCallbackInterfaceToolHostMethod11)(uint64_t, RustBuffer, RustBuffer* _Nonnull, 
+        RustCallStatus *_Nonnull uniffiCallStatus
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD12
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD12
+typedef void (*UniffiCallbackInterfaceToolHostMethod12)(uint64_t, RustBuffer, RustBuffer* _Nonnull, 
         RustCallStatus *_Nonnull uniffiCallStatus
     );
 
@@ -374,8 +388,10 @@ typedef struct UniffiVTableCallbackInterfaceToolHost {
     UniffiCallbackInterfaceToolHostMethod6 _Nonnull canReadTexts;
     UniffiCallbackInterfaceToolHostMethod7 _Nonnull textMessages;
     UniffiCallbackInterfaceToolHostMethod8 _Nonnull hasBrowser;
-    UniffiCallbackInterfaceToolHostMethod9 _Nonnull browser;
-    UniffiCallbackInterfaceToolHostMethod10 _Nonnull runCode;
+    UniffiCallbackInterfaceToolHostMethod9 _Nonnull location;
+    UniffiCallbackInterfaceToolHostMethod10 _Nonnull routeReady;
+    UniffiCallbackInterfaceToolHostMethod11 _Nonnull browser;
+    UniffiCallbackInterfaceToolHostMethod12 _Nonnull runCode;
 } UniffiVTableCallbackInterfaceToolHost;
 
 #endif
@@ -759,6 +775,41 @@ RustBuffer uniffi_rain_core_fn_method_raincore_nudge_settings(uint64_t ptr, Rust
 RustBuffer uniffi_rain_core_fn_method_raincore_set_nudge_settings(uint64_t ptr, RustBuffer settings, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_CLEAR_ROUTE
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_CLEAR_ROUTE
+void uniffi_rain_core_fn_method_raincore_clear_route(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_DROP_ROUTE_STOP
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_DROP_ROUTE_STOP
+RustBuffer uniffi_rain_core_fn_method_raincore_drop_route_stop(uint64_t ptr, uint32_t index, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_FENCE_ENTERED
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_FENCE_ENTERED
+RustBuffer uniffi_rain_core_fn_method_raincore_fence_entered(uint64_t ptr, RustBuffer fence_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_FORGET_SAVED_PLACE
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_FORGET_SAVED_PLACE
+void uniffi_rain_core_fn_method_raincore_forget_saved_place(uint64_t ptr, RustBuffer name, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_PLACE_FENCES
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_PLACE_FENCES
+RustBuffer uniffi_rain_core_fn_method_raincore_place_fences(uint64_t ptr, RustBuffer here, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_ROUTE
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_ROUTE
+RustBuffer uniffi_rain_core_fn_method_raincore_route(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SAVED_PLACE_NAMES
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SAVED_PLACE_NAMES
+RustBuffer uniffi_rain_core_fn_method_raincore_saved_place_names(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_ADD_TASK
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_ADD_TASK
 RustBuffer uniffi_rain_core_fn_method_raincore_add_task(uint64_t ptr, RustBuffer title, RustBuffer notes, RustBuffer due_day, RustBuffer due_at, RustCallStatus *_Nonnull out_status
@@ -922,6 +973,16 @@ RustBuffer uniffi_rain_core_fn_method_toolhost_text_messages(uint64_t ptr, int64
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_HAS_BROWSER
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_HAS_BROWSER
 int8_t uniffi_rain_core_fn_method_toolhost_has_browser(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_LOCATION
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_LOCATION
+RustBuffer uniffi_rain_core_fn_method_toolhost_location(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_ROUTE_READY
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_ROUTE_READY
+void uniffi_rain_core_fn_method_toolhost_route_ready(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_BROWSER
@@ -1780,6 +1841,48 @@ uint16_t uniffi_rain_core_checksum_method_raincore_set_nudge_settings(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_CLEAR_ROUTE
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_CLEAR_ROUTE
+uint16_t uniffi_rain_core_checksum_method_raincore_clear_route(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_DROP_ROUTE_STOP
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_DROP_ROUTE_STOP
+uint16_t uniffi_rain_core_checksum_method_raincore_drop_route_stop(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_FENCE_ENTERED
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_FENCE_ENTERED
+uint16_t uniffi_rain_core_checksum_method_raincore_fence_entered(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_FORGET_SAVED_PLACE
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_FORGET_SAVED_PLACE
+uint16_t uniffi_rain_core_checksum_method_raincore_forget_saved_place(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_PLACE_FENCES
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_PLACE_FENCES
+uint16_t uniffi_rain_core_checksum_method_raincore_place_fences(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_ROUTE
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_ROUTE
+uint16_t uniffi_rain_core_checksum_method_raincore_route(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SAVED_PLACE_NAMES
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SAVED_PLACE_NAMES
+uint16_t uniffi_rain_core_checksum_method_raincore_saved_place_names(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_ADD_TASK
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_ADD_TASK
 uint16_t uniffi_rain_core_checksum_method_raincore_add_task(void
@@ -1939,6 +2042,18 @@ uint16_t uniffi_rain_core_checksum_method_toolhost_text_messages(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_HAS_BROWSER
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_HAS_BROWSER
 uint16_t uniffi_rain_core_checksum_method_toolhost_has_browser(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_LOCATION
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_LOCATION
+uint16_t uniffi_rain_core_checksum_method_toolhost_location(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_ROUTE_READY
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_ROUTE_READY
+uint16_t uniffi_rain_core_checksum_method_toolhost_route_ready(void
     
 );
 #endif

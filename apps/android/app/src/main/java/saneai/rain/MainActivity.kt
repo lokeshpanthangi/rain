@@ -195,6 +195,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         Phone.checkAssistantRole(application as RainApp)
+        // Keeps the place circles near where the phone is; at most every three hours.
+        kotlin.concurrent.thread(name = "rain-fences") { Places.syncFences(application as RainApp) }
     }
 
     /** Opened from the phone's assistant gesture: a fresh chat, listening if the mic is allowed. */
@@ -312,6 +314,7 @@ private fun Root(app: RainApp) {
         }
         AskFirstDialog()
         BrowserSheet(name)
+        saneai.rain.ui.MapSheet(app)
     }
 }
 

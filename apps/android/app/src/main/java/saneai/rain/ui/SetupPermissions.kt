@@ -55,6 +55,8 @@ internal fun setupAsks(context: Context, name: String): List<Ask> {
         }
         add(Ask("mic", "Microphone", "So you can talk to $name instead of typing.", RainIcons.Mic, Manifest.permission.RECORD_AUDIO, has(Manifest.permission.RECORD_AUDIO)))
         add(Ask("calendar", "Calendar", "So your day brief lists today's events. Read only.", RainIcons.Calendar, Manifest.permission.READ_CALENDAR, has(Manifest.permission.READ_CALENDAR)))
+        // Only "while using RAIN" here. "All the time" is asked only when nudges near places are turned on.
+        add(Ask("location", "Location", "So $name can plan routes to your errands. Only while RAIN is open.", RainIcons.Pin, Manifest.permission.ACCESS_FINE_LOCATION, saneai.rain.Places.hasLocation(context)))
         // Android 12 asks for exact alarms on a settings page; 13 and later allow them for reminder apps.
         if (Build.VERSION.SDK_INT in 31..32) {
             val exact = context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
@@ -67,6 +69,12 @@ internal fun setupAsks(context: Context, name: String): List<Ask> {
             add(Ask("texts", "Texts", "To group your SMS and add up spending. $name never sends a text.", RainIcons.Texts, Manifest.permission.READ_SMS, Phone.textsAllowed(context)))
         }
     }
+}
+
+/** Location asks for precise and approximate together, so the person can pick either. */
+private fun permissionsOf(ask: Ask): Array<String> = when (ask.id) {
+    "location" -> arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+    else -> listOfNotNull(ask.permission).toTypedArray()
 }
 
 /** Rows that open a settings page rather than a pop-up, so Allow all skips them. */
@@ -107,7 +115,7 @@ internal fun rememberSetupAsks(app: RainApp, name: String): SetupAsks {
                 textsWaiting = true
                 Phone.openAssistantSettings(context)
             }
-            ask.permission != null -> many.launch(arrayOf(ask.permission))
+            ask.permission != null -> many.launch(permissionsOf(ask))
         }
     }
 
@@ -119,7 +127,7 @@ internal fun rememberSetupAsks(app: RainApp, name: String): SetupAsks {
     }
 
     return SetupAsks(asks, ::allow) {
-        val open = asks.filter { !it.allowed && it.permission != null && it.id !in SETTINGS_PAGES }.mapNotNull { it.permission }
+        val open = asks.filter { !it.allowed && it.permission != null && it.id !in SETTINGS_PAGES }.flatMap { permissionsOf(it).toList() }
         if (open.isNotEmpty()) many.launch(open.toTypedArray())
     }
 }

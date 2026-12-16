@@ -99,5 +99,14 @@ class BootReceiver : BroadcastReceiver() {
         Reminders.sync(app)
         RoutineWorker.schedule(app)
         RoutineWorker.now(app)
+        // Android forgets every place circle when the phone restarts.
+        val done = goAsync()
+        kotlin.concurrent.thread(name = "rain-fences") {
+            try {
+                Places.syncFences(app, force = true)
+            } finally {
+                done.finish()
+            }
+        }
     }
 }

@@ -39,6 +39,10 @@ class RainApp : Application() {
             NotificationChannel(RoutineRunner.CHECK_IN_CHANNEL, "Check-ins", NotificationManager.IMPORTANCE_DEFAULT)
                 .apply { description = "Messages the assistant starts on its own, outside your quiet hours." },
         )
+        manager.createNotificationChannel(
+            NotificationChannel(Places.CHANNEL, "Near a place", NotificationManager.IMPORTANCE_DEFAULT)
+                .apply { description = "When you pass a place a to-do needs, once a day at most, outside your quiet hours." },
+        )
         RoutineWorker.schedule(this)
         Wake.clearOld(this)
         Reminders.channel(this)
