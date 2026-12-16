@@ -24,6 +24,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -661,6 +662,41 @@ class UiTour {
             waitFor("Hand back")
             text("Hand back").performClick()
             // Handing back minimises the browser so the chat shows.
+            compose.waitUntil(10_000) { count("Hand back") == 0 && count("Take control") == 0 }
+            compose.runOnUiThread { Browser.showing.value = true }
+            waitFor("Take control")
+        }
+        step("browser-typing") {
+            // Typing an address: the box takes the whole bar, on one line (Nani, Dec 16).
+            text("Take control").performClick()
+            waitFor("Hand back")
+            compose.onNodeWithContentDescription("Address").performClick()
+            compose.waitUntil(10_000) { countDesc("Search or type an address") > 0 }
+            val field = compose.onNodeWithContentDescription("Search or type an address")
+            field.performTextInput("https://www.example.com/a/very/long/address/that/goes/on/and/on?with=words&and=more")
+            settle()
+            val box = bounds(field)
+            val wide = compose.onRoot().fetchSemanticsNode().boundsInRoot.width
+            check(box.width >= wide * 0.6f) { "The address box is ${box.width} of $wide wide while typing" }
+            check(box.height <= 80 * compose.density.density * 1.6f) { "The address box is ${box.height} high while typing: it wraps" }
+            check(count("Hand back") == 0) { "The buttons should give the address the bar while typing" }
+            text("Cancel").performClick()
+            hideKeyboard()
+            waitFor("Hand back")
+        }
+        step("browser-desktop") {
+            compose.runOnUiThread { Browser.url.value = "https://example.com/" }
+            compose.onNodeWithContentDescription("More").performClick()
+            waitFor("Desktop view")
+            text("Desktop view").performClick()
+            compose.waitUntil(10_000) { "example.com" in Browser.desktopSites.value }
+            compose.onNodeWithContentDescription("More").performClick()
+            waitFor("Mobile view")
+            text("Mobile view").performClick()
+            compose.waitUntil(10_000) { "example.com" !in Browser.desktopSites.value }
+            check(Browser.desktopAgent("Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.6778.39 Mobile Safari/537.36").let { "Android" !in it && "Mobile" !in it && "Chrome/131.0.6778.39" in it })
+            compose.runOnUiThread { Browser.url.value = "" }
+            text("Hand back").performClick()
             compose.waitUntil(10_000) { count("Hand back") == 0 && count("Take control") == 0 }
             compose.runOnUiThread { Browser.showing.value = true }
             waitFor("Take control")

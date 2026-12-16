@@ -62,6 +62,10 @@ object Browser {
 
     @Volatile private var lastTapAt = 0L
     private const val SITES = "browser.sites"
+    private const val DESKTOP = "browser.desktop"
+
+    /** Sites the person asked to see as their desktop pages (Desktop view in the ... menu). */
+    val desktopSites = MutableStateFlow<Set<String>>(emptySet())
 
     /** Sites that keep a sign-in or cookies here, for Connections. */
     val sites = MutableStateFlow<List<String>>(emptyList())
@@ -107,7 +111,7 @@ object Browser {
         if (!working.value) {
             own = true
             if (!active.value || url.value.isBlank() || url.value == "about:blank") {
-                webView(context).loadUrl(START)
+                go(webView(context), START)
                 active.value = true
             }
         }
@@ -123,7 +127,7 @@ object Browser {
             ' ' !in t && '.' in t && !t.endsWith('.') -> "https://$t"
             else -> "https://www.google.com/search?q=" + java.net.URLEncoder.encode(t, "UTF-8")
         }
-        webView(context).loadUrl(target)
+        go(webView(context), target)
         active.value = true
     }
 
@@ -392,7 +396,13 @@ object Browser {
             // Only web pages: no tel:, intent: or app links leave this browser.
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val scheme = request.url.scheme?.lowercase()
-                return scheme != "http" && scheme != "https"
+                if (scheme != "http" && scheme != "https") return true
+                // A link to a site with Desktop view on (or off) loads again with the right agent.
+                if (request.isForMainFrame && request.method.equals("GET", ignoreCase = true) && agentFor(view, request.url.toString())) {
+                    view.loadUrl(request.url.toString())
+                    return true
+                }
+                return false
             }
 
             // While nobody watches, fonts, video, sound and ad servers are skipped.
@@ -453,7 +463,7 @@ object Browser {
                         val scheme = address?.scheme?.lowercase()
                         if (done || (scheme != "http" && scheme != "https")) return true
                         done = true
-                        view.loadUrl(address.toString())
+                        go(view, address.toString())
                         main.post { popup.stopLoading(); popup.destroy() }
                         return true
                     }
@@ -516,7 +526,7 @@ object Browser {
                     val wait = CompletableFuture<Unit>()
                     onMain {
                         loaded = wait
-                        webView(context).loadUrl(command.url)
+                        go(webView(context), command.url)
                         active.value = true
                     } ?: return failed("The browser didn't start.")
                     if (!settle(wait)) return failed("The page took too long to load.")
@@ -882,6 +892,45 @@ object Browser {
         appContext = context.applicationContext
         sites.value = context.getSharedPreferences(SITES, Context.MODE_PRIVATE)
             .getStringSet("hosts", emptySet()).orEmpty().sorted()
+        desktopSites.value = context.getSharedPreferences(DESKTOP, Context.MODE_PRIVATE)
+            .getStringSet("hosts", emptySet()).orEmpty().toSet()
+    }
+
+    /** Loads an address with the agent its site wants: phone, or desktop. */
+    private fun go(web: WebView, address: String) {
+        agentFor(web, address)
+        web.loadUrl(address)
+    }
+
+    /**
+     * Sets the browser's agent for the site about to load: a desktop Chrome for
+     * sites in Desktop view, the phone's own otherwise. True if it changed.
+     */
+    private fun agentFor(web: WebView, address: String): Boolean {
+        val phone = runCatching { android.webkit.WebSettings.getDefaultUserAgent(web.context) }.getOrNull() ?: return false
+        val want = if (host(address) in desktopSites.value) desktopAgent(phone) else phone
+        if (web.settings.userAgentString == want) return false
+        web.settings.userAgentString = want
+        return true
+    }
+
+    /** The same Chrome, telling sites it runs on a computer. */
+    internal fun desktopAgent(phone: String): String {
+        val chrome = Regex("Chrome/[0-9.]+").find(phone)?.value ?: "Chrome/131.0.0.0"
+        return "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) $chrome Safari/537.36"
+    }
+
+    /** Desktop view on or off for the open site; remembered for that site. */
+    fun toggleDesktop(context: Context) {
+        val site = host(url.value)
+        if (site.isEmpty()) return
+        val next = if (site in desktopSites.value) desktopSites.value - site else desktopSites.value + site
+        desktopSites.value = next
+        context.getSharedPreferences(DESKTOP, Context.MODE_PRIVATE).edit().putStringSet("hosts", next).apply()
+        view?.let { web ->
+            agentFor(web, url.value)
+            web.reload()
+        }
     }
 
     /** Notes a site that keeps cookies here, and saves them to disk now. */

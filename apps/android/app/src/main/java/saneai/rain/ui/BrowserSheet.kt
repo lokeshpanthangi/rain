@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -42,10 +43,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -80,7 +85,10 @@ fun BrowserSheet(name: String) {
     var menu by remember { mutableStateOf(false) }
     var about by remember { mutableStateOf(false) }
     var typing by remember { mutableStateOf(false) }
-    var typed by remember { mutableStateOf("") }
+    var typed by remember { mutableStateOf(TextFieldValue("")) }
+    val desktopSites by Browser.desktopSites.collectAsState()
+    val desktop = host(address) in desktopSites
+    LaunchedEffect(held) { if (!held) typing = false }
     val pageShape = RoundedCornerShape(26.dp)
     Dialog(
         onDismissRequest = { Browser.sheetClosed() },
@@ -92,10 +100,11 @@ fun BrowserSheet(name: String) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                RoundIcon(RainIcons.Close, "Hide the browser") { Browser.sheetClosed() }
-                if (held) RoundIcon(RainIcons.Back, "Back") { Browser.goBack() }
-                // The address, as one soft capsule.
                 if (typing && held) {
+                    // Typing an address: like any browser, the box takes the whole bar,
+                    // one line, and Cancel puts the buttons back.
+                    val focus = remember { FocusRequester() }
+                    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
                     androidx.compose.foundation.text.BasicTextField(
                         value = typed,
                         onValueChange = { typed = it },
@@ -107,64 +116,94 @@ fun BrowserSheet(name: String) {
                             imeAction = androidx.compose.ui.text.input.ImeAction.Go,
                         ),
                         keyboardActions = androidx.compose.foundation.text.KeyboardActions(onGo = {
-                            Browser.visit(context, typed)
+                            Browser.visit(context, typed.text)
                             typing = false
                         }),
                         modifier = Modifier
                             .weight(1f)
+                            .focusRequester(focus)
+                            .heightIn(min = 44.dp)
                             .clip(RoundedCornerShape(50))
                             .background(Rain.s1)
-                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                            .padding(horizontal = 16.dp, vertical = 11.dp)
                             .semantics { contentDescription = "Search or type an address" },
                         decorationBox = { inner ->
-                            Box {
-                                if (typed.isEmpty()) Text("Search or type an address", color = Rain.faint, fontSize = 16.sp)
+                            Box(contentAlignment = Alignment.CenterStart) {
+                                if (typed.text.isEmpty()) {
+                                    Text(
+                                        "Search or type an address",
+                                        color = Rain.faint,
+                                        fontSize = 16.sp,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                                 inner()
                             }
                         },
                     )
-                } else Row(
-                    Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(50))
-                        .background(Rain.s1)
-                        .then(if (held) Modifier.clickable { typed = ""; typing = true } else Modifier)
-                        .padding(horizontal = 14.dp, vertical = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    if (address.startsWith("https://")) {
-                        Icon(RainIcons.Lock, "Secure page", tint = Rain.muted, modifier = Modifier.size(14.dp))
-                    }
-                    Column(Modifier.weight(1f)) {
+                    Pill("Cancel", { typing = false }, kind = PillKind.Outline, height = 40.dp, padH = 14.dp)
+                } else {
+                    RoundIcon(RainIcons.Close, "Hide the browser") { Browser.sheetClosed() }
+                    if (held) RoundIcon(RainIcons.Back, "Back") { Browser.goBack() }
+                    // The address only, on one line, as one soft capsule.
+                    Row(
+                        Modifier
+                            .weight(1f)
+                            .heightIn(min = 40.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(Rain.s1)
+                            .then(
+                                if (held) {
+                                    Modifier.clickable {
+                                        val now = address.takeUnless { it.isBlank() || it == "about:blank" }.orEmpty()
+                                        typed = TextFieldValue(now, TextRange(0, now.length))
+                                        typing = true
+                                    }
+                                } else Modifier,
+                            )
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                            .semantics { contentDescription = "Address" },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        if (address.startsWith("https://")) {
+                            Icon(RainIcons.Lock, "Secure page", tint = Rain.muted, modifier = Modifier.size(14.dp))
+                        }
                         Text(
                             host(address).ifBlank { "Browser" },
                             color = Rain.ink,
                             fontWeight = Heavy,
                             fontSize = 14.sp,
                             maxLines = 1,
+                            softWrap = false,
                             overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
                         )
-                        if (pageTitle.isNotBlank()) {
-                            Text(pageTitle, color = Rain.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Box {
+                        RoundIcon(RainIcons.More, "More") { menu = true }
+                        DropdownMenu(
+                            expanded = menu,
+                            onDismissRequest = { menu = false },
+                            containerColor = Rain.s1,
+                            shape = RoundedCornerShape(20.dp),
+                        ) {
+                            if (host(address).isNotBlank()) {
+                                DropdownMenuItem(
+                                    text = { Text(if (desktop) "Mobile view" else "Desktop view", color = Rain.ink) },
+                                    onClick = { menu = false; Browser.toggleDesktop(context) },
+                                )
+                            }
+                            DropdownMenuItem(text = { Text("About this browser", color = Rain.ink) }, onClick = { menu = false; about = true })
+                            DropdownMenuItem(text = { Text("Close page", color = Rain.ink) }, onClick = { menu = false; Browser.close() })
+                            DropdownMenuItem(text = { Text("Clear sign-ins", color = Rain.ink) }, onClick = { menu = false; Browser.clear() })
                         }
                     }
+                    // Hand back sits up here only once the person has control.
+                    if (held) Pill("Hand back", { Browser.handBack() }, kind = PillKind.Ink, height = 40.dp, padH = 14.dp)
                 }
-                Box {
-                    RoundIcon(RainIcons.More, "More") { menu = true }
-                    DropdownMenu(
-                        expanded = menu,
-                        onDismissRequest = { menu = false },
-                        containerColor = Rain.s1,
-                        shape = RoundedCornerShape(20.dp),
-                    ) {
-                        DropdownMenuItem(text = { Text("About this browser", color = Rain.ink) }, onClick = { menu = false; about = true })
-                        DropdownMenuItem(text = { Text("Close page", color = Rain.ink) }, onClick = { menu = false; Browser.close() })
-                        DropdownMenuItem(text = { Text("Clear sign-ins", color = Rain.ink) }, onClick = { menu = false; Browser.clear() })
-                    }
-                }
-                // Hand back sits up here only once the person has control.
-                if (held) Pill("Hand back", { Browser.handBack() }, kind = PillKind.Ink, height = 40.dp, padH = 16.dp)
             }
 
             // At most one small line under the bar, and only when it's useful.
