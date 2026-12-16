@@ -77,7 +77,7 @@ pub fn results(query: &str) -> (Vec<Hit>, &'static str) {
     if REAL_RESULTS.load(Ordering::Relaxed) && out.len() < MAX {
         let (real, engine) = real_hits(query);
         match engine {
-            "DuckDuckGo" => &FROM_DDG,
+            "DuckDuckGo" | "Bing" => &FROM_DDG,
             "nothing" => &FROM_NOTHING,
             _ => &FROM_FALLBACK,
         }
@@ -383,10 +383,21 @@ fn real_hits(query: &str) -> (Vec<Hit>, &'static str) {
         }
         note("ddg", "page with no results");
     }
+    if let Some(page) = get(
+        &agent,
+        "bing",
+        &format!("https://www.bing.com/search?q={q}&setlang=en"),
+    ) {
+        let hits = bing_hits(&page);
+        if !hits.is_empty() {
+            return (hits, "Bing");
+        }
+        note("bing", "page with no results");
+    }
     let mut hits = Vec::new();
     if let Some(rss) = get(
         &agent,
-        "bing",
+        "bing news",
         &format!("https://www.bing.com/news/search?q={q}&format=rss"),
     ) {
         hits.extend(rss_hits(&rss).into_iter().take(5));
@@ -675,6 +686,81 @@ fn unwrap_link(href: &str) -> String {
     full
 }
 
+/// Results on Bing's page: each `b_algo` item's heading link and the first
+/// paragraph after it.
+pub fn bing_hits(page: &str) -> Vec<Hit> {
+    let mut out: Vec<Hit> = Vec::new();
+    for item in page.split("class=\"b_algo").skip(1) {
+        let Some(h2) = item.find("<h2") else { continue };
+        let rest = &item[h2..];
+        let Some(a) = rest.find("<a ") else { continue };
+        let Some(close) = rest[a..].find('>').map(|i| i + a) else {
+            continue;
+        };
+        let href = attr(&rest[a..close], "href").unwrap_or_default();
+        let end = rest[close..].find("</a>").map_or(rest.len(), |i| i + close);
+        let title = strip_tags(&rest[close + 1..end]);
+        let link = bing_link(&href);
+        let about = rest[end..]
+            .find("<p")
+            .map(|p| {
+                let from = rest[end + p..]
+                    .find('>')
+                    .map_or(end + p, |i| i + end + p + 1);
+                let to = rest[from..].find("</p>").map_or(rest.len(), |i| i + from);
+                strip_tags(&rest[from..to])
+            })
+            .unwrap_or_default();
+        if title.is_empty() || !link.starts_with("http") || out.iter().any(|h| h.1 == link) {
+            continue;
+        }
+        out.push((title, link, about));
+        if out.len() == MAX {
+            break;
+        }
+    }
+    out
+}
+
+/// The real address behind Bing's click link (`/ck/a?...&u=a1<base64>`).
+fn bing_link(href: &str) -> String {
+    let q = href.split_once('?').map(|(_, q)| q).unwrap_or("");
+    if href.contains("bing.com/ck/")
+        && let Some((_, u)) = form_urlencoded::parse(q.as_bytes()).find(|(k, _)| k == "u")
+        && let Some(coded) = u.strip_prefix("a1")
+        && let Some(bytes) = base64_url(coded)
+        && let Ok(url) = String::from_utf8(bytes)
+    {
+        return url;
+    }
+    href.to_owned()
+}
+
+fn base64_url(text: &str) -> Option<Vec<u8>> {
+    let mut bits = 0u32;
+    let mut n = 0;
+    let mut out = Vec::new();
+    for c in text.bytes() {
+        let v = match c {
+            b'A'..=b'Z' => c - b'A',
+            b'a'..=b'z' => c - b'a' + 26,
+            b'0'..=b'9' => c - b'0' + 52,
+            b'-' | b'+' => 62,
+            b'_' | b'/' => 63,
+            b'=' => break,
+            _ => return None,
+        };
+        bits = (bits << 6) | u32::from(v);
+        n += 6;
+        if n >= 8 {
+            n -= 8;
+            out.push((bits >> n) as u8);
+            bits &= (1 << n) - 1;
+        }
+    }
+    Some(out)
+}
+
 /// Results on DuckDuckGo's plain page: each `result__a` link and the
 /// `result__snippet` after it.
 pub fn ddg_hits(page: &str) -> Vec<Hit> {
@@ -843,6 +929,19 @@ fn guard(stream: TcpStream) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bing_results_unwrap_their_click_links() {
+        let page = r##"<ol><li class="b_algo"><h2><a href="https://www.bing.com/ck/a?!&&p=x&u=a1aHR0cHM6Ly93d3cuZXhhbXBsZS5jb20vbWF0Y2g&ntb=1">India beat <strong>Australia</strong></a></h2>
+            <div class="b_caption"><p class="b_lineclamp2">Kohli made 102 as India &amp; co won.</p></div></li>
+            <li class="b_algo"><h2><a href="https://news.site/x">Second</a></h2><p>More.</p></li></ol>"##;
+        let hits = bing_hits(page);
+        assert_eq!(hits.len(), 2);
+        assert_eq!(hits[0].0, "India beat Australia");
+        assert_eq!(hits[0].1, "https://www.example.com/match");
+        assert_eq!(hits[0].2, "Kohli made 102 as India & co won.");
+        assert_eq!(hits[1].1, "https://news.site/x");
+    }
 
     #[test]
     fn a_real_page_reads_as_text_and_links_without_scripts() {
