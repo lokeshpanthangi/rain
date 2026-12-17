@@ -847,6 +847,16 @@ fn page_method(snapshot: &str) -> Option<String> {
                 return Some(format!("UPI {w}"));
             }
         }
+        // "Payment: Cash · Change" on a ride app: a way to pay, already set.
+        for lead in ["payment:", "pay by", "pay using", "pay via"] {
+            if let Some(at) = lower.find(lead) {
+                let rest = &line[at + lead.len()..];
+                let first = rest.split(['·', '|', '(']).next().unwrap_or(rest);
+                if names_method(first) {
+                    return Some(clip(first));
+                }
+            }
+        }
         for lead in ["paying with", "payment method:"] {
             if let Some(at) = lower.find(lead) {
                 let rest = &line[at + lead.len()..];
@@ -1929,6 +1939,21 @@ mod tests {
             ..Session::default()
         };
         assert_eq!(seats.ask_for("Continue (2 seats, ₹500)", &[]), Ask::None);
+    }
+
+    #[test]
+    fn a_ride_apps_confirm_gets_the_order_card() {
+        // Seen live: Ola's "Confirm" booked the ride with no card.
+        let s = Session {
+            last: "# Ola · Choose a ride\nDrop: Madhapur · 6.1 km\n\
+                   [e1 radio checked] Auto · 2 min away · ₹96\nPayment: Cash · Change\n\
+                   [e2 button] Confirm"
+                .into(),
+            ..Session::default()
+        };
+        assert_eq!(page_method(&s.last).as_deref(), Some("Cash"));
+        assert_eq!(s.ask_for("Confirm", &[]), Ask::Order);
+        assert_eq!(page_method("Payment: pending"), None);
     }
 
     #[test]
