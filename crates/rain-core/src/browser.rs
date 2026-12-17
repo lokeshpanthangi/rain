@@ -1148,11 +1148,10 @@ pub(crate) fn browser_tools() -> Vec<rain_llm::Tool> {
         ),
         assist::tool(
             SECRET,
-            "A password or one-time code box on the page: RAIN asks the person in its own \
-             private box and puts what they type straight into the page. You never see it, so \
-             never ask them for it in the chat, and don't tell them to do it themselves. Codes \
-             that came by text are filled in for them when they allow it. Not for card numbers, \
-             CVV, UPI PINs or bank codes: those stay in their bank or UPI app.",
+            "A password or one-time code box: RAIN asks the person in its own private box and \
+             fills the page; you never see it, so never ask for it in the chat or tell them to do \
+             it. Codes that came by text fill in when they allow it. Never for card numbers, CVV, \
+             UPI PINs or bank codes: those stay in their bank or UPI app.",
             json!({
                 "type": "object",
                 "properties": {
@@ -1178,6 +1177,9 @@ pub(crate) fn is_browser_tool(name: &str) -> bool {
 /// The browser's part of a chat: what the model last read there.
 #[derive(Debug, Default)]
 pub(crate) struct Session {
+    /// The page as last sent to the model, (address, text): the same page
+    /// again is sent as one line, not its whole text a second time.
+    sent: Option<(String, String)>,
     last: String,
     url: String,
     title: String,
@@ -1530,8 +1532,23 @@ impl Session {
             self.secret_on = page.url.clone();
             self.checkout = true;
         }
-        let text = page_text(&page);
+        let mut text = page_text(&page);
         seen.add(&text);
+        let again = self.sent.as_ref() == Some(&(page.url.clone(), page.snapshot.clone()));
+        if again && name != SHOW && name != SECRET {
+            let hint = if name == READ {
+                ""
+            } else {
+                " If a tap did nothing, try another control or way."
+            };
+            text = format!(
+                "Address: {}\nTitle: {}\nThe page is just as it was at your last look, above: \
+                 nothing changed.{hint}",
+                page.url, page.title
+            );
+        } else {
+            self.sent = Some((page.url.clone(), page.snapshot.clone()));
+        }
         Ok(if name == SECRET {
             format!(
                 "The person typed it into the page in RAIN's own box; you never see it. Carry \

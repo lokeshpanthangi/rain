@@ -149,7 +149,7 @@ pub(crate) fn offer(tools: &[Tool]) -> Vec<Tool> {
     let has = |name: &str| tools.iter().any(|t| t.name == name);
     let mut out = Vec::new();
     if has("browser_open") {
-        out.push(browser_tool(tools));
+        out.push(browser_tool());
     }
     if has("set_reminder") || has("add_task") {
         out.push(schedule_tool(has("list_events"), has("save_bill")));
@@ -175,29 +175,24 @@ pub(crate) fn offer(tools: &[Tool]) -> Vec<Tool> {
     out
 }
 
-fn browser_tool(tools: &[Tool]) -> Tool {
-    // The tap's words about the order card stay as they were: they are the
-    // rule that keeps a payment behind the person's own tap.
-    let tap = tools
-        .iter()
-        .find(|t| t.name == "browser_tap")
-        .map(|t| t.description.clone())
-        .unwrap_or_default();
+fn browser_tool() -> Tool {
+    // The tap's words about the order card are the rule that keeps a
+    // payment behind the person's own tap: keep them whole.
     assist::tool(
         BROWSER,
-        &format!(
-            "The phone's own browser, which runs scripts and keeps its own sign-ins. Use it when a \
-             page has to be used (forms, script sites, the person's accounts); to only read a page, \
-             fetch_page is faster. Every action returns the page as text with numbered controls \
-             like `[e4 button] Add to cart`; an `item` is a tappable row.\n\
-             - open: go to `url`.\n\
-             - read: the page as it is now.\n\
-             - tap: a control by `ref`, or by the words on it as `text`. {tap}\n\
-             - type: letters into the box `ref` (`submit` presses Enter). Never passwords or codes: \
-             use browser_secret.\n\
-             - scroll: `direction` down or up.\n\
-             - back, show (open it on their screen), close."
-        ),
+        "The phone's browser (runs scripts, keeps its sign-ins), for pages that must be used: \
+         forms, script sites, their accounts. To only read a page, fetch_page is faster. Each \
+         action returns the page as text with numbered controls like `[e4 button] Add to cart`; \
+         an `item` is a tappable row.\n\
+         - open `url`, read, scroll `direction`, back, show (on their screen), close.\n\
+         - tap: `ref`, or the words on it as `text` when it isn't listed. They're asked before a \
+         tap that could book, buy, pay, send, post, sign up, delete or accept terms. A pay or \
+         place-order button needs `order` (item, seller, total from the page): RAIN shows them \
+         one card, and only their tap on Pay places it. On a page that shows the total and how \
+         they pay, any button needs `order`, Buy Now too. Never tap through what they didn't ask \
+         for.\n\
+         - type: into the box `ref` (`submit` presses Enter). Never passwords or codes: use \
+         browser_secret.",
         json!({
             "type": "object",
             "properties": {
@@ -234,21 +229,20 @@ fn schedule_tool(events: bool, bills: bool) -> Tool {
         SCHEDULE,
         &format!(
             "Everything with a time: reminders, routines, tasks{}{}.\n\
-             - Once = reminder. Anything that repeats = routine (code makes it so). A routine has a \
-             `kind`: notify just sends them its line each time (`text`, or the exact words to show \
-             in `prompt`), no work from you, as often as every 5 minutes, and can run until they \
-             say they're done; agent has you do work each time (check, search, draft), with \
-             `prompt` as the work (every 15 minutes at most often). A plain nudge is notify.\n\
-             - `when` is plain words: \"tomorrow 9am\", \"tmrw 6\", \"in 20 min\", \"friday 7pm\", \
-             \"from 12 AM\". 12 AM is midnight. No time means 9 AM tomorrow.\n\
-             - `repeat` like \"every 5 minutes\", \"daily\". A routine can have a `start` (\"from \
-             Monday\"), an end in `until` (\"31 Dec\", \"2 AM\", \"done\") or a `count` (\"5 times\"); it \
-             stops by itself at its end. For an end only you can judge (\"until he replies\"), put it \
-             in `stop_when`: each run tells you, and you pause it (action pause) once it's met.\n\
-             - `ring`: true for an alarm that rings in the Clock app (within 24 hours).\n\
+             - A repeat is a routine. `kind` notify just sends its line (`text`, or the exact \
+             words in `prompt`), as often as every 5 minutes, and can run until they say they're \
+             done; a plain nudge is notify. `kind` agent has you work each run (check, search, \
+             draft), `prompt` being the work, 15 minutes apart at most often.\n\
+             - `when` in plain words (\"tmrw 6\", \"in 20 min\", \"friday 7pm\"). 12 AM is \
+             midnight; said in the evening, tonight's. No time means 9 AM tomorrow. `repeat` like \
+             \"every 5 minutes\" or \"daily\".\n\
+             - A routine may have a `start`, an end in `until` (\"31 Dec\", \"2 AM\", \"done\") \
+             or a `count`, and stops by itself. An end only you can judge (\"until he replies\") \
+             goes in `stop_when`: each run tells you, and you pause it once it's met.\n\
+             - `ring`: an alarm in the Clock app (within 24 hours).\n\
              - list: by `type` and `from`/`to`; nothing given is the next 7 days.\n\
-             - done: they did it. It ends a repeat and every ring still to come, in one step.\n\
-             Just set it up and say back the day and time in one line; don't ask which kind.",
+             - done: they did it; ends a repeat and every ring still to come.\n\
+             Set it up and say the day and time back in one line.",
             if bills { ", bills, trips" } else { "" },
             if events {
                 ", calendar events (read only)"
@@ -261,23 +255,23 @@ fn schedule_tool(events: bool, bills: bool) -> Tool {
             "properties": {
                 "action": { "type": "string", "enum": ["add", "list", "change", "pause", "resume", "delete", "done"] },
                 "type": { "type": "string", "enum": types },
-                "id": { "type": "string", "description": "change, delete, done: the item's id from a list" },
-                "text": { "type": "string", "description": "What it's about, short, like \"Wish Ravi\" or \"Airtel\"" },
+                "id": { "type": "string", "description": "the id from a list" },
+                "text": { "type": "string", "description": "short, like \"Wish Ravi\"" },
                 "when": { "type": "string" },
                 "repeat": { "type": "string" },
                 "until": { "type": "string" },
-                "start": { "type": "string", "description": "routine: the first day, like \"monday\"" },
-                "count": { "type": "integer", "description": "routine: how many times, then it stops" },
-                "stop_when": { "type": "string", "description": "routine: when it should stop, in words, like \"he replies\"" },
+                "start": { "type": "string", "description": "routine: first day" },
+                "count": { "type": "integer", "description": "routine: runs, then it stops" },
+                "stop_when": { "type": "string", "description": "routine: when to stop, in words" },
                 "ring": { "type": "boolean" },
-                "prompt": { "type": "string", "description": "routine: the work you do each time, as an instruction to yourself" },
-                "days": { "type": "array", "items": { "type": "string" }, "description": "routine: only these days, like [\"mon\",\"fri\"]" },
-                "times": { "type": "array", "items": { "type": "string" }, "description": "routine: set times, like [\"08:00\",\"18:30\"]" },
-                "from": { "type": "string", "description": "list: from this day; trip: where from" },
-                "to": { "type": "string", "description": "list: to this day; trip: where to" },
+                "prompt": { "type": "string", "description": "routine: the work each run, to yourself" },
+                "days": { "type": "array", "items": { "type": "string" }, "description": "routine: like [\"mon\",\"fri\"]" },
+                "times": { "type": "array", "items": { "type": "string" }, "description": "routine: like [\"08:00\",\"18:30\"]" },
+                "from": { "type": "string", "description": "list: first day; trip: origin" },
+                "to": { "type": "string", "description": "list: last day; trip: destination" },
                 "amount": { "type": "number", "description": "bill: rupees" },
-                "kind": { "type": "string", "description": "routine: notify or agent; bill: subscription, bill, card, loan, insurance or recharge" },
-                "place": { "type": "string", "description": "task: the kind of place it needs, like pharmacy" },
+                "kind": { "type": "string", "description": "routine: notify or agent; bill: subscription, bill, card, loan, insurance, recharge" },
+                "place": { "type": "string", "description": "task: kind of place, like pharmacy" },
                 "mode": { "type": "string", "enum": ["train", "flight"] },
                 "number": { "type": "string", "description": "trip: train or flight number" },
                 "pnr": { "type": "string" },
@@ -315,14 +309,14 @@ fn memory_tool() -> Tool {
 fn document_tool() -> Tool {
     assist::tool(
         DOCUMENT,
-        "Files for the person: they come with your reply.\n\
-         - make: `kind` pdf, docx, pptx, xlsx, csv, md or txt, a `title`, and `content` in Markdown \
-         (pdf, docx, md, txt), `slides` (pptx: each {layout: title or points, title, points}) or \
-         `sheets` (xlsx, csv: each {name, rows}, first row the header).\n\
-         - edit: a PDF in the chat by its `file` name, with `change` keep_pages, delete_pages, \
-         rotate, merge, add_text, page_numbers, read_form, fill_form or read_text, and `pages`, \
-         `degrees`, `others`, `text`, `fields` as that change needs.\n\
-         - image: a picture drawn as `svg`, saved as a PNG named `title`.",
+        "Files that come with your reply.\n\
+         - make: `kind`, `title`, and `content` in Markdown (pdf, docx, md, txt), `slides` (pptx: \
+         each {layout: title or points, title, points}) or `sheets` (xlsx, csv: each {name, \
+         rows}, header first).\n\
+         - edit: a PDF in the chat by `file`, `change` keep_pages, delete_pages, rotate, merge, \
+         add_text, page_numbers, read_form, fill_form or read_text, with `pages`, `degrees`, \
+         `others`, `text`, `fields` as needed.\n\
+         - image: an `svg` saved as a PNG named `title`.",
         json!({
             "type": "object",
             "properties": {
