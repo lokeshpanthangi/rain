@@ -15,6 +15,8 @@ pub mod more;
 
 /// Today in the evals: the sites' calendars start here.
 pub const TODAY: (u32, u32) = (12, 16); // Wednesday 16 December 2026
+/// The same moment for Mira: Wednesday 16 December 2026, 11:00 IST.
+pub const PINNED_NOW: i64 = 1_797_399_000;
 const MONTH: &str = "December 2026";
 
 /// One control on a page.

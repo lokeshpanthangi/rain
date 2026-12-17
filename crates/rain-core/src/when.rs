@@ -538,6 +538,7 @@ mod tests {
         Clock {
             zone: "Asia/Kolkata".into(),
             offset_minutes: 330,
+            shift_secs: 0,
         }
     }
 

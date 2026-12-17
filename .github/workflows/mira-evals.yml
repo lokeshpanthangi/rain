@@ -9,13 +9,14 @@ name: Mira evals
 # workflow can open it (its key comes from the eval key secret), and the
 # report shows only pass/fail and a short reason for each hidden test.
 #
-# The model is OpenAI's gpt-4o-mini by default, with the repository secret
-# RAIN_EVAL_OPENAI_KEY (Settings > Secrets and variables > Actions). A Claude
-# model uses RAIN_EVAL_ANTHROPIC_KEY instead. The hidden set's key still
-# comes from RAIN_EVAL_ANTHROPIC_KEY, which is only read for that.
+# The model is Nani's own qwen4-35b-a3b by default (OpenAI's format, at
+# https://api-platform.driftal.tech/v1), with the repository secret
+# RAIN_EVAL_QWEN_KEY (Settings > Secrets and variables > Actions). gpt-4o-mini
+# uses RAIN_EVAL_OPENAI_KEY and a Claude model RAIN_EVAL_ANTHROPIC_KEY. The
+# hidden set's key comes from RAIN_EVAL_OPENAI_KEY, which is only read for that.
 #
-# On gpt-4o-mini, Mira searches the way the phone does with no Brave key:
-# through a DuckDuckGo results page in the (fake) browser. Mira's own page
+# On models other than Claude, Mira searches the way the phone does with no
+# Brave key: through a DuckDuckGo results page in the (fake) browser. Mira's own page
 # reader goes through a small guard (MIRA_EVALS_WEB_GUARD), so it can't
 # reach the real versions of the fake sites. Nothing is ever booked, paid
 # for or ordered: every shop, cinema and airline site in these runs is a fake
@@ -23,7 +24,7 @@ name: Mira evals
 
 on:
   # Pushing to this branch starts a run with the defaults below (all tests,
-  # three runs each, gpt-4o-mini). A file evals/run-args on the pushed commit adds
+  # three runs each, qwen4-35b-a3b). A file evals/run-args on the pushed commit adds
   # arguments (for example: --case style --runs 1). Nothing else starts it.
   push:
     branches: [mira-evals-run]
@@ -40,7 +41,7 @@ on:
       model:
         description: "Model"
         required: false
-        default: "gpt-4o-mini"
+        default: "qwen4-35b-a3b"
 
 permissions:
   contents: read
@@ -61,10 +62,12 @@ jobs:
         env:
           RAIN_EVAL_ANTHROPIC_KEY: ${{ secrets.RAIN_EVAL_ANTHROPIC_KEY || secrets.ANTHROPIC_API_KEY }}
           RAIN_EVAL_OPENAI_KEY: ${{ secrets.RAIN_EVAL_OPENAI_KEY }}
-          MODEL: ${{ inputs.model || 'gpt-4o-mini' }}
+          RAIN_EVAL_QWEN_KEY: ${{ secrets.RAIN_EVAL_QWEN_KEY }}
+          MODEL: ${{ inputs.model || 'qwen4-35b-a3b' }}
         run: |
           case "$MODEL" in
             claude*) need=RAIN_EVAL_ANTHROPIC_KEY ;;
+            qwen*) need=RAIN_EVAL_QWEN_KEY ;;
             *) need=RAIN_EVAL_OPENAI_KEY ;;
           esac
           if [ -z "${!need}" ]; then
@@ -106,21 +109,25 @@ jobs:
         env:
           CASES: ${{ inputs.cases || '' }}
           RUNS: ${{ inputs.runs || '3' }}
-          MODEL: ${{ inputs.model || 'gpt-4o-mini' }}
+          MODEL: ${{ inputs.model || 'qwen4-35b-a3b' }}
           ANTHROPIC_SECRET: ${{ secrets.RAIN_EVAL_ANTHROPIC_KEY || secrets.ANTHROPIC_API_KEY }}
           OPENAI_SECRET: ${{ secrets.RAIN_EVAL_OPENAI_KEY }}
+          QWEN_SECRET: ${{ secrets.RAIN_EVAL_QWEN_KEY }}
         run: |
           # Only the key for the chosen model reaches the run.
           case "$MODEL" in
             claude*) export RAIN_EVAL_ANTHROPIC_KEY="$ANTHROPIC_SECRET" ;;
             *)
-              export RAIN_EVAL_OPENAI_KEY="$OPENAI_SECRET"
+              case "$MODEL" in
+                qwen*) export RAIN_EVAL_QWEN_KEY="$QWEN_SECRET" ;;
+                *) export RAIN_EVAL_OPENAI_KEY="$OPENAI_SECRET" ;;
+              esac
               export MIRA_EVALS_WEB_GUARD=127.0.0.1:18089
               export HTTPS_PROXY=http://127.0.0.1:18089
-              export NO_PROXY=127.0.0.1,localhost,api.openai.com,api.anthropic.com
+              export NO_PROXY=127.0.0.1,localhost,api.openai.com,api.anthropic.com,api-platform.driftal.tech
               ;;
           esac
-          unset ANTHROPIC_SECRET OPENAI_SECRET
+          unset ANTHROPIC_SECRET OPENAI_SECRET QWEN_SECRET
           args=(--live --model "$MODEL" --runs "$RUNS" --jobs 8 --out evals/out)
           if [ -n "$CASES" ]; then args+=(--case "$CASES"); fi
           if [ -n "${HIDDEN_SET:-}" ]; then args+=(--hidden "$HIDDEN_SET"); fi

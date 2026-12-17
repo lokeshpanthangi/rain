@@ -60,6 +60,10 @@ struct Usage {
 fn price(model: &str, u: Usage) -> f64 {
     let all_in = u.fresh + u.cache_read + u.cache_write;
     let m = 1e-6;
+    if model.starts_with("qwen") {
+        // Nani's own endpoint: no list price here, so the report counts tokens.
+        return 0.0;
+    }
     if model.starts_with("gpt-4o-mini") {
         // OpenAI: cached input at half price, no cache writes, no search fee.
         return u.fresh as f64 * 0.15 * m
@@ -191,6 +195,11 @@ impl Proxy {
     /// Passes requests on to OpenAI (RAIN posts to `{base}/chat/completions`).
     pub fn live_openai() -> Self {
         Self::live_at("https://api.openai.com/v1", true)
+    }
+
+    /// Passes requests on to another endpoint in OpenAI's format.
+    pub fn live_openai_at(base: &str) -> Self {
+        Self::live_at(base.trim_end_matches('/'), true)
     }
 
     fn live_at(upstream: &str, openai: bool) -> Self {

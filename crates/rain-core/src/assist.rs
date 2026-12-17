@@ -38,6 +38,9 @@ pub(crate) const UPCOMING_TRIPS: &str = "upcoming_trips";
 pub(crate) struct Clock {
     pub zone: String,
     pub offset_minutes: i32,
+    /// Seconds added to "now" in the lines that tell the model the date.
+    /// Always 0 on a phone; the prompt tests pin their day with it.
+    pub shift_secs: i64,
 }
 
 impl Default for Clock {
@@ -45,6 +48,7 @@ impl Default for Clock {
         Self {
             zone: "UTC".into(),
             offset_minutes: 0,
+            shift_secs: 0,
         }
     }
 }
@@ -67,6 +71,7 @@ impl Clock {
 
     /// The line the model reads to know when and where "now" is.
     pub fn now_line(&self, now: i64) -> String {
+        let now = now + self.shift_secs;
         let sign = if self.offset_minutes < 0 { '-' } else { '+' };
         let off = self.offset_minutes.unsigned_abs();
         let mut line = format!(
@@ -96,6 +101,7 @@ impl Clock {
     /// an old message reads the same in every request and providers that
     /// cache the start of a request keep hitting it.
     pub fn sent_line(&self, at: i64) -> String {
+        let at = at + self.shift_secs;
         let sign = if self.offset_minutes < 0 { '-' } else { '+' };
         let off = self.offset_minutes.unsigned_abs();
         let mut line = format!(
@@ -242,6 +248,7 @@ pub(crate) fn parse_rfc3339(text: &str) -> Option<i64> {
     let utc = Clock {
         zone: "UTC".into(),
         offset_minutes: 0,
+        shift_secs: 0,
     };
     Some(utc.parse(&format!("{date} {time}"))? - offset * 60)
 }
@@ -637,6 +644,7 @@ mod tests {
         Clock {
             zone: "Asia/Kolkata".into(),
             offset_minutes: 330,
+            shift_secs: 0,
         }
     }
 
@@ -681,6 +689,7 @@ mod tests {
         let west = Clock {
             zone: "America/New_York".into(),
             offset_minutes: -300,
+            shift_secs: 0,
         };
         assert!(
             west.now_line(0)

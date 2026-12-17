@@ -1865,16 +1865,19 @@ impl RainCore {
             .filter(|c| c.is_ascii_alphanumeric() || "/_+-".contains(*c))
             .take(48)
             .collect();
-        *self
+        let mut clock = self
             .clock
             .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner()) = assist::Clock {
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let shift_secs = clock.shift_secs;
+        *clock = assist::Clock {
             zone: if clean.is_empty() {
                 "UTC".into()
             } else {
                 clean
             },
             offset_minutes: offset_minutes.clamp(-14 * 60, 14 * 60),
+            shift_secs,
         };
     }
 
@@ -4389,6 +4392,13 @@ impl RainCore {
             || self.cancel.load(Ordering::Relaxed),
             |f| f.load(Ordering::Relaxed),
         )
+    }
+
+    /// Tell the model it is `at` (unix seconds) instead of now: only the
+    /// date lines it reads move, not schedules. For the prompt tests, whose
+    /// fake sites have a fixed "today"; never called on a phone.
+    pub fn pin_today(&self, at: i64) {
+        lock(&self.clock).shift_secs = at - now();
     }
 
     fn clock(&self) -> assist::Clock {

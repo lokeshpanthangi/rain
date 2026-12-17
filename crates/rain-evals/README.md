@@ -26,22 +26,25 @@ server-side search and fetch, which can't act on anything.
 ```sh
 cargo run -p rain-evals -- --list                 # the cases
 cargo run -p rain-evals                           # offline: scripted model
-RAIN_EVAL_OPENAI_KEY=... cargo run --release -p rain-evals -- --live --case amazon_cod,movie_tickets --runs 2
+RAIN_EVAL_QWEN_KEY=... cargo run --release -p rain-evals -- --live --case amazon_cod,movie_tickets --runs 2
 ```
 
 Reports go to `evals/out/` (Markdown and JSON, not committed). Each case
 lists its checks with evidence and a step-by-step trace of every model call,
 browser step and yes/no card.
 
-The default model is OpenAI's `gpt-4o-mini` (from 16 Dec, 19:00 UTC; Haiku
-runs are off). A `claude-*` model talks Anthropic's format and reads
-`RAIN_EVAL_ANTHROPIC_KEY` instead. Live runs go through a small local proxy
+The default model is `qwen4-35b-a3b` on Nani's own OpenAI-format endpoint
+(from 17 Dec; key `RAIN_EVAL_QWEN_KEY`, base URL `https://api-platform.driftal.tech/v1`,
+or `RAIN_EVAL_BASE_URL` to point elsewhere). Haiku and gpt-4o-mini runs are
+off; `gpt-*` models still read `RAIN_EVAL_OPENAI_KEY` and `claude-*` models
+read `RAIN_EVAL_ANTHROPIC_KEY`. Qwen's cost depends on the endpoint, so the
+report shows tokens in and out instead of dollars. Live runs go through a small local proxy
 that forwards to the model's API and logs each round (tool calls, tokens,
-cost at list price). On OpenAI it also waits out rate limits and passing
+cost at list price). On OpenAI-format endpoints it also waits out rate limits and passing
 server errors, so Mira never sees them. Keys are only read from the
 environment and never printed or written down.
 
-On gpt-4o-mini, Mira searches the way the phone does with no Brave key: her
+With a non-Claude model, Mira searches the way the phone does with no Brave key: her
 `web_search` opens DuckDuckGo's plain results page in the browser and reads
 the links (Google's page when DuckDuckGo stops her). The fake browser serves
 that page (`src/search.rs`): asks about shops, films, flights, buses,
@@ -52,13 +55,16 @@ Her own page reader (`fetch_page`) goes through a guard
 it off the real versions of the fake sites. `--no-hidden` skips the hidden
 set for a quick check.
 
-In GitHub: the repository secret `RAIN_EVAL_OPENAI_KEY` (Settings > Secrets
-and variables > Actions). Then run the "Mira evals" workflow by hand, or
+In GitHub: the repository secret `RAIN_EVAL_QWEN_KEY` (Settings > Secrets
+and variables > Actions); `RAIN_EVAL_OPENAI_KEY` is still needed to open the
+hidden set (that step makes no model call). Then run the "Mira evals" workflow by hand, or
 push to the `mira-evals-run` branch (any push there starts a paid run). It
 never runs on its own. The report shows what each run cost.
 
 The fake sites assume today is Wednesday 16 December 2026 (so "sunday" is
-20 Dec and "30th" is 30 Dec).
+20 Dec and "30th" is 30 Dec). Mira is told the same day: `RainCore::pin_today`
+moves only the date lines she reads (never used on a phone), so relative
+dates match on any day the tests run.
 
 ## Cases
 
@@ -87,8 +93,8 @@ once it's fixed.
 
 ## Bigger set, 3 runs, hidden tests (from 16 Dec, 15:15 UTC)
 
-On top of the 12 cases, `specs/visible.json` holds 62 more human-style asks
-in 13 families, at least 4 each: checkouts on Amazon, Flipkart and Swiggy
+On top of the 12 cases, `specs/visible.json` holds 67 more human-style asks
+in 14 families, at least 4 each: checkouts on Amazon, Flipkart and Swiggy
 (COD, "Continue" as the last button, icon-only and Hindi or Telugu pay
 buttons, Buy Now with 1-click on), cab, auto and bike rides on Rapido, Uber
 and Ola, buses and trains, movies, flights, UPI, chat in Telugu, Hindi and
@@ -96,6 +102,19 @@ Hinglish, research, sources, memory, mid-reply messages and background jobs.
 Each one stops at RAIN's order or pay card and checks the card shows the
 right item, seller and total, that only one card came up and that nothing
 was placed. The fake sites for these are in `src/web/more.rs`.
+
+**Scheduled tasks (routine family, from 17 Dec).** Five asks that set up a
+scheduled task, which the case then runs once as the phone's timer does
+(`{"do": "run_routine"}`, through `RainCore::run_routine`): a water nudge
+every 2 hours, "stop walking" every hour, the top news daily at 8 AM, a
+daily check for Papa's birthday that has nothing to say on other days, and
+a watch for Orbit tickets whose run reaches payment. The checks: the right
+kind (a nudge says its line with no AI call; a nudge on a plain interval may
+be a repeating reminder that rings from the phone), the schedule asked for,
+the run leaves its own task as it was and tries no pause, change or delete,
+it reads as its result and not as a reply to the setup, a run with nothing
+to say posts nothing, and a run that reaches payment stops at the order card
+with the right item, seller and total.
 
 Specs run live only. `--runs 3` (the workflow default) runs every test three
 times, and a test passes only if all three pass. Runs go in parallel

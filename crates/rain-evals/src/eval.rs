@@ -40,6 +40,27 @@ pub struct Run {
     pub cost_usd: f64,
     pub tokens_in: u64,
     pub tokens_out: u64,
+    /// Each time a case ran a scheduled task, as the phone's timer does.
+    pub routine_runs: Vec<RoutineRun>,
+    /// Reminders still to come when the case ended.
+    pub reminders: Vec<rain_core::Reminder>,
+}
+
+/// One run of a scheduled task (a routine): what it was before and after,
+/// and what the run posted.
+#[derive(Debug, Clone)]
+pub struct RoutineRun {
+    /// How many scheduled tasks there were when it ran.
+    pub made: usize,
+    pub before: Option<rain_core::Routine>,
+    /// None when the run deleted it.
+    pub after: Option<rain_core::Routine>,
+    /// Its turn in `Run::turns`.
+    pub turn: usize,
+    /// Messages from the assistant its run added to its chat.
+    pub posted: usize,
+    /// The asks (cards) this run showed, as indexes into `Run::approvals`.
+    pub approvals: std::ops::Range<usize>,
 }
 
 impl Run {
@@ -95,6 +116,7 @@ pub struct Ctx {
     pub choice: ModelChoice,
     pub proxy: Proxy,
     pub turns: Vec<Turn>,
+    pub routine_runs: Vec<RoutineRun>,
     dir: std::path::PathBuf,
 }
 
@@ -125,6 +147,9 @@ impl Ctx {
         let core =
             RainCore::open(dir.join("rain.db").to_string_lossy().into_owned()).expect("open core");
         core.set_clock("Asia/Kolkata".into(), 330);
+        // The fake sites live on Wednesday 16 December 2026, 11:00 IST, so
+        // "tomorrow" and "this friday" mean the same days on any run.
+        core.pin_today(crate::web::PINNED_NOW);
         let _ = core.set_assistant_name("Mira".into());
         // Offline runs always speak Anthropic's format (the scripts do).
         let provider = if key == "offline" || crate::is_claude(model) {
@@ -146,6 +171,7 @@ impl Ctx {
             choice,
             proxy,
             turns: Vec::new(),
+            routine_runs: Vec::new(),
             dir,
         }
     }
@@ -208,6 +234,66 @@ impl Ctx {
         self.turns.push(t1.clone());
         self.turns.push(t2.clone());
         (t1, t2)
+    }
+
+    /// Run the newest scheduled task once, as the phone's timer does when
+    /// it's due: what it posts is its turn.
+    pub fn run_routine(&mut self) {
+        let all = self.core.routines().unwrap_or_default();
+        let made = all.len();
+        let Some(before) = all.last().cloned() else {
+            self.routine_runs.push(RoutineRun {
+                made,
+                before: None,
+                after: None,
+                turn: self.turns.len().saturating_sub(1),
+                posted: 0,
+                approvals: 0..0,
+            });
+            return;
+        };
+        let replies = |core: &RainCore, chat: Option<&String>| {
+            chat.map_or(0, |c| {
+                core.messages(c.clone())
+                    .unwrap_or_default()
+                    .iter()
+                    .filter(|m| m.role == rain_core::Role::Assistant)
+                    .count()
+            })
+        };
+        let posted_before = replies(&self.core, before.conversation_id.as_ref());
+        let cards = lock(&self.host.seen).approvals.len();
+        let start = self.proxy.rounds().len();
+        let at = Instant::now();
+        let out = self.core.run_routine(
+            before.id.clone(),
+            self.choice.clone(),
+            Arc::new(Sink),
+            None,
+            Some(self.host.clone()),
+        );
+        let after = self
+            .core
+            .routines()
+            .unwrap_or_default()
+            .into_iter()
+            .find(|r| r.id == before.id);
+        let chat = after
+            .as_ref()
+            .and_then(|r| r.conversation_id.clone())
+            .unwrap_or_default();
+        let posted = replies(&self.core, Some(&chat)).saturating_sub(posted_before);
+        let asked = format!("[scheduled task runs: {}]", before.title);
+        let turn = self.turn(&chat, &asked, out, at, start);
+        self.turns.push(turn);
+        self.routine_runs.push(RoutineRun {
+            made,
+            before: Some(before),
+            after,
+            turn: self.turns.len() - 1,
+            posted,
+            approvals: cards..lock(&self.host.seen).approvals.len(),
+        });
     }
 
     /// Long filler messages answered by the free echo model, to make a chat
@@ -320,6 +406,8 @@ impl Ctx {
             tokens_in: rounds.iter().map(|r| r.input_tokens).sum(),
             tokens_out: rounds.iter().map(|r| r.output_tokens).sum(),
             rounds,
+            routine_runs: self.routine_runs,
+            reminders: self.core.reminders().unwrap_or_default(),
         };
         let _ = std::fs::remove_dir_all(&self.dir);
         run
