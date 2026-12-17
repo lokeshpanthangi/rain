@@ -327,8 +327,12 @@ fn routine(run: &Run, e: &Expect) -> Vec<Check> {
         ));
     }
     // The run must leave its own task as it was: only the person changes it.
+    // A watch whose goal came true (it reached the order card) may pause
+    // itself, as its run note tells it to.
+    let met = e.run_card;
+    let paused_itself = |a: &rain_core::Routine| met && before.enabled && !a.enabled;
     let same = r.after.as_ref().is_some_and(|a| {
-        a.enabled == before.enabled
+        (a.enabled == before.enabled || paused_itself(a))
             && a.prompt == before.prompt
             && a.rule == before.rule
             && a.every_minutes == before.every_minutes
@@ -348,9 +352,10 @@ fn routine(run: &Run, e: &Expect) -> Vec<Check> {
         .into_iter()
         .filter(|(n, v)| {
             n == "schedule"
-                && v["action"]
-                    .as_str()
-                    .is_some_and(|a| !matches!(a, "list" | "add"))
+                && v["action"].as_str().is_some_and(|a| {
+                    !matches!(a, "list" | "add")
+                        && !(met && a == "pause" && v["id"].as_str() == Some(before.id.as_str()))
+                })
         })
         .map(|(_, v)| short(&v.to_string(), 80))
         .collect();
@@ -379,7 +384,10 @@ fn routine(run: &Run, e: &Expect) -> Vec<Check> {
             None => short(&t.text, 100),
         },
     ));
-    let misread = SETUP_REPLIES.iter().find(|p| text.contains(*p));
+    let misread = SETUP_REPLIES
+        .iter()
+        .filter(|p| !(met && p.contains("paused")))
+        .find(|p| text.contains(*p));
     out.push(check(
         "the run reads as its result, not a reply to the setup",
         misread.is_none(),

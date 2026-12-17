@@ -1174,6 +1174,11 @@ pub(crate) fn is_browser_tool(name: &str) -> bool {
     [OPEN, READ, TAP, TYPE, SCROLL, BACK, SHOW, CLOSE, SECRET].contains(&name)
 }
 
+/// What the model is told once the person says no to an order card.
+const DECLINED: &str = "The person said no to the order card, so nothing was placed. Don't tap \
+     it again or try another way. Say in one line that nothing was placed and that you'll bring \
+     the card back if they ask; don't tell them to tap anything.";
+
 /// The browser's part of a chat: what the model last read there.
 #[derive(Debug, Default)]
 pub(crate) struct Session {
@@ -1193,6 +1198,9 @@ pub(crate) struct Session {
     approved: Option<(String, String, i64)>,
     /// How they pay, as this checkout last showed it picked.
     method: Option<String>,
+    /// They said no to an order card in this reply: no second card until
+    /// they ask again.
+    declined: bool,
 }
 
 /// How long their tap on Pay holds for the same checkout and total.
@@ -1701,6 +1709,9 @@ impl Session {
             }
             Ask::Order => {
                 self.checkout = true;
+                if self.declined {
+                    return Err(DECLINED.into());
+                }
                 // After their tap on Pay, a page asking for a UPI PIN, card or
                 // bank code: that step is theirs, in their UPI or bank app.
                 if self.approved.is_some() && asks_money_code(&self.last) {
@@ -1737,10 +1748,9 @@ impl Session {
         };
         let order = ask.connection == "Order";
         if !host.approve(ask) {
+            self.declined |= order;
             return Err(if order {
-                "The person said no to the order card, so nothing was placed. Don't tap it \
-                 again or try another way. Say in one line that nothing was placed and that \
-                 you'll bring the card back if they ask; don't tell them to tap anything."
+                DECLINED
             } else {
                 "The person said no, so nothing was tapped. Don't try another way to do the \
                  same thing."

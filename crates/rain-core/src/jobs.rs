@@ -22,6 +22,11 @@ use crate::{
 
 pub(crate) const START_JOB: &str = "start_job";
 pub(crate) const LIST_JOBS: &str = "list_jobs";
+
+/// Where a handed-off job's brief keeps the last page the chat read.
+const FOUND: &str = "The last page you read in the chat showed (shortened):";
+/// How much of that page is kept.
+const PAGE_KEPT: usize = 1_500;
 pub(crate) const STOP_JOB: &str = "stop_job";
 pub(crate) const MESSAGE_JOB: &str = "message_job";
 
@@ -395,7 +400,8 @@ impl RainCore {
         &self,
         chat: &str,
         asked: &str,
-        so_far: &str,
+        // What the chat had written, and the last page it read.
+        (so_far, page): (&str, &str),
         used: &[String],
         // What the chat already checked (when a number was asked for) and
         // the pages it opened.
@@ -436,7 +442,21 @@ impl RainCore {
             brief.push_str(&done.brief_line());
         }
         brief.push_str(&viewed.brief_block());
+        let page: String = page.trim().chars().take(PAGE_KEPT).collect();
+        if !page.is_empty() {
+            brief.push_str(&format!("\n\n{FOUND}\n{page}"));
+        }
         self.new_job(chat, &goal, &brief, host)
+    }
+
+    /// The page the chat had read when it handed a job off, if it kept one.
+    fn found_so_far(&self, id: &str) -> Option<String> {
+        let brief: String = self
+            .db()
+            .query_row("SELECT brief FROM job WHERE id = ?1", [id], |r| r.get(0))
+            .ok()?;
+        let (_, page) = brief.split_once(FOUND)?;
+        Some(page.trim().to_owned()).filter(|p| !p.is_empty())
     }
 
     /// A job tool asked for by a chat's own run.
@@ -470,6 +490,14 @@ impl RainCore {
                         let mut line = format!("{} {}: {}", j.tag, j.status.as_str(), j.goal);
                         if j.status.is_live() && !j.step.is_empty() {
                             line.push_str(&format!(" (now: {})", j.step));
+                        }
+                        if j.status.is_live()
+                            && let Some(found) = self.found_so_far(&j.id)
+                        {
+                            line.push_str(&format!(
+                                "\nFound before it moved to the background (answer a question from \
+                                 this if it covers it; pass the rest on with message_job):\n{found}"
+                            ));
                         }
                         line
                     })

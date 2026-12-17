@@ -2869,6 +2869,9 @@ impl RainCore {
         let mut reviewed_draft = String::new();
         let reviewing = |log: &review::Log| review_on && log.worked();
         let mut looked = false;
+        // The last page read, so a job carries on from it and a follow-up
+        // while the job runs can answer from it.
+        let mut last_page = String::new();
         let mut checked = false;
         let mut pending = String::new();
         // An answer sent back for more work, kept in case the next call fails.
@@ -3287,8 +3290,14 @@ impl RainCore {
                 }
                 let note = match (opts.chat.as_deref(), host) {
                     (Some(chat), Some(host)) => {
-                        match self.hand_off(chat, &asked, &so_far, &used, (checked, &viewed), host)
-                        {
+                        match self.hand_off(
+                            chat,
+                            &asked,
+                            (&so_far, &last_page),
+                            &used,
+                            (checked, &viewed),
+                            host,
+                        ) {
                             Ok(_) => {
                                 "This needs a few more steps, so I'm carrying on in the background. I'll tell you as soon as it's done."
                             }
@@ -3404,6 +3413,9 @@ impl RainCore {
                     }
                     if web && !out.is_error {
                         looked = true;
+                        if browser::is_browser_tool(&call.name) || call.name == tools::FETCH_TOOL {
+                            last_page.clone_from(&out.content);
+                        }
                         record.output(&out.content);
                     }
                     record.call(&call.name, &call.input, out.is_error);
@@ -3625,7 +3637,9 @@ impl RainCore {
                 match held.as_deref() {
                     Some(other) if other != kit.owner && !kit.owner.is_empty() => {
                         let why = if other.starts_with("job:") {
-                            "The phone's browser is busy with a background job right now."
+                            "The phone's browser is busy with a background job right now. If it's \
+                             this chat's job, list_jobs shows what it found; answer from that and \
+                             pass the rest on with message_job."
                         } else {
                             "The phone's browser is busy with another chat right now."
                         };

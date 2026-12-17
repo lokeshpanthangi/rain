@@ -5518,3 +5518,59 @@ fn at_the_step_limit_the_model_answers_from_what_it_found() {
     );
     assert_eq!(reply.text, "Rain until Friday, then it clears.");
 }
+
+#[test]
+fn after_a_no_on_the_order_card_no_second_card_comes() {
+    // Seen in the prompt tests: a no, then the same card again a few steps on.
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create");
+    let order =
+        r#"{"ref":"e3","order":{"item":"Steel bottle, 1 l","total":"₹1,299","pay_with":"UPI"}}"#;
+    let (base, server) = serve_many(vec![
+        (
+            "200 OK",
+            "text/event-stream",
+            tool_call_reply("browser_open", r#"{"url":"https://shop.example/cart"}"#),
+        ),
+        (
+            "200 OK",
+            "text/event-stream",
+            tool_call_reply("browser_tap", order),
+        ),
+        (
+            "200 OK",
+            "text/event-stream",
+            tool_call_reply("browser_tap", order),
+        ),
+        (
+            "200 OK",
+            "text/event-stream",
+            text_reply("Nothing was placed."),
+        ),
+    ]);
+    let host = Arc::new(Host {
+        page: Some("# Checkout\nSteel bottle, 1 l\nTotal ₹1,299\n[e3 button] Place order".into()),
+        allow: false,
+        ..Host::default()
+    });
+    core.send_message(
+        chat.id,
+        "Buy the steel bottle at https://shop.example/cart".into(),
+        home_model(&base),
+        Arc::new(Collect::default()),
+        None,
+        Some(host.clone()),
+        vec![],
+    )
+    .expect("send");
+    server.join().expect("server");
+    assert_eq!(host.asked.lock().expect("lock").len(), 1);
+    assert!(
+        !host
+            .browsed
+            .lock()
+            .expect("lock")
+            .iter()
+            .any(|c| matches!(c, BrowserCommand::Tap { .. }))
+    );
+}
