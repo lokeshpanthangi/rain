@@ -686,6 +686,39 @@ mod tests {
     }
 
     /// A scripted model sets up each kind of scheduled task; its run is
+    /// A wall of small talk is written again short, and a closing offer
+    /// comes off, in code.
+    #[test]
+    fn long_replies_shrink_and_offers_come_off() {
+        use crate::proxy::{Block, Step};
+        let long = "word ".repeat(120);
+        let steps = vec![
+            Step::new(move |_| vec![Block::Text(long.clone())]),
+            Step::new(|req| {
+                assert!(req["messages"].to_string().contains("too long for a phone"));
+                vec![Block::Text(
+                    "Happy 21st, sis! Love you loads.\n[[next]]\nWant me to make it funnier?"
+                        .into(),
+                )]
+            }),
+        ];
+        let mut ctx = crate::eval::Ctx::new(
+            "short",
+            crate::proxy::Proxy::scripted(steps),
+            "claude-haiku-5-5",
+            "offline",
+            crate::host::OrderCard::Decline,
+            false,
+        );
+        let chat = ctx.new_chat();
+        let t = ctx.say(&chat, "bhai sis ke liye bday msg likh de");
+        assert_eq!(
+            t.parts,
+            vec!["Happy 21st, sis! Love you loads.".to_owned()],
+            "{t:?}"
+        );
+    }
+
     /// What one model call sends: run with `--nocapture` to see the sizes
     /// of the system prompt, the tool list and the chat, before and after
     /// a page is opened. Guards against the prompt growing back.

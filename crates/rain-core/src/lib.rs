@@ -331,6 +331,44 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 const MAX_ROUNDS: usize = 24;
+/// A bubble longer than this, in a reply with no tool work, is written
+/// again shorter.
+const LONG_BUBBLE_WORDS: usize = 60;
+/// Sent back for a reply that ran long.
+const SHORTER: &str = "[From RAIN, not the person: that's too long for a phone. Say it again in \
+one to three short messages, each under 40 words. Give the best one or two, not a long list.]";
+
+/// True when they asked for something long: a draft, a plan, a list.
+fn asks_for_length(asked: &str) -> bool {
+    let lower = asked.to_lowercase();
+    [
+        "essay",
+        "email",
+        "mail",
+        "letter",
+        "plan",
+        "list",
+        "detail",
+        "explain",
+        "story",
+        "poem",
+        "summary",
+        "summarise",
+        "summarize",
+        "steps",
+        "itinerary",
+        "pdf",
+        "doc",
+        "notes",
+        "script",
+        "speech",
+        "article",
+        "report",
+        "compare",
+    ]
+    .iter()
+    .any(|w| lower.contains(w))
+}
 /// Why a reply failed when the model sent no words at all.
 const EMPTY_REPLY: &str = "The model sent an empty reply.";
 /// Model calls a chat's own run makes before long work moves to a background job.
@@ -2857,6 +2895,7 @@ impl RainCore {
         let mut pending = String::new();
         // An answer sent back for more work, kept in case the next call fails.
         let mut set_aside = String::new();
+        let mut shortened = false;
         if !kit.is_empty() {
             system.push_str(&tool_map(&kit));
             system.push_str(&skills::prompt_block(&kit.skills));
@@ -3176,6 +3215,37 @@ impl RainCore {
                             _ => {}
                         }
                     }
+                }
+                // Small talk that came out as a wall of text is written again,
+                // short, once: smaller models often ignore the length rule.
+                if !short
+                    && !opts.job
+                    && !shortened
+                    && !log.worked()
+                    && round + 1 < max_rounds
+                    && !self.stopped()
+                    && bubbles::longest_words(&total.text) > LONG_BUBBLE_WORDS
+                    && !asks_for_length(effort::asked_part(&asked))
+                {
+                    shortened = true;
+                    if total.text.len() > pending.len() {
+                        relay.on_text(bubbles::RESTART.into());
+                    }
+                    pending.clear();
+                    set_aside = total.text.clone();
+                    total.text.clear();
+                    turns.push(said_turn(&reply));
+                    turns.push(Turn::user(SHORTER));
+                    continue;
+                }
+                // A closing "Want me to…?" comes off: the rule says no offers,
+                // and the code keeps it rather than trusting the model to.
+                if !short && let Some(trimmed) = bubbles::without_offer(&total.text) {
+                    if total.text.len() > pending.len() {
+                        relay.on_text(bubbles::RESTART.into());
+                    }
+                    pending = trimmed.clone();
+                    total.text = trimmed;
                 }
                 if !short {
                     break;

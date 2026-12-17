@@ -137,8 +137,95 @@ fn split_plain(text: &str) -> Vec<String> {
     paragraphs
 }
 
+/// Phrases a closing offer is made of, like "Want me to check more?".
+const OFFERS: &[&str] = &[
+    "want me to",
+    "shall i",
+    "should i",
+    "would you like",
+    "do you want me",
+    "let me know if",
+    "need me to",
+    "like me to",
+    "anything else",
+];
+
+/// Steps that wait on the person's yes: a question about one stays.
+const NEEDS_YES: &[&str] = &[
+    "send", "book", "pay", "order", "buy", "post", "delete", "cancel", "sign", "confirm", "place",
+    "reply", "forward", "share", "call", "remove", "forget",
+];
+
+/// The reply without a closing offer like "Want me to check more?", when
+/// words are left after it. None when there's nothing to take off. A
+/// question about a step that needs their yes ("Should I send it?") stays.
+pub(crate) fn without_offer(text: &str) -> Option<String> {
+    let body = text.trim_end();
+    if !body.ends_with('?') {
+        return None;
+    }
+    // The last sentence starts after the last end of a sentence or line.
+    let head = &body[..body.len() - 1];
+    let start = head.rfind(['.', '!', '?', '\n', '।']).map_or(0, |i| {
+        i + head[i..].chars().next().map_or(1, char::len_utf8)
+    });
+    let last = body[start..].to_lowercase();
+    let offer = OFFERS.iter().any(|o| last.contains(o));
+    let asks_yes = last
+        .split(|c: char| !c.is_alphanumeric())
+        .any(|w| NEEDS_YES.contains(&w));
+    if !offer || asks_yes {
+        return None;
+    }
+    let mut kept = body[..start].trim_end().to_owned();
+    // A break left with nothing after it goes too.
+    while let Some(line) = kept.lines().last() {
+        if is_break(line) {
+            kept.truncate(kept.len() - line.len());
+            kept = kept.trim_end().to_owned();
+        } else {
+            break;
+        }
+    }
+    (!kept.trim().is_empty()).then_some(kept)
+}
+
+/// Words in the longest bubble of a reply.
+pub(crate) fn longest_words(text: &str) -> usize {
+    parts(text)
+        .iter()
+        .map(|p| p.split_whitespace().count())
+        .max()
+        .unwrap_or(0)
+}
+
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn a_closing_offer_comes_off() {
+        assert_eq!(
+            without_offer(
+                "Popcorn and nachos are safe.\n[[next]]\nWant me to find a delivery spot?"
+            )
+            .as_deref(),
+            Some("Popcorn and nachos are safe.")
+        );
+        assert_eq!(
+            without_offer("Found three. Shall I open the product pages?").as_deref(),
+            Some("Found three.")
+        );
+        // An ask before a step that needs their yes stays.
+        assert_eq!(
+            without_offer("Draft's ready. Should I send it to Priya?"),
+            None
+        );
+        // A real question stays, and so does an offer with nothing before it.
+        assert_eq!(without_offer("Is this for your move on the 30th?"), None);
+        assert_eq!(without_offer("Want me to look?"), None);
+        assert_eq!(longest_words("one two three\n[[next]]\nfour"), 3);
+    }
+
     use super::*;
 
     #[test]
