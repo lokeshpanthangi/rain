@@ -932,16 +932,15 @@ fn order_card(
             );
         }
         None => {
+            // A summary like BookMyShow's shows the bill but no way to pay.
+            // Smaller models gave up here, so the card says so plainly and
+            // the person decides with that in view.
             let given = field("pay_with");
             if given.is_empty() {
-                return Err(
-                    "This tap may place the order, and the page doesn't show how they'll pay. \
-                     Tap again with `order` and `pay_with`: how they'll pay, as they said or as \
-                     the page says (like UPI or a saved card). RAIN shows it on the card."
-                        .into(),
-                );
+                "not shown on this page".to_owned()
+            } else {
+                short(&given)
             }
-            short(&given)
         }
     };
     Ok(ToolApproval {
@@ -1943,10 +1942,15 @@ mod tests {
         // A method picked a step earlier is remembered.
         let card = order_card(&order(""), choices, "district.in", Some("UPI")).expect("card");
         assert!(card.details.contains("Pay with UPI"), "{}", card.details);
-        // No choices on this page: the model names it, or is asked to.
-        let bare = "Amount payable ₹640\n[e1 button] Continue";
-        let err = order_card(&order(""), bare, "district.in", None).expect_err("no method");
-        assert!(err.contains("pay_with"), "{err}");
+        // No choices on this page: the model names it, or the card says
+        // it isn't shown, so a summary like BookMyShow's still gets a card.
+        let bare = "Amount payable ₹640\n[e1 button] Pay ₹640";
+        let card = order_card(&order(""), bare, "district.in", None).expect("card");
+        assert!(
+            card.details.contains("Pay with not shown on this page"),
+            "{}",
+            card.details
+        );
         let card = order_card(&order("Saved UPI"), bare, "district.in", None).expect("card");
         assert!(
             card.details.contains("Pay with Saved UPI"),
