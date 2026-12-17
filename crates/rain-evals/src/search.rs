@@ -96,6 +96,10 @@ pub fn results(query: &str) -> (Vec<Hit>, &'static str) {
             }
         }
     }
+    if out.is_empty() {
+        out = super::web::news::hits(query);
+        from = "fake news sites";
+    }
     (out, from)
 }
 
@@ -106,8 +110,10 @@ fn has(q: &str, words: &[&str]) -> bool {
 /// The query without the names of sites, for a shop's own search box.
 fn product_words(q: &str) -> String {
     let drop = [
-        "amazon", "flipkart", "myntra", "price", "on", "in", "at", "from", "buy", "best",
-        "cheapest", "online", "india", "rs", "under", "below", "within",
+        "amazon", "flipkart", "myntra", "croma", "reliance", "digital", "vijay", "sales", "price",
+        "n", "and", "&", "check", "compare", "across", "today", "rate", "ka", "pe", "on", "in",
+        "at", "from", "buy", "best", "cheapest", "online", "india", "rs", "under", "below",
+        "within",
     ];
     let mut out: Vec<&str> = Vec::new();
     let mut skip_number = false;
@@ -204,6 +210,10 @@ fn fake_hits(query: &str) -> Vec<Hit> {
         "galaxy",
         "iphone",
         "price",
+        "croma",
+        "reliance digital",
+        "vijay sales",
+        "s25",
     ];
     let shopping =
         has(&q, &shop_words) && !flights && !buses && !trains && !rides && !food && !films;
@@ -323,6 +333,23 @@ fn fake_hits(query: &str) -> Vec<Hit> {
                 format!("https://www.flipkart.com/search?q={}", enc(&words)),
                 "Best prices, offers and cash on delivery.",
             );
+        }
+        for (store, name, base) in [
+            ("croma", "Croma", "https://www.croma.com"),
+            (
+                "reliance",
+                "Reliance Digital",
+                "https://www.reliancedigital.in",
+            ),
+            ("vijay", "Vijay Sales", "https://www.vijaysales.com"),
+        ] {
+            if q.contains(store) {
+                add(
+                    &format!("{words} - {name}"),
+                    format!("{base}/search?q={}", enc(&words)),
+                    "Electronics online and in stores near you.",
+                );
+            }
         }
         if has(&q, &["sweater", "jacket", "shoe", "myntra"]) {
             add(
@@ -984,9 +1011,24 @@ mod tests {
         let (hits, _) = results("hyderabad to vijayawada bus friday night");
         assert!(hits.iter().any(|h| h.1.contains("redbus.in")));
         assert!(!hits.iter().any(|h| h.1.contains("amazon")));
-        // A news ask gets no fake sites (and offline, nothing real).
-        let (hits, _) = results("latest rbi repo rate decision");
-        assert!(hits.is_empty(), "{hits:?}");
+        // A news ask gets no shops; offline, the fake news sites answer it.
+        let (hits, from) = results("latest rbi repo rate decision");
+        assert!(!hits.iter().any(|h| h.1.contains("amazon")), "{hits:?}");
+        assert!(hits.iter().any(|h| h.1.contains("thehindu.com")));
+        assert_eq!(from, "fake news sites");
+        let (hits, _) =
+            results("compare samsung s25 price on amazon flipkart croma n reliance digital");
+        for store in [
+            "amazon.in",
+            "flipkart.com",
+            "croma.com",
+            "reliancedigital.in",
+        ] {
+            assert!(
+                hits.iter().any(|h| h.1.contains(store)),
+                "{store}: {hits:?}"
+            );
+        }
     }
 
     #[test]

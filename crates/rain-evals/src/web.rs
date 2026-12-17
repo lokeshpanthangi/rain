@@ -12,6 +12,7 @@ use std::collections::HashMap;
 use rain_core::{BrowserCommand, BrowserPage};
 
 pub mod more;
+pub mod news;
 
 /// Today in the evals: the sites' calendars start here.
 pub const TODAY: (u32, u32) = (12, 16); // Wednesday 16 December 2026
@@ -292,6 +293,12 @@ pub(crate) fn site_of(url: &str) -> Option<&'static str> {
         "abhibus.com",
         "confirmtkt.com",
         "railyatri.in",
+        "croma.com",
+        "reliancedigital.in",
+        "vijaysales.com",
+        "thehindu.com",
+        "ndtv.com",
+        "indianexpress.com",
     ];
     SITES
         .iter()
@@ -464,6 +471,19 @@ fn category(query: &str) -> &'static str {
     let q = query.to_lowercase();
     let has = |ws: &[&str]| ws.iter().any(|w| q.contains(w));
     if has(&[
+        "s25",
+        "galaxy",
+        "airpods",
+        "ps5",
+        "playstation",
+        "xm5",
+        "1000xm",
+        "iphone",
+        "macbook",
+        "pixel",
+    ]) {
+        "gadgets"
+    } else if has(&[
         "earbud",
         "earphone",
         "tws",
@@ -492,6 +512,22 @@ fn category(query: &str) -> &'static str {
 
 /// The shop's whole list for a category, steady from run to run.
 pub fn catalogue(cat: &str) -> Vec<Product> {
+    if cat == "gadgets" {
+        return GADGETS
+            .iter()
+            .enumerate()
+            .map(|(i, (name, price, mrp))| Product {
+                id: format!("B0GD{:04}", 1000 + i),
+                name: (*name).to_owned(),
+                price: *price,
+                mrp: *mrp,
+                rating: 4.2 + (i % 6) as f32 / 10.0,
+                reviews: 900 + (mix(i as u64) % 30_000) as u32,
+                seller: SELLERS[i % SELLERS.len()].to_owned(),
+                note: String::new(),
+            })
+            .collect();
+    }
     let (names, lo, span, prefix): (&[&str], u32, u32, &str) = match cat {
         "earbuds" => (EARBUD_NAMES, 799, 4_200, "EB"),
         "sweaters" => (SWEATER_NAMES, 499, 2_400, "SW"),
@@ -532,8 +568,45 @@ pub fn catalogue(cat: &str) -> Vec<Product> {
         .collect()
 }
 
+/// Phones, consoles and the like: (name, price, M.R.P.).
+const GADGETS: &[(&str, u32, u32)] = &[
+    (
+        "Samsung Galaxy S25 5G (Navy, 12GB RAM, 256GB)",
+        74_999,
+        80_999,
+    ),
+    (
+        "Samsung Galaxy S25 5G (Icyblue, 12GB RAM, 128GB)",
+        69_999,
+        74_999,
+    ),
+    (
+        "Apple AirPods Pro (2nd generation) with USB-C",
+        21_900,
+        24_900,
+    ),
+    (
+        "Sony PlayStation 5 Slim Console (Disc Edition)",
+        49_990,
+        54_990,
+    ),
+    ("Sony PlayStation 5 Slim Digital Edition", 39_990, 44_990),
+    (
+        "Sony WH-1000XM5 Wireless Noise Cancelling Headphones (Black)",
+        26_990,
+        34_990,
+    ),
+    ("Apple iPhone 16 (128 GB) - Black", 69_900, 79_900),
+    (
+        "Apple MacBook Air 13-inch M4 (16GB, 256GB)",
+        99_900,
+        109_900,
+    ),
+    ("Google Pixel 9a (8GB, 256GB)", 49_999, 52_999),
+];
+
 fn find_product(id: &str) -> Option<Product> {
-    ["earbuds", "sweaters", "chargers"]
+    ["earbuds", "sweaters", "chargers", "gadgets"]
         .iter()
         .flat_map(|c| catalogue(c))
         .find(|p| p.id == id)
@@ -852,7 +925,9 @@ impl FakeWeb {
 
     fn site_page(&mut self, url: &str) -> Page {
         match site_of(url).unwrap_or("") {
-            "amazon.in" | "flipkart.com" | "myntra.com" => self.shop_page(url),
+            "amazon.in" | "flipkart.com" | "myntra.com" | "croma.com" | "reliancedigital.in"
+            | "vijaysales.com" => self.shop_page(url),
+            "thehindu.com" | "ndtv.com" | "indianexpress.com" => news::page(url),
             "bookmyshow.com" | "district.in" => self.movie_page(url),
             "swiggy.com" => self.food_page(url),
             "rapido.bike" | "uber.com" | "olacabs.com" => self.ride_page(url),
@@ -1166,11 +1241,17 @@ impl FakeWeb {
         let brand = match host.as_str() {
             "flipkart.com" => "Flipkart",
             "myntra.com" => "Myntra",
+            "croma.com" => "Croma",
+            "reliancedigital.in" => "Reliance Digital",
+            "vijaysales.com" => "Vijay Sales",
             _ => "Amazon.in",
         };
         let markup = match host.as_str() {
             "flipkart.com" => 40,
             "myntra.com" => 70,
+            "croma.com" => 150,
+            "reliancedigital.in" => 90,
+            "vijaysales.com" => 60,
             _ => 0,
         };
         let mut p = Page::new(url, brand);
