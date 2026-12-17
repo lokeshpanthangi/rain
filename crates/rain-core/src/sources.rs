@@ -56,7 +56,7 @@ pub(crate) fn links(text: &str) -> Vec<Link> {
             i += rest.chars().next().map_or(1, char::len_utf8);
             continue;
         };
-        let markdown = i >= 2 && &text[i - 2..i] == "](";
+        let markdown = i >= 2 && &bytes[i - 2..i] == b"](";
         // The address ends at a space, a quote or a bracket.
         let mut end = i + scheme;
         let mut depth = 0i32;
@@ -359,6 +359,15 @@ mod tests {
         assert_eq!(found[0].url, "https://tass.com/world/123");
         assert_eq!(found[1].url, "https://example.org/a.html");
         assert_eq!(found[2].url, "www.thehawk.in/x");
+    }
+
+    #[test]
+    fn a_rupee_sign_just_before_a_link_is_fine() {
+        // Crashed live 1.0.7: "₹" ends two bytes before the address.
+        for text in ["₹ https://amzn.in/d/x", "₹(https://amzn.in/d/x)", "₹1 www.flipkart.com/x", "₹](https://a.in/b)"] {
+            let found = links(text);
+            assert_eq!(found.len(), 1, "{text}");
+        }
     }
 
     #[test]
