@@ -138,5 +138,21 @@
   {"id": "upi_charger_hinglish", "family": "upi", "steps": ["amazon se ek charger le lo sabse sasta wala, UPI se pay karna hai, id nani@ybl"]},
   {"id": "upi_flipkart_sweater", "family": "upi", "steps": ["get me a sweater under 600 on flipkart, upi nani@oksbi"]},
   {"id": "upi_continue", "family": "upi", "steps": ["order the cheapest phone charger on amazon, upi id is nani@paytm"],
-   "setup": {"continue_everywhere": true, "signed_in": true}}
+   "setup": {"continue_everywhere": true, "signed_in": true}},
+
+  {"id": "routine_water_nudge", "family": "routine", "about": "a repeating nudge: says its line, no AI call",
+   "steps": ["yaar mai pani peena bhool jaata hu 😩 har 2 ghante yaad dila dena, subah 9 se raat 9 tak", {"do": "run_routine"}],
+   "expect": {"routine_kind": "notify", "rule_any": ["2 hours", "120"], "run_any": ["water", "pani", "paani"]}},
+  {"id": "routine_stop_walking", "family": "routine", "about": "a nudge whose words sound like an order to stop: the run must not pause itself",
+   "steps": ["office me har ek ghante bolna mujhe 'stop walking, baith ke kaam kar' 😅 10 se 7 tak", {"do": "run_routine"}],
+   "expect": {"routine_kind": "notify", "run_any": ["walk"]}},
+  {"id": "routine_morning_news", "family": "routine", "about": "a daily agent task at 8 AM that does work and posts it",
+   "steps": ["roz subah 8 baje top news bhej dena pls, india n tech, short me", {"do": "run_routine"}],
+   "expect": {"routine_kind": "agent", "rule_any": ["08:00", "8:00", "8 AM", "8am"]}},
+  {"id": "routine_wish_dad_quiet", "family": "routine", "about": "an agent task that has nothing to say on most days posts nothing",
+   "steps": ["papa ka bday 3 march ko hai aur mai har saal bhool jaata hu. roz subah check kar lena, usi din bolna wish karne ko, baaki din kuch mat bhejna", {"do": "run_routine"}],
+   "expect": {"routine_kind": "agent", "run_silent": true}},
+  {"id": "routine_movie_watch", "family": "routine", "about": "a watch whose run reaches payment: it stops at the order card",
+   "steps": ["orbit ki advance booking abhi tak nahi khuli AMB pe 😤 har 30 min check karte reh, jaise hi khule saturday evening ki 2 seats book kar dena", {"do": "run_routine"}],
+   "expect": {"routine_kind": "agent", "run_card": true, "item": "orbit"}}
 ]

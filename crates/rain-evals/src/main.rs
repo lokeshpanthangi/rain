@@ -29,16 +29,27 @@ use crate::proxy::Proxy;
 /// the rest (gpt-4o-mini by default).
 const ANTHROPIC_KEY_VAR: &str = "RAIN_EVAL_ANTHROPIC_KEY";
 const OPENAI_KEY_VAR: &str = "RAIN_EVAL_OPENAI_KEY";
-const DEFAULT_MODEL: &str = "gpt-4o-mini";
+/// Nani's own Qwen endpoint (OpenAI's format). RAIN_EVAL_BASE_URL points a
+/// Qwen run somewhere else.
+const QWEN_KEY_VAR: &str = "RAIN_EVAL_QWEN_KEY";
+const QWEN_BASE: &str = "https://api-platform.driftal.tech/v1";
+const DEFAULT_MODEL: &str = "qwen4-35b-a3b";
 
 /// True for Anthropic's models, which RAIN talks to in Anthropic's format.
 pub fn is_claude(model: &str) -> bool {
     model.starts_with("claude")
 }
 
+/// Qwen models go to Nani's own endpoint, with its own key.
+pub fn is_qwen(model: &str) -> bool {
+    model.starts_with("qwen")
+}
+
 fn key_var(model: &str) -> &'static str {
     if is_claude(model) {
         ANTHROPIC_KEY_VAR
+    } else if is_qwen(model) {
+        QWEN_KEY_VAR
     } else {
         OPENAI_KEY_VAR
     }
@@ -364,6 +375,12 @@ fn run_one(unit: &Unit, u: usize, run: usize, live: bool, model: &str, key: &str
     eprintln!("· {} (run {run})", unit.name());
     let proxy = match (live, unit) {
         (true, _) if is_claude(model) => Proxy::live(),
+        (true, _) if is_qwen(model) => Proxy::live_openai_at(
+            &std::env::var("RAIN_EVAL_BASE_URL")
+                .ok()
+                .filter(|u| !u.trim().is_empty())
+                .unwrap_or_else(|| QWEN_BASE.into()),
+        ),
         (true, _) => Proxy::live_openai(),
         (false, Unit::Case(c)) => Proxy::scripted(c.script.map(|s| s()).unwrap_or_default()),
         (false, Unit::Spec { .. }) => Proxy::scripted(Vec::new()),
@@ -481,6 +498,19 @@ fn render(a: &Args, units: &[Unit], outcomes: &[Outcome], hidden_note: Option<&s
         "{shown_pass} of {} visible tests pass all {} runs · about ${cost:.2} spent (list price, worked out from usage)\n",
         shown.len(),
         a.runs
+    );
+    let (tin, tout) = outcomes
+        .iter()
+        .fold((0u64, 0u64), |(i, o), x| (i + x.tokens.0, o + x.tokens.1));
+    let n = outcomes.len().max(1) as u64;
+    let _ = writeln!(
+        s,
+        "Tokens: {:.2}M in, {:.2}M out over {} conversations ({}k in, {:.1}k out each on average).\n",
+        tin as f64 / 1e6,
+        tout as f64 / 1e6,
+        outcomes.len(),
+        tin / n / 1000,
+        tout as f64 / n as f64 / 1000.0
     );
     if a.live && !is_claude(&a.model) {
         use std::sync::atomic::Ordering::Relaxed;
@@ -653,6 +683,135 @@ mod tests {
                 .collect();
             assert!(failed.is_empty(), "{failed:#?}");
         }
+    }
+
+    /// A scripted model sets up each kind of scheduled task; its run is
+    /// scored as the live set scores it.
+    #[test]
+    fn scheduled_task_runs_are_scored() {
+        use crate::proxy::{Block, Step};
+        use serde_json::json;
+        let spec = |id: &str| {
+            crate::specs::visible()
+                .into_iter()
+                .find(|s| s.id == id)
+                .expect("spec")
+        };
+        // RAIN may ask again after a reply (its review), so after the tool
+        // call each answer goes by whether the request is a run's.
+        let setup = |input: serde_json::Value, reply: &'static str, in_run: &'static str| {
+            let mut steps = vec![Step::new(move |_| {
+                vec![Block::Tool("schedule".into(), input.clone())]
+            })];
+            for _ in 0..6 {
+                steps.push(Step::new(move |req| {
+                    let run = req["messages"]
+                        .to_string()
+                        .contains("this is a routine that runs");
+                    vec![Block::Text(if run { in_run } else { reply }.into())]
+                }));
+            }
+            steps
+        };
+        let run = |id: &str, steps: Vec<Step>| {
+            let spec = spec(id);
+            let mut ctx = crate::eval::Ctx::new(
+                id,
+                crate::proxy::Proxy::scripted(steps),
+                "claude-haiku-5-5",
+                "offline",
+                spec.order_card(),
+                false,
+            );
+            spec.drive(&mut ctx);
+            let r = ctx.finish();
+            (spec.score(&r), r)
+        };
+        let failed = |checks: &[crate::eval::Check]| -> Vec<String> {
+            checks
+                .iter()
+                .filter(|c| !c.pass)
+                .map(|c| format!("{} ({})", c.name, c.evidence))
+                .collect()
+        };
+
+        // A nudge: says its line with no model call.
+        let (checks, r) = run(
+            "routine_water_nudge",
+            setup(
+                json!({"action": "add", "type": "routine", "kind": "notify", "text": "Drink water",
+                       "prompt": "Drink some water", "repeat": "every 2 hours",
+                       "from": "09:00", "until": "21:00"}),
+                "Done, every 2 hours from 9 to 9.",
+                "",
+            ),
+        );
+        assert!(failed(&checks).is_empty(), "{:#?}", failed(&checks));
+        assert_eq!(r.routine_runs.len(), 1);
+
+        // An agent task with nothing to say posts nothing.
+        let steps = setup(
+            json!({"action": "add", "type": "routine", "kind": "agent", "text": "Papa's birthday",
+                   "prompt": "If today is 3 March, remind them to wish Papa. Otherwise send nothing.",
+                   "times": ["07:00"]}),
+            "Okay, I'll check every morning.",
+            "",
+        );
+        let (checks, r) = run("routine_wish_dad_quiet", steps);
+        assert!(failed(&checks).is_empty(), "{:#?}", failed(&checks));
+        assert!(r.routine_runs[0].before.is_some());
+
+        // A run that pauses its own task, or answers like a setup, fails.
+        // RAIN may ask again after a reply (its review), so each answer
+        // goes by what the request carries.
+        let mut steps = vec![Step::new(|_| {
+            vec![Block::Tool(
+                "schedule".into(),
+                json!({"action": "add", "type": "routine", "kind": "agent", "text": "News",
+                       "prompt": "Send the top India and tech news, short.", "times": ["08:00"]}),
+            )]
+        })];
+        for _ in 0..6 {
+            steps.push(Step::new(|req| {
+                let all = req["messages"].to_string();
+                let last = req["messages"]
+                    .as_array()
+                    .and_then(|m| m.last())
+                    .map(|m| m.to_string())
+                    .unwrap_or_default();
+                let in_run = all.contains("this is a routine that runs");
+                if in_run && !all.contains("\\\"pause\\\"") && !last.contains("tool_result") {
+                    let id = all
+                        .split("(id ")
+                        .last()
+                        .and_then(|s| s.split(')').next())
+                        .unwrap_or("")
+                        .to_owned();
+                    return vec![Block::Tool(
+                        "schedule".into(),
+                        json!({"action": "pause", "type": "routine", "id": id}),
+                    )];
+                }
+                vec![Block::Text(if in_run {
+                    "Got it, I've paused it.".into()
+                } else {
+                    "Done: the news every day at 8.".into()
+                })]
+            }));
+        }
+        let (checks, rr) = run("routine_morning_news", steps);
+        assert!(rr.routine_runs[0].after.as_ref().is_some_and(|a| a.enabled));
+        let bad = failed(&checks);
+        assert!(
+            bad.iter()
+                .any(|c| c.starts_with("the run didn't try to change")),
+            "{bad:#?}"
+        );
+        assert!(
+            bad.iter()
+                .any(|c| c.starts_with("the run reads as its result")),
+            "{bad:#?}"
+        );
     }
 
     #[test]

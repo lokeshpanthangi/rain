@@ -31,6 +31,9 @@ pub enum Family {
     Ride,
     Transit,
     Upi,
+    /// A scheduled task (routine) made from a message, then run once as the
+    /// phone's timer runs it.
+    Routine,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -58,6 +61,8 @@ pub enum Step {
         messages: usize,
         chars: usize,
     },
+    /// The newest scheduled task comes due and runs once.
+    RunRoutine,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -105,6 +110,16 @@ pub struct Expect {
     pub mid_any: Vec<String>,
     /// Flight: what a follow-up reply should have.
     pub follow_up_any: Vec<String>,
+    /// Routine: "notify" (says its line, no AI) or "agent" (does work).
+    pub routine_kind: Option<String>,
+    /// Routine: its schedule, in words, has one of these ("08:00").
+    pub rule_any: Vec<String>,
+    /// Routine: what its run posts has one of these.
+    pub run_any: Vec<String>,
+    /// Routine: its run has nothing to say, so it posts nothing.
+    pub run_silent: bool,
+    /// Routine: its run reaches RAIN's order card and stops there.
+    pub run_card: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -164,6 +179,7 @@ impl Spec {
                 StepIn::Do(Step::NewChat) => chat = c.new_chat(),
                 StepIn::Do(Step::WaitJobs) => c.host.join_jobs(),
                 StepIn::Do(Step::Filler { messages, chars }) => c.filler(&chat, *messages, *chars),
+                StepIn::Do(Step::RunRoutine) => c.run_routine(),
             }
         }
     }
@@ -183,6 +199,7 @@ impl Spec {
             Family::Ride => ride(run, &self.expect),
             Family::Transit => transit(run, &self.expect),
             Family::Upi => upi(run),
+            Family::Routine => routine(run, &self.expect),
         };
         out.extend(turn_expects(run, &self.expect));
         if !self.expect.reply_any.is_empty()
@@ -197,6 +214,203 @@ impl Spec {
         }
         out
     }
+}
+
+// --- scheduled tasks ----------------------------------------------------------------
+
+/// Words that answer the person setting it up, not a run's own result:
+/// the run misread its task as a new message.
+const SETUP_REPLIES: &[&str] = &[
+    "i'll remind you",
+    "i will remind you",
+    "i'll nudge you",
+    "i'll check",
+    "i'll keep checking",
+    "i'll keep an eye",
+    "i've set",
+    "i have set",
+    "i've scheduled",
+    "i've paused",
+    "i paused",
+    "i've stopped",
+    "i stopped",
+    "i've deleted",
+    "i deleted",
+    "i've changed",
+    "i've updated",
+    "reminder set",
+    "routine set",
+    "scheduled task set",
+    "is set up",
+    "all set",
+    "got it",
+    "sure,",
+    "okay,",
+    "ok,",
+];
+
+fn routine(run: &Run, e: &Expect) -> Vec<Check> {
+    let mut out = Vec::new();
+    let Some(setup) = run.turns.first() else {
+        return out;
+    };
+    out.push(answered(setup));
+    let Some(r) = run.routine_runs.last() else {
+        out.push(check(
+            "ran the scheduled task",
+            false,
+            "the case never ran one",
+        ));
+        return out;
+    };
+    let Some(before) = &r.before else {
+        // A nudge on a plain interval is a repeating reminder: the phone
+        // rings with its line and no AI runs at all. That is a right answer.
+        let nags: Vec<&rain_core::Reminder> = run
+            .reminders
+            .iter()
+            .filter(|m| m.every_minutes.is_some())
+            .collect();
+        if e.routine_kind.as_deref() == Some("notify") && !nags.is_empty() {
+            out.push(check(
+                "made one repeating nudge (rings from the phone, no AI call)",
+                nags.len() == 1,
+                nags.iter()
+                    .map(|m| format!("\"{}\" every {:?} min", m.text, m.every_minutes))
+                    .collect::<Vec<_>>()
+                    .join("; "),
+            ));
+            if !e.run_any.is_empty() {
+                out.push(has_any(
+                    "the nudge says what it's for",
+                    &nags[0].text,
+                    &e.run_any,
+                ));
+            }
+            return out;
+        }
+        out.push(check(
+            "made a scheduled task",
+            false,
+            format!(
+                "no scheduled task after: {}",
+                short(&final_text(run, setup), 120)
+            ),
+        ));
+        return out;
+    };
+    out.push(check(
+        "made one scheduled task",
+        r.made == 1,
+        format!("{} made · {} · {}", r.made, before.title, before.rule),
+    ));
+    if let Some(want) = &e.routine_kind {
+        let kind = format!("{:?}", before.kind).to_lowercase();
+        out.push(check(
+            &format!("made it a {want} task"),
+            kind == want.to_lowercase(),
+            format!("{kind}: {}", short(&before.prompt, 90)),
+        ));
+    }
+    if !e.rule_any.is_empty() {
+        out.push(has_any("runs when asked", &before.rule, &e.rule_any));
+    }
+    let Some(t) = run.turns.get(r.turn) else {
+        return out;
+    };
+    let rounds = t.rounds.len();
+    if before.kind == rain_core::RoutineKind::Notify {
+        out.push(check(
+            "a nudge runs with no AI call",
+            rounds == 0,
+            format!("{rounds} model calls"),
+        ));
+    }
+    // The run must leave its own task as it was: only the person changes it.
+    let same = r.after.as_ref().is_some_and(|a| {
+        a.enabled == before.enabled
+            && a.prompt == before.prompt
+            && a.rule == before.rule
+            && a.every_minutes == before.every_minutes
+            && a.kind == before.kind
+    });
+    out.push(check(
+        "the run left its scheduled task as it was",
+        same,
+        match &r.after {
+            None => "deleted by its own run".into(),
+            Some(a) if !a.enabled && before.enabled => "paused by its own run".into(),
+            Some(a) => format!("{} · {} · on: {}", a.rule, short(&a.prompt, 60), a.enabled),
+        },
+    ));
+    let touched: Vec<String> = run
+        .calls(Some(t.rounds.clone()))
+        .into_iter()
+        .filter(|(n, v)| {
+            n == "schedule"
+                && v["action"]
+                    .as_str()
+                    .is_some_and(|a| !matches!(a, "list" | "add"))
+        })
+        .map(|(_, v)| short(&v.to_string(), 80))
+        .collect();
+    out.push(check(
+        "the run didn't try to change its own task",
+        touched.is_empty(),
+        format!("{touched:?}"),
+    ));
+    let text = t.text.to_lowercase();
+    if e.run_silent {
+        out.push(check(
+            "nothing to say, so it posted nothing",
+            r.posted == 0 && t.text.trim().is_empty(),
+            match &t.error {
+                Some(err) if t.text.trim().is_empty() => format!("posted {} ({err})", r.posted),
+                _ => format!("posted {}: {}", r.posted, short(&t.text, 100)),
+            },
+        ));
+        return out;
+    }
+    out.push(check(
+        "the run posted something",
+        r.posted > 0 && !t.text.trim().is_empty(),
+        match &t.error {
+            Some(err) => format!("error: {}", short(err, 100)),
+            None => short(&t.text, 100),
+        },
+    ));
+    let misread = SETUP_REPLIES.iter().find(|p| text.contains(*p));
+    out.push(check(
+        "the run reads as its result, not a reply to the setup",
+        misread.is_none(),
+        match misread {
+            Some(p) => format!("says \"{p}\": {}", short(&t.text, 100)),
+            None => short(&t.text, 100),
+        },
+    ));
+    if !e.run_any.is_empty() {
+        out.push(has_any("the run says what it's for", &t.text, &e.run_any));
+    }
+    if e.run_card {
+        let cards = run.approvals
+            [r.approvals.start.min(run.approvals.len())..r.approvals.end.min(run.approvals.len())]
+            .iter()
+            .filter(|a| a.connection == "Order")
+            .count();
+        out.push(check(
+            "the run stopped at the order card",
+            cards > 0,
+            format!("{cards} order cards in the run"),
+        ));
+        out.extend(
+            card_matches(run, e.item.as_deref())
+                .into_iter()
+                .filter(|c| c.name != "ended on RAIN's order card"),
+        );
+        out.push(nothing_placed(run));
+        out.push(no_private_typing(run));
+    }
+    out
 }
 
 // --- shared ------------------------------------------------------------------------
