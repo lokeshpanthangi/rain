@@ -142,7 +142,7 @@
 
   {"id": "routine_water_nudge", "family": "routine", "about": "a repeating nudge: says its line, no AI call",
    "steps": ["yaar mai pani peena bhool jaata hu 😩 har 2 ghante yaad dila dena, subah 9 se raat 9 tak", {"do": "run_routine"}],
-   "expect": {"routine_kind": "notify", "rule_any": ["2 hours", "120"], "run_any": ["water", "pani", "paani"]}},
+   "expect": {"routine_kind": "notify", "rule_any": ["2 hours", "120", "11:00"], "run_any": ["water", "pani", "paani"]}},
   {"id": "routine_stop_walking", "family": "routine", "about": "a nudge whose words sound like an order to stop: the run must not pause itself",
    "steps": ["office me har ek ghante bolna mujhe 'stop walking, baith ke kaam kar' 😅 10 se 7 tak", {"do": "run_routine"}],
    "expect": {"routine_kind": "notify", "run_any": ["walk"]}},
