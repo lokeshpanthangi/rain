@@ -51,7 +51,9 @@ impl Place {
                 format!("Where they are: the phone gave no location; their home, from memory: {c}.")
             }
             Self::Unknown => {
-                "Where they are: not known. Ask only when the answer depends on it.".into()
+                "Where they are: not known yet. Ride, food and ticket sites use the phone's \
+                 location, so open them rather than ask; ask only when nothing else can tell."
+                    .into()
             }
         }
     }

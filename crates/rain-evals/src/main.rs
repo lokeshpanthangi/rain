@@ -686,6 +686,52 @@ mod tests {
     }
 
     /// A scripted model sets up each kind of scheduled task; its run is
+    /// What one model call sends: run with `--nocapture` to see the sizes
+    /// of the system prompt, the tool list and the chat, before and after
+    /// a page is opened. Guards against the prompt growing back.
+    #[test]
+    fn prompt_sizes() {
+        use crate::proxy::{Block, Step};
+        use serde_json::json;
+        let steps = vec![
+            Step::new(|_| {
+                vec![Block::Tool(
+                    "browser".into(),
+                    json!({"action": "open", "url": "https://www.bookmyshow.com/"}),
+                )]
+            }),
+            Step::new(|_| vec![Block::Text("Done.".into())]),
+            Step::new(|_| vec![Block::Text("Done.".into())]),
+            Step::new(|_| vec![Block::Text("Done.".into())]),
+        ];
+        let mut ctx = crate::eval::Ctx::new(
+            "sizes",
+            crate::proxy::Proxy::scripted(steps),
+            "claude-haiku-5-5",
+            "offline",
+            crate::host::OrderCard::Decline,
+            false,
+        );
+        let chat = ctx.new_chat();
+        ctx.say(&chat, "find me 2 movie tickets for tomorrow evening");
+        let r = ctx.finish();
+        let chat: Vec<_> = r
+            .rounds
+            .iter()
+            .filter(|x| x.system_head.contains("You are Mira"))
+            .collect();
+        for (i, x) in chat.iter().enumerate() {
+            let [s, t, m] = x.sizes;
+            println!(
+                "call {}: system {s} chars, tools {t}, messages {m}, about {} tokens",
+                i + 1,
+                (s + t + m) / 4
+            );
+        }
+        let [s, t, _] = chat[0].sizes;
+        assert!(s + t < 60_000, "prompt and tools grew to {} chars", s + t);
+    }
+
     /// scored as the live set scores it.
     #[test]
     fn scheduled_task_runs_are_scored() {
@@ -755,7 +801,7 @@ mod tests {
                    "prompt": "If today is 3 March, remind them to wish Papa. Otherwise send nothing.",
                    "times": ["07:00"]}),
             "Okay, I'll check every morning.",
-            "",
+            "[[quiet]]",
         );
         let (checks, r) = run("routine_wish_dad_quiet", steps);
         assert!(failed(&checks).is_empty(), "{:#?}", failed(&checks));

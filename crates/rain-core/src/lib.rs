@@ -2822,7 +2822,7 @@ impl RainCore {
         let wants_sources = can_look && sources::wants_sources(&asked);
         // A number of searches or sites they asked for is counted here, in code.
         let goal = if can_look {
-            effort::goal(effort::asked_part(&asked))
+            effort::goal(effort::asked_part(run_task(&asked).unwrap_or(&asked)))
         } else {
             None
         };
@@ -3032,6 +3032,16 @@ impl RainCore {
                 break;
             }
             if !wants_tools && reply.stop != StopReason::Paused {
+                // A scheduled task's run with nothing to say ends here, with
+                // nothing posted: no nudges and no review pushing it on.
+                if asked.starts_with(RUN_MARK) && is_quiet(&reply.text) {
+                    if total.text.len() > pending.len() {
+                        relay.on_text(bubbles::RESTART.into());
+                    }
+                    pending.clear();
+                    total.text.clear();
+                    break;
+                }
                 // A message they sent while this reply was written: one reply
                 // answers both, so this draft is set aside and written again.
                 let search_open =
@@ -4401,6 +4411,12 @@ impl RainCore {
         lock(&self.clock).shift_secs = at - now();
     }
 
+    /// Set the phone's town as if a look-up had just found it, and keep it
+    /// for a year. For the prompt tests, whose runner can't look it up.
+    pub fn pin_here(&self, city: &str) {
+        *lock(&self.here) = Some((now() + 365 * 86_400, city.to_owned()));
+    }
+
     fn clock(&self) -> assist::Clock {
         self.clock
             .lock()
@@ -4915,12 +4931,35 @@ fn run_note(routine: &Routine, stop_when: Option<&str>) -> String {
             routine.id
         ));
     }
-    note.push_str(" If there's nothing to say on this run, send an empty reply.]");
+    note.push_str(&format!(
+        " If there's nothing to tell them on this run, reply with only {QUIET} and nothing else.]"
+    ));
     note
 }
 
 /// How a routine's run note starts, so older runs can be told apart.
 const RUN_MARK: &str = "[System note from RAIN:";
+
+/// A scheduled task's own words, from its run note: what it asks for,
+/// without the schedule line beside it ("until Wednesday, 3 March").
+fn run_task(asked: &str) -> Option<&str> {
+    let rest = asked.strip_prefix(RUN_MARK)?;
+    let task = rest.split_once("\nTask: ")?.1;
+    Some(task.split('\n').next().unwrap_or(task))
+}
+
+/// A run's whole reply when it has nothing to say: nothing is posted.
+const QUIET: &str = "[[quiet]]";
+
+/// True when a reply is only the quiet mark, as models write it.
+fn is_quiet(text: &str) -> bool {
+    let t = text
+        .trim()
+        .trim_end_matches(['.', '!'])
+        .trim()
+        .to_ascii_lowercase();
+    t == QUIET || t == "[quiet]" || t.is_empty()
+}
 
 /// The line a notify routine sends: its prompt, said to the person.
 fn notify_text(routine: &Routine) -> String {

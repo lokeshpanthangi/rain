@@ -364,7 +364,12 @@ mod tests {
     #[test]
     fn a_rupee_sign_just_before_a_link_is_fine() {
         // Crashed live 1.0.7: "₹" ends two bytes before the address.
-        for text in ["₹ https://amzn.in/d/x", "₹(https://amzn.in/d/x)", "₹1 www.flipkart.com/x", "₹](https://a.in/b)"] {
+        for text in [
+            "₹ https://amzn.in/d/x",
+            "₹(https://amzn.in/d/x)",
+            "₹1 www.flipkart.com/x",
+            "₹](https://a.in/b)",
+        ] {
             let found = links(text);
             assert_eq!(found.len(), 1, "{text}");
         }

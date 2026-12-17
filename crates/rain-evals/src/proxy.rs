@@ -44,6 +44,8 @@ pub struct Round {
     /// What this round cost, worked out from its usage (uncached, cache
     /// read, cache write, output, web searches) at the model's list price.
     pub cost_usd: f64,
+    /// Characters sent: the system prompt, the tool list and the messages.
+    pub sizes: [usize; 3],
     usage: Usage,
 }
 
@@ -54,6 +56,33 @@ struct Usage {
     cache_write: u64,
     output: u64,
     searches: u64,
+}
+
+/// Characters in a request's system prompt, tool list and messages, in
+/// either format (OpenAI's system prompt is its first message).
+fn sizes_of(request: &Value) -> [usize; 3] {
+    // `RAIN_DUMP_REQUEST=path` keeps the latest request, to read the prompt.
+    if let Ok(path) = std::env::var("RAIN_DUMP_REQUEST")
+        && !request["tools"].is_null()
+    {
+        let _ = std::fs::write(
+            path,
+            serde_json::to_string_pretty(request).unwrap_or_default(),
+        );
+    }
+    let len = |v: &Value| if v.is_null() { 0 } else { v.to_string().len() };
+    let tools = len(&request["tools"]);
+    let messages = request["messages"].as_array().cloned().unwrap_or_default();
+    let (system, rest): (usize, Vec<&Value>) = if request["system"].is_null() {
+        let sys = messages.first().filter(|m| m["role"] == "system");
+        (
+            sys.map_or(0, |m| len(&m["content"])),
+            messages.iter().skip(usize::from(sys.is_some())).collect(),
+        )
+    } else {
+        (len(&request["system"]), messages.iter().collect())
+    };
+    [system, tools, rest.iter().map(|m| len(m)).sum()]
 }
 
 /// List price in USD for a round of `model` (per million tokens).
@@ -404,12 +433,14 @@ fn serve(stream: TcpStream, mode: &Mode, log: &Mutex<Vec<Round>>) -> std::io::Re
             http_status: status,
             error: Some(answer.chars().take(400).collect()),
             cost_usd: 0.0,
+            sizes: [0; 3],
             usage: Usage::default(),
         }
     };
     round.cost_usd = price(request["model"].as_str().unwrap_or(""), round.usage);
     round.http_status = status;
     round.system_head = system_head;
+    round.sizes = sizes_of(&request);
     lock(log).push(round);
 
     let reason = match status {
@@ -632,6 +663,7 @@ pub fn parse_sse(text: &str) -> Round {
         http_status: 200,
         error: None,
         cost_usd: 0.0,
+        sizes: [0; 3],
         usage,
     }
 }
@@ -707,6 +739,7 @@ pub fn parse_openai_sse(text: &str) -> Round {
         http_status: 200,
         error: None,
         cost_usd: 0.0,
+        sizes: [0; 3],
         usage,
     }
 }

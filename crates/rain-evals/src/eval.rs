@@ -150,6 +150,8 @@ impl Ctx {
         // The fake sites live on Wednesday 16 December 2026, 11:00 IST, so
         // "tomorrow" and "this friday" mean the same days on any run.
         core.pin_today(crate::web::PINNED_NOW);
+        // The test phone is in Gachibowli (see the host's location).
+        core.pin_here("Hyderabad");
         let _ = core.set_assistant_name("Mira".into());
         // Offline runs always speak Anthropic's format (the scripts do).
         let provider = if key == "offline" || crate::is_claude(model) {

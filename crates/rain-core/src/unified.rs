@@ -88,6 +88,55 @@ pub(crate) fn step_of(input: &Value) -> String {
         .join("/")
 }
 
+/// A clock time alone, like "21:00", "9 PM" or "9:30am", in minutes after
+/// midnight. None for anything with a day in it.
+fn bare_clock(words: &str) -> Option<u32> {
+    let w = words.trim().to_ascii_lowercase().replace(' ', "");
+    let (num, half) = if let Some(n) = w.strip_suffix("am") {
+        (n, Some(false))
+    } else if let Some(n) = w.strip_suffix("pm") {
+        (n, Some(true))
+    } else {
+        (w.as_str(), None)
+    };
+    let (h, m) = match num.split_once([':', '.']) {
+        Some((h, m)) => (h.parse::<u32>().ok()?, m.parse::<u32>().ok()?),
+        None => (num.parse::<u32>().ok()?, 0),
+    };
+    if m >= 60 || h > 23 || (half.is_some() && !(1..=12).contains(&h)) {
+        return None;
+    }
+    let h = match half {
+        Some(true) if h < 12 => h + 12,
+        Some(false) if h == 12 => 0,
+        _ => h,
+    };
+    Some(h * 60 + m)
+}
+
+/// The set times of a repeat inside a window on each day, like every 2
+/// hours from 09:00 until 21:00: ["09:00", "11:00", …, "21:00"].
+fn daily_window(
+    every: Option<u32>,
+    from: Option<String>,
+    until: Option<&str>,
+) -> Option<Vec<String>> {
+    let every = every.filter(|e| (30..1440).contains(e))?;
+    let (from, until) = (bare_clock(from.as_deref()?)?, bare_clock(until?)?);
+    if until <= from {
+        return None;
+    }
+    let n = (until - from) / every + 1;
+    (2..=24).contains(&n).then(|| {
+        (0..n)
+            .map(|k| {
+                let m = from + k * every;
+                format!("{:02}:{:02}", m / 60, m % 60)
+            })
+            .collect()
+    })
+}
+
 /// How many items a list gives when nothing narrows it.
 const LIST_MAX: usize = 20;
 /// The days a list covers when no dates are given.
@@ -651,7 +700,14 @@ impl RainCore {
             }
         };
         let days = list_of("days");
-        let times = list_of("times");
+        // "Every 2 hours from 9 AM until 9 PM" is a window on each day, not
+        // a span that ends tonight: it becomes set times, every day.
+        let window = daily_window(
+            repeat_words.as_deref().and_then(when::every),
+            text(input, &["from", "from_time"]).or_else(|| when_words.clone()),
+            until_words.as_deref(),
+        );
+        let times = window.clone().unwrap_or_else(|| list_of("times"));
         // A routine's start, end, run count and the words that end it.
         let start_at = text(input, &["start", "starting", "begin", "from_day"])
             .and_then(|w| day_start(&w, &clock, at).or_else(|| when::parse(&w, &clock, at)))
@@ -674,16 +730,19 @@ impl RainCore {
             .or_else(|| until_words.as_deref().and_then(when::count))
             .filter(|n| *n > 0);
         let mut stop_when = text(input, &["stop_when", "stop_if", "done_when"]);
-        let end_at = until_words.as_deref().and_then(|w| {
-            if when::count(w).is_some() {
-                return None;
-            }
-            let end = when::end_of(w, &clock, at, start_at.unwrap_or(at));
-            if end.is_none() && stop_when.is_none() && !when::says_done(w) {
-                stop_when = Some(w.to_owned());
-            }
-            end
-        });
+        let end_at = until_words
+            .as_deref()
+            .filter(|_| window.is_none())
+            .and_then(|w| {
+                if when::count(w).is_some() {
+                    return None;
+                }
+                let end = when::end_of(w, &clock, at, start_at.unwrap_or(at));
+                if end.is_none() && stop_when.is_none() && !when::says_done(w) {
+                    stop_when = Some(w.to_owned());
+                }
+                end
+            });
         let span = |args: &mut Map<String, Value>| {
             if let Some(t) = start_at {
                 args.insert("start_at".into(), json!(t));
@@ -715,7 +774,8 @@ impl RainCore {
         let repeat = repeat_words
             .as_deref()
             .and_then(when::every)
-            .or_else(|| when_words.as_deref().and_then(when::every));
+            .or_else(|| when_words.as_deref().and_then(when::every))
+            .filter(|_| window.is_none());
         if act.is_none() {
             act = Some(
                 if item_id.is_some() && words.is_none() && when_words.is_none() {
@@ -1814,6 +1874,28 @@ fn messages_calls(id: &str, input: &Value, kit: &Toolkit) -> Result<Vec<ToolCall
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn a_repeat_between_two_clock_times_is_set_times_each_day() {
+        assert_eq!(bare_clock("21:00"), Some(21 * 60));
+        assert_eq!(bare_clock("9 PM"), Some(21 * 60));
+        assert_eq!(bare_clock("9:30am"), Some(9 * 60 + 30));
+        assert_eq!(bare_clock("12 AM"), Some(0));
+        assert_eq!(bare_clock("tomorrow 9 PM"), None);
+        let times = daily_window(Some(120), Some("09:00".into()), Some("21:00")).expect("window");
+        assert_eq!(times.len(), 7);
+        assert_eq!(times[0], "09:00");
+        assert_eq!(times[6], "21:00");
+        assert_eq!(
+            daily_window(Some(120), Some("9 PM".into()), Some("9 AM")),
+            None
+        );
+        assert_eq!(
+            daily_window(Some(1440), Some("09:00".into()), Some("21:00")),
+            None
+        );
+    }
+
     use super::*;
 
     fn names(tools: &[Tool]) -> Vec<String> {
