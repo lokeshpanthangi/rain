@@ -28,6 +28,8 @@ pub(crate) struct Log {
     /// It looked something up, worked on a site or a connection, or saved
     /// a note. A reply that only set an alarm isn't reviewed.
     worked: bool,
+    /// It looked something up or worked on a site: more than a saved note.
+    online: bool,
     /// Pages really opened (not search results).
     pages: usize,
 }
@@ -36,6 +38,11 @@ impl Log {
     /// Whether the reply did work worth a review.
     pub(crate) fn worked(&self) -> bool {
         self.worked
+    }
+
+    /// Whether the reply went to the web, a site or a connection.
+    pub(crate) fn online(&self) -> bool {
+        self.online
     }
 
     fn push(&mut self, line: String) {
@@ -62,6 +69,7 @@ impl Log {
         // fact comes back every chat.
         let saved = !out.is_error && ["remember", "update_memory", "forget"].contains(&name);
         self.worked |= web || saved;
+        self.online |= web;
         if !out.is_error
             && (name == crate::tools::FETCH_TOOL
                 || name == crate::video::WATCH
@@ -95,6 +103,7 @@ impl Log {
                     let name = map.get("name").and_then(Value::as_str).unwrap_or("search");
                     let input = map.get("input").cloned().unwrap_or(Value::Null);
                     self.worked = true;
+                    self.online = true;
                     self.push(crate::sources::describe(name, &input));
                 } else {
                     map.values().for_each(|v| self.raw(v));

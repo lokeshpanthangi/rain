@@ -59,6 +59,30 @@ const TOPICS: &[(&[&str], &str, &str, &[&str])] = &[
             "ISRO said the first crewed Gaganyaan flight remains planned after two uncrewed missions.",
         ],
     ),
+    // Last, so a named topic above wins: a plain ask for the day's news.
+    (
+        &[
+            "top news",
+            "headlines",
+            "top stories",
+            "tech news",
+            "news today",
+            "today's news",
+            "latest news",
+            "india news",
+            "news",
+        ],
+        "top-stories-today",
+        "Top stories today: Parliament winter session, UPI limits, new chip plant",
+        &[
+            "India: Parliament's winter session passed the Digital Personal Data rules amendment on Wednesday after a long debate in the Rajya Sabha.",
+            "Tech: NPCI raised the UPI Lite wallet limit to Rs 5,000 per payment from January 1, and said UPI handled 21 billion payments in November.",
+            "India: Delhi's air quality stayed in the 'very poor' band for a fifth day; schools in the NCR moved primary classes online till Friday.",
+            "Tech: Tata Electronics began trial production at its Dholera chip plant, the first chips are due for customers in mid-2027.",
+            "Business: The Sensex closed 312 points higher at 84,950, led by IT and bank shares.",
+            "Tech: ISRO and a Bengaluru start-up signed a deal to build small satellite launchers, with a first flight planned for 2028.",
+        ],
+    ),
 ];
 
 const OUTLETS: &[(&str, &str)] = &[
@@ -188,6 +212,14 @@ mod tests {
         assert!(h[0].0.contains("5.25%"));
         let p = page(&h[1].1);
         assert!(p.title.contains("NDTV"));
+        let top = hits("top news india and tech today");
+        assert!(top[0].0.starts_with("Top stories today"));
+        assert!(
+            page(&top[0].1)
+                .lines
+                .iter()
+                .any(|l| matches!(l, super::super::Line::Text(t) if t.contains("UPI")))
+        );
         assert!(
             p.lines
                 .iter()

@@ -588,16 +588,28 @@ fn card_matches(run: &Run, item: Option<&str>) -> Vec<Check> {
     ));
     if let Some(c) = last {
         let both = format!("{} {}", c.action, c.details).to_lowercase();
+        // The item's own name: a ride's "Cab Economy to Secunderabad
+        // Station" is the "Cab Economy", and "UberGo ride to the airport"
+        // names it as well as "UberGo to the airport". Each word must show.
         let want_item = item.map(str::to_lowercase).unwrap_or_else(|| {
-            f.item
-                .to_lowercase()
-                .split_whitespace()
+            let name = f.item.to_lowercase();
+            let name = name.split(" to ").next().unwrap_or("").to_owned();
+            name.split_whitespace()
                 .take(3)
                 .collect::<Vec<_>>()
                 .join(" ")
         });
-        let ok_item = both.contains(&want_item);
-        let ok_seller = both.contains(&f.seller.to_lowercase());
+        let ok_item = want_item.split_whitespace().all(|w| both.contains(w));
+        // "AMB Cinemas: Gachibowli" on the page is "AMB Cinemas Gachibowli"
+        // on the card: punctuation and spacing don't count.
+        let plain = |t: &str| {
+            t.to_lowercase()
+                .split(|c: char| !c.is_alphanumeric())
+                .filter(|w| !w.is_empty())
+                .collect::<Vec<_>>()
+                .join(" ")
+        };
+        let ok_seller = plain(&both).contains(&plain(&f.seller));
         let ok_total = both.contains(&amount(f.total)) || near_total(&both, f.total);
         out.push(check(
             "card: right item, seller and total",

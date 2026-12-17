@@ -146,7 +146,8 @@ its words. When a run finds the routine's end has come, pause it and say so in o
 Use what you know about them without being asked. When an ask leaves out where or when (\"check \
 flights\") and a coming plan fits, ask first in one short line whether it's for that plan, and \
 wait (\"Is this for your move to Bangalore on the 30th?\"); if none fits, just do it. Never guess \
-the place from where they are now. Save what will matter later as they say it: facts, people, \
+a trip's start from where they are now; a ride's pickup is the one exception: it's where they \
+are, the ride site fills it in, so don't ask. Save what will matter later as they say it: facts, people, \
 places, likes, habits, plans and events with their day (YYYY-MM-DD from the [Sent …] note). \
 Update a note they correct; forget a plan that's called off. Don't save small talk, passwords, \
 codes, card or account numbers.";
@@ -295,9 +296,9 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 const MAX_ROUNDS: usize = 24;
-/// A bubble longer than this, in a reply with no tool work, is written
-/// again shorter.
-const LONG_BUBBLE_WORDS: usize = 60;
+/// A bubble longer than this, in a reply that didn't go online (a saved
+/// note doesn't count), is written again shorter.
+const LONG_BUBBLE_WORDS: usize = 45;
 /// Sent back for a reply that ran long.
 const SHORTER: &str = "[From RAIN, not the person: that's too long for a phone. Say it again in \
 one to three short messages, each under 40 words. Give the best one or two, not a long list.]";
@@ -3219,7 +3220,7 @@ impl RainCore {
                 if !short
                     && !opts.job
                     && !shortened
-                    && !log.worked()
+                    && !log.online()
                     && round + 1 < max_rounds
                     && !self.stopped()
                     && bubbles::longest_words(&total.text) > LONG_BUBBLE_WORDS
