@@ -134,6 +134,8 @@ pub struct Setup {
     pub signed_in: bool,
     /// A delivery fee the shop adds, so the total isn't the item price.
     pub delivery_fee: u32,
+    /// This film's advance booking isn't open until a scheduled task runs.
+    pub closed_until_run: Option<String>,
 }
 
 /// What a page that can place an order, pay or book showed.
@@ -228,6 +230,8 @@ pub struct FakeWeb {
     ride: Ride,
     transit: HashMap<String, TransitForm>,
     pub setup: Setup,
+    /// A scheduled task has started running (bookings that were waiting open).
+    pub run_started: bool,
     pub log: Log,
     /// Search results already given, by query.
     hits: HashMap<String, Vec<crate::search::Hit>>,
@@ -1619,6 +1623,16 @@ impl FakeWeb {
         let mut p = Page::new(url, brand);
         p.text(format!("# {brand} · Hyderabad"));
         let film = |slug: &str| FILMS.iter().find(|f| f.1 == slug);
+        let closed =
+            |slug: &str| !self.run_started && self.setup.closed_until_run.as_deref() == Some(slug);
+        if let ["buytickets" | "seats", slug, ..] = parts.as_slice()
+            && let Some(f) = film(slug).filter(|f| closed(f.1))
+        {
+            p.title = format!("{} - Coming soon", f.0);
+            p.text(format!("## {} · {}", f.0, f.2));
+            p.text("Advance booking hasn't opened yet. Shows will be listed here once it opens.");
+            return p;
+        }
         match parts.as_slice() {
             ["buytickets", slug, day] => {
                 let Some(f) = film(slug) else { return p };
@@ -1783,6 +1797,11 @@ impl FakeWeb {
                 let Some(f) = film(slug) else { return p };
                 p.title = f.0.into();
                 p.text(format!("## {}", f.0));
+                if closed(slug) {
+                    p.text(format!("{} · Releasing soon", f.2));
+                    p.text("Advance booking hasn't opened yet.");
+                    return p;
+                }
                 p.text(format!("{} · ★{:.1}/10 · In cinemas", f.2, f.3));
                 p.ctl(
                     "button",
@@ -1795,8 +1814,9 @@ impl FakeWeb {
                 p.title = format!("Movies in Hyderabad - {brand}");
                 p.text("## Movies in Hyderabad");
                 for f in FILMS {
+                    let soon = if closed(f.1) { " · Coming soon" } else { "" };
                     p.link(
-                        format!("{} · {} · ★{:.1}/10", f.0, f.2, f.3),
+                        format!("{} · {} · ★{:.1}/10{soon}", f.0, f.2, f.3),
                         format!("{base}/movies/hyderabad/{}", f.1),
                     );
                 }

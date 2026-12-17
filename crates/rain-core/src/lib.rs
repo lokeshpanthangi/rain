@@ -344,6 +344,10 @@ const MAX_CARRY_ON: usize = 2;
 const WRAP_UP: &str = "[From RAIN, not the person: the AI service is too busy to go on, so \
 this is the last step of this turn. Call no more tools. In one or two short lines, tell the \
 person what's done and what's left, and ask whether to carry on.]";
+/// Sent when the rounds run out: the answer comes from what was found.
+const FINISH: &str = "[From RAIN, not the person: that's enough looking for this turn. Call no \
+more tools. Answer now from what you found, everything they asked in this chat included, and \
+say in a line what you couldn't check.]";
 /// Said when even that last word can't be had.
 const STOPPED_BUSY: &str = "I had to stop here because the AI service is busy right now. What I did so far is kept. Tell me when to carry on.";
 const STOPPED_OFFLINE: &str = "I had to stop here because the internet connection dropped. What I did so far is kept. Tell me when to carry on.";
@@ -3180,7 +3184,7 @@ impl RainCore {
                     ))])
                     .with_system(review::SYSTEM);
                     check.model = model_name.to_owned();
-                    check.max_tokens = 1_000;
+                    check.max_tokens = 2_500;
                     check.effort = Some(rain_llm::Effort::Low);
                     if let Ok(verdict) = model::call(&self.http, wire, &check, &mut |_| true) {
                         total.usage.input += verdict.usage.input;
@@ -3220,7 +3224,8 @@ impl RainCore {
                 if !short
                     && !opts.job
                     && !shortened
-                    && !log.online()
+                    && (!log.online()
+                        || (log.pages() == 0 && !wants_sources && goal.is_none() && plan.is_none()))
                     && round + 1 < max_rounds
                     && !self.stopped()
                     && bubbles::longest_words(&total.text) > LONG_BUBBLE_WORDS
@@ -3260,7 +3265,9 @@ impl RainCore {
             {
                 max_rounds = opts.max_rounds;
             }
-            if round + 1 == max_rounds && can_hand_off {
+            // A draft the review sent back for more is finished here, in the
+            // chat, rather than handed to a background job.
+            if round + 1 == max_rounds && can_hand_off && sent_back == 0 {
                 // Long work: a background job carries on, and the chat is free again.
                 let used: Vec<String> = total
                     .tool_calls
@@ -3303,6 +3310,24 @@ impl RainCore {
                 break;
             }
             if round + 1 == max_rounds {
+                // Out of rounds: one last call, no tools, for the answer from
+                // what was found; else the draft set aside; else the note.
+                let answer = if self.stopped() {
+                    None
+                } else {
+                    finish_now(&self.http, wire, &request, &turns)
+                }
+                .or_else(|| (!set_aside.trim().is_empty()).then(|| set_aside.clone()));
+                if let Some(answer) = answer {
+                    if total.text.len() > pending.len() {
+                        relay.on_text(bubbles::RESTART.into());
+                    }
+                    pending.clear();
+                    let answer = bubbles::without_offer(&answer).unwrap_or(answer);
+                    relay.on_text(answer.clone());
+                    total.text = answer;
+                    break;
+                }
                 if !pending.is_empty() {
                     relay.on_text(std::mem::take(&mut pending));
                 }
@@ -5402,6 +5427,31 @@ fn wrap_up(
     let reply = model::call(http, wire, &wrap, &mut |_| true).ok()?;
     let text = reply.text.trim();
     (!text.is_empty()).then(|| text.to_owned())
+}
+
+/// The last call of a turn that ran out of rounds: the answer from what was
+/// found, with no more tools. None if it fails or still wants a tool.
+fn finish_now(
+    http: &ureq::Agent,
+    wire: &model::Wire,
+    request: &Request,
+    turns: &[Turn],
+) -> Option<String> {
+    let mut turns = turns.to_vec();
+    let open = turns.len() >= 2 && turns[turns.len() - 2].waits_on_server_result();
+    let last = turns
+        .last_mut()
+        .filter(|t| t.role == TurnRole::User && !open)?;
+    if !last.text.is_empty() {
+        last.text.push_str("\n\n");
+    }
+    last.text.push_str(FINISH);
+    let mut wrap = request.clone();
+    wrap.turns = turns;
+    wrap.max_tokens = 3_000;
+    let reply = model::call(http, wire, &wrap, &mut |_| true).ok()?;
+    let text = reply.text.trim();
+    (!text.is_empty() && reply.tool_calls.is_empty()).then(|| text.to_owned())
 }
 
 /// The model's answer as it goes back into the history before a send-back.

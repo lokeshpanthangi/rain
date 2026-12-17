@@ -40,6 +40,11 @@ impl Log {
         self.worked
     }
 
+    /// Pages really opened (not search results).
+    pub(crate) fn pages(&self) -> usize {
+        self.pages
+    }
+
     /// Whether the reply went to the web, a site or a connection.
     pub(crate) fn online(&self) -> bool {
         self.online

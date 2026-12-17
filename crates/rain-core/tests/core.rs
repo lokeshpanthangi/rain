@@ -5472,3 +5472,49 @@ fn search_moves_to_the_next_site_when_duckduckgo_asks_for_a_person() {
     );
     assert!(!requests[1].contains("tbm=isch"), "{}", requests[1]);
 }
+
+#[test]
+fn at_the_step_limit_the_model_answers_from_what_it_found() {
+    // Seen in the prompt tests: a long look ended on "I stopped after using
+    // tools many times" and the person got nothing they asked for.
+    let (core, _dir) = core();
+    let chat = core.create_conversation().expect("create").id;
+    let host = Arc::new(Host {
+        page: Some("[e1 link] Weather -> https://weather.example/a".into()),
+        ..Host::default()
+    });
+    let mut replies: Vec<(&'static str, &'static str, String)> = (0..24)
+        .map(|i| {
+            (
+                "200 OK",
+                "text/event-stream",
+                tool_call_reply("web_search", &format!(r#"{{"query":"monsoon {i}"}}"#)),
+            )
+        })
+        .collect();
+    replies.push((
+        "200 OK",
+        "text/event-stream",
+        text_reply("Rain until Friday, then it clears."),
+    ));
+    let (base, server) = serve_many(replies);
+    let reply = core
+        .send_message(
+            chat,
+            "will it keep raining this week".into(),
+            home_model(&base),
+            Arc::new(Collect::default()),
+            None,
+            Some(host),
+            vec![],
+        )
+        .expect("send");
+    let requests = server.join().expect("server");
+    assert!(
+        requests
+            .last()
+            .is_some_and(|r| r.contains("Call no more tools")),
+        "the last call asks for the answer"
+    );
+    assert_eq!(reply.text, "Rain until Friday, then it clears.");
+}

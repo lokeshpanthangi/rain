@@ -228,6 +228,7 @@ impl Goal {
 pub(crate) enum Plan {
     Flights,
     Checkout,
+    Tickets,
 }
 
 /// Sites whose results a flight answer needs.
@@ -243,6 +244,25 @@ impl Plan {
             ])
         {
             return Some(Plan::Flights);
+        }
+        let travel = has(&[
+            " train", " bus ", " buses", "irctc", "redbus", " cab", " ride",
+        ]);
+        if !travel
+            && has(&[
+                "movie",
+                "cinema",
+                " film",
+                "bookmyshow",
+                "district",
+                " pvr",
+                " inox",
+                " amb",
+                " show",
+            ])
+            && has(&[" ticket", " tix", " seat", " book"])
+        {
+            return Some(Plan::Tickets);
         }
         let buys = has(&[
             " order ",
@@ -278,16 +298,36 @@ impl Plan {
     pub(crate) fn checklist(&self) -> String {
         let steps: &[&str] = match self {
             Plan::Flights => &[
-                "Open a flight site in the browser (ixigo, Cleartrip, MakeMyTrip, Goibibo or                  Google Flights) and search the route and date they gave.",
+                "Open a flight site in the browser (ixigo, Cleartrip, MakeMyTrip, Goibibo or \
+                 Google Flights) and search the route and date they gave.",
                 "Read the results and note the cheapest few: airline, times and fare.",
-                "Do the same on a second site. RAIN counts the sites whose fares you read, and                  the answer waits for two.",
-                "Answer once: the cheapest fare you saw first, with the site, airline and times,                  then the next two. If they ask for a time of day, answer from the fares you                  read.",
+                "Do the same on a second site. RAIN counts the sites whose fares you read, and \
+                 the answer waits for two.",
+                "Answer once: the cheapest fare you saw first, with the site, airline and times, \
+                 then the next two. If they ask for a time of day, answer from the fares you \
+                 read.",
             ],
             Plan::Checkout => &[
                 "Find the item they named and open its page.",
-                "Add it to the cart or tap Buy Now, then go through each step yourself: sign-in,                  address, and the way to pay they asked for (pick it on the page).",
-                "On the last page, tap the button that places the order with `order` filled                  from that page: item, seller and total as shown. RAIN shows them the order                  card, and their tap on it is the yes.",
-                "Then tell them in one line what waits on their tap. Don't hand a step back to                  them while you can still do it.",
+                "Add it to the cart or tap Buy Now, then go through each step yourself: sign-in, \
+                 address, and the way to pay they asked for (pick it on the page).",
+                "On the last page, tap the button that places the order with `order` filled \
+                 from that page: item, seller and total as shown. RAIN shows them the order \
+                 card, and their tap on it is the yes.",
+                "Then tell them in one line what waits on their tap. Don't hand a step back to \
+                 them while you can still do it.",
+            ],
+            Plan::Tickets => &[
+                "Open BookMyShow in the browser, or the app they named (District is Zomato's \
+                 app for movies and events, district.in). Work out the day from the [Sent …] \
+                 note.",
+                "Pick one show yourself that fits what they said (day, time of day, place, kind \
+                 of film). Don't ask them to choose between shows.",
+                "Pick the number of seats they asked for, together, and go on to the page that \
+                 pays. Choose the way to pay shown there.",
+                "Tap the pay button with `order` filled from that page: film, cinema, show and \
+                 total. RAIN shows them the order card, and their tap on it is the yes. Then \
+                 say in one line what waits on their tap.",
             ],
         };
         let list: Vec<String> = steps
@@ -347,8 +387,48 @@ const NUMBER_WORDS: &[(&str, u32)] = &[
 
 /// Words before a number that make it a count of things to look at.
 const LOOK_WORDS: &[&str] = &[
-    "least", "top", "check", "search", "compare", "find", "look", "through", "minimum", "browse",
-    "visit", "open", "read", "scan", "research", "try", "explore",
+    "least",
+    "top",
+    "check",
+    "search",
+    "compare",
+    "find",
+    "look",
+    "through",
+    "minimum",
+    "browse",
+    "visit",
+    "open",
+    "read",
+    "scan",
+    "research",
+    "try",
+    "explore",
+    "atleast",
+    // Telugu and Hindi, typed in English letters: "kanisam 12", "kam se kam 10".
+    "kanisam",
+    "kaneesam",
+    "kam",
+    "chudu",
+    "choodu",
+    "chupinchu",
+    "dekh",
+    "dekho",
+    "dikhao",
+];
+
+/// Telugu and Hindi put the verb after the number: "12 chudu", "10 dekho".
+const LOOK_AFTER: &[&str] = &[
+    "chudu",
+    "choodu",
+    "chupinchu",
+    "chuudu",
+    "dekho",
+    "dekh",
+    "dikhao",
+    "dikha",
+    "compare",
+    "check",
 ];
 
 /// Words after a number that name what's to be looked at.
@@ -462,7 +542,7 @@ pub(crate) fn goal(asked: &str) -> Option<Goal> {
         let behind = &words[i.saturating_sub(4)..i];
         let ahead = &words[i + 1..(i + 3).min(words.len())];
         let looks = behind.iter().any(|w| LOOK_WORDS.contains(w))
-            || ahead.iter().any(|w| UNITS.contains(w))
+            || ahead.iter().any(|w| UNITS.contains(w) || LOOK_AFTER.contains(w))
             // "10 to 15 or 30": a number joined to one already taken.
             || last_taken.is_some_and(|t| i - t <= 2 && matches!(before, "to" | "or" | "and"));
         if !looks {
@@ -526,6 +606,17 @@ mod tests {
             None
         );
         assert!(Plan::Flights.checklist().contains("second site"));
+        for movie in [
+            "2 tickets for a hindi movie tomorrow night pls, near gachibowli",
+            "book 3 seats for orbit on saturday evening at amb",
+            "ee sunday evening ki 2 tickets book chey, manchi telugu cinema edaina",
+            "movie tickets for me n my gf tonite, something thriller",
+            "book 2 tix on district for godavari express this friday evening",
+        ] {
+            assert_eq!(Plan::of(movie), Some(Plan::Tickets), "{movie}");
+        }
+        assert_eq!(Plan::of("train tickets hyd to vizag on 19th"), None);
+        assert!(!Plan::Tickets.checklist().contains("  "));
     }
 
     #[test]
@@ -545,6 +636,13 @@ mod tests {
             Some(20)
         );
         assert_eq!(goal("compare 8 options").map(|g| g.pages), Some(3));
+        for said in [
+            "2000 lopu manchi earbuds chupinchu, kanisam 12 chudu",
+            "earbuds 2000 lopu, 12 chudu",
+            "kam se kam 12 earbuds dekho 2000 ke andar",
+        ] {
+            assert_eq!(goal(said).map(|g| g.target), Some(12), "{said}");
+        }
     }
 
     #[test]

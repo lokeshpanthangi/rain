@@ -1737,11 +1737,15 @@ impl Session {
         };
         let order = ask.connection == "Order";
         if !host.approve(ask) {
-            return Err(
-                "The person said no, so nothing was tapped. Don't try another way to \
-                        do the same thing."
-                    .into(),
-            );
+            return Err(if order {
+                "The person said no to the order card, so nothing was placed. Don't tap it \
+                 again or try another way. Say in one line that nothing was placed and that \
+                 you'll bring the card back if they ask; don't tell them to tap anything."
+            } else {
+                "The person said no, so nothing was tapped. Don't try another way to do the \
+                 same thing."
+            }
+            .into());
         }
         if order {
             let total = input["order"]["total"].as_str().unwrap_or("");

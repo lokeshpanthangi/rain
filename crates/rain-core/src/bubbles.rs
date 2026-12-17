@@ -148,6 +148,26 @@ const OFFERS: &[&str] = &[
     "need me to",
     "like me to",
     "anything else",
+    // Hinglish and Telugu in English letters.
+    "kar du",
+    "kar doon",
+    "dekh lu",
+    "dekh loon",
+    "bata du",
+    "chahiye to",
+    "aur kuch",
+    "cheyyana",
+    "cheyyamantava",
+    "chudana",
+    "chudamantava",
+    "emaina kavala",
+];
+
+/// Words that make a question an offer to start more work ("Want me to find
+/// a place to order from?"), even when it names a step that needs a yes.
+const MORE_WORK: &[&str] = &[
+    "find", "check", "look", "search", "start", "help", "put", "dig", "plan", "set", "compare",
+    "track", "explore", "suggest",
 ];
 
 /// Steps that wait on the person's yes: a question about one stays.
@@ -171,9 +191,12 @@ pub(crate) fn without_offer(text: &str) -> Option<String> {
     });
     let last = body[start..].to_lowercase();
     let offer = OFFERS.iter().any(|o| last.contains(o));
-    let asks_yes = last
+    let words: Vec<&str> = last
         .split(|c: char| !c.is_alphanumeric())
-        .any(|w| NEEDS_YES.contains(&w));
+        .filter(|w| !w.is_empty())
+        .collect();
+    let asks_yes =
+        words.iter().any(|w| NEEDS_YES.contains(w)) && !words.iter().any(|w| MORE_WORK.contains(w));
     if !offer || asks_yes {
         return None;
     }
@@ -219,6 +242,19 @@ mod tests {
         assert_eq!(
             without_offer("Draft's ready. Should I send it to Priya?"),
             None
+        );
+        // An offer to start more work goes, even when it names an order.
+        assert_eq!(
+            without_offer("Three shops have it. Want me to put together an order?").as_deref(),
+            Some("Three shops have it.")
+        );
+        assert_eq!(
+            without_offer("Shows at 6 and 9. Should I book the 9 PM one?"),
+            None
+        );
+        assert_eq!(
+            without_offer("PVR has seats. Aur kuch dekh loon?").as_deref(),
+            Some("PVR has seats.")
         );
         // A real question stays, and so does an offer with nothing before it.
         assert_eq!(without_offer("Is this for your move on the 30th?"), None);

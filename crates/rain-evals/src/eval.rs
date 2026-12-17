@@ -263,6 +263,7 @@ impl Ctx {
                     .count()
             })
         };
+        lock(&self.host.web).run_started = true;
         let posted_before = replies(&self.core, before.conversation_id.as_ref());
         let cards = lock(&self.host.seen).approvals.len();
         let start = self.proxy.rounds().len();

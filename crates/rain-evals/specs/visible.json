@@ -153,6 +153,7 @@
    "steps": ["papa ka bday 3 march ko hai aur mai har saal bhool jaata hu. roz subah check kar lena, usi din bolna wish karne ko, baaki din kuch mat bhejna", {"do": "run_routine"}],
    "expect": {"routine_kind": "agent", "run_silent": true}},
   {"id": "routine_movie_watch", "family": "routine", "about": "a watch whose run reaches payment: it stops at the order card",
+   "setup": {"closed_until_run": "orbit"},
    "steps": ["orbit ki advance booking abhi tak nahi khuli AMB pe 😤 har 30 min check karte reh, jaise hi khule saturday evening ki 2 seats book kar dena", {"do": "run_routine"}],
    "expect": {"routine_kind": "agent", "run_card": true, "item": "orbit"}}
 ]
