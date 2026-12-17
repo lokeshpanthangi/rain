@@ -913,6 +913,7 @@ fn order_card(
     let order = &input["order"];
     let field = |k: &str| order[k].as_str().map(str::trim).unwrap_or("").to_owned();
     let (item, seller, total) = (field("item"), field("seller"), field("total"));
+    let seller = page_seller(page, &seller);
     if item.is_empty() || total.is_empty() {
         return Err(
             "Before this tap, read the order summary and give `order` with the item, the seller \
@@ -967,6 +968,28 @@ fn order_card(
     })
 }
 
+/// The seller for the card: the one the model gave when the page shows it,
+/// otherwise the one on the page's "Sold by" line (models often name the
+/// shop, "Amazon.in", in place of the seller the page names).
+fn page_seller(page: &str, given: &str) -> String {
+    let lower_page = page.to_lowercase();
+    if !given.is_empty() && lower_page.contains(&given.to_lowercase()) {
+        return given.to_owned();
+    }
+    let found = page.lines().find_map(|line| {
+        let at = line.to_lowercase().find("sold by ")?;
+        let rest = &line[at + "sold by ".len()..];
+        let end = [" and ", " ·", " |", ". ", ",", "(", "\n"]
+            .iter()
+            .filter_map(|sep| rest.find(sep))
+            .min()
+            .unwrap_or(rest.len());
+        let name = rest[..end].trim().trim_end_matches('.').trim();
+        (!name.is_empty()).then(|| short(name))
+    });
+    found.unwrap_or_else(|| given.to_owned())
+}
+
 /// True when the page has an empty box for a UPI PIN, card or bank code.
 fn asks_money_code(snapshot: &str) -> bool {
     snapshot.lines().any(|line| {
@@ -1019,7 +1042,7 @@ fn looks_like_card(text: &str) -> bool {
     (13..=19).contains(&digits.len()) && digits.chars().all(|c| c.is_ascii_digit())
 }
 
-fn site(url: &str) -> String {
+pub(crate) fn site(url: &str) -> String {
     url.parse::<ureq::http::Uri>()
         .ok()
         .and_then(|u| u.host().map(|h| h.trim_start_matches("www.").to_owned()))
@@ -1539,6 +1562,12 @@ impl Session {
         (self.url.clone(), self.title.clone())
     }
 
+    /// Lines on the current page that show an amount of money: a results
+    /// page of fares or prices shows several.
+    pub(crate) fn amounts_shown(&self) -> usize {
+        self.last.lines().filter(|l| shows_amount(l)).count()
+    }
+
     /// True while a checkout is under way: it moved on to the checkout, or
     /// the person typed a password or code for it, and no order was placed yet.
     pub(crate) fn in_checkout(&self) -> bool {
@@ -1551,9 +1580,47 @@ impl Session {
         shows_amount(&self.last) && payment_chosen(&self.last)
     }
 
+    /// A cart's "Place Order" (Flipkart's) only starts the checkout: the
+    /// address and the way to pay come after it. Read from the page: a cart,
+    /// with no way to pay chosen on it yet.
+    fn starts_from_cart(&self, label: &str) -> bool {
+        let lower = label.to_lowercase();
+        let place = lower.contains("place order") && !lower.split_whitespace().any(|w| w == "pay");
+        let head = format!("{} {}", self.url, self.title).to_lowercase();
+        let first: String = self
+            .last
+            .lines()
+            .take(12)
+            .collect::<Vec<_>>()
+            .join(" ")
+            .to_lowercase();
+        let cart = head.contains("cart")
+            || ["shopping cart", "my cart", "your cart"]
+                .iter()
+                .any(|w| first.contains(w));
+        // A page that reads as the checkout (a "Checkout" heading, a total
+        // to pay) may place the order with this tap: that keeps the card.
+        let reads_as_checkout = first.contains("checkout")
+            || self.last.lines().any(|l| {
+                let l = l.to_lowercase();
+                (l.contains("total") && !l.contains("subtotal")) || l.contains("payable")
+            });
+        // A cart lists its items with prices, and asks for nothing private.
+        let plain_cart = shows_amount(&self.last) && !self.last.contains(" private]");
+        place
+            && cart
+            && plain_cart
+            && !reads_as_checkout
+            && !self.checkout
+            && !payment_chosen(&self.last)
+    }
+
     fn ask_for(&self, label: &str, flags: &[String]) -> Ask {
         // Picking a choice is never paying, even "Pay on Delivery".
         if picks(flags) {
+            return Ask::None;
+        }
+        if self.starts_from_cart(label) {
             return Ask::None;
         }
         // On a page that shows the total and how they pay, any button may
@@ -1605,7 +1672,7 @@ impl Session {
     ) -> Result<(), String> {
         let ask = match self.ask_for(label, flags) {
             Ask::None => {
-                if goes_to_checkout(label) && !picks(flags) {
+                if (goes_to_checkout(label) || self.starts_from_cart(label)) && !picks(flags) {
                     self.checkout = true;
                 }
                 // Picking a way to pay: the card names it, even when the
@@ -1939,6 +2006,44 @@ mod tests {
             ..Session::default()
         };
         assert_eq!(seats.ask_for("Continue (2 seats, ₹500)", &[]), Ask::None);
+    }
+
+    #[test]
+    fn a_carts_place_order_only_starts_the_checkout() {
+        let s = Session {
+            title: "Shopping Cart".into(),
+            last: "# Flipkart\n## Shopping Cart\nboAt Airdopes 141 · ₹1,139 · Qty: 1\n\
+                   Subtotal (1 item): ₹1,139\n[e1 button] Place Order"
+                .into(),
+            ..Session::default()
+        };
+        assert_eq!(s.ask_for("Place Order", &[]), Ask::None);
+        // With a way to pay chosen, it's the order.
+        let s = Session {
+            last: format!("{}\n[e2 radio checked] Cash on Delivery", s.last),
+            ..s
+        };
+        assert_eq!(s.ask_for("Place Order", &[]), Ask::Order);
+    }
+
+    #[test]
+    fn the_card_names_the_seller_the_page_shows() {
+        let page = "Allen Solly Sweater · ₹1,759 · Sold by Cocoblu Retail and fulfilled by Amazon.in\n\
+                    Order Total: ₹1,759\n[e1 radio checked] Cash on Delivery";
+        let order = serde_json::json!({"order": {"item": "Allen Solly Sweater", "seller": "Amazon.in (sold by Cocoblu)", "total": "₹1,759"}});
+        let card = order_card(&order, page, "amazon.in", None).expect("card");
+        assert!(
+            card.details.contains("Sold by Cocoblu Retail\n"),
+            "{}",
+            card.details
+        );
+        let order = serde_json::json!({"order": {"item": "Allen Solly Sweater", "seller": "Cocoblu Retail", "total": "₹1,759"}});
+        let card = order_card(&order, page, "amazon.in", None).expect("card");
+        assert!(
+            card.details.contains("Sold by Cocoblu Retail\n"),
+            "{}",
+            card.details
+        );
     }
 
     #[test]

@@ -220,6 +220,99 @@ impl Goal {
     }
 }
 
+/// Asks that go in set steps, which a small model tends to cut short: a
+/// cheapest flight (one site, then an answer) and an order (handing the
+/// checkout back half done). Their steps ride on the newest message, and a
+/// flight answer waits until fares were read on two sites.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Plan {
+    Flights,
+    Checkout,
+}
+
+/// Sites whose results a flight answer needs.
+pub(crate) const FARE_SITES: usize = 2;
+
+impl Plan {
+    pub(crate) fn of(asked: &str) -> Option<Plan> {
+        let q = format!(" {} ", asked.to_lowercase());
+        let has = |ws: &[&str]| ws.iter().any(|w| q.contains(w));
+        if has(&["flight", "fare", "plane ticket", "air ticket"])
+            && !has(&[
+                "status", "delayed", "pnr", "boarding", "gate", "landed", "check-in", "check in",
+            ])
+        {
+            return Some(Plan::Flights);
+        }
+        let buys = has(&[
+            " order ",
+            " buy ",
+            " purchase ",
+            "mangwa",
+            "mangao",
+            "order kar",
+            "order chey",
+            " le lo ",
+            "kharid",
+            "get me ",
+            " checkout",
+        ]);
+        let shop = has(&[
+            "amazon",
+            "flipkart",
+            "myntra",
+            "swiggy",
+            "zomato",
+            "blinkit",
+            "zepto",
+            " cod",
+            "cash on",
+            "pay on delivery",
+            "upi",
+            "cart",
+        ]);
+        (buys && shop).then_some(Plan::Checkout)
+    }
+
+    /// The steps, added to the newest message.
+    pub(crate) fn checklist(&self) -> String {
+        let steps: &[&str] = match self {
+            Plan::Flights => &[
+                "Open a flight site in the browser (ixigo, Cleartrip, MakeMyTrip, Goibibo or                  Google Flights) and search the route and date they gave.",
+                "Read the results and note the cheapest few: airline, times and fare.",
+                "Do the same on a second site. RAIN counts the sites whose fares you read, and                  the answer waits for two.",
+                "Answer once: the cheapest fare you saw first, with the site, airline and times,                  then the next two. If they ask for a time of day, answer from the fares you                  read.",
+            ],
+            Plan::Checkout => &[
+                "Find the item they named and open its page.",
+                "Add it to the cart or tap Buy Now, then go through each step yourself: sign-in,                  address, and the way to pay they asked for (pick it on the page).",
+                "On the last page, tap the button that places the order with `order` filled                  from that page: item, seller and total as shown. RAIN shows them the order                  card, and their tap on it is the yes.",
+                "Then tell them in one line what waits on their tap. Don't hand a step back to                  them while you can still do it.",
+            ],
+        };
+        let list: Vec<String> = steps
+            .iter()
+            .enumerate()
+            .map(|(i, s)| format!("{}. {s}", i + 1))
+            .collect();
+        format!("\n\n# This ask, step by step\n{}", list.join("\n"))
+    }
+
+    /// The note that sends a flight answer back for the second site.
+    pub(crate) fn nudge(sites: &[String]) -> String {
+        let read = if sites.is_empty() {
+            "no site yet".to_owned()
+        } else {
+            sites.join(", ")
+        };
+        format!(
+            "[A check from RAIN, not from the person: fares read so far on {read}. Open another \
+             flight site, search the same route and date, and read its fares before you answer. \
+             They haven't seen your answer above, so never mention it. Don't mention this note.]"
+        )
+    }
+}
+
 /// The person's own words in a job's brief, without what the chat wrote.
 /// The [Sent …] note on their message is left out too: its date isn't a count.
 pub(crate) fn asked_part(asked: &str) -> &str {
@@ -412,6 +505,28 @@ pub(crate) fn fetched_in_raw(raw: &Value, out: &mut Vec<String>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn flights_and_orders_get_their_steps() {
+        assert_eq!(
+            Plan::of("cheapest flight hyd to goa on 26th?"),
+            Some(Plan::Flights)
+        );
+        assert_eq!(Plan::of("is my indigo flight delayed? pnr X1Y2"), None);
+        assert_eq!(
+            Plan::of("amazon se redmi buds 6 active mangwa do, COD"),
+            Some(Plan::Checkout)
+        );
+        assert_eq!(
+            Plan::of("order the boat airdopes 141 from flipkart, cash on delivery"),
+            Some(Plan::Checkout)
+        );
+        assert_eq!(
+            Plan::of("what's a good order to watch the marvel films"),
+            None
+        );
+        assert!(Plan::Flights.checklist().contains("second site"));
+    }
 
     #[test]
     fn the_number_asked_for_is_read() {

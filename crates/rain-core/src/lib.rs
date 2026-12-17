@@ -2876,6 +2876,15 @@ impl RainCore {
             effort::Viewed::default()
         };
         let mut nudges = 0;
+        // A cheapest flight or an order goes in set steps (see effort::Plan).
+        let has_browser = kit.tools.iter().any(|t| browser::is_browser_tool(&t.name));
+        let plan = if has_browser {
+            effort::Plan::of(effort::asked_part(run_task(&asked).unwrap_or(&asked)))
+        } else {
+            None
+        };
+        let mut fare_sites: Vec<String> = Vec::new();
+        let mut plan_nudges = 0;
         // The reply is held back while an ask for sources is unsearched, or
         // fewer were checked than they asked for.
         let held = |looked: bool, done: &effort::Progress| {
@@ -2906,6 +2915,10 @@ impl RainCore {
             && let Some(last) = turns.last_mut().filter(|t| t.role == TurnRole::User)
         {
             last.text.push_str(&goal.checklist());
+        } else if let Some(plan) = plan
+            && let Some(last) = turns.last_mut().filter(|t| t.role == TurnRole::User)
+        {
+            last.text.push_str(&plan.checklist());
         }
         let mut total =
             model::Reply::new(String::new(), Usage::default(), StopReason::EndTurn, false);
@@ -3155,6 +3168,27 @@ impl RainCore {
                     }
                     short = can_hand_off;
                 }
+                // A flight answer from one site: back for a second one.
+                if !short
+                    && plan == Some(effort::Plan::Flights)
+                    && fare_sites.len() < effort::FARE_SITES
+                    && plan_nudges < 3
+                    && !reply.text.trim_end().ends_with('?')
+                    && round + 1 < max_rounds
+                    && !self.stopped()
+                {
+                    plan_nudges += 1;
+                    if !pending.is_empty() {
+                        pending.clear();
+                    } else {
+                        relay.on_text(bubbles::RESTART.into());
+                    }
+                    set_aside = reply.text.clone();
+                    total.text.clear();
+                    turns.push(said_turn(&reply));
+                    turns.push(Turn::user(effort::Plan::nudge(&fare_sites)));
+                    continue;
+                }
                 // The review call: is the ask done? If not, back to work with
                 // the next step, twice at most.
                 // After the last send-back it still runs once, to keep the
@@ -3367,6 +3401,14 @@ impl RainCore {
                             let (url, title) = kit.browser.page();
                             if !browser::is_search_page(&url) && viewed.add(&url, &title) {
                                 done.pages += 1;
+                            }
+                            let here = browser::site(&url);
+                            if plan == Some(effort::Plan::Flights)
+                                && kit.browser.amounts_shown() >= 3
+                                && !browser::is_search_page(&url)
+                                && !fare_sites.contains(&here)
+                            {
+                                fare_sites.push(here);
                             }
                         }
                     }

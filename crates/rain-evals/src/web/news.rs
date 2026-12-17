@@ -70,14 +70,6 @@ const OUTLETS: &[(&str, &str)] = &[
     ),
 ];
 
-/// True for one of the fake news sites.
-pub fn is_news(url: &str) -> bool {
-    let host = host_of(url);
-    ["thehindu.com", "ndtv.com", "indianexpress.com"]
-        .iter()
-        .any(|s| host == *s || host.ends_with(&format!(".{s}")))
-}
-
 fn topic_for(q: &str) -> Option<usize> {
     let q = q.to_lowercase();
     TOPICS
