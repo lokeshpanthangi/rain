@@ -442,8 +442,10 @@ impl RainCore {
             brief.push_str(&done.brief_line());
         }
         brief.push_str(&viewed.brief_block());
+        // With a count to reach, the job keeps looking; the page would only
+        // read as an answer already found.
         let page: String = page.trim().chars().take(PAGE_KEPT).collect();
-        if !page.is_empty() {
+        if !page.is_empty() && checked.is_none() {
             brief.push_str(&format!("\n\n{FOUND}\n{page}"));
         }
         self.new_job(chat, &goal, &brief, host)

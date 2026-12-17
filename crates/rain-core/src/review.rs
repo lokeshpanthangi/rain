@@ -32,12 +32,15 @@ pub(crate) struct Log {
     online: bool,
     /// Pages really opened (not search results).
     pages: usize,
+    /// It passed the person's words on to a background job that is working
+    /// on them: the job answers, so the chat's reply isn't sent back.
+    passed_on: bool,
 }
 
 impl Log {
     /// Whether the reply did work worth a review.
     pub(crate) fn worked(&self) -> bool {
-        self.worked
+        self.worked && !self.passed_on
     }
 
     /// Pages really opened (not search results).
@@ -74,6 +77,7 @@ impl Log {
         // fact comes back every chat.
         let saved = !out.is_error && ["remember", "update_memory", "forget"].contains(&name);
         self.worked |= web || saved;
+        self.passed_on |= name == crate::jobs::MESSAGE_JOB && !out.is_error;
         self.online |= web;
         if !out.is_error
             && (name == crate::tools::FETCH_TOOL

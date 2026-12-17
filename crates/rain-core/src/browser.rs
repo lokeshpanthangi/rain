@@ -742,7 +742,7 @@ fn shows_bill(snapshot: &str) -> bool {
         || page_method(snapshot).is_some()
 }
 
-fn shows_amount(snapshot: &str) -> bool {
+pub(crate) fn shows_amount(snapshot: &str) -> bool {
     let lower = snapshot.to_lowercase();
     MONEY.iter().any(|sign| {
         lower.match_indices(sign).any(|(at, _)| {

@@ -3413,7 +3413,17 @@ impl RainCore {
                     }
                     if web && !out.is_error {
                         looked = true;
-                        if browser::is_browser_tool(&call.name) || call.name == tools::FETCH_TOOL {
+                        // A page of results (three amounts or more) is kept over
+                        // a form or a blank page read after it.
+                        let results = out
+                            .content
+                            .lines()
+                            .filter(|l| browser::shows_amount(l))
+                            .count()
+                            >= 3;
+                        if (browser::is_browser_tool(&call.name) || call.name == tools::FETCH_TOOL)
+                            && (results || last_page.is_empty())
+                        {
                             last_page.clone_from(&out.content);
                         }
                         record.output(&out.content);
