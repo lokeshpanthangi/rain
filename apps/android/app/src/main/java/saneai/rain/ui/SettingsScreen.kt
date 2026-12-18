@@ -547,7 +547,7 @@ private fun OnItsOwn(app: RainApp, name: String) {
             "Message me on my own",
             now.enabled,
             { save(now.copy(enabled = it)) },
-            sub = "$name looks at your day and writes when something is worth it: new mail to check, a task, or how your day went.",
+            sub = "$name writes to you before events, at lunch and dinner, the evening before a trip, and whenever something in your day is worth it.",
             icon = RainIcons.Chat,
         )
         if (now.enabled) {
@@ -559,14 +559,41 @@ private fun OnItsOwn(app: RainApp, name: String) {
                 onClick = { pick(now.quietFrom) { from -> pick(now.quietTo) { to -> save(now.copy(quietFrom = from, quietTo = to)) } } },
             )
             RowLine()
-            GroupRow("At most", "${now.maxPerDay} a day", RainIcons.Gauge) {
+            GroupRow("Before events", if (now.leadMinutes == 0u) "Off" else "${now.leadMinutes} minutes before", RainIcons.Bell) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(0u, 10u, 30u).forEach { n -> Chip(if (n == 0u) "Off" else "$n", now.leadMinutes == n) { save(now.copy(leadMinutes = n)) } }
+                }
+            }
+            RowLine()
+            val meals = now.lunchAt.isNotEmpty() || now.dinnerAt.isNotEmpty()
+            ToggleRow(
+                "Lunch and dinner",
+                meals,
+                { on -> save(if (on) now.copy(lunchAt = "13:30", dinnerAt = "20:30") else now.copy(lunchAt = "", dinnerAt = "")) },
+                sub = "$name checks in on whether you've eaten.",
+                icon = RainIcons.Sun,
+            )
+            if (meals) {
+                RowLine()
+                GroupRow("Lunch at", if (now.lunchAt.isEmpty()) "Off" else timeLabel(context, now.lunchAt), RainIcons.Bell, onClick = { pick(now.lunchAt.ifEmpty { "13:30" }) { save(now.copy(lunchAt = it)) } })
+                RowLine()
+                GroupRow("Dinner at", if (now.dinnerAt.isEmpty()) "Off" else timeLabel(context, now.dinnerAt), RainIcons.Bell, onClick = { pick(now.dinnerAt.ifEmpty { "20:30" }) { save(now.copy(dinnerAt = it)) } })
+            }
+            RowLine()
+            GroupRow("Looks at your day", if (now.heartbeatMinutes == 0u) "Off" else "Every ${now.heartbeatMinutes} minutes", RainIcons.Gauge) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(0u, 15u, 30u, 60u).forEach { n -> Chip(if (n == 0u) "Off" else "$n", now.heartbeatMinutes == n) { save(now.copy(heartbeatMinutes = n)) } }
+                }
+            }
+            RowLine()
+            GroupRow("Unasked messages", "${now.maxPerDay} a day at most", RainIcons.Gauge) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(2u, 4u, 6u).forEach { n -> Chip("$n", now.maxPerDay == n) { save(now.copy(maxPerDay = n)) } }
                 }
             }
         }
     }
-    Note("With Always on they arrive on time. Without it the phone may hold them back a while.", Modifier.padding(start = 18.dp, top = 8.dp))
+    Note("Heads-ups ring on time when alarms are allowed. Each look at your day is a call to your AI.", Modifier.padding(start = 18.dp, top = 8.dp))
 }
 
 private fun timeLabel(context: android.content.Context, hm: String): String {

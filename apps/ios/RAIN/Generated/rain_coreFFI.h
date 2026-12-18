@@ -517,6 +517,11 @@ void uniffi_rain_core_fn_method_raincore_cancel(uint64_t ptr, RustCallStatus *_N
 void uniffi_rain_core_fn_method_raincore_cancel_conversation(uint64_t ptr, RustBuffer conversation_id, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_CARD_NAME
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_CARD_NAME
+RustBuffer uniffi_rain_core_fn_method_raincore_card_name(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_CHECK_MCP_SERVER
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_CHECK_MCP_SERVER
 RustBuffer uniffi_rain_core_fn_method_raincore_check_mcp_server(uint64_t ptr, RustBuffer id, uint64_t host, RustCallStatus *_Nonnull out_status
@@ -665,6 +670,11 @@ RustBuffer uniffi_rain_core_fn_method_raincore_routine_results(uint64_t ptr, int
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_ROUTINES
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_ROUTINES
 RustBuffer uniffi_rain_core_fn_method_raincore_routines(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_RUN_HIDDEN
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_RUN_HIDDEN
+RustBuffer uniffi_rain_core_fn_method_raincore_run_hidden(uint64_t ptr, RustBuffer conversation_id, RustBuffer note, RustBuffer choice, uint64_t listener, RustBuffer local_model, RustBuffer tools, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_RUN_ROUTINE
@@ -862,9 +872,9 @@ void uniffi_rain_core_fn_method_raincore_undo_memory_change(uint64_t ptr, int64_
 RustBuffer uniffi_rain_core_fn_method_raincore_check_ins_conversation(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_NUDGE_CHECK
-#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_NUDGE_CHECK
-RustBuffer uniffi_rain_core_fn_method_raincore_nudge_check(uint64_t ptr, RustBuffer choice, RustBuffer local_model, RustBuffer tools, RustBuffer phone, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_NEXT_WAKE_AT
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_NEXT_WAKE_AT
+RustBuffer uniffi_rain_core_fn_method_raincore_next_wake_at(uint64_t ptr, RustBuffer phone, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_NUDGE_SETTINGS
@@ -872,9 +882,19 @@ RustBuffer uniffi_rain_core_fn_method_raincore_nudge_check(uint64_t ptr, RustBuf
 RustBuffer uniffi_rain_core_fn_method_raincore_nudge_settings(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_REMIND_WITH_MIRA
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_REMIND_WITH_MIRA
+RustBuffer uniffi_rain_core_fn_method_raincore_remind_with_mira(uint64_t ptr, RustBuffer text, RustBuffer choice, uint64_t listener, RustBuffer local_model, RustBuffer tools, RustBuffer phone, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SET_NUDGE_SETTINGS
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SET_NUDGE_SETTINGS
 RustBuffer uniffi_rain_core_fn_method_raincore_set_nudge_settings(uint64_t ptr, RustBuffer settings, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_WAKE_MIRA
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_WAKE_MIRA
+RustBuffer uniffi_rain_core_fn_method_raincore_wake_mira(uint64_t ptr, RustBuffer choice, uint64_t listener, RustBuffer local_model, RustBuffer tools, RustBuffer phone, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_CLEAR_ROUTE
@@ -1640,6 +1660,12 @@ uint16_t uniffi_rain_core_checksum_method_raincore_cancel_conversation(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_CARD_NAME
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_CARD_NAME
+uint16_t uniffi_rain_core_checksum_method_raincore_card_name(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_CHECK_MCP_SERVER
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_CHECK_MCP_SERVER
 uint16_t uniffi_rain_core_checksum_method_raincore_check_mcp_server(void
@@ -1817,6 +1843,12 @@ uint16_t uniffi_rain_core_checksum_method_raincore_routine_results(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_ROUTINES
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_ROUTINES
 uint16_t uniffi_rain_core_checksum_method_raincore_routines(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_RUN_HIDDEN
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_RUN_HIDDEN
+uint16_t uniffi_rain_core_checksum_method_raincore_run_hidden(void
     
 );
 #endif
@@ -2054,9 +2086,9 @@ uint16_t uniffi_rain_core_checksum_method_raincore_check_ins_conversation(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_NUDGE_CHECK
-#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_NUDGE_CHECK
-uint16_t uniffi_rain_core_checksum_method_raincore_nudge_check(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_NEXT_WAKE_AT
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_NEXT_WAKE_AT
+uint16_t uniffi_rain_core_checksum_method_raincore_next_wake_at(void
     
 );
 #endif
@@ -2066,9 +2098,21 @@ uint16_t uniffi_rain_core_checksum_method_raincore_nudge_settings(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_REMIND_WITH_MIRA
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_REMIND_WITH_MIRA
+uint16_t uniffi_rain_core_checksum_method_raincore_remind_with_mira(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SET_NUDGE_SETTINGS
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SET_NUDGE_SETTINGS
 uint16_t uniffi_rain_core_checksum_method_raincore_set_nudge_settings(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_WAKE_MIRA
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_WAKE_MIRA
+uint16_t uniffi_rain_core_checksum_method_raincore_wake_mira(void
     
 );
 #endif

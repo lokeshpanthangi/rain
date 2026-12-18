@@ -2132,95 +2132,220 @@ fn always_awake(core: &RainCore) {
     core.set_nudge_settings(settings).expect("save");
 }
 
+/// Only the reasons a test names: no morning, meals or heartbeat.
+fn only_events(core: &RainCore) {
+    always_awake(core);
+    let mut settings = core.nudge_settings().expect("settings");
+    assert_eq!(settings.heartbeat_minutes, 15);
+    assert_eq!(settings.lead_minutes, 10);
+    assert_eq!(settings.lunch_at, "13:30");
+    settings.brief_enabled = false;
+    settings.heartbeat_minutes = 0;
+    settings.lunch_at = String::new();
+    settings.dinner_at = String::new();
+    core.set_nudge_settings(settings).expect("save");
+}
+
+fn event_at(title: &str, starts_at: i64) -> PhoneItem {
+    PhoneItem {
+        key: format!("cal:{title}"),
+        title: title.into(),
+        starts_at: Some(starts_at),
+        ends_at: Some(starts_at + 3600),
+        all_day: false,
+        kind: BriefKind::Event,
+        source: "Calendar".into(),
+        done: false,
+    }
+}
+
 #[test]
-fn rain_writes_first_only_when_the_model_says_so_and_not_too_often() {
+fn mira_writes_her_own_heads_up_before_an_event_once() {
     let (core, _dir) = core();
-    always_awake(&core);
-    // Echo can't judge anything, so it never writes first.
+    only_events(&core);
+    let gym = event_at("Gym at K5", unix_now() + 5 * 60);
+    // Echo can't think, so it never wakes.
     assert_eq!(
-        core.nudge_check(echo(), None, None, vec![]).expect("check"),
+        core.wake_mira(
+            echo(),
+            Arc::new(Collect::default()),
+            None,
+            None,
+            vec![gym.clone()]
+        )
+        .expect("wake"),
         None
+    );
+    // Later today: the alarm goes ten minutes before.
+    let later = event_at("Dentist", unix_now() + 3 * 3600);
+    let next = core
+        .next_wake_at(vec![gym.clone(), later.clone()])
+        .expect("next")
+        .expect("an alarm");
+    assert!(
+        (later.starts_at.unwrap_or(0) - 600 - next).abs() <= 1,
+        "{next}"
     );
 
     let (base, server) = serve_many(vec![(
         "200 OK",
         "text/event-stream",
-        text_reply(
-            r#"{"send": true, "text": "Want me to look through today's mail?", "why": "morning"}"#,
-        ),
+        text_reply("Nani, time to head out for the gym at K5. Water bottle's by the door?"),
     )]);
     let nudge = core
-        .nudge_check(home_model(&base), None, None, vec![])
-        .expect("check")
+        .wake_mira(
+            home_model(&base),
+            Arc::new(Collect::default()),
+            None,
+            None,
+            vec![gym.clone()],
+        )
+        .expect("wake")
         .expect("a message");
     let requests = server.join().expect("server");
-    assert!(requests[0].contains("It is now"), "{}", requests[0]);
-    assert!(requests[0].contains("stay quiet"), "{}", requests[0]);
-    assert_eq!(nudge.text, "Want me to look through today's mail?");
-    // It's saved in its own chat, as the assistant's message.
-    let chat = core
-        .check_ins_conversation()
-        .expect("chat")
-        .expect("exists");
+    assert!(requests[0].contains("Why you woke"), "{}", requests[0]);
+    assert!(requests[0].contains("Gym at K5"), "{}", requests[0]);
+    assert!(
+        requests[0].contains("in about 10 minutes"),
+        "{}",
+        requests[0]
+    );
+    assert!(
+        nudge.text.starts_with("Nani, time to head out"),
+        "{}",
+        nudge.text
+    );
+    // Her own words in the check-ins chat; the note that woke her stays hidden.
+    let chat = core.check_ins_conversation().expect("chat").expect("made");
     assert_eq!(chat, nudge.conversation_id);
-    let messages = core.messages(chat.clone()).expect("messages");
-    assert_eq!(messages.len(), 1);
+    let messages = core.messages(chat).expect("messages");
+    assert_eq!(messages.len(), 1, "{messages:?}");
     assert_eq!(messages[0].role, Role::Assistant);
-    // Within the hour nothing is asked again, and no server is called.
+    // The same event never wakes her twice: no server is called.
     assert_eq!(
-        core.nudge_check(home_model("http://127.0.0.1:9"), None, None, vec![])
-            .expect("check"),
+        core.wake_mira(
+            home_model("http://127.0.0.1:9"),
+            Arc::new(Collect::default()),
+            None,
+            None,
+            vec![gym.clone()]
+        )
+        .expect("wake"),
         None
     );
-    // Answering it is noted, for next time.
-    core.send_message(
-        chat,
-        "yes please".into(),
-        echo(),
-        Arc::new(Collect::default()),
-        None,
-        None,
-        vec![],
-    )
-    .expect("reply");
+    // And the next alarm is for the dentist, not the gym again.
+    assert_eq!(core.next_wake_at(vec![gym]).expect("next"), None);
+}
+
+#[test]
+fn a_heartbeat_with_nothing_to_say_leaves_nothing() {
+    let (core, _dir) = core();
+    only_events(&core);
+    let mut settings = core.nudge_settings().expect("settings");
+    settings.heartbeat_minutes = 15;
+    core.set_nudge_settings(settings).expect("save");
+    let (base, server) = serve_many(vec![(
+        "200 OK",
+        "text/event-stream",
+        text_reply("[[quiet]]"),
+    )]);
+    assert_eq!(
+        core.wake_mira(
+            home_model(&base),
+            Arc::new(Collect::default()),
+            None,
+            None,
+            vec![]
+        )
+        .expect("wake"),
+        None
+    );
+    let requests = server.join().expect("server");
+    assert!(requests[0].contains("Heartbeat"), "{}", requests[0]);
+    let chat = core.check_ins_conversation().expect("chat").expect("made");
+    assert!(core.messages(chat).expect("messages").is_empty());
+    // The next beat is 15 minutes off: nothing is asked before then.
+    assert_eq!(
+        core.wake_mira(
+            home_model("http://127.0.0.1:9"),
+            Arc::new(Collect::default()),
+            None,
+            None,
+            vec![]
+        )
+        .expect("wake"),
+        None
+    );
+}
+
+#[test]
+fn a_reminder_is_said_by_mira_or_left_to_its_own_words() {
+    let (core, _dir) = core();
+    let (base, server) = serve_many(vec![(
+        "200 OK",
+        "text/event-stream",
+        text_reply("Your mum's call is now. Ring her before her walk?"),
+    )]);
+    let nudge = core
+        .remind_with_mira(
+            "Call mum".into(),
+            home_model(&base),
+            Arc::new(Collect::default()),
+            None,
+            None,
+            vec![],
+        )
+        .expect("remind")
+        .expect("her words");
+    let requests = server.join().expect("server");
+    assert!(requests[0].contains("Call mum"), "{}", requests[0]);
+    assert!(nudge.text.contains("mum's call"), "{}", nudge.text);
+    // No model to reach: the app shows the reminder as it is.
+    assert_eq!(
+        core.remind_with_mira(
+            "Call mum".into(),
+            home_model("http://127.0.0.1:9"),
+            Arc::new(Collect::default()),
+            None,
+            None,
+            vec![]
+        )
+        .expect("remind"),
+        None
+    );
 }
 
 #[test]
 fn quiet_hours_and_switching_off_stop_messages() {
     let (core, _dir) = core();
+    let soon = vec![event_at("Gym", unix_now() + 60)];
     let mut settings = core.nudge_settings().expect("settings");
     settings.enabled = false;
     core.set_nudge_settings(settings.clone()).expect("save");
     assert_eq!(
-        core.nudge_check(home_model("http://127.0.0.1:9"), None, None, vec![])
-            .expect("check"),
+        core.wake_mira(
+            home_model("http://127.0.0.1:9"),
+            Arc::new(Collect::default()),
+            None,
+            None,
+            soon.clone()
+        )
+        .expect("wake"),
         None
     );
+    assert_eq!(core.next_wake_at(soon).expect("next"), None);
     settings.enabled = true;
-    // Quiet all day but one minute: almost surely quiet now.
     settings.quiet_from = "00:00".into();
     settings.quiet_to = "23:59".into();
-    core.set_nudge_settings(settings.clone()).expect("save");
+    settings.lunch_at = "soon".into();
+    assert!(core.set_nudge_settings(settings.clone()).is_err());
+    settings.lunch_at = String::new();
+    settings.heartbeat_minutes = 5;
+    let saved = core.set_nudge_settings(settings.clone()).expect("save");
+    assert_eq!(saved.lunch_at, "");
+    assert_eq!(saved.heartbeat_minutes, 15);
     settings.brief_at = "soon".into();
     assert!(core.set_nudge_settings(settings).is_err());
-}
-
-#[test]
-fn a_model_that_says_no_sends_nothing() {
-    let (core, _dir) = core();
-    always_awake(&core);
-    let (base, server) = serve_many(vec![(
-        "200 OK",
-        "text/event-stream",
-        text_reply(r#"{"send": false}"#),
-    )]);
-    assert_eq!(
-        core.nudge_check(home_model(&base), None, None, vec![])
-            .expect("check"),
-        None
-    );
-    server.join().expect("server");
-    assert_eq!(core.check_ins_conversation().expect("chat"), None);
 }
 
 #[test]

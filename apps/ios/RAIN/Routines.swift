@@ -94,11 +94,11 @@ enum Routines {
         try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "brief", content: content, trigger: nil))
     }
 
-    /// Let the model decide whether to write first, from the person's own day.
+    /// Wake Mira when a reason is due; she writes in her own words.
     static func checkIn() async {
         let phone = PhoneCalendar.today()
         guard case .success(let found) = await work({
-            try Store.core.nudgeCheck(choice: Models.choice(), localModel: OnDeviceModel.shared, tools: AppTools.quiet, phone: phone)
+            try Store.core.wakeMira(choice: Models.choice(), listener: QuietListener(), localModel: OnDeviceModel.shared, tools: AppTools.quiet, phone: phone)
         }), let nudge = found else { return }
         let name = (try? Store.core.assistantName()) ?? "RAIN"
         let content = UNMutableNotificationContent()

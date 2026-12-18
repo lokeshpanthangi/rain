@@ -1480,7 +1480,10 @@ impl RainCore {
                   WHERE id = ?1",
                 params![conversation_id, at, title_from(&named), NEW_CHAT],
             )?;
-            nudge::note_reply(&tx, &conversation_id, at)?;
+            // Mira's own wake notes are hers; only the person's word counts as an answer.
+            if routine_note.is_none() {
+                nudge::note_reply(&tx, &conversation_id, at)?;
+            }
             let instructions = instructions(&tx, &self.clock())?;
             // Pictures go only to a cloud model; the on-phone one gets their words.
             let turns = recent_turns(&tx, &conversation_id, wire.is_some(), &self.clock())?;
@@ -2279,11 +2282,34 @@ impl RainCore {
             return self.post_line(&conversation_id, &line);
         }
         // An agent run: a note from RAIN, not the person, kept off the chat.
-        lock(&self.next_note).insert(conversation_id.clone(), String::new());
         let _running = RoutineRun::start(&routine.id, stop_when.is_some());
+        self.run_hidden(
+            &conversation_id,
+            run_note(&routine, stop_when.as_deref()),
+            choice,
+            listener,
+            local_model,
+            tools,
+        )
+    }
+
+    /// Wake Mira in a chat with a note the chat never shows, and keep her
+    /// reply. A reply that's only the quiet mark, or a failed run, leaves
+    /// nothing behind and comes back as an error.
+    pub(crate) fn run_hidden(
+        &self,
+        conversation_id: &str,
+        note: String,
+        choice: ModelChoice,
+        listener: Arc<dyn ReplyListener>,
+        local_model: Option<Arc<dyn LocalModel>>,
+        tools: Option<Arc<dyn ToolHost>>,
+    ) -> Result<Message, RainError> {
+        let conversation_id = conversation_id.to_owned();
+        lock(&self.next_note).insert(conversation_id.clone(), String::new());
         let sent = self.send_message(
             conversation_id.clone(),
-            run_note(&routine, stop_when.as_deref()),
+            note,
             choice,
             listener,
             local_model,
@@ -5064,7 +5090,7 @@ fn run_note(routine: &Routine, stop_when: Option<&str>) -> String {
 }
 
 /// How a routine's run note starts, so older runs can be told apart.
-const RUN_MARK: &str = "[System note from RAIN:";
+pub(crate) const RUN_MARK: &str = "[System note from RAIN:";
 
 /// A scheduled task's own words, from its run note: what it asks for,
 /// without the schedule line beside it ("until Wednesday, 3 March").
@@ -5075,7 +5101,7 @@ fn run_task(asked: &str) -> Option<&str> {
 }
 
 /// A run's whole reply when it has nothing to say: nothing is posted.
-const QUIET: &str = "[[quiet]]";
+pub(crate) const QUIET: &str = "[[quiet]]";
 
 /// True when a reply is only the quiet mark, as models write it.
 fn is_quiet(text: &str) -> bool {

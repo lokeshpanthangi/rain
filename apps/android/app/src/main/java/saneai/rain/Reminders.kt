@@ -73,47 +73,13 @@ object Reminders {
             }
         }
         store.edit().putStringSet(SCHEDULED, now).apply()
-        val lines = app.getSharedPreferences(LINES, Context.MODE_PRIVATE)
-        lines.edit().apply { lines.all.keys.filter { it !in now }.forEach { remove(it) } }.apply()
-        writeLines(app, upcoming.filter { !lines.contains(it.id) })
+        // Lines written ahead by older versions are no longer used.
+        app.getSharedPreferences(LINES, Context.MODE_PRIVATE).edit().clear().apply()
         if (upcoming.isNotEmpty() && !RoutineRunner.notesAllowed(app)) needsNotifications.value = true
         changed.value += 1
     }
 
     private const val LINES = "reminder_lines"
-
-    /**
-     * Ask the model for each new reminder's short line ("Time for your lunch")
-     * well before it rings, and keep it for the alarm. Done apart from the
-     * alarms, so a reminder never waits on a model; without a line the
-     * reminder's own words show.
-     */
-    private fun writeLines(app: RainApp, missing: List<uniffi.rain_core.Reminder>) {
-        // Only those ringing in the next few hours, and one writer at a time:
-        // setting many reminders at once used to start a model call for
-        // each, all together, and the service turned them away. The rest
-        // get theirs at a later sync (each reminder that rings syncs again).
-        val soon = System.currentTimeMillis() / 1000 + LINE_AHEAD_SECONDS
-        val due = missing.filter { it.dueAt <= soon }.sortedBy { it.dueAt }.take(LINES_PER_SYNC)
-        if (due.isEmpty() || !writing.compareAndSet(false, true)) return
-        scope.launch {
-            try {
-                val lines = app.getSharedPreferences(LINES, Context.MODE_PRIVATE)
-                for (reminder in due) {
-                    val line = runCatching {
-                        app.core.reminderLine(reminder.text, reminder.dueAt, Models.choice(app), OnDeviceModel)
-                    }.getOrNull() ?: continue
-                    lines.edit().putString(reminder.id, line).apply()
-                }
-            } finally {
-                writing.set(false)
-            }
-        }
-    }
-
-    private const val LINE_AHEAD_SECONDS = 6 * 3_600L
-    private const val LINES_PER_SYNC = 4
-    private val writing = java.util.concurrent.atomic.AtomicBoolean(false)
 
     /** One alarm per reminder: the id in the address keeps them apart. */
     private fun pending(context: Context, id: String, text: String?, repeats: Boolean = false): PendingIntent {
@@ -142,21 +108,33 @@ object Reminders {
         }
     }
 
+    /**
+     * Show a reminder. [said] is what Mira wrote for it when it rang; without
+     * it (no model, no network) the reminder's own words show, so a
+     * reminder is never lost.
+     */
     @SuppressLint("MissingPermission") // checked first
-    fun show(context: Context, id: String, text: String, repeats: Boolean = false) {
-        if (!RoutineRunner.notesAllowed(context)) return
+    fun show(context: Context, id: String, text: String, repeats: Boolean = false, said: String? = null, conversationId: String? = null) {
         val app = context.applicationContext as RainApp
         val name = runCatching { app.core.assistantName() }.getOrDefault("RAIN")
-        val line = context.getSharedPreferences(LINES, Context.MODE_PRIVATE).getString(id, null)
+        if (conversationId != null) Jobs.chats.tryEmit(conversationId)
+        // Open in front of them, Mira's words are already in the chat.
+        if (said != null && Jobs.visible) return
+        if (!RoutineRunner.notesAllowed(context)) return
         val note = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(line ?: text)
-            .apply { if (line != null) setContentText(text) }
+            .setContentTitle(if (said != null) name else text)
+            .apply {
+                if (said != null) {
+                    setContentText(said.take(120))
+                    setStyle(NotificationCompat.BigTextStyle().bigText(said.take(600)))
+                }
+            }
             .setSubText(name)
             .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setContentIntent(RoutineRunner.openApp(context))
+            .setContentIntent(RoutineRunner.openApp(context, conversationId?.let { "chat:$it" }, id.hashCode()))
             .setAutoCancel(true)
             .apply {
                 // One that comes back until it's done: Done stops every go to come.
@@ -172,7 +150,7 @@ object Reminders {
             .build()
         NotificationManagerCompat.from(context).notify(id.hashCode(), note)
         // With replies read aloud, the reminder is spoken too.
-        if (app.prefs.readAloud.value) app.voice.speak("reminder-$id", line ?: text)
+        if (app.prefs.readAloud.value) app.voice.speak("reminder-$id", said ?: text)
     }
 }
 
@@ -194,13 +172,58 @@ class ReminderReceiver : BroadcastReceiver() {
         }
         val text = intent.getStringExtra("text") ?: return
         val repeats = intent.getBooleanExtra("repeats", false)
-        Reminders.show(context, id, text, repeats)
+        // Mira says it herself: the work runs as soon as Android allows.
+        ReminderWorker.start(context, id, text, repeats)
         // A repeating one is set again for its next go.
         if (repeats) Reminders.sync(app)
-        if ((context.applicationContext as RainApp).prefs.readAloud.value) {
-            // Keep the app awake long enough for the phone's voice to say it.
-            val done = goAsync()
-            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ done.finish() }, 9_000)
+    }
+}
+
+/**
+ * A reminder rang: wake Mira to tell the person in her own words. If she
+ * can't answer within a minute, or at all, the reminder shows as written.
+ */
+class ReminderWorker(context: Context, params: androidx.work.WorkerParameters) :
+    androidx.work.CoroutineWorker(context, params) {
+    override suspend fun doWork(): androidx.work.ListenableWorker.Result {
+        val app = applicationContext as RainApp
+        val id = inputData.getString("id") ?: return androidx.work.ListenableWorker.Result.success()
+        val text = inputData.getString("text") ?: return androidx.work.ListenableWorker.Result.success()
+        val repeats = inputData.getBoolean("repeats", false)
+        app.syncClock()
+        val nudge = kotlinx.coroutines.withTimeoutOrNull(60_000L) {
+            kotlinx.coroutines.withContext(Dispatchers.IO) {
+                runCatching {
+                    app.core.remindWithMira(text, Models.choice(app), Quiet, OnDeviceModel, AppTools.quiet(app), Phone.today(app))
+                }.getOrNull()
+            }
+        }
+        Reminders.show(app, id, text, repeats, said = nudge?.text, conversationId = nudge?.conversationId)
+        return androidx.work.ListenableWorker.Result.success()
+    }
+
+    override suspend fun getForegroundInfo(): androidx.work.ForegroundInfo {
+        val note = NotificationCompat.Builder(applicationContext, RoutineRunner.CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("Getting your reminder ready")
+            .setSilent(true)
+            .setPriority(NotificationCompat.PRIORITY_MIN)
+            .build()
+        return androidx.work.ForegroundInfo(7003, note)
+    }
+
+    private object Quiet : uniffi.rain_core.ReplyListener {
+        override fun onText(text: String): Boolean = true
+    }
+
+    companion object {
+        fun start(context: Context, id: String, text: String, repeats: Boolean) {
+            val request = androidx.work.OneTimeWorkRequestBuilder<ReminderWorker>()
+                .setExpedited(androidx.work.OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+                .setInputData(androidx.work.workDataOf("id" to id, "text" to text, "repeats" to repeats))
+                .build()
+            androidx.work.WorkManager.getInstance(context)
+                .enqueueUniqueWork("rain.reminder.$id", androidx.work.ExistingWorkPolicy.KEEP, request)
         }
     }
 }

@@ -14,10 +14,11 @@ import java.util.Calendar
  * background between jobs and no notification sits in the shade.
  *
  * - Reminders: one exact alarm each ([Reminders]).
- * - Routines and the morning brief: one exact alarm for whichever comes
- *   next. When it rings, Android starts the work ([RoutineWorker.now]),
+ * - Routines, the morning brief and Mira's own reasons to write (a few
+ *   minutes before an event, a meal, the evening before a trip): one exact
+ *   alarm for whichever comes next. When it rings, Android starts the work ([RoutineWorker.now]),
  *   which runs what is due and sets the next alarm.
- * - Check-ins and anything missed: the 15-minute worker
+ * - Mira's heartbeat and anything missed: the 15-minute worker
  *   ([RoutineWorker.schedule]). When the phone is idle Android may hold it
  *   back a while, so a check-in can come a few minutes late.
  *
@@ -44,13 +45,14 @@ object Wake {
         }
     }
 
-    /** Milliseconds since 1970 of the next routine or morning brief. */
+    /** Milliseconds since 1970 of the next routine, morning brief, or reason for Mira to wake. */
     private fun next(app: RainApp): Long? {
         val routine = RoutineRunner.nextDue(app)?.times(1000)
         val brief = runCatching { app.core.nudgeSettings() }.getOrNull()
             ?.takeIf { it.briefEnabled }
             ?.let { nextClock(it.briefAt) }
-        return listOfNotNull(routine, brief).minOrNull()
+        val mira = runCatching { app.core.nextWakeAt(Phone.today(app)) }.getOrNull()?.times(1000)
+        return listOfNotNull(routine, brief, mira).minOrNull()
     }
 
     /** The next time the clock shows "HH:MM", today or tomorrow. */

@@ -989,6 +989,12 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
     func cancelConversation(conversationId: String) 
     
     /**
+     * The name on an approval card. Read on its own line, so the database
+     * is never locked while the card waits for the person.
+     */
+    func cardName()  -> String
+    
+    /**
      * Connect again and refresh the list of tools.
      */
     func checkMcpServer(id: String, host: ToolHost) throws  -> McpServer
@@ -1118,6 +1124,13 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
     func routineResults(since: Int64) throws  -> [RoutineResult]
     
     func routines() throws  -> [Routine]
+    
+    /**
+     * Wake Mira in a chat with a note the chat never shows, and keep her
+     * reply. A reply that's only the quiet mark, or a failed run, leaves
+     * nothing behind and comes back as an error.
+     */
+    func runHidden(conversationId: String, note: String, choice: ModelChoice, listener: ReplyListener, localModel: LocalModel?, tools: ToolHost?) throws  -> Message
     
     /**
      * Run a routine now: its prompt goes to its own chat, made on the first
@@ -1335,18 +1348,36 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
     func checkInsConversation() throws  -> String?
     
     /**
-     * Look at the person's day and, if the model thinks one short message
-     * would be welcome now, write it into the check-ins chat and return it
-     * for the app to show as a notification. Most calls return none, and
-     * cheaply: the model is asked at most once an hour, outside quiet
-     * hours, under the daily cap. `phone` is what the app read from the
-     * phone's calendar and reminders for today.
+     * When Mira next has a timed reason to wake (a morning message, an
+     * event coming up, a meal, a trip check), in seconds since 1970, so
+     * the app can set an exact alarm. The heartbeat isn't in it: the
+     * app's 15-minute worker carries that. `phone` is today's items from
+     * the phone's calendar and reminders.
      */
-    func nudgeCheck(choice: ModelChoice, localModel: LocalModel?, tools: ToolHost?, phone: [PhoneItem]) throws  -> Nudge?
+    func nextWakeAt(phone: [PhoneItem]) throws  -> Int64?
     
     func nudgeSettings() throws  -> NudgeSettings
     
+    /**
+     * A reminder the person set has come due: wake Mira to tell them, in
+     * her own words. None when she can't be reached, so the app shows the
+     * reminder's own words instead; a reminder is never lost. Quiet hours
+     * don't hold it back: they chose the time.
+     */
+    func remindWithMira(text: String, choice: ModelChoice, listener: ReplyListener, localModel: LocalModel?, tools: ToolHost?, phone: [PhoneItem]) throws  -> Nudge?
+    
     func setNudgeSettings(settings: NudgeSettings) throws  -> NudgeSettings
+    
+    /**
+     * Wake Mira if anything is due: a morning message, an event a few
+     * minutes away, a meal, the evening before a trip, or the heartbeat.
+     * She reads why she woke and her person's day, and writes to them in
+     * her own words, with her tools at hand, in the check-ins chat. Her
+     * reply comes back for the app to show as a notification; none when
+     * nothing was due, in quiet hours, or when a heartbeat found nothing
+     * worth saying. The model is only called when something is due.
+     */
+    func wakeMira(choice: ModelChoice, listener: ReplyListener, localModel: LocalModel?, tools: ToolHost?, phone: [PhoneItem]) throws  -> Nudge?
     
     func clearRoute() throws 
     
@@ -1718,6 +1749,19 @@ open func cancelConversation(conversationId: String)  {try! rustCall() {
 }
     
     /**
+     * The name on an approval card. Read on its own line, so the database
+     * is never locked while the card waits for the person.
+     */
+open func cardName() -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_card_name(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
      * Connect again and refresh the list of tools.
      */
 open func checkMcpServer(id: String, host: ToolHost)throws  -> McpServer  {
@@ -2079,6 +2123,26 @@ open func routines()throws  -> [Routine]  {
         uniffiCallStatus in
     uniffi_rain_core_fn_method_raincore_routines(
             self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Wake Mira in a chat with a note the chat never shows, and keep her
+     * reply. A reply that's only the quiet mark, or a failed run, leaves
+     * nothing behind and comes back as an error.
+     */
+open func runHidden(conversationId: String, note: String, choice: ModelChoice, listener: ReplyListener, localModel: LocalModel?, tools: ToolHost?)throws  -> Message  {
+    return try  FfiConverterTypeMessage_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_run_hidden(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(conversationId),
+        FfiConverterString.lower(note),
+        FfiConverterTypeModelChoice_lower(choice),
+        FfiConverterTypeReplyListener_lower(listener),
+        FfiConverterOptionTypeLocalModel.lower(localModel),
+        FfiConverterOptionTypeToolHost.lower(tools),uniffiCallStatus
     )
 })
 }
@@ -2634,21 +2698,17 @@ open func checkInsConversation()throws  -> String?  {
 }
     
     /**
-     * Look at the person's day and, if the model thinks one short message
-     * would be welcome now, write it into the check-ins chat and return it
-     * for the app to show as a notification. Most calls return none, and
-     * cheaply: the model is asked at most once an hour, outside quiet
-     * hours, under the daily cap. `phone` is what the app read from the
-     * phone's calendar and reminders for today.
+     * When Mira next has a timed reason to wake (a morning message, an
+     * event coming up, a meal, a trip check), in seconds since 1970, so
+     * the app can set an exact alarm. The heartbeat isn't in it: the
+     * app's 15-minute worker carries that. `phone` is today's items from
+     * the phone's calendar and reminders.
      */
-open func nudgeCheck(choice: ModelChoice, localModel: LocalModel?, tools: ToolHost?, phone: [PhoneItem])throws  -> Nudge?  {
-    return try  FfiConverterOptionTypeNudge.lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+open func nextWakeAt(phone: [PhoneItem])throws  -> Int64?  {
+    return try  FfiConverterOptionInt64.lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
         uniffiCallStatus in
-    uniffi_rain_core_fn_method_raincore_nudge_check(
+    uniffi_rain_core_fn_method_raincore_next_wake_at(
             self.uniffiCloneHandle(),
-        FfiConverterTypeModelChoice_lower(choice),
-        FfiConverterOptionTypeLocalModel.lower(localModel),
-        FfiConverterOptionTypeToolHost.lower(tools),
         FfiConverterSequenceTypePhoneItem.lower(phone),uniffiCallStatus
     )
 })
@@ -2663,12 +2723,56 @@ open func nudgeSettings()throws  -> NudgeSettings  {
 })
 }
     
+    /**
+     * A reminder the person set has come due: wake Mira to tell them, in
+     * her own words. None when she can't be reached, so the app shows the
+     * reminder's own words instead; a reminder is never lost. Quiet hours
+     * don't hold it back: they chose the time.
+     */
+open func remindWithMira(text: String, choice: ModelChoice, listener: ReplyListener, localModel: LocalModel?, tools: ToolHost?, phone: [PhoneItem])throws  -> Nudge?  {
+    return try  FfiConverterOptionTypeNudge.lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_remind_with_mira(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(text),
+        FfiConverterTypeModelChoice_lower(choice),
+        FfiConverterTypeReplyListener_lower(listener),
+        FfiConverterOptionTypeLocalModel.lower(localModel),
+        FfiConverterOptionTypeToolHost.lower(tools),
+        FfiConverterSequenceTypePhoneItem.lower(phone),uniffiCallStatus
+    )
+})
+}
+    
 open func setNudgeSettings(settings: NudgeSettings)throws  -> NudgeSettings  {
     return try  FfiConverterTypeNudgeSettings_lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
         uniffiCallStatus in
     uniffi_rain_core_fn_method_raincore_set_nudge_settings(
             self.uniffiCloneHandle(),
         FfiConverterTypeNudgeSettings_lower(settings),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Wake Mira if anything is due: a morning message, an event a few
+     * minutes away, a meal, the evening before a trip, or the heartbeat.
+     * She reads why she woke and her person's day, and writes to them in
+     * her own words, with her tools at hand, in the check-ins chat. Her
+     * reply comes back for the app to show as a notification; none when
+     * nothing was due, in quiet hours, or when a heartbeat found nothing
+     * worth saying. The model is only called when something is due.
+     */
+open func wakeMira(choice: ModelChoice, listener: ReplyListener, localModel: LocalModel?, tools: ToolHost?, phone: [PhoneItem])throws  -> Nudge?  {
+    return try  FfiConverterOptionTypeNudge.lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_wake_mira(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeModelChoice_lower(choice),
+        FfiConverterTypeReplyListener_lower(listener),
+        FfiConverterOptionTypeLocalModel.lower(localModel),
+        FfiConverterOptionTypeToolHost.lower(tools),
+        FfiConverterSequenceTypePhoneItem.lower(phone),uniffiCallStatus
     )
 })
 }
@@ -6095,6 +6199,23 @@ public struct NudgeSettings: Equatable, Hashable {
      * When the morning brief is made ("HH:MM").
      */
     public var briefAt: String
+    /**
+     * How often Mira takes her own look at the day, in minutes (0: never).
+     * Android's background work runs every 15 minutes at the most.
+     */
+    public var heartbeatMinutes: UInt32
+    /**
+     * Minutes before an event or a timed to-do that she gives a heads-up (0: never).
+     */
+    public var leadMinutes: UInt32
+    /**
+     * When she checks they've had lunch ("HH:MM"), blank for never.
+     */
+    public var lunchAt: String
+    /**
+     * And dinner.
+     */
+    public var dinnerAt: String
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -6116,13 +6237,30 @@ public struct NudgeSettings: Equatable, Hashable {
          */briefEnabled: Bool, 
         /**
          * When the morning brief is made ("HH:MM").
-         */briefAt: String) {
+         */briefAt: String, 
+        /**
+         * How often Mira takes her own look at the day, in minutes (0: never).
+         * Android's background work runs every 15 minutes at the most.
+         */heartbeatMinutes: UInt32, 
+        /**
+         * Minutes before an event or a timed to-do that she gives a heads-up (0: never).
+         */leadMinutes: UInt32, 
+        /**
+         * When she checks they've had lunch ("HH:MM"), blank for never.
+         */lunchAt: String, 
+        /**
+         * And dinner.
+         */dinnerAt: String) {
         self.enabled = enabled
         self.quietFrom = quietFrom
         self.quietTo = quietTo
         self.maxPerDay = maxPerDay
         self.briefEnabled = briefEnabled
         self.briefAt = briefAt
+        self.heartbeatMinutes = heartbeatMinutes
+        self.leadMinutes = leadMinutes
+        self.lunchAt = lunchAt
+        self.dinnerAt = dinnerAt
     }
 
     
@@ -6146,7 +6284,11 @@ public struct FfiConverterTypeNudgeSettings: FfiConverterRustBuffer {
                 quietTo: FfiConverterString.read(from: &buf), 
                 maxPerDay: FfiConverterUInt32.read(from: &buf), 
                 briefEnabled: FfiConverterBool.read(from: &buf), 
-                briefAt: FfiConverterString.read(from: &buf)
+                briefAt: FfiConverterString.read(from: &buf), 
+                heartbeatMinutes: FfiConverterUInt32.read(from: &buf), 
+                leadMinutes: FfiConverterUInt32.read(from: &buf), 
+                lunchAt: FfiConverterString.read(from: &buf), 
+                dinnerAt: FfiConverterString.read(from: &buf)
         )
     }
 
@@ -6157,6 +6299,10 @@ public struct FfiConverterTypeNudgeSettings: FfiConverterRustBuffer {
         FfiConverterUInt32.write(value.maxPerDay, into: &buf)
         FfiConverterBool.write(value.briefEnabled, into: &buf)
         FfiConverterString.write(value.briefAt, into: &buf)
+        FfiConverterUInt32.write(value.heartbeatMinutes, into: &buf)
+        FfiConverterUInt32.write(value.leadMinutes, into: &buf)
+        FfiConverterString.write(value.lunchAt, into: &buf)
+        FfiConverterString.write(value.dinnerAt, into: &buf)
     }
 }
 
@@ -11191,6 +11337,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_rain_core_checksum_method_raincore_cancel_conversation() != 8768) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_rain_core_checksum_method_raincore_card_name() != 57301) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_rain_core_checksum_method_raincore_check_mcp_server() != 13735) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -11279,6 +11428,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_routines() != 14072) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_run_hidden() != 51974) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_run_routine() != 40157) {
@@ -11398,13 +11550,19 @@ private let initializationResult: InitializationResult = {
     if (uniffi_rain_core_checksum_method_raincore_check_ins_conversation() != 55782) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_rain_core_checksum_method_raincore_nudge_check() != 64084) {
+    if (uniffi_rain_core_checksum_method_raincore_next_wake_at() != 26077) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_nudge_settings() != 12525) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_rain_core_checksum_method_raincore_remind_with_mira() != 12184) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_rain_core_checksum_method_raincore_set_nudge_settings() != 50522) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_wake_mira() != 40366) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_clear_route() != 9026) {

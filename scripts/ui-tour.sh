@@ -46,6 +46,23 @@ grep -q "OK (1 test)" "$OUT/routines-instrument.txt" || status=1
 adb logcat -d -s RAIN-ROUTINES:I RAIN-ROUTINES:E | tee "$OUT/routines.txt"
 adb shell am force-stop "$APP"
 
+# Mira writes first: an event heads-up, lunch, a quiet heartbeat and a
+# reminder, each in her own words. The notes stay up for a picture.
+echo "== Mira wakes"
+adb shell pm clear "$APP" >/dev/null
+adb logcat -c
+timeout 300 adb shell am instrument -w -e class saneai.rain.MiraWakes \
+  "$APP.test/androidx.test.runner.AndroidJUnitRunner" | tee "$OUT/wakes-instrument.txt"
+grep -q "OK (1 test)" "$OUT/wakes-instrument.txt" || status=1
+adb logcat -d -s RAIN-WAKES:I RAIN-WAKES:E | tee "$OUT/wakes.txt"
+adb shell input keyevent KEYCODE_HOME
+sleep 2
+adb shell cmd statusbar expand-notifications
+sleep 3
+adb exec-out screencap -p > "$OUT/wakes-notifications.png" || true
+adb shell cmd statusbar collapse
+adb shell am force-stop "$APP"
+
 walk() {
   name=$1 density=$2 font=$3 night=$4
   echo "== Run $name: density $density, font $font, night $night"

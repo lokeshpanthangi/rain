@@ -953,6 +953,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_cancel_conversation(
     ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_card_name(
+    ): Int
     external fun uniffi_rain_core_checksum_method_raincore_check_mcp_server(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_conversation(
@@ -1012,6 +1014,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_rain_core_checksum_method_raincore_routine_results(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_routines(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_run_hidden(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_run_routine(
     ): Int
@@ -1091,11 +1095,15 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_check_ins_conversation(
     ): Int
-    external fun uniffi_rain_core_checksum_method_raincore_nudge_check(
+    external fun uniffi_rain_core_checksum_method_raincore_next_wake_at(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_nudge_settings(
     ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_remind_with_mira(
+    ): Int
     external fun uniffi_rain_core_checksum_method_raincore_set_nudge_settings(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_wake_mira(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_clear_route(
     ): Int
@@ -1253,6 +1261,8 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_rain_core_fn_method_raincore_cancel_conversation(`ptr`: Long,`conversationId`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
+    external fun uniffi_rain_core_fn_method_raincore_card_name(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_check_mcp_server(`ptr`: Long,`id`: RustBuffer.ByValue,`host`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_conversation(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1312,6 +1322,8 @@ internal object UniffiLib {
     external fun uniffi_rain_core_fn_method_raincore_routine_results(`ptr`: Long,`since`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_routines(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_run_hidden(`ptr`: Long,`conversationId`: RustBuffer.ByValue,`note`: RustBuffer.ByValue,`choice`: RustBuffer.ByValue,`listener`: Long,`localModel`: RustBuffer.ByValue,`tools`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_run_routine(`ptr`: Long,`id`: RustBuffer.ByValue,`choice`: RustBuffer.ByValue,`listener`: Long,`localModel`: RustBuffer.ByValue,`tools`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1391,11 +1403,15 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_rain_core_fn_method_raincore_check_ins_conversation(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_rain_core_fn_method_raincore_nudge_check(`ptr`: Long,`choice`: RustBuffer.ByValue,`localModel`: RustBuffer.ByValue,`tools`: RustBuffer.ByValue,`phone`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    external fun uniffi_rain_core_fn_method_raincore_next_wake_at(`ptr`: Long,`phone`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_nudge_settings(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_remind_with_mira(`ptr`: Long,`text`: RustBuffer.ByValue,`choice`: RustBuffer.ByValue,`listener`: Long,`localModel`: RustBuffer.ByValue,`tools`: RustBuffer.ByValue,`phone`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_set_nudge_settings(`ptr`: Long,`settings`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_wake_mira(`ptr`: Long,`choice`: RustBuffer.ByValue,`listener`: Long,`localModel`: RustBuffer.ByValue,`tools`: RustBuffer.ByValue,`phone`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_clear_route(`ptr`: Long,uniffi_out_err: Pointer, 
     ): Unit
@@ -1728,6 +1744,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_rain_core_checksum_method_raincore_cancel_conversation() and 0xFFFF) != 8768) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_card_name() and 0xFFFF) != 57301) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_rain_core_checksum_method_raincore_check_mcp_server() and 0xFFFF) != 13735) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1816,6 +1835,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_routines() and 0xFFFF) != 14072) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_run_hidden() and 0xFFFF) != 51974) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_run_routine() and 0xFFFF) != 40157) {
@@ -1935,13 +1957,19 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_rain_core_checksum_method_raincore_check_ins_conversation() and 0xFFFF) != 55782) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_rain_core_checksum_method_raincore_nudge_check() and 0xFFFF) != 64084) {
+    if ((lib.uniffi_rain_core_checksum_method_raincore_next_wake_at() and 0xFFFF) != 26077) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_nudge_settings() and 0xFFFF) != 12525) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_remind_with_mira() and 0xFFFF) != 12184) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_rain_core_checksum_method_raincore_set_nudge_settings() and 0xFFFF) != 50522) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_wake_mira() and 0xFFFF) != 40366) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_clear_route() and 0xFFFF) != 9026) {
@@ -3035,6 +3063,12 @@ public interface RainCoreInterface {
     fun `cancelConversation`(`conversationId`: kotlin.String)
     
     /**
+     * The name on an approval card. Read on its own line, so the database
+     * is never locked while the card waits for the person.
+     */
+    fun `cardName`(): kotlin.String
+    
+    /**
      * Connect again and refresh the list of tools.
      */
     fun `checkMcpServer`(`id`: kotlin.String, `host`: ToolHost): McpServer
@@ -3164,6 +3198,13 @@ public interface RainCoreInterface {
     fun `routineResults`(`since`: kotlin.Long): List<RoutineResult>
     
     fun `routines`(): List<Routine>
+    
+    /**
+     * Wake Mira in a chat with a note the chat never shows, and keep her
+     * reply. A reply that's only the quiet mark, or a failed run, leaves
+     * nothing behind and comes back as an error.
+     */
+    fun `runHidden`(`conversationId`: kotlin.String, `note`: kotlin.String, `choice`: ModelChoice, `listener`: ReplyListener, `localModel`: LocalModel?, `tools`: ToolHost?): Message
     
     /**
      * Run a routine now: its prompt goes to its own chat, made on the first
@@ -3381,18 +3422,36 @@ public interface RainCoreInterface {
     fun `checkInsConversation`(): kotlin.String?
     
     /**
-     * Look at the person's day and, if the model thinks one short message
-     * would be welcome now, write it into the check-ins chat and return it
-     * for the app to show as a notification. Most calls return none, and
-     * cheaply: the model is asked at most once an hour, outside quiet
-     * hours, under the daily cap. `phone` is what the app read from the
-     * phone's calendar and reminders for today.
+     * When Mira next has a timed reason to wake (a morning message, an
+     * event coming up, a meal, a trip check), in seconds since 1970, so
+     * the app can set an exact alarm. The heartbeat isn't in it: the
+     * app's 15-minute worker carries that. `phone` is today's items from
+     * the phone's calendar and reminders.
      */
-    fun `nudgeCheck`(`choice`: ModelChoice, `localModel`: LocalModel?, `tools`: ToolHost?, `phone`: List<PhoneItem>): Nudge?
+    fun `nextWakeAt`(`phone`: List<PhoneItem>): kotlin.Long?
     
     fun `nudgeSettings`(): NudgeSettings
     
+    /**
+     * A reminder the person set has come due: wake Mira to tell them, in
+     * her own words. None when she can't be reached, so the app shows the
+     * reminder's own words instead; a reminder is never lost. Quiet hours
+     * don't hold it back: they chose the time.
+     */
+    fun `remindWithMira`(`text`: kotlin.String, `choice`: ModelChoice, `listener`: ReplyListener, `localModel`: LocalModel?, `tools`: ToolHost?, `phone`: List<PhoneItem>): Nudge?
+    
     fun `setNudgeSettings`(`settings`: NudgeSettings): NudgeSettings
+    
+    /**
+     * Wake Mira if anything is due: a morning message, an event a few
+     * minutes away, a meal, the evening before a trip, or the heartbeat.
+     * She reads why she woke and her person's day, and writes to them in
+     * her own words, with her tools at hand, in the check-ins chat. Her
+     * reply comes back for the app to show as a notification; none when
+     * nothing was due, in quiet hours, or when a heartbeat found nothing
+     * worth saying. The model is only called when something is due.
+     */
+    fun `wakeMira`(`choice`: ModelChoice, `listener`: ReplyListener, `localModel`: LocalModel?, `tools`: ToolHost?, `phone`: List<PhoneItem>): Nudge?
     
     fun `clearRoute`()
     
@@ -3852,6 +3911,23 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
 }
     }
     
+    
+
+    
+    /**
+     * The name on an approval card. Read on its own line, so the database
+     * is never locked while the card waits for the person.
+     */override fun `cardName`(): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_card_name(
+        it,
+        _status)
+}
+    }
+    )
+    }
     
 
     
@@ -4360,6 +4436,31 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
     UniffiLib.uniffi_rain_core_fn_method_raincore_routines(
         it,
         _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Wake Mira in a chat with a note the chat never shows, and keep her
+     * reply. A reply that's only the quiet mark, or a failed run, leaves
+     * nothing behind and comes back as an error.
+     */
+    @Throws(RainException::class)override fun `runHidden`(`conversationId`: kotlin.String, `note`: kotlin.String, `choice`: ModelChoice, `listener`: ReplyListener, `localModel`: LocalModel?, `tools`: ToolHost?): Message {
+            return FfiConverterTypeMessage.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_run_hidden(
+        it,
+        
+        FfiConverterString.lower(`conversationId`),
+        FfiConverterString.lower(`note`),
+        FfiConverterTypeModelChoice.lower(`choice`),
+        FfiConverterTypeReplyListener.lower(`listener`),
+        FfiConverterOptionalTypeLocalModel.lower(`localModel`),
+        FfiConverterOptionalTypeToolHost.lower(`tools`),_status)
 }
     }
     )
@@ -5107,23 +5208,19 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
 
     
     /**
-     * Look at the person's day and, if the model thinks one short message
-     * would be welcome now, write it into the check-ins chat and return it
-     * for the app to show as a notification. Most calls return none, and
-     * cheaply: the model is asked at most once an hour, outside quiet
-     * hours, under the daily cap. `phone` is what the app read from the
-     * phone's calendar and reminders for today.
+     * When Mira next has a timed reason to wake (a morning message, an
+     * event coming up, a meal, a trip check), in seconds since 1970, so
+     * the app can set an exact alarm. The heartbeat isn't in it: the
+     * app's 15-minute worker carries that. `phone` is today's items from
+     * the phone's calendar and reminders.
      */
-    @Throws(RainException::class)override fun `nudgeCheck`(`choice`: ModelChoice, `localModel`: LocalModel?, `tools`: ToolHost?, `phone`: List<PhoneItem>): Nudge? {
-            return FfiConverterOptionalTypeNudge.lift(
+    @Throws(RainException::class)override fun `nextWakeAt`(`phone`: List<PhoneItem>): kotlin.Long? {
+            return FfiConverterOptionalLong.lift(
     callWithHandle {
     uniffiRustCallWithError(RainException) { _status ->
-    UniffiLib.uniffi_rain_core_fn_method_raincore_nudge_check(
+    UniffiLib.uniffi_rain_core_fn_method_raincore_next_wake_at(
         it,
         
-        FfiConverterTypeModelChoice.lower(`choice`),
-        FfiConverterOptionalTypeLocalModel.lower(`localModel`),
-        FfiConverterOptionalTypeToolHost.lower(`tools`),
         FfiConverterSequenceTypePhoneItem.lower(`phone`),_status)
 }
     }
@@ -5146,6 +5243,32 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
     
 
     
+    /**
+     * A reminder the person set has come due: wake Mira to tell them, in
+     * her own words. None when she can't be reached, so the app shows the
+     * reminder's own words instead; a reminder is never lost. Quiet hours
+     * don't hold it back: they chose the time.
+     */
+    @Throws(RainException::class)override fun `remindWithMira`(`text`: kotlin.String, `choice`: ModelChoice, `listener`: ReplyListener, `localModel`: LocalModel?, `tools`: ToolHost?, `phone`: List<PhoneItem>): Nudge? {
+            return FfiConverterOptionalTypeNudge.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_remind_with_mira(
+        it,
+        
+        FfiConverterString.lower(`text`),
+        FfiConverterTypeModelChoice.lower(`choice`),
+        FfiConverterTypeReplyListener.lower(`listener`),
+        FfiConverterOptionalTypeLocalModel.lower(`localModel`),
+        FfiConverterOptionalTypeToolHost.lower(`tools`),
+        FfiConverterSequenceTypePhoneItem.lower(`phone`),_status)
+}
+    }
+    )
+    }
+    
+
+    
     @Throws(RainException::class)override fun `setNudgeSettings`(`settings`: NudgeSettings): NudgeSettings {
             return FfiConverterTypeNudgeSettings.lift(
     callWithHandle {
@@ -5154,6 +5277,34 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
         it,
         
         FfiConverterTypeNudgeSettings.lower(`settings`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Wake Mira if anything is due: a morning message, an event a few
+     * minutes away, a meal, the evening before a trip, or the heartbeat.
+     * She reads why she woke and her person's day, and writes to them in
+     * her own words, with her tools at hand, in the check-ins chat. Her
+     * reply comes back for the app to show as a notification; none when
+     * nothing was due, in quiet hours, or when a heartbeat found nothing
+     * worth saying. The model is only called when something is due.
+     */
+    @Throws(RainException::class)override fun `wakeMira`(`choice`: ModelChoice, `listener`: ReplyListener, `localModel`: LocalModel?, `tools`: ToolHost?, `phone`: List<PhoneItem>): Nudge? {
+            return FfiConverterOptionalTypeNudge.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_wake_mira(
+        it,
+        
+        FfiConverterTypeModelChoice.lower(`choice`),
+        FfiConverterTypeReplyListener.lower(`listener`),
+        FfiConverterOptionalTypeLocalModel.lower(`localModel`),
+        FfiConverterOptionalTypeToolHost.lower(`tools`),
+        FfiConverterSequenceTypePhoneItem.lower(`phone`),_status)
 }
     }
     )
@@ -8415,6 +8566,27 @@ data class NudgeSettings (
      * When the morning brief is made ("HH:MM").
      */
     var `briefAt`: kotlin.String
+    , 
+    /**
+     * How often Mira takes her own look at the day, in minutes (0: never).
+     * Android's background work runs every 15 minutes at the most.
+     */
+    var `heartbeatMinutes`: kotlin.UInt
+    , 
+    /**
+     * Minutes before an event or a timed to-do that she gives a heads-up (0: never).
+     */
+    var `leadMinutes`: kotlin.UInt
+    , 
+    /**
+     * When she checks they've had lunch ("HH:MM"), blank for never.
+     */
+    var `lunchAt`: kotlin.String
+    , 
+    /**
+     * And dinner.
+     */
+    var `dinnerAt`: kotlin.String
     
 ){
     
@@ -8437,6 +8609,10 @@ public object FfiConverterTypeNudgeSettings: FfiConverterRustBuffer<NudgeSetting
             FfiConverterUInt.read(buf),
             FfiConverterBoolean.read(buf),
             FfiConverterString.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
         )
     }
 
@@ -8446,7 +8622,11 @@ public object FfiConverterTypeNudgeSettings: FfiConverterRustBuffer<NudgeSetting
             FfiConverterString.allocationSize(value.`quietTo`) +
             FfiConverterUInt.allocationSize(value.`maxPerDay`) +
             FfiConverterBoolean.allocationSize(value.`briefEnabled`) +
-            FfiConverterString.allocationSize(value.`briefAt`)
+            FfiConverterString.allocationSize(value.`briefAt`) +
+            FfiConverterUInt.allocationSize(value.`heartbeatMinutes`) +
+            FfiConverterUInt.allocationSize(value.`leadMinutes`) +
+            FfiConverterString.allocationSize(value.`lunchAt`) +
+            FfiConverterString.allocationSize(value.`dinnerAt`)
     )
 
     override fun write(value: NudgeSettings, buf: ByteBuffer) {
@@ -8456,6 +8636,10 @@ public object FfiConverterTypeNudgeSettings: FfiConverterRustBuffer<NudgeSetting
             FfiConverterUInt.write(value.`maxPerDay`, buf)
             FfiConverterBoolean.write(value.`briefEnabled`, buf)
             FfiConverterString.write(value.`briefAt`, buf)
+            FfiConverterUInt.write(value.`heartbeatMinutes`, buf)
+            FfiConverterUInt.write(value.`leadMinutes`, buf)
+            FfiConverterString.write(value.`lunchAt`, buf)
+            FfiConverterString.write(value.`dinnerAt`, buf)
     }
 }
 

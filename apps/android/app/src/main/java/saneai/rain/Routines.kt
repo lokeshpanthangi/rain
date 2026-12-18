@@ -25,7 +25,7 @@ object RoutineRunner {
     const val CHANNEL = "routines"
     /** The morning brief's note. */
     const val BRIEF_CHANNEL = "brief"
-    /** Messages the assistant starts on its own. */
+    /** Messages the assistant starts on its own: heads-ups, meals, trips, the heartbeat. */
     const val CHECK_IN_CHANNEL = "check_ins"
     /** The intent extra that says which page a note opens: "brief" or "chat:<id>". */
     const val OPEN = "open"
@@ -36,8 +36,8 @@ object RoutineRunner {
             app.syncClock()
             val name = runCatching { app.core.assistantName() }.getOrDefault("RAIN")
             runRoutines(app, System.currentTimeMillis() / 1000, name)
-            morningBrief(app, name)
-            checkIn(app, name)
+            morningBrief(app)
+            wake(app, name)
             Places.syncFences(app)
             RainWidget.refresh(app)
         }
@@ -59,27 +59,33 @@ object RoutineRunner {
         }
     }
 
-    /** At the person's brief time, read mail, calendars and texts, then say what today holds. */
-    private fun morningBrief(app: RainApp, name: String) {
+    /** At the person's brief time, read mail, calendars and texts for today's list. Mira writes the morning message herself, in [wake]. */
+    private fun morningBrief(app: RainApp) {
         val core = app.core
         if (!runCatching { core.briefDue() }.getOrDefault(false)) return
         runCatching { core.refreshBrief(Models.choice(app), OnDeviceModel, AppTools.quiet(app)) }
-        val brief = runCatching { core.dayBrief(Phone.today(app)) }.getOrNull() ?: return
-        val open = brief.items.filter { !it.done }
-        val lines = open.take(5).joinToString("\n") { "• " + it.title }
-        val text = if (lines.isEmpty()) brief.summary else brief.summary + "\n" + lines
-        notify(app, BRIEF_CHANNEL, name, brief.greeting, text, BRIEF_NOTE, "brief")
     }
 
-    /** Let the model decide whether to write first, from the person's own day. */
-    private fun checkIn(app: RainApp, name: String) {
+    /**
+     * Wake Mira if a reason is due (morning, an event coming up, a meal, a
+     * trip, the heartbeat). She writes in her own words in the check-ins
+     * chat; the note goes out only when RAIN isn't open.
+     */
+    private fun wake(app: RainApp, name: String) {
         val nudge = runCatching {
-            app.core.nudgeCheck(Models.choice(app), OnDeviceModel, AppTools.quiet(app), Phone.today(app))
+            app.core.wakeMira(Models.choice(app), Quiet, OnDeviceModel, AppTools.quiet(app), Phone.today(app))
         }.getOrNull() ?: return
-        notify(app, CHECK_IN_CHANNEL, name, name, nudge.text, nudge.id.hashCode(), "chat:${nudge.conversationId}")
+        said(app, name, CHECK_IN_CHANNEL, nudge.text, nudge.conversationId, nudge.id.hashCode())
     }
 
-    private const val BRIEF_NOTE = 4_242
+    /** Mira wrote on her own: the open chat shows it, and a note when RAIN isn't in front. */
+    fun said(app: RainApp, name: String, channel: String, text: String, conversationId: String, id: Int) {
+        Jobs.chats.tryEmit(conversationId)
+        if (Jobs.visible) return
+        notify(app, channel, name, name, text, id, "chat:$conversationId")
+        if (app.prefs.readAloud.value) app.voice.speak("said-$id", text)
+    }
+
 
     /** Seconds since 1970 when the next routine is due, or null with none on. */
     fun nextDue(app: RainApp): Long? =

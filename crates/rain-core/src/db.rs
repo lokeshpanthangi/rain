@@ -404,6 +404,15 @@ const MIGRATIONS: &[&str] = &[
                     WHERE r.conversation_id = message.conversation_id
                       AND trim(r.prompt) = trim(message.text));
     ",
+    // Mira wakes on her own: before an event, at meals, the evening before
+    // a trip, for a reminder and on a heartbeat. Each reason wakes her once.
+    "
+    ALTER TABLE nudge ADD COLUMN kind TEXT NOT NULL DEFAULT 'check-in';
+    CREATE TABLE wake_log (
+        key TEXT PRIMARY KEY,
+        at  INTEGER NOT NULL
+    );
+    ",
 ];
 
 /// Open (or create) the database at `path` and bring its schema up to date.

@@ -68,6 +68,13 @@ class FakeModel : AutoCloseable {
         val said = (0 until messages.length()).map { messages.getJSONObject(it) }
             .lastOrNull { it.optString("role") == "user" }?.optString("content").orEmpty().lowercase()
         heard += said
+        // Mira woke on her own: answer the first reason in her note, like a
+        // friend would; a heartbeat with nothing due stays quiet.
+        if (said.contains("you woke up on your own")) {
+            val raw = (0 until messages.length()).map { messages.getJSONObject(it) }
+                .last { it.optString("role") == "user" }.optString("content")
+            return woke(raw) to null
+        }
         // A scheduled task's run: a parcel check has news, a water check asks
         // to add a nudge (which needs a yes), anything else has nothing to say.
         if (said.contains("routine that runs")) {
@@ -114,6 +121,22 @@ class FakeModel : AutoCloseable {
             said.contains("plan my day") -> PLAN to null
             else -> "Sure. Here is what I can do:\n\n- Keep **notes** for you\n- Set reminders\n- Run routines" to null
         }
+    }
+
+    /** What Mira says when she wakes, from the reasons in her note. */
+    private fun woke(note: String): String {
+        val why = note.substringAfter("Why you woke:").substringBefore("\n\n")
+        Regex("Its words: \"(.+?)\"").find(why)?.let {
+            return "Hey, it's time to ${it.groupValues[1].replaceFirstChar { c -> c.lowercase() }}. You asked me to tell you now."
+        }
+        Regex("\"(.+?)\" (?:starts|is due) at (.+?), in about").find(why)?.let {
+            return "Time to get going: ${it.groupValues[1]} starts at ${it.groupValues[2]}. Grab your water bottle on the way out."
+        }
+        if (why.contains("It's lunch time")) return "Buddy, it's lunch time. Did you eat yet?"
+        if (why.contains("It's dinner time")) return "Dinner time. Have you eaten, or still at your desk?"
+        if (why.contains("morning message")) return "Good morning! Gym at 7, then a quiet day."
+        if (why.contains("They travel soon")) return "You travel tomorrow. Ticket, ID and charger packed?"
+        return "[[quiet]]"
     }
 
     private fun whole(out: OutputStream, text: String, call: Pair<String, JSONObject>?) {
