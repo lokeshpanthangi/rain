@@ -305,6 +305,12 @@ impl Ctx {
     pub fn wake(&mut self, label: &str, phone: Vec<rain_core::PhoneItem>, reminder: Option<&str>) {
         let start = self.proxy.rounds().len();
         let at = Instant::now();
+        // Her wake reasons run on the real clock, so the date lines she
+        // reads must too; the fake sites' fixed day comes back after.
+        let real = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs() as i64);
+        self.core.pin_today(real);
         let out = match reminder {
             Some(text) => self.core.remind_with_mira(
                 text.into(),
@@ -322,6 +328,7 @@ impl Ctx {
                 phone,
             ),
         };
+        self.core.pin_today(crate::web::PINNED_NOW);
         let end = self.proxy.rounds().len();
         let (text, error) = match out {
             Ok(Some(n)) => (n.text, None),
