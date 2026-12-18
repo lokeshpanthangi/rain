@@ -5705,3 +5705,90 @@ fn after_a_no_on_the_order_card_no_second_card_comes() {
             .any(|c| matches!(c, BrowserCommand::Tap { .. }))
     );
 }
+
+/// One chat turn where the model makes the given schedule calls in order.
+fn schedule_turn(core: &RainCore, asked: &str, calls: &[&str]) -> Vec<String> {
+    let chat = core.create_conversation().expect("create");
+    let mut replies: Vec<(&'static str, &'static str, String)> = calls
+        .iter()
+        .map(|c| {
+            (
+                "200 OK",
+                "text/event-stream",
+                tool_call_reply("schedule", c),
+            )
+        })
+        .collect();
+    replies.push(("200 OK", "text/event-stream", text_reply("Done.")));
+    let (base, server) = serve_many(replies);
+    core.send_message(
+        chat.id,
+        asked.into(),
+        home_model(&base),
+        Arc::new(Collect::default()),
+        None,
+        Some(Arc::new(Host {
+            allow: true,
+            ..Host::default()
+        })),
+        vec![],
+    )
+    .expect("send");
+    server.join().expect("server")
+}
+
+#[test]
+fn every_hour_in_their_words_repeats_with_no_made_up_end() {
+    let (core, _dir) = core();
+    // A weak model leaves out the repeat and invents a 10 PM end.
+    let requests = schedule_turn(
+        &core,
+        "remind me to drink water every hour",
+        &[
+            r#"{"action":"add","type":"reminder","text":"Time to drink some water","when":"in 30 min","until":"10 PM"}"#,
+        ],
+    );
+    let reminders = core.reminders().expect("reminders");
+    assert_eq!(reminders.len(), 1);
+    assert_eq!(reminders[0].every_minutes, Some(60));
+    assert_eq!(reminders[0].until_at, None);
+    assert!(requests[1].contains("They gave no end"), "{}", requests[1]);
+    assert!(requests[1].contains("quiet hours"), "{}", requests[1]);
+    assert!(requests[1].contains("left out"), "{}", requests[1]);
+    // "1 hour" as the repeat is read too, and an end they gave stays.
+    let (core, _dir2) = self::core();
+    schedule_turn(
+        &core,
+        "remind me to stretch every hour until 10 pm",
+        &[
+            r#"{"action":"add","text":"Stretch","when":"in 30 min","repeat":"1 hour","until":"11:59 PM"}"#,
+        ],
+    );
+    let reminders = core.reminders().expect("reminders");
+    assert_eq!(reminders[0].every_minutes, Some(60));
+    assert!(reminders[0].until_at.is_some());
+}
+
+#[test]
+fn a_timed_order_becomes_a_one_time_run_not_an_alarm() {
+    let (core, _dir) = core();
+    let requests = schedule_turn(
+        &core,
+        "do me a favour order at 2 clock and just call me for otp",
+        &[
+            r#"{"action":"add","type":"reminder","text":"Order Domino's then call for OTP","when":"in 2 hours","ring":true}"#,
+            r#"{"action":"add","type":"routine","kind":"agent","count":1,"when":"in 2 hours","text":"Domino's order","prompt":"Order the usual from Domino's to the saved address; fill the cart and stop at Pay for their tap."}"#,
+        ],
+    );
+    assert!(requests[1].contains("Nothing was set"), "{}", requests[1]);
+    assert!(requests[1].contains("`kind` agent"), "{}", requests[1]);
+    assert!(core.reminders().expect("reminders").is_empty());
+    let routines = core.routines().expect("routines");
+    assert_eq!(routines.len(), 1);
+    assert_eq!(routines[0].kind, RoutineKind::Agent);
+    assert!(
+        routines[0].rule.contains("1 run left"),
+        "{}",
+        routines[0].rule
+    );
+}

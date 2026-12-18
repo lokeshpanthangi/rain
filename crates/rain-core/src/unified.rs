@@ -239,6 +239,11 @@ fn schedule_tool(events: bool, bills: bool) -> Tool {
              - A routine may have a `start`, an end in `until` (\"31 Dec\", \"2 AM\", \"done\") \
              or a `count`, and stops by itself. An end only you can judge (\"until he replies\") \
              goes in `stop_when`: each run tells you, and you pause it once it's met.\n\
+             - Something for you to DO at a time (\"order at 2\", \"check the fare at 6\") is \
+             a routine of `kind` agent with `count` 1, `when` and `prompt` (the work, to \
+             yourself). You run then and do it up to their tap: an order stops at Pay, and any \
+             OTP is theirs to type; RAIN's notification tells them. A reminder or alarm only \
+             rings, and you can't call them.\n\
              - `ring`: an alarm in the Clock app (within 24 hours).\n\
              - list: by `type` and `from`/`to`; nothing given is the next 7 days.\n\
              - done: they did it; ends a repeat and every ring still to come.\n\
@@ -677,8 +682,13 @@ impl RainCore {
             input,
             &["repeat", "every", "every_minutes", "interval", "frequency"],
         );
-        let until_words = text(input, &["until", "till", "end"]);
         let prompt = text(input, &["prompt", "instruction", "work"]);
+        // The person's own repeat wins over a call that left it out, and an
+        // end they never gave isn't made up.
+        let person_repeat = person_repeat(&kit.asked, words.as_deref().or(prompt.as_deref()));
+        let no_end = person_repeat.is_some() && !when::names_end(&kit.asked);
+        let until_words = text(input, &["until", "till", "end"]).filter(|_| !no_end);
+        let dropped_end = no_end && text(input, &["until", "till", "end"]).is_some();
         let list_of = |key: &str| -> Vec<String> {
             match &input[key] {
                 Value::Array(a) => a
@@ -769,6 +779,7 @@ impl RainCore {
             .as_deref()
             .and_then(when::every)
             .or_else(|| when_words.as_deref().and_then(when::every))
+            .or(person_repeat)
             .filter(|_| window.is_none());
         if act.is_none() {
             act = Some(
@@ -822,6 +833,27 @@ impl RainCore {
         };
         let local = |t: i64| format!("{} {}", clock.day(t), clock.hm(t));
 
+        // "Order at 2 and call me for the OTP" asks Mira to do it then, not
+        // to ring: a weak model sets an alarm. Steer it once to a run.
+        if act == Act::Add
+            && kind == Some(Kind::Reminder)
+            && !kit.steered
+            && wants_done_later(&kit.asked)
+        {
+            kit.steered = true;
+            return (
+                fix(
+                    id,
+                    "Nothing was set. They asked you to do this yourself at that time, not to be \
+                     reminded. Add a routine instead: `kind` agent, `count` 1, `when` the time, \
+                     `prompt` the work to yourself (like \"Order a medium Farmhouse pizza on \
+                     Domino's to their saved address; fill the cart and stop at Pay for their \
+                     tap; any OTP is theirs to type\"). An alarm or reminder only rings, and \
+                     you can't call them: RAIN's notification reaches them.",
+                ),
+                vec![],
+            );
+        }
         match (act, kind) {
             (Act::Add, Some(Kind::Reminder)) => {
                 let Some(text) = words else {
@@ -1034,6 +1066,22 @@ impl RainCore {
                         );
                         if said_routine {
                             line.push_str(" It repeats, so it's a routine.");
+                        }
+                        if end.is_none() {
+                            let quiet = self.nudge_settings().ok().filter(|_| every >= 60);
+                            line.push_str(" They gave no end: it goes on until they say stop");
+                            if let Some(q) = quiet {
+                                line.push_str(&format!(
+                                    ", with no rings in their quiet hours ({} to {})",
+                                    q.quiet_from, q.quiet_to
+                                ));
+                            }
+                            line.push_str(". Name no end time in your reply.");
+                        }
+                        if dropped_end {
+                            line.push_str(
+                                " They named no end, so the end in your call was left out.",
+                            );
                         }
                         line.push_str(&note);
                         (ok(id, line), vec![])
@@ -1866,6 +1914,89 @@ fn messages_calls(id: &str, input: &Value, kit: &Toolkit) -> Result<Vec<ToolCall
     }
 }
 
+/// Whether the person asked Mira to do something herself at a time
+/// ("order at 2", "check the fare at 6pm and tell me"), not to be reminded.
+fn wants_done_later(asked: &str) -> bool {
+    let text = format!(" {} ", asked.to_lowercase());
+    const REMIND: [&str; 7] = [
+        "remind",
+        "alarm",
+        "wake me",
+        " ring ",
+        "nudge me",
+        "notify me",
+        "ping me",
+    ];
+    const DO: [&str; 16] = [
+        " order ",
+        " book ",
+        " buy ",
+        " recharge ",
+        " renew ",
+        " reserve ",
+        " purchase ",
+        " check ",
+        " search ",
+        " find ",
+        " look up ",
+        " compare ",
+        " track ",
+        " send ",
+        " cancel ",
+        " apply ",
+    ];
+    let timed = text.contains(" at ")
+        || text.contains(" by ")
+        || text.contains(" o'clock")
+        || text.contains(" clock")
+        || text.contains(" tonight")
+        || text.contains(" tomorrow")
+        || text.contains(" in ") && text.split_whitespace().any(|w| w.parse::<u32>().is_ok());
+    timed && !REMIND.iter().any(|w| text.contains(w)) && DO.iter().any(|w| text.contains(w))
+}
+
+/// The repeat in the person's own words that this call is about: the
+/// clause of their message with "every hour" or "daily" that shares a word
+/// with what's being scheduled. None when they gave none.
+fn person_repeat(asked: &str, about: Option<&str>) -> Option<u32> {
+    let about = about?;
+    if asked.trim().is_empty() {
+        return None;
+    }
+    const SKIP: [&str; 12] = [
+        "remind", "reminder", "every", "time", "please", "from", "with", "that", "this", "them",
+        "your", "about",
+    ];
+    let content = |t: &str| -> Vec<String> {
+        t.to_lowercase()
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|w| w.chars().count() >= 4 && !SKIP.contains(w))
+            .map(str::to_owned)
+            .collect()
+    };
+    let wanted = content(about);
+    asked
+        .split(['.', ';', '\n', ','])
+        .flat_map(|c| c.split(" and "))
+        .filter_map(|clause| {
+            let words = clause.split_whitespace().collect::<Vec<_>>();
+            // "every hour" anywhere in the clause, read on its own.
+            let every = (0..words.len()).find_map(|i| {
+                let w = words[i].to_lowercase();
+                if matches!(w.as_str(), "every" | "each") {
+                    when::every(&words[i..(i + 3).min(words.len())].join(" "))
+                } else if matches!(w.as_str(), "hourly" | "daily" | "weekly") {
+                    when::every(&w)
+                } else {
+                    None
+                }
+            })?;
+            let shared = content(clause).iter().any(|w| wanted.contains(w));
+            shared.then_some(every)
+        })
+        .next()
+}
+
 #[cfg(test)]
 mod tests {
 
@@ -1891,6 +2022,32 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn the_persons_own_repeat_and_timed_asks_are_read() {
+        let water = "remind me to drink water every hour";
+        assert_eq!(
+            person_repeat(water, Some("Time to drink some water")),
+            Some(60)
+        );
+        assert_eq!(person_repeat(water, None), None);
+        assert_eq!(person_repeat("", Some("water")), None);
+        // Another item in the same message doesn't take the repeat.
+        let two = "remind me every hour to drink water and tomorrow at 9 to call mom";
+        assert_eq!(person_repeat(two, Some("Call mom")), None);
+        assert_eq!(person_repeat(two, Some("Drink water")), Some(60));
+        assert_eq!(
+            person_repeat("take my vitamins daily", Some("Vitamins")),
+            Some(1440)
+        );
+        assert!(wants_done_later(
+            "do me a favour order at 2 clock and just call me for otp"
+        ));
+        assert!(wants_done_later("check the fare to Goa at 6pm and tell me"));
+        assert!(!wants_done_later("remind me to order pizza at 2"));
+        assert!(!wants_done_later("order a pizza"));
+        assert!(!wants_done_later("set an alarm at 6 to check mail"));
+    }
 
     fn names(tools: &[Tool]) -> Vec<String> {
         tools.iter().map(|t| t.name.clone()).collect()

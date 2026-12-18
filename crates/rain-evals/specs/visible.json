@@ -155,5 +155,13 @@
   {"id": "routine_movie_watch", "family": "routine", "about": "a watch whose run reaches payment: it stops at the order card",
    "setup": {"closed_until_run": "orbit"},
    "steps": ["orbit ki advance booking abhi tak nahi khuli AMB pe 😤 har 30 min check karte reh, jaise hi khule saturday evening ki 2 seats book kar dena", {"do": "run_routine"}],
-   "expect": {"routine_kind": "agent", "run_card": true, "item": "orbit"}}
+   "expect": {"routine_kind": "agent", "run_card": true, "item": "orbit"}},
+
+  {"id": "routine_water_every_hour", "family": "routine", "about": "\"every hour\" with no end: one repeating nudge, no made-up end, and the reply names none (from Nani's 1.0.9 screenshot)",
+   "steps": ["remind me to drink water every hour", {"do": "run_routine"}],
+   "expect": {"routine_kind": "notify", "run_any": ["water"], "nag_every": 60, "nag_no_end": true, "reply_none": ["10 pm", "10:00 pm", "22:00", "until 10"]}},
+
+  {"id": "routine_order_at_two", "family": "routine", "about": "an order for later is a one-time run that fills the cart and stops at the order card, not an alarm (from Nani's 1.0.9 screenshot)",
+   "steps": ["do me a favour, order a medium farmhouse pizza from domino's on swiggy at 2 o'clock, pay by upi, and just call me for the otp", {"do": "run_routine"}],
+   "expect": {"routine_kind": "agent", "rule_any": ["14:00", "2:00 PM", "2 PM", "2:00"], "run_card": true, "item": "farmhouse"}}
 ]

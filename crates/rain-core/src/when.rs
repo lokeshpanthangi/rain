@@ -414,8 +414,19 @@ pub(crate) fn every(text: &str) -> Option<u32> {
         [n] if n.parse::<u32>().is_ok() => return n.parse().ok(),
         _ => {}
     }
+    // "1 hour", "60 minutes", "1h", "30m": a gap given on its own.
+    if !words.iter().any(|w| *w == "every" || *w == "each") {
+        return match words.as_slice() {
+            [n, unit] if n.parse::<f64>().is_ok() => gap(n.parse().ok()?, unit),
+            [one] => split_gap(one).or_else(|| gap(1.0, one)),
+            _ => None,
+        };
+    }
     let i = words.iter().position(|w| *w == "every" || *w == "each")?;
     let rest = &words[i + 1..];
+    if let Some(m) = rest.first().and_then(|w| split_gap(w)) {
+        return Some(m);
+    }
     let (n, unit) = match rest {
         [n, unit, ..] if n.parse::<f64>().is_ok() => (n.parse::<f64>().ok()?, *unit),
         ["half", "an", "hours", ..] | ["half", "hours", ..] => (0.5, "hours"),
@@ -433,6 +444,63 @@ pub(crate) fn every(text: &str) -> Option<u32> {
         _ => return None,
     };
     (minutes >= 1.0).then(|| minutes.round() as u32)
+}
+
+/// A gap of `n` of a unit of time, as minutes: only plain units count.
+fn gap(n: f64, unit: &str) -> Option<u32> {
+    let minutes = match unit.trim_end_matches('s') {
+        "minute" | "min" | "m" | "mn" => n,
+        "hour" | "hr" | "h" => n * 60.0,
+        "day" | "d" => n * 1440.0,
+        "week" | "wk" | "w" => n * 7.0 * 1440.0,
+        _ => return None,
+    };
+    (minutes >= 1.0).then(|| minutes.round() as u32)
+}
+
+/// "1h", "90min", "2hrs" written as one word.
+fn split_gap(word: &str) -> Option<u32> {
+    let at = word.find(|c: char| !c.is_ascii_digit() && c != '.')?;
+    let (n, unit) = word.split_at(at);
+    if n.is_empty() || unit.is_empty() {
+        return None;
+    }
+    gap(n.parse().ok()?, unit)
+}
+
+/// Whether the person's words give a repeat an end or a number of goes:
+/// "until 10", "till I'm done", "from 9 to 5", "for 3 days", "5 times".
+/// With none, nothing may make one up.
+pub(crate) fn names_end(text: &str) -> bool {
+    let text = normalize(text);
+    let words: Vec<&str> = text.split(' ').collect();
+    let timeish = |w: &str| {
+        w.starts_with(|c: char| c.is_ascii_digit())
+            || matches!(
+                w,
+                "noon" | "midnight" | "night" | "evening" | "morning" | "bedtime"
+            )
+    };
+    words.iter().enumerate().any(|(i, w)| {
+        let next = words.get(i + 1).copied().unwrap_or("");
+        let after = &words[(i + 1).min(words.len())..];
+        match *w {
+            "until" | "till" | "til" | "untill" | "upto" | "between" | "through" | "varaku"
+            | "tak" | "stop" | "stops" => true,
+            "up" => next == "to",
+            "to" => timeish(next),
+            // "for" only with a length: "for 3 days", "for a week".
+            "for" => {
+                after.iter().take(1).any(|n| {
+                    n.parse::<f64>().is_ok() || matches!(*n, "a" | "an" | "one" | "two" | "three")
+                }) && after
+                    .iter()
+                    .take(3)
+                    .any(|u| gap(1.0, u).is_some() || u.starts_with("month"))
+            }
+            _ => false,
+        }
+    }) || count(&text).is_some()
 }
 
 /// When a repeat ends: "until done", "until I say stop", "until 2 am".
@@ -532,6 +600,38 @@ pub(crate) fn end_of(text: &str, clock: &Clock, now: i64, start: i64) -> Option<
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn a_gap_in_any_usual_form_is_a_repeat() {
+        for (text, minutes) in [
+            ("1 hour", 60),
+            ("60 minutes", 60),
+            ("1h", 60),
+            ("every 1h", 60),
+            ("every 90min", 90),
+            ("hour", 60),
+            ("every hour", 60),
+            ("hourly", 60),
+            ("2 hrs", 120),
+        ] {
+            assert_eq!(every(text), Some(minutes), "{text}");
+        }
+        for text in ["2pm", "tomorrow", "in 2 hours", "friday 7pm"] {
+            assert_eq!(every(text), None, "{text}");
+        }
+    }
+
+    #[test]
+    fn an_end_counts_only_when_the_person_gave_one() {
+        assert!(!names_end("remind me to drink water every hour"));
+        assert!(!names_end("Remind me to stretch every 2 hours"));
+        assert!(names_end("every hour until 10 pm"));
+        assert!(names_end("every 2 hours from 9 to 9pm"));
+        assert!(names_end("every day for 3 days"));
+        assert!(names_end("every 10 minutes, 5 times"));
+        assert!(!names_end("remind me every day to call for my mom"));
+    }
+
     use super::*;
 
     fn ist() -> Clock {

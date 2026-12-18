@@ -6893,6 +6893,10 @@ public struct Reminder: Equatable, Hashable {
      * (a nag: "every 5 minutes until I've wished him").
      */
     public var everyMinutes: UInt32?
+    /**
+     * Unix seconds: the last time a repeating one may go off, if it ends.
+     */
+    public var untilAt: Int64?
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -6903,11 +6907,15 @@ public struct Reminder: Equatable, Hashable {
         /**
          * Minutes between goes, for one that repeats until the person is done
          * (a nag: "every 5 minutes until I've wished him").
-         */everyMinutes: UInt32?) {
+         */everyMinutes: UInt32?, 
+        /**
+         * Unix seconds: the last time a repeating one may go off, if it ends.
+         */untilAt: Int64?) {
         self.id = id
         self.text = text
         self.dueAt = dueAt
         self.everyMinutes = everyMinutes
+        self.untilAt = untilAt
     }
 
     
@@ -6929,7 +6937,8 @@ public struct FfiConverterTypeReminder: FfiConverterRustBuffer {
                 id: FfiConverterString.read(from: &buf), 
                 text: FfiConverterString.read(from: &buf), 
                 dueAt: FfiConverterInt64.read(from: &buf), 
-                everyMinutes: FfiConverterOptionUInt32.read(from: &buf)
+                everyMinutes: FfiConverterOptionUInt32.read(from: &buf), 
+                untilAt: FfiConverterOptionInt64.read(from: &buf)
         )
     }
 
@@ -6938,6 +6947,7 @@ public struct FfiConverterTypeReminder: FfiConverterRustBuffer {
         FfiConverterString.write(value.text, into: &buf)
         FfiConverterInt64.write(value.dueAt, into: &buf)
         FfiConverterOptionUInt32.write(value.everyMinutes, into: &buf)
+        FfiConverterOptionInt64.write(value.untilAt, into: &buf)
     }
 }
 

@@ -104,8 +104,13 @@ fn clean_time(text: &str, what: &str) -> Result<String, RainError> {
     Ok(format!("{:02}:{:02}", m / 60, m % 60))
 }
 
+/// The quiet window as local minutes from and to, when both are set.
+pub(crate) fn quiet_window(settings: &NudgeSettings) -> Option<(i64, i64)> {
+    Some((minutes(&settings.quiet_from)?, minutes(&settings.quiet_to)?))
+}
+
 /// Whether local minute `now` falls in the quiet window (which may cross midnight).
-fn is_quiet(now: i64, from: i64, to: i64) -> bool {
+pub(crate) fn is_quiet(now: i64, from: i64, to: i64) -> bool {
     if from == to {
         return false;
     }

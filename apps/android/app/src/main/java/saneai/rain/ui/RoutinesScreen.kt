@@ -146,7 +146,7 @@ fun RoutinesScreen(app: RainApp, name: String, top: Dp, bottom: Dp, onOpen: (Str
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(reminder.text, style = MaterialTheme.typography.titleMedium)
-                                Text(dateTimeText(reminder.dueAt), style = MaterialTheme.typography.labelSmall, color = Rain.muted)
+                                Text(reminderWhen(reminder), style = MaterialTheme.typography.labelSmall, color = Rain.muted)
                             }
                             QuietButton("Remove", onClick = {
                                 scope.launch {
@@ -208,4 +208,21 @@ fun RoutinesScreen(app: RainApp, name: String, top: Dp, bottom: Dp, onOpen: (Str
                 }
             }
         }
+}
+
+/** When a reminder goes off: once, or how often, the next go and its end. */
+internal fun reminderWhen(reminder: uniffi.rain_core.Reminder): String {
+    val every = reminder.everyMinutes?.toInt() ?: return dateTimeText(reminder.dueAt)
+    val often = when {
+        every % 10080 == 0 -> if (every == 10080) "Every week" else "Every ${every / 10080} weeks"
+        every % 1440 == 0 -> if (every == 1440) "Every day" else "Every ${every / 1440} days"
+        every % 60 == 0 -> if (every == 60) "Every hour" else "Every ${every / 60} hours"
+        else -> "Every $every min"
+    }
+    val end = when {
+        every < 60 -> "until you're done"
+        reminder.untilAt != null -> "until " + dateTimeText(reminder.untilAt!!)
+        else -> "no end"
+    }
+    return "$often · next ${dateTimeText(reminder.dueAt)} · $end"
 }

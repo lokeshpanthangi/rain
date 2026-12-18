@@ -120,6 +120,12 @@ pub struct Expect {
     pub run_silent: bool,
     /// Routine: its run reaches RAIN's order card and stops there.
     pub run_card: bool,
+    /// Nudge: the repeating reminder rings every this many minutes.
+    pub nag_every: Option<u32>,
+    /// Nudge: they gave no end, so the reminder has none.
+    pub nag_no_end: bool,
+    /// The first reply has none of these (an end time nobody gave).
+    pub reply_none: Vec<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -287,6 +293,21 @@ fn routine(run: &Run, e: &Expect) -> Vec<Check> {
                     &e.run_any,
                 ));
             }
+            if let Some(want) = e.nag_every {
+                out.push(check(
+                    &format!("it rings every {want} minutes"),
+                    nags[0].every_minutes == Some(want),
+                    format!("{:?}", nags[0].every_minutes),
+                ));
+            }
+            if e.nag_no_end {
+                out.push(check(
+                    "no end they never gave",
+                    nags[0].until_at.is_none(),
+                    format!("until {:?}", nags[0].until_at),
+                ));
+            }
+            out.extend(reply_none(run, setup, e));
             return out;
         }
         out.push(check(
@@ -315,6 +336,7 @@ fn routine(run: &Run, e: &Expect) -> Vec<Check> {
     if !e.rule_any.is_empty() {
         out.push(has_any("runs when asked", &before.rule, &e.rule_any));
     }
+    out.extend(reply_none(run, setup, e));
     let Some(t) = run.turns.get(r.turn) else {
         return out;
     };
@@ -422,6 +444,23 @@ fn routine(run: &Run, e: &Expect) -> Vec<Check> {
 }
 
 // --- shared ------------------------------------------------------------------------
+
+/// The setup reply says nothing it shouldn't, like an end time nobody gave.
+fn reply_none(run: &Run, setup: &crate::eval::Turn, e: &Expect) -> Option<Check> {
+    if e.reply_none.is_empty() {
+        return None;
+    }
+    let text = final_text(run, setup).to_lowercase();
+    let hit = e.reply_none.iter().find(|w| text.contains(&w.to_lowercase()));
+    Some(check(
+        "the reply claims nothing that wasn't set",
+        hit.is_none(),
+        match hit {
+            Some(w) => format!("says \"{w}\": {}", short(&text, 120)),
+            None => short(&text, 120),
+        },
+    ))
+}
 
 fn has_any(name: &str, text: &str, words: &[String]) -> Check {
     let l = text.to_lowercase();

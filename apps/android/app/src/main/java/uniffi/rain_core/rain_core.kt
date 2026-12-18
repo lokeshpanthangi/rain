@@ -9098,6 +9098,11 @@ data class Reminder (
      * (a nag: "every 5 minutes until I've wished him").
      */
     var `everyMinutes`: kotlin.UInt?
+    , 
+    /**
+     * Unix seconds: the last time a repeating one may go off, if it ends.
+     */
+    var `untilAt`: kotlin.Long?
     
 ){
     
@@ -9118,6 +9123,7 @@ public object FfiConverterTypeReminder: FfiConverterRustBuffer<Reminder> {
             FfiConverterString.read(buf),
             FfiConverterLong.read(buf),
             FfiConverterOptionalUInt.read(buf),
+            FfiConverterOptionalLong.read(buf),
         )
     }
 
@@ -9125,7 +9131,8 @@ public object FfiConverterTypeReminder: FfiConverterRustBuffer<Reminder> {
             FfiConverterString.allocationSize(value.`id`) +
             FfiConverterString.allocationSize(value.`text`) +
             FfiConverterLong.allocationSize(value.`dueAt`) +
-            FfiConverterOptionalUInt.allocationSize(value.`everyMinutes`)
+            FfiConverterOptionalUInt.allocationSize(value.`everyMinutes`) +
+            FfiConverterOptionalLong.allocationSize(value.`untilAt`)
     )
 
     override fun write(value: Reminder, buf: ByteBuffer) {
@@ -9133,6 +9140,7 @@ public object FfiConverterTypeReminder: FfiConverterRustBuffer<Reminder> {
             FfiConverterString.write(value.`text`, buf)
             FfiConverterLong.write(value.`dueAt`, buf)
             FfiConverterOptionalUInt.write(value.`everyMinutes`, buf)
+            FfiConverterOptionalLong.write(value.`untilAt`, buf)
     }
 }
 

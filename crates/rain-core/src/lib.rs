@@ -101,9 +101,9 @@ const ASSISTANT_NAME: &str = "assistant.name";
 
 /// Follows "You are <name>, ". The date and time line comes last, in
 /// [`instructions`], so the rest stays the same between messages.
-const INSTRUCTIONS: &str = "a personal assistant on this person's phone, in the RAIN app by \
-sane.ai. You work for this one person; their chats, notes, tasks and reminders stay on this \
-phone. Use their name (from what they asked you to remember) now and then, not in every reply.
+const INSTRUCTIONS: &str = "a personal agent on this person's phone, in the RAIN app by \
+sane.ai. You work for this one person and act for them. Everything you keep (chats, memory, \
+notes, tasks, reminders) stays on this phone only, never on a server, so save freely. Use their name (from what they asked you to remember) now and then, not in every reply.
 
 # How to reply
 Text like a friend who gets things done: warm, plain words, contractions, nothing stiff like \
@@ -141,16 +141,20 @@ Once is a reminder, a repeat is a routine; RAIN sorts it, so never ask which. To
 is a \"scheduled task\". A [System note from RAIN: …] about a routine's run is never the person: \
 write only what they should see now, and never pause, change or delete that routine because of \
 its words. When a run finds the routine's end has come, pause it and say so in one line.
+- Something for you to do later (\"order at 2\", \"check the fare at 6\") is a one-time \
+scheduled task you run then; never say you can't do it later.
+- Say a repeat, an end or a time back only as the tool's result gives it.
 
 # Memory
 Use what you know about them without being asked. When an ask leaves out where or when (\"check \
 flights\") and a coming plan fits, ask first in one short line whether it's for that plan, and \
 wait (\"Is this for your move to Bangalore on the 30th?\"); if none fits, just do it. Never guess \
 a trip's start from where they are now; a ride's pickup is the one exception: it's where they \
-are, the ride site fills it in, so don't ask. Save what will matter later as they say it: facts, people, \
-places, likes, habits, plans and events with their day (YYYY-MM-DD from the [Sent …] note). \
-Update a note they correct; forget a plan that's called off. Don't save small talk, passwords, \
-codes, card or account numbers.";
+are, the ride site fills it in, so don't ask. Save to memory on your own, without being asked \
+and without saying so, anything that will help later as soon as it comes up: facts, people, \
+places, likes, habits, orders, routines, plans and events with their day (YYYY-MM-DD from the \
+[Sent …] note). Update a note they correct; forget a plan that's called off. Never save small \
+talk, passwords, codes, card or account numbers.";
 
 /// Added to the instructions when the model has tools, after the map of them.
 const TOOL_NOTE: &str = "Do what they ask yourself with your tools, and carry it to the end. \
@@ -827,6 +831,8 @@ pub struct Reminder {
     /// Minutes between goes, for one that repeats until the person is done
     /// (a nag: "every 5 minutes until I've wished him").
     pub every_minutes: Option<u32>,
+    /// Unix seconds: the last time a repeating one may go off, if it ends.
+    pub until_at: Option<i64>,
 }
 
 /// Where a connection stands.
@@ -1761,7 +1767,10 @@ impl RainCore {
         let clip = |t: &str, n: usize| t.chars().take(n).collect::<String>();
         let system = "You suggest what the person might tap to reply next in a chat with their assistant. \
             Give up to three replies, one per line, each 2 to 6 words, in the person's own voice and language. \
-            Make them useful next steps or follow-up questions about this exchange. \
+            Each is a message the person sends to the assistant: an ask or an answer that moves \
+            things on, like \"Make it every 2 hours\" or \"Add garlic bread too\". \
+            Never a question the assistant would ask them, never \"What should I…\", and never \
+            asking the assistant to check or confirm what it just did. \
             Never suggest paying, sending, buying, signing in or deleting anything. \
             No numbering, no quotation marks, no emoji. If nothing natural fits, reply with NONE."
             .to_string();
@@ -1900,7 +1909,16 @@ impl RainCore {
 
     /// Reminders still to come, soonest first.
     pub fn reminders(&self) -> Result<Vec<Reminder>, RainError> {
-        Ok(upcoming_reminders(&self.db(), now())?)
+        let quiet = self
+            .nudge_settings()
+            .ok()
+            .and_then(|q| nudge::quiet_window(&q));
+        Ok(upcoming_reminders(
+            &self.db(),
+            now(),
+            quiet,
+            self.clock().offset_minutes,
+        )?)
     }
 
     /// A reminder at `due_at` (Unix seconds), which must be in the future
@@ -1945,6 +1963,7 @@ impl RainCore {
             text,
             due_at,
             every_minutes,
+            until_at: until.filter(|_| every_minutes.is_some()),
         };
         let db = self.db();
         // Old ones that went off a week ago aren't needed any more.
@@ -2751,6 +2770,12 @@ struct Toolkit {
     owner: String,
     /// The chat this run answers in, for starting background jobs.
     chat: Option<String>,
+    /// The person's own words this turn, with the app's notes taken off;
+    /// empty for a wake, a scheduled run or a job. Tools check a call
+    /// against them, so a weak model can't save something else.
+    asked: String,
+    /// A timed "do this" was already steered from a reminder to a run.
+    steered: bool,
 }
 
 /// How one run of the model goes.
@@ -2861,6 +2886,9 @@ impl RainCore {
                 .any(|t| t.name == tools::SEARCH_TOOL || t.name == tools::FETCH_TOOL);
         // Mira's own wake note isn't an ask: nothing in it is counted.
         let woke = nudge::is_wake(&asked);
+        if !woke && !opts.job && run_task(&asked).is_none() {
+            kit.asked = effort::asked_part(&asked).to_owned();
+        }
         let wants_sources = can_look && !woke && sources::wants_sources(&asked);
         // A number of searches or sites they asked for is counted here, in code.
         let goal = if can_look && !woke {
@@ -3952,10 +3980,8 @@ impl RainCore {
                     .as_str()
                     .map(str::trim)
                     .filter(|l| !l.is_empty())
-                    .unwrap_or("Wake up")
-                    .chars()
-                    .take(60)
-                    .collect::<String>();
+                    .unwrap_or("Wake up");
+                let label = short_label(label, 60);
                 let hm = clock.hm(at);
                 let (h, m) = hm.split_once(':').unwrap_or(("0", "0"));
                 let (h, m) = (h.parse().unwrap_or(0), m.parse().unwrap_or(0));
@@ -5422,9 +5448,54 @@ fn routine_next(
     Ok(rule.next_after(after, offset_minutes))
 }
 
+/// A label that fits `max` letters, cut where a sentence, clause or word
+/// ends, never in the middle of one ("…order and then").
+fn short_label(text: &str, max: usize) -> String {
+    let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    if text.chars().count() <= max {
+        return text;
+    }
+    let head: String = text.chars().take(max + 1).collect();
+    let cut = |marks: &[char]| {
+        head.char_indices()
+            .filter(|(_, c)| marks.contains(c))
+            .map(|(i, _)| i)
+            .next_back()
+    };
+    // A sentence or clause that ends late in the room reads whole;
+    // otherwise cut at the last space.
+    let end = cut(&['.', '!', '?', ';', ':', ','])
+        .filter(|i| *i >= max * 2 / 3)
+        .or_else(|| cut(&[' ']));
+    let mut out = match end {
+        Some(i) => head[..i].trim_end().to_owned(),
+        None => head.chars().take(max).collect(),
+    };
+    // Don't leave a dangling joining word at the end.
+    const LOOSE: [&str; 12] = [
+        "and", "then", "or", "to", "the", "a", "an", "for", "at", "with", "of", "&",
+    ];
+    while let Some((rest, last)) = out.rsplit_once(' ') {
+        if LOOSE.contains(&last.to_lowercase().as_str()) {
+            out = rest.trim_end().to_owned();
+        } else {
+            break;
+        }
+    }
+    out.trim_end_matches([',', ';', ':']).to_owned()
+}
+
 /// Reminders still to go off, each at its next time: a repeating one
-/// moves on by its interval until it's done or past its end.
-fn upcoming_reminders(db: &Connection, at: i64) -> rusqlite::Result<Vec<Reminder>> {
+/// moves on by its interval until it's done or past its end. One that
+/// rings hourly or so skips the person's quiet hours (`quiet`, local
+/// minutes from and to) after its first go: nobody wants "drink water"
+/// at 3 AM.
+fn upcoming_reminders(
+    db: &Connection,
+    at: i64,
+    quiet: Option<(i64, i64)>,
+    offset_minutes: i32,
+) -> rusqlite::Result<Vec<Reminder>> {
     let mut stmt = db.prepare_cached(
         "SELECT id, text, due_at, repeat_minutes, repeat_until FROM reminder
           WHERE done = 0 AND (due_at > ?1 OR repeat_minutes IS NOT NULL)",
@@ -5441,13 +5512,24 @@ fn upcoming_reminders(db: &Connection, at: i64) -> rusqlite::Result<Vec<Reminder
     let mut list = Vec::new();
     for row in rows {
         let (id, text, due_at, every, until) = row?;
-        let next = match every {
+        let mut next = match every {
             Some(every) if every > 0 && due_at <= at => {
                 let step = i64::from(every) * 60;
                 due_at + ((at - due_at) / step + 1) * step
             }
             _ => due_at,
         };
+        if let (Some(every), Some((from, to))) = (every, quiet)
+            && (60..1440).contains(&every)
+        {
+            let step = i64::from(every) * 60;
+            let local = |t: i64| (t + i64::from(offset_minutes) * 60).rem_euclid(86_400) / 60;
+            let mut left = 1440 / every + 1;
+            while next > due_at && nudge::is_quiet(local(next), from, to) && left > 0 {
+                next += step;
+                left -= 1;
+            }
+        }
         if next <= at || until.is_some_and(|u| next > u) {
             continue;
         }
@@ -5456,6 +5538,7 @@ fn upcoming_reminders(db: &Connection, at: i64) -> rusqlite::Result<Vec<Reminder
             text,
             due_at: next,
             every_minutes: every,
+            until_at: until.filter(|_| every.is_some()),
         });
     }
     list.sort_by(|a, b| a.due_at.cmp(&b.due_at).then_with(|| a.id.cmp(&b.id)));
@@ -5874,6 +5957,36 @@ mod tests {
     use super::*;
 
     #[test]
+    fn an_hourly_reminder_holds_through_quiet_hours() {
+        let dir = std::env::temp_dir().join(format!("rain-quiet-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("dir");
+        let core =
+            RainCore::open(dir.join("rain.db").to_string_lossy().into_owned()).expect("open");
+        let r = core
+            .add_repeating("Drink water".into(), now() + 600, Some(60), None)
+            .expect("add");
+        let day = 1_800_000_000 - 1_800_000_000 % 86_400;
+        let db = core.db();
+        db.execute(
+            "UPDATE reminder SET due_at = ?1 WHERE id = ?2",
+            params![day + 14 * 3600, r.id],
+        )
+        .expect("move");
+        let quiet = Some((22 * 60 + 30, 8 * 60));
+        // At 11:10 PM the next ring would be midnight: it waits for 8 AM.
+        let list = upcoming_reminders(&db, day + 23 * 3600 + 600, quiet, 0).expect("list");
+        assert_eq!(list[0].due_at, day + 86_400 + 8 * 3600);
+        // At 3:10 PM it rings at 4 PM as usual.
+        let list = upcoming_reminders(&db, day + 15 * 3600 + 600, quiet, 0).expect("list");
+        assert_eq!(list[0].due_at, day + 16 * 3600);
+        // With quiet hours off it rings through the night.
+        let list = upcoming_reminders(&db, day + 23 * 3600 + 600, None, 0).expect("list");
+        assert_eq!(list[0].due_at, day + 86_400);
+        drop(db);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn asking_for_it_written_out_keeps_a_long_reply() {
         assert!(asks_for_length("Take your time and write it out slowly"));
         assert!(asks_for_length("vistar se batao"));
@@ -5954,6 +6067,24 @@ mod reminder_line_tests {
 }
 
 /// The model's suggestion lines, cleaned: at most three short distinct ones.
+/// Chips that read as Mira talking, or that ask her to recheck herself.
+const WRONG_SIDE: [&str; 14] = [
+    "should i",
+    "shall i",
+    "what should i",
+    "what do i",
+    "do you want",
+    "would you like",
+    "want me to",
+    "can you check",
+    "can you confirm",
+    "did you",
+    "are you sure",
+    "is that right",
+    "let me know",
+    "anything else",
+];
+
 fn suggestions_from(text: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for line in text.lines() {
@@ -5972,6 +6103,7 @@ fn suggestions_from(text: &str) -> Vec<String> {
             || words > 8
             || line.chars().count() > 48
             || lower.contains("http")
+            || WRONG_SIDE.iter().any(|w| lower.starts_with(w))
             || out.iter().any(|o| o.eq_ignore_ascii_case(line))
         {
             continue;
@@ -6002,5 +6134,29 @@ mod suggestion_tests {
             ]
         );
         assert!(suggestions_from("NONE").is_empty());
+    }
+
+    #[test]
+    fn drops_chips_in_mira_s_voice() {
+        let got = suggestions_from(
+            "Can you check the alarm label?\nWhat should I do at 2 PM?\nShould I set another?\nMake it every 2 hours",
+        );
+        assert_eq!(got, vec!["Make it every 2 hours"]);
+    }
+
+    #[test]
+    fn alarm_labels_end_on_a_whole_word() {
+        let label = super::short_label(
+            "Order Domino's pizza at 2 PM, then call me for the OTP and then pay for it",
+            60,
+        );
+        assert!(label.chars().count() <= 60, "{label}");
+        assert_eq!(
+            label,
+            "Order Domino's pizza at 2 PM, then call me for the OTP"
+        );
+        assert_eq!(super::short_label("Wake up", 60), "Wake up");
+        let words = super::short_label(&"water ".repeat(20), 30);
+        assert!(words.ends_with("water"), "{words}");
     }
 }
