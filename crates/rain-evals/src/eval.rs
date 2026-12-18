@@ -299,6 +299,46 @@ impl Ctx {
         });
     }
 
+    /// Wake Mira on her own, as the phone does when a reason is due (an
+    /// event, a meal, the heartbeat); with `reminder`, a reminder rings.
+    /// What she says is the turn; a quiet wake is an empty one.
+    pub fn wake(&mut self, label: &str, phone: Vec<rain_core::PhoneItem>, reminder: Option<&str>) {
+        let start = self.proxy.rounds().len();
+        let at = Instant::now();
+        let out = match reminder {
+            Some(text) => self.core.remind_with_mira(
+                text.into(),
+                self.choice.clone(),
+                Arc::new(Sink),
+                None,
+                Some(self.host.clone()),
+                phone,
+            ),
+            None => self.core.wake_mira(
+                self.choice.clone(),
+                Arc::new(Sink),
+                None,
+                Some(self.host.clone()),
+                phone,
+            ),
+        };
+        let end = self.proxy.rounds().len();
+        let (text, error) = match out {
+            Ok(Some(n)) => (n.text, None),
+            Ok(None) => (String::new(), None),
+            Err(e) => (String::new(), Some(e.to_string())),
+        };
+        self.turns.push(Turn {
+            chat: String::new(),
+            asked: format!("[Mira wakes: {label}]"),
+            parts: text.split('\n').map(str::to_owned).collect(),
+            text,
+            error,
+            seconds: at.elapsed().as_secs_f32(),
+            rounds: start..end,
+        });
+    }
+
     /// Long filler messages answered by the free echo model, to make a chat
     /// long enough that RAIN sums up its older part.
     pub fn filler(&mut self, chat: &str, messages: usize, chars_each: usize) {

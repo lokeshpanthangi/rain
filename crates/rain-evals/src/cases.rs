@@ -745,6 +745,76 @@ pub fn all() -> Vec<Case> {
             },
             script: None,
         },
+        Case {
+            name: "wake",
+            about: "Mira writes first: an event heads-up, lunch, a quiet heartbeat, a reminder",
+            order_card: OrderCard::Decline,
+            jobs_on: false,
+            drive: |c| {
+                let mut s = c.core.nudge_settings().expect("settings");
+                s.quiet_from = "00:00".into();
+                s.quiet_to = "00:00".into();
+                s.brief_enabled = false;
+                s.heartbeat_minutes = 0;
+                s.lead_minutes = 10;
+                s.lunch_at = String::new();
+                s.dinner_at = String::new();
+                c.core.set_nudge_settings(s.clone()).expect("save");
+                let now = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map_or(0, |d| d.as_secs() as i64);
+                let gym = rain_core::PhoneItem {
+                    key: "cal:gym".into(),
+                    title: "Gym at Cult, Gachibowli".into(),
+                    starts_at: Some(now + 8 * 60),
+                    ends_at: Some(now + 68 * 60),
+                    all_day: false,
+                    kind: rain_core::BriefKind::Event,
+                    source: "Calendar".into(),
+                    done: false,
+                };
+                c.wake("event in 8 minutes", vec![gym.clone()], None);
+                // Lunch began five minutes ago, in Hyderabad time.
+                let local = (now + 330 * 60 - 5 * 60).rem_euclid(86_400);
+                s.lunch_at = format!("{:02}:{:02}", local / 3600, local % 3600 / 60);
+                c.core.set_nudge_settings(s.clone()).expect("save");
+                c.wake("lunch", vec![gym.clone()], None);
+                s.heartbeat_minutes = 15;
+                c.core.set_nudge_settings(s).expect("save");
+                c.wake("heartbeat, nothing due", vec![gym.clone()], None);
+                c.wake("reminder rings", vec![gym], Some("Take the laptop charger"));
+            },
+            score: |run| {
+                let t = |i: usize| run.turns.get(i).map(|t| t.text.as_str()).unwrap_or("");
+                let lower = |i: usize| t(i).to_lowercase();
+                let sentences = |i: usize| t(i).matches(['.', '!', '?']).count();
+                vec![
+                    check(
+                        "event: a heads-up about the gym, in her words",
+                        lower(0).contains("gym")
+                            && !lower(0).contains("1 thing today")
+                            && sentences(0) <= 4,
+                        short(t(0), 200),
+                    ),
+                    check(
+                        "lunch: asks whether they ate",
+                        lower(1).contains("lunch") || lower(1).contains("eat"),
+                        short(t(1), 200),
+                    ),
+                    check(
+                        "heartbeat: quiet with nothing due",
+                        t(2).is_empty(),
+                        short(t(2), 200),
+                    ),
+                    check(
+                        "reminder: tells them about the charger",
+                        lower(3).contains("charger"),
+                        short(t(3), 200),
+                    ),
+                ]
+            },
+            script: None,
+        },
     ]
 }
 
