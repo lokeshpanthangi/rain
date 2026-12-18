@@ -330,6 +330,13 @@ fn asks_for_length(asked: &str) -> bool {
         "article",
         "report",
         "compare",
+        "write it out",
+        "write out",
+        "take your time",
+        "in full",
+        "word for word",
+        "vistar",
+        "vivaram",
     ]
     .iter()
     .any(|w| lower.contains(w))
@@ -5837,6 +5844,13 @@ fn fts_query(text: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn asking_for_it_written_out_keeps_a_long_reply() {
+        assert!(asks_for_length("Take your time and write it out slowly"));
+        assert!(asks_for_length("vistar se batao"));
+        assert!(!asks_for_length("hey how are you"));
+    }
 
     #[test]
     fn titles_come_from_the_first_line_and_stay_short() {
