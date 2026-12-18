@@ -158,6 +158,7 @@ object Approvals {
         val name = runCatching { app.core.assistantName() }.getOrDefault("Mira")
         val note = androidx.core.app.NotificationCompat.Builder(app, RoutineRunner.CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
+            .setColor(NOTE_INK) // charcoal, not the phone's own (often blue) tint
             .setLargeIcon(RoutineRunner.face(app))
             .setContentTitle("Needs your approval: $task")
             .setSubText(name)
