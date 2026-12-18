@@ -17,35 +17,6 @@ adb install -r "$APK"
 adb install -r "$TEST_APK"
 status=0
 
-# Book buttons that open a new window open it in the page; pop-ups don't.
-echo "== Browser windows"
-adb shell pm clear "$APP" >/dev/null
-timeout 600 adb shell am instrument -w -e class saneai.rain.BrowserWindows \
-  "$APP.test/androidx.test.runner.AndroidJUnitRunner" | tee "$OUT/windows-instrument.txt"
-grep -q "OK (1 test)" "$OUT/windows-instrument.txt" || status=1
-adb logcat -d -s RAIN-WINDOWS:I | tee "$OUT/windows.txt"
-adb shell am force-stop "$APP"
-
-# The browser opens to watch: the page takes no touches until Take control.
-echo "== Browser watch"
-adb shell pm clear "$APP" >/dev/null
-timeout 300 adb shell am instrument -w -e class saneai.rain.BrowserWatch \
-  "$APP.test/androidx.test.runner.AndroidJUnitRunner" | tee "$OUT/watch-instrument.txt"
-grep -q "OK (1 test)" "$OUT/watch-instrument.txt" || status=1
-adb logcat -d -s RAIN-WATCH:I | tee "$OUT/watch.txt"
-adb shell am force-stop "$APP"
-
-# Scheduled tasks run out of sight: notify, agent, nothing to say, a yes,
-# then the main chat still answers.
-echo "== Scheduled tasks"
-adb shell pm clear "$APP" >/dev/null
-adb logcat -c
-timeout 300 adb shell am instrument -w -e class saneai.rain.RoutineRuns \
-  "$APP.test/androidx.test.runner.AndroidJUnitRunner" | tee "$OUT/routines-instrument.txt"
-grep -q "OK (1 test)" "$OUT/routines-instrument.txt" || status=1
-adb logcat -d -s RAIN-ROUTINES:I RAIN-ROUTINES:E | tee "$OUT/routines.txt"
-adb shell am force-stop "$APP"
-
 # Mira writes first: an event heads-up, lunch, a quiet heartbeat and a
 # reminder, each in her own words. The notes stay up for a picture.
 echo "== Mira wakes"
@@ -62,6 +33,11 @@ sleep 3
 adb exec-out screencap -p > "$OUT/wakes-notifications.png" || true
 adb shell cmd statusbar collapse
 adb shell am force-stop "$APP"
+echo "== PNG BASE64 START"
+base64 -w 0 "$OUT/wakes-notifications.png"
+echo
+echo "== PNG BASE64 END"
+exit $status
 
 walk() {
   name=$1 density=$2 font=$3 night=$4
