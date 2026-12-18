@@ -2176,8 +2176,14 @@ fn mira_writes_her_own_heads_up_before_an_event_once() {
         .expect("wake"),
         None
     );
-    // Later today: the alarm goes ten minutes before.
+    // The gym is already inside its ten minutes: the alarm rings now, once.
     let later = event_at("Dentist", unix_now() + 3 * 3600);
+    let first = core
+        .next_wake_at(vec![gym.clone(), later.clone()])
+        .expect("next")
+        .expect("an alarm");
+    assert!((first - unix_now()).abs() <= 1, "{first}");
+    // Later today: the alarm goes ten minutes before.
     let next = core
         .next_wake_at(vec![gym.clone(), later.clone()])
         .expect("next")
@@ -2206,7 +2212,7 @@ fn mira_writes_her_own_heads_up_before_an_event_once() {
     assert!(requests[0].contains("Why you woke"), "{}", requests[0]);
     assert!(requests[0].contains("Gym at K5"), "{}", requests[0]);
     assert!(
-        requests[0].contains("in about 10 minutes"),
+        requests[0].contains("in about 5 minutes"),
         "{}",
         requests[0]
     );

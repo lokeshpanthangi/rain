@@ -239,11 +239,35 @@ impl RainCore {
         let at = now();
         let reasons = self.wake_reasons(at, &phone, &settings)?;
         let fired = self.fired(&reasons)?;
-        Ok(reasons
+        let next = reasons
             .iter()
             .filter(|r| r.at > at && !fired.contains(&r.key))
             .map(|r| r.at)
-            .min())
+            .min();
+        // A reason already due (an event put on the calendar seven minutes
+        // before it starts) wakes her now, once: if that wake is held back
+        // (quiet hours, no model), the 15-minute worker tries again, so the
+        // alarm can't ring over and over.
+        if quiet_now(self, &self.clock(), at)? {
+            return Ok(next);
+        }
+        let db = self.db();
+        let mut armed = db.prepare_cached("SELECT 1 FROM wake_log WHERE key = ?1")?;
+        for r in &reasons {
+            let mark = format!("armed:{}", r.key);
+            if r.at <= at
+                && at < r.until
+                && !fired.contains(&r.key)
+                && !armed.exists(params![mark])?
+            {
+                db.execute(
+                    "INSERT OR REPLACE INTO wake_log (key, at) VALUES (?1, ?2)",
+                    params![mark, at],
+                )?;
+                return Ok(Some(at));
+            }
+        }
+        Ok(next)
     }
 
     /// Wake Mira if anything is due: a morning message, an event a few
@@ -452,7 +476,8 @@ impl RainCore {
                          you know: where it is, what to bring, whether they'll make it.",
                         item.title,
                         clock.hm(start),
-                        settings.lead_minutes
+                        // How long it really is: an event added late is nearer.
+                        ((start - at.max(start - lead)) + 59) / 60
                     ),
                 });
             }
