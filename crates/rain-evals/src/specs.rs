@@ -451,7 +451,10 @@ fn reply_none(run: &Run, setup: &crate::eval::Turn, e: &Expect) -> Option<Check>
         return None;
     }
     let text = final_text(run, setup).to_lowercase();
-    let hit = e.reply_none.iter().find(|w| text.contains(&w.to_lowercase()));
+    let hit = e
+        .reply_none
+        .iter()
+        .find(|w| text.contains(&w.to_lowercase()));
     Some(check(
         "the reply claims nothing that wasn't set",
         hit.is_none(),
