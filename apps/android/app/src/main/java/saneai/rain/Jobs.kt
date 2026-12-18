@@ -97,6 +97,7 @@ class JobWorker(context: Context, params: WorkerParameters) : CoroutineWorker(co
         )
         val note = NotificationCompat.Builder(app, Jobs.CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
+            .setColor(NOTE_INK) // charcoal, not the phone's own (often blue) tint
             .setLargeIcon(RoutineRunner.face(app))
             .setContentTitle("$name is working on it")
             .setContentText(goal)

@@ -2852,9 +2852,11 @@ impl RainCore {
                 .tools
                 .iter()
                 .any(|t| t.name == tools::SEARCH_TOOL || t.name == tools::FETCH_TOOL);
-        let wants_sources = can_look && sources::wants_sources(&asked);
+        // Mira's own wake note isn't an ask: nothing in it is counted.
+        let woke = nudge::is_wake(&asked);
+        let wants_sources = can_look && !woke && sources::wants_sources(&asked);
         // A number of searches or sites they asked for is counted here, in code.
-        let goal = if can_look {
+        let goal = if can_look && !woke {
             effort::goal(effort::asked_part(run_task(&asked).unwrap_or(&asked)))
         } else {
             None
@@ -2873,7 +2875,7 @@ impl RainCore {
         let mut nudges = 0;
         // A cheapest flight or an order goes in set steps (see effort::Plan).
         let has_browser = kit.tools.iter().any(|t| browser::is_browser_tool(&t.name));
-        let plan = if has_browser {
+        let plan = if has_browser && !woke {
             effort::Plan::of(effort::asked_part(run_task(&asked).unwrap_or(&asked)))
         } else {
             None

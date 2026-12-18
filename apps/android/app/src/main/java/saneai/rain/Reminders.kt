@@ -123,6 +123,7 @@ object Reminders {
         if (!RoutineRunner.notesAllowed(context)) return
         val note = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
+            .setColor(NOTE_INK) // charcoal, not the phone's own (often blue) tint
             .setLargeIcon(RoutineRunner.face(context))
             .setContentTitle(if (said != null) name else text)
             .apply {
@@ -206,6 +207,7 @@ class ReminderWorker(context: Context, params: androidx.work.WorkerParameters) :
     override suspend fun getForegroundInfo(): androidx.work.ForegroundInfo {
         val note = NotificationCompat.Builder(applicationContext, RoutineRunner.CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
+            .setColor(NOTE_INK) // charcoal, not the phone's own (often blue) tint
             .setLargeIcon(RoutineRunner.face(applicationContext))
             .setContentTitle("Getting your reminder ready")
             .setSilent(true)

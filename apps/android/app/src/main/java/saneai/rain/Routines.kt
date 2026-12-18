@@ -98,6 +98,7 @@ object RoutineRunner {
         if (!notesAllowed(context)) return
         val note = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_notification)
+            .setColor(NOTE_INK) // charcoal, not the phone's own (often blue) tint
             .setLargeIcon(RoutineRunner.face(context))
             .setContentTitle(title)
             .setSubText(name)
@@ -137,3 +138,6 @@ object RoutineRunner {
         override fun onText(text: String): Boolean = true
     }
 }
+
+/** The ring behind RAIN's mark in the notification shade: charcoal ink. */
+const val NOTE_INK: Int = 0xFF161814.toInt()
