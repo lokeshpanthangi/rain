@@ -35,6 +35,15 @@ grep -q "OK (1 test)" "$OUT/watch-instrument.txt" || status=1
 adb logcat -d -s RAIN-WATCH:I | tee "$OUT/watch.txt"
 adb shell am force-stop "$APP"
 
+# A sign-in code typed in RAIN's own box goes into the page.
+echo "== Browser code box"
+adb shell pm clear "$APP" >/dev/null
+timeout 300 adb shell am instrument -w -e class saneai.rain.BrowserSecret \
+  "$APP.test/androidx.test.runner.AndroidJUnitRunner" | tee "$OUT/secret-instrument.txt"
+grep -q "OK (1 test)" "$OUT/secret-instrument.txt" || status=1
+adb logcat -d -s RAIN-SECRET:I RAIN-BROWSER:W | tee "$OUT/secret.txt"
+adb shell am force-stop "$APP"
+
 # Scheduled tasks run out of sight: notify, agent, nothing to say, a yes,
 # then the main chat still answers.
 echo "== Scheduled tasks"

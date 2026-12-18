@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 import android.view.InputDevice
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
@@ -233,13 +234,17 @@ object Browser {
     private fun fillSecret(target: String, kind: String, site: String): BrowserPage? {
         if (view == null) return failed("No page is open. Open one first.")
         val ask = SecretAsk(kind, site)
-        secretAsk.value = ask
         if (kind == "code") {
             // The site's text can fill it too, with Android's one-message consent.
-            startedHere()
-            codeDone = false
-            watchForCode("")
+            // The page's address is read on the main thread: a WebView called
+            // from any other thread throws, and that ended the whole reply.
+            onMain {
+                startedHere()
+                codeDone = false
+                watchForCode("")
+            }
         }
+        secretAsk.value = ask
         val value = try {
             ask.answer.get(5, TimeUnit.MINUTES)
         } catch (e: Exception) {
@@ -619,6 +624,10 @@ object Browser {
                 BrowserCommand.Close -> Unit
             }
             return snapshot()
+        } catch (e: Exception) {
+            // A slip in the browser is the step's error, never the end of the reply.
+            Log.w("RAIN-BROWSER", "browser step failed", e)
+            return failed("The browser couldn't finish that step. Read the page and try again.")
         } finally {
             working.value = false
             lastUse = System.currentTimeMillis()
