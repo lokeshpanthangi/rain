@@ -11,7 +11,7 @@
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
@@ -46,6 +46,12 @@ pub struct Round {
     pub cost_usd: f64,
     /// Characters sent: the system prompt, the tool list and the messages.
     pub sizes: [usize; 3],
+    /// Seconds the call took, rate-limit waits left out. The proxy reads
+    /// the whole answer before passing it on, so this is time to the last
+    /// word, not the first.
+    pub seconds: f32,
+    /// Seconds spent waiting out rate limits or server errors.
+    pub waited: f32,
     usage: Usage,
 }
 
@@ -329,6 +335,8 @@ fn serve(stream: TcpStream, mode: &Mode, log: &Mutex<Vec<Round>>) -> std::io::Re
     };
     let openai_live = matches!(mode, Mode::Live { openai: true, .. });
 
+    let called = Instant::now();
+    let mut waited = 0.0_f32;
     let (status, content_type, answer) = match mode {
         Mode::Live {
             upstream, agent, ..
@@ -356,7 +364,9 @@ fn serve(stream: TcpStream, mode: &Mode, log: &Mutex<Vec<Round>>) -> std::io::Re
             } else {
                 block_fake_sites(&body)
             };
-            send_with_waits(builder, &body, openai_live)
+            let (status, ct, text, w) = send_with_waits(builder, &body, openai_live);
+            waited = w;
+            (status, ct, text)
         }
         Mode::Script(steps) => {
             if std::env::var_os("MIRA_EVALS_DEBUG").is_some() {
@@ -434,6 +444,8 @@ fn serve(stream: TcpStream, mode: &Mode, log: &Mutex<Vec<Round>>) -> std::io::Re
             error: Some(answer.chars().take(400).collect()),
             cost_usd: 0.0,
             sizes: [0; 3],
+            seconds: 0.0,
+            waited: 0.0,
             usage: Usage::default(),
         }
     };
@@ -441,6 +453,8 @@ fn serve(stream: TcpStream, mode: &Mode, log: &Mutex<Vec<Round>>) -> std::io::Re
     round.http_status = status;
     round.system_head = system_head;
     round.sizes = sizes_of(&request);
+    round.waited = waited;
+    round.seconds = (called.elapsed().as_secs_f32() - waited).max(0.0);
     lock(log).push(round);
 
     let reason = match status {
@@ -518,9 +532,10 @@ fn send_with_waits(
     builder: impl Fn() -> ureq::RequestBuilder<ureq::typestate::WithBody>,
     body: &[u8],
     wait_out: bool,
-) -> (u16, String, String) {
+) -> (u16, String, String, f32) {
     let tries_allowed = if wait_out { 10 } else { 1 };
     let mut tries = 0;
+    let mut waited = 0.0_f32;
     loop {
         tries += 1;
         match builder().send(body) {
@@ -531,6 +546,7 @@ fn send_with_waits(
                     RATE_WAITS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                     RATE_WAIT_SECS.fetch_add(secs, std::sync::atomic::Ordering::Relaxed);
                     std::thread::sleep(Duration::from_secs(secs));
+                    waited += secs as f32;
                     continue;
                 }
                 let ct = response
@@ -541,10 +557,11 @@ fn send_with_waits(
                     .to_owned();
                 let mut text = String::new();
                 let _ = response.into_body().into_reader().read_to_string(&mut text);
-                return (status, ct, text);
+                return (status, ct, text, waited);
             }
             Err(_) if tries < tries_allowed => {
                 std::thread::sleep(Duration::from_secs(3));
+                waited += 3.0;
             }
             Err(e) => {
                 return (
@@ -552,6 +569,7 @@ fn send_with_waits(
                     "application/json".into(),
                     json!({"type":"error","error":{"type":"api_error","message":format!("eval proxy: {e}")}})
                         .to_string(),
+                    waited,
                 );
             }
         }
@@ -664,6 +682,8 @@ pub fn parse_sse(text: &str) -> Round {
         error: None,
         cost_usd: 0.0,
         sizes: [0; 3],
+        seconds: 0.0,
+        waited: 0.0,
         usage,
     }
 }
@@ -740,6 +760,8 @@ pub fn parse_openai_sse(text: &str) -> Round {
         error: None,
         cost_usd: 0.0,
         sizes: [0; 3],
+        seconds: 0.0,
+        waited: 0.0,
         usage,
     }
 }

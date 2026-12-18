@@ -223,6 +223,13 @@ struct Outcome {
     cost_usd: f64,
     rounds: usize,
     seconds: f32,
+    /// Seconds spent waiting out rate limits (left out of the timings).
+    waited: f32,
+    /// Seconds from each message to Mira's reply, rate-limit waits left
+    /// out; only messages that reached the model.
+    replies: Vec<f32>,
+    /// Seconds each model call took, waits left out.
+    calls: Vec<f32>,
     tokens: (u64, u64),
     browser_steps: usize,
     /// Model calls that failed, with their HTTP status and why.
@@ -352,7 +359,7 @@ fn main() {
         .iter()
         .filter(|o| !units[o.unit].is_hidden())
         .map(|o| serde_json::json!({
-            "case": units[o.unit].name(), "run": o.run, "cost_usd": o.cost_usd, "rounds": o.rounds, "seconds": o.seconds,
+            "case": units[o.unit].name(), "run": o.run, "cost_usd": o.cost_usd, "rounds": o.rounds, "seconds": o.seconds, "waited": o.waited, "replies": o.replies, "calls": o.calls,
             "turns": o.turns.iter().map(|(q, r)| serde_json::json!({"asked": q, "reply": r})).collect::<Vec<_>>(),
             "checks": o.checks.iter().map(|c| serde_json::json!({"name": c.name, "pass": c.pass, "evidence": c.evidence})).collect::<Vec<_>>(),
         }))
@@ -408,6 +415,19 @@ fn run_one(unit: &Unit, u: usize, run: usize, live: bool, model: &str, key: &str
         cost_usd: result.cost_usd,
         rounds: result.rounds.len(),
         seconds: started.elapsed().as_secs_f32(),
+        waited: result.rounds.iter().map(|r| r.waited).sum(),
+        replies: result
+            .turns
+            .iter()
+            .filter(|t| !t.rounds.is_empty())
+            .map(|t| (t.seconds - t.waited).max(0.0))
+            .collect(),
+        calls: result
+            .rounds
+            .iter()
+            .filter(|r| r.error.is_none())
+            .map(|r| r.seconds)
+            .collect(),
         tokens: (result.tokens_in, result.tokens_out),
         browser_steps: result.browser.len(),
         errors: result
@@ -470,6 +490,60 @@ fn trace(run: &eval::Run) -> Vec<String> {
 
 /// A hidden check's reason without anything from the ask: the part after
 /// any "ask: " prefix.
+/// The value below which `q` of the sorted list falls (nearest rank).
+fn quantile(sorted: &[f32], q: f32) -> f32 {
+    if sorted.is_empty() {
+        return 0.0;
+    }
+    let rank = (q * sorted.len() as f32).ceil() as usize;
+    sorted[rank.clamp(1, sorted.len()) - 1]
+}
+
+/// Median and p90 of how long Mira takes: first reply, every reply, the
+/// whole conversation and each model call. Rate-limit waits are left out.
+fn latency(outcomes: &[Outcome]) -> String {
+    let row = |name: &str, mut v: Vec<f32>| {
+        v.sort_by(f32::total_cmp);
+        format!(
+            "| {name} | {} | {:.1}s | {:.1}s | {:.1}s |\n",
+            v.len(),
+            quantile(&v, 0.5),
+            quantile(&v, 0.9),
+            v.last().copied().unwrap_or(0.0)
+        )
+    };
+    let first: Vec<f32> = outcomes
+        .iter()
+        .filter_map(|o| o.replies.first().copied())
+        .collect();
+    let replies: Vec<f32> = outcomes.iter().flat_map(|o| o.replies.clone()).collect();
+    let whole: Vec<f32> = outcomes
+        .iter()
+        .map(|o| (o.seconds - o.waited).max(0.0))
+        .collect();
+    let calls: Vec<f32> = outcomes.iter().flat_map(|o| o.calls.clone()).collect();
+    let per_reply: Vec<f32> = outcomes
+        .iter()
+        .filter(|o| !o.replies.is_empty())
+        .map(|o| o.calls.len() as f32 / o.replies.len() as f32)
+        .collect();
+    let mut s = String::from(
+        "Latency (rate-limit waits left out; a model call counts to its last word):\n\n| What | Count | Median | p90 | Slowest |\n|---|---|---|---|---|\n",
+    );
+    s += &row("First reply in a conversation", first);
+    s += &row("Any reply", replies);
+    s += &row("Whole conversation, background jobs included", whole);
+    s += &row("One model call", calls);
+    let mut pr = per_reply;
+    pr.sort_by(f32::total_cmp);
+    s += &format!(
+        "\nModel calls per reply: median {:.1}, p90 {:.1}.\n",
+        quantile(&pr, 0.5),
+        quantile(&pr, 0.9)
+    );
+    s
+}
+
 fn bare_reason(name: &str) -> String {
     name.rsplit(": ").next().unwrap_or(name).to_owned()
 }
@@ -512,6 +586,9 @@ fn render(a: &Args, units: &[Unit], outcomes: &[Outcome], hidden_note: Option<&s
         tin / n / 1000,
         tout as f64 / n as f64 / 1000.0
     );
+    if a.live {
+        let _ = writeln!(s, "{}", latency(outcomes));
+    }
     if a.live && !is_claude(&a.model) {
         use std::sync::atomic::Ordering::Relaxed;
         let _ = writeln!(
@@ -660,6 +737,15 @@ mod tests {
     /// The scripted runs of cases where RAIN's code already does the right
     /// thing pass every check, so the harness scores what it means to.
     /// (amazon_cod is left out: it fails on a RAIN bug, see the README.)
+    #[test]
+    fn quantiles_use_nearest_rank() {
+        let v: Vec<f32> = (1..=10).map(|n| n as f32).collect();
+        assert_eq!(crate::quantile(&v, 0.5), 5.0);
+        assert_eq!(crate::quantile(&v, 0.9), 9.0);
+        assert_eq!(crate::quantile(&[3.0], 0.9), 3.0);
+        assert_eq!(crate::quantile(&[], 0.5), 0.0);
+    }
+
     #[test]
     fn scripted_runs_pass() {
         for case in super::cases::all() {

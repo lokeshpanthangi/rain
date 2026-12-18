@@ -21,6 +21,8 @@ pub struct Turn {
     pub parts: Vec<String>,
     pub error: Option<String>,
     pub seconds: f32,
+    /// Seconds of `seconds` spent waiting out rate limits.
+    pub waited: f32,
     /// The model rounds this message took (indexes into `Run::rounds`).
     pub rounds: std::ops::Range<usize>,
 }
@@ -335,7 +337,9 @@ impl Ctx {
         at: Instant,
         start: usize,
     ) -> Turn {
-        let end = self.proxy.rounds().len();
+        let rounds = self.proxy.rounds();
+        let end = rounds.len();
+        let waited: f32 = rounds[start.min(end)..end].iter().map(|r| r.waited).sum();
         match out {
             Ok(m) => Turn {
                 chat: chat.into(),
@@ -344,6 +348,7 @@ impl Ctx {
                 parts: m.parts.clone(),
                 error: None,
                 seconds: at.elapsed().as_secs_f32(),
+                waited,
                 rounds: start..end,
             },
             Err(e) => Turn {
@@ -353,6 +358,7 @@ impl Ctx {
                 parts: Vec::new(),
                 error: Some(e.to_string()),
                 seconds: at.elapsed().as_secs_f32(),
+                waited,
                 rounds: start..end,
             },
         }
@@ -732,6 +738,7 @@ mod tests {
             parts: text.split("\n\n").map(str::to_owned).collect(),
             error: None,
             seconds: 0.0,
+            waited: 0.0,
             rounds: 0..0,
         }
     }
