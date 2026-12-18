@@ -836,7 +836,9 @@ fn wake_note(reasons: &[Reason], context: &str) -> String {
          Your reply is the message they get, as a notification if they aren't in the app. \
          Write it as yourself: one to three short sentences, in their language and tone, by \
          their name if you know it, with no greeting formula, no sign-off and nothing that \
-         reads like a template. Never repeat what you already sent them today. You can use \
+         reads like a template. It's read alone on a locked phone, so it stands on its own: \
+         don't open as if carrying on from your last message (\"And...\"). Never repeat what \
+         you already sent them today. You can use \
          your tools to look something up first (weather, the way there, their mail), but \
          anything that sends, books, buys or changes something waits for their yes: ask them \
          instead. Don't add or change reminders or scheduled tasks: this note is the reminder. \
