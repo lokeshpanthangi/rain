@@ -17,7 +17,7 @@ use serde_json::{Map, Value, json};
 
 use crate::assist::{self, Clock};
 use crate::when::{self, Until};
-use crate::{RainCore, RainError, ToolApproval, ToolHost, Toolkit, mcp, memory, now};
+use crate::{RainCore, RainError, ToolApproval, ToolHost, Toolkit, mcp, memory};
 
 pub(crate) const SCHEDULE: &str = "schedule";
 pub(crate) const MEMORY: &str = "memory";
@@ -585,7 +585,7 @@ impl RainCore {
             if clock.is_day(&d) {
                 d
             } else {
-                when::parse(&d, &clock, now()).map_or(d, |t| clock.day(t))
+                when::parse(&d, &clock, self.now()).map_or(d, |t| clock.day(t))
             }
         });
         let mut base = Map::new();
@@ -671,7 +671,7 @@ impl RainCore {
         clients: &mut HashMap<String, mcp::Client>,
     ) -> (ToolResult, Vec<ToolCall>) {
         let clock = self.clock();
-        let at = now();
+        let at = self.now();
         let item_id = text(input, &["id", "ref"]);
         let words = text(input, &["text", "title", "what", "label", "name", "about"]);
         let when_words = text(
@@ -1435,7 +1435,7 @@ impl RainCore {
         host: Option<&dyn ToolHost>,
     ) -> (ToolResult, Vec<ToolCall>) {
         let clock = self.clock();
-        let at = now();
+        let at = self.now();
         let row: Option<(String, i64, Option<u32>, Option<i64>)> = self
             .db()
             .query_row(
@@ -1507,7 +1507,7 @@ impl RainCore {
         clients: &mut HashMap<String, mcp::Client>,
     ) -> (ToolResult, Vec<ToolCall>) {
         let clock = self.clock();
-        let at = now();
+        let at = self.now();
         let from = text(input, &["from", "when", "day", "date"])
             .and_then(|w| day_start(&w, &clock, at))
             .unwrap_or(at);

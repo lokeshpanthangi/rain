@@ -5792,3 +5792,30 @@ fn a_timed_order_becomes_a_one_time_run_not_an_alarm() {
         routines[0].rule
     );
 }
+
+#[test]
+fn a_one_time_task_today_runs_today_on_the_pinned_day() {
+    // The prompt tests pin the day to Wednesday 16 December, 11:00 IST. A
+    // task "at 2" must run that day at 14:00, not on a day worked out from
+    // the real clock, or the model is told one day and sees another.
+    let (core, _dir) = core();
+    core.set_clock("Asia/Kolkata".into(), 330);
+    let pinned = 1_797_399_000;
+    core.pin_today(pinned);
+    for call in [
+        r#"{"action":"add","count":1,"kind":"agent","when":"today 14:00","text":"Domino's order","prompt":"Order the pizza; stop at Pay."}"#,
+        r#"{"action":"add","count":1,"kind":"agent","when":"today 2 PM","start":"today","text":"Domino's order","prompt":"Order the pizza; stop at Pay."}"#,
+        r#"{"action":"add","count":1,"kind":"agent","when":"in 3 hours","text":"Domino's order","prompt":"Order the pizza; stop at Pay."}"#,
+    ] {
+        schedule_turn(&core, "order a pizza from domino's at 2 o'clock", &[call]);
+        let all = core.routines().expect("routines");
+        assert_eq!(all.len(), 1, "{call}");
+        assert_eq!(
+            all[0].next_run_at,
+            pinned + 3 * 3600,
+            "{call}: {}",
+            all[0].rule
+        );
+        core.delete_routine(all[0].id.clone()).expect("delete");
+    }
+}

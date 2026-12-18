@@ -351,12 +351,16 @@ fn routine(run: &Run, e: &Expect) -> Vec<Check> {
     // The run must leave its own task as it was: only the person changes it.
     // A watch whose goal came true (it reached the order card) may pause
     // itself, as its run note tells it to.
+    // A one-time task (its last run) ends on its own when it runs.
     let met = e.run_card;
     let paused_itself = |a: &rain_core::Routine| met && before.enabled && !a.enabled;
+    let ended = |a: &rain_core::Routine| {
+        before.rule.ends_with(", 1 run left") && !a.enabled && a.rule.starts_with("Ended.")
+    };
     let same = r.after.as_ref().is_some_and(|a| {
-        (a.enabled == before.enabled || paused_itself(a))
+        (a.enabled == before.enabled || paused_itself(a) || ended(a))
             && a.prompt == before.prompt
-            && a.rule == before.rule
+            && (a.rule == before.rule || ended(a))
             && a.every_minutes == before.every_minutes
             && a.kind == before.kind
     });

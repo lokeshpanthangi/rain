@@ -2150,7 +2150,7 @@ impl RainCore {
             from,
             until,
         );
-        let at = now();
+        let at = self.now();
         let routine = Routine {
             id: new_id(),
             title,
@@ -2211,7 +2211,7 @@ impl RainCore {
             routine_rule,
         )?;
         if rule.timed() {
-            let next = rule.next_after(now(), self.clock().offset_minutes);
+            let next = rule.next_after(self.now(), self.clock().offset_minutes);
             db.execute(
                 "UPDATE routine SET next_run_at = ?2 WHERE id = ?1",
                 params![id, next],
@@ -2281,7 +2281,7 @@ impl RainCore {
         // Move the schedule first, so a failed run doesn't retry in a loop.
         // The last run of a count, or the last before its end, ends it.
         let stop_when = {
-            let at = now();
+            let at = self.now();
             let db = self.db();
             let next = routine_next(&db, &routine.id, at, self.clock().offset_minutes)?;
             let (ends_at, runs_left, stop_when): (Option<i64>, Option<u32>, Option<String>) = db
@@ -4604,6 +4604,13 @@ impl RainCore {
         *lock(&self.here) = Some((now() + 365 * 86_400, city.to_owned()));
     }
 
+    /// Now, as the scheduler counts it: the real time, or the pinned day of
+    /// the prompt tests, so a routine's next run and the day Mira is told
+    /// always agree.
+    fn now(&self) -> i64 {
+        now() + self.clock().shift_secs
+    }
+
     fn clock(&self) -> assist::Clock {
         self.clock
             .lock()
@@ -4961,7 +4968,7 @@ impl RainCore {
                 words.join(", ")
             ],
         )?;
-        if let Some(start) = span.starts_at.filter(|s| *s > now()) {
+        if let Some(start) = span.starts_at.filter(|s| *s > self.now()) {
             let rule = db.query_row(
                 &format!("{ROUTINE_SELECT} WHERE id = ?1"),
                 params![id],
@@ -5052,7 +5059,7 @@ impl RainCore {
         }
         check_interval(next.every)?;
         let enabled = change.enabled.unwrap_or(old.enabled);
-        let at = now();
+        let at = self.now();
         let next_run_at = if next != rule || (enabled && !old.enabled && old.next_run_at < at) {
             next.next_after(at, self.clock().offset_minutes)
         } else {
