@@ -121,6 +121,7 @@ class MiraWakes {
             waitUntil(10, "the gym note") { texts().any { it.contains("Gym at K5") } }
             val title = notes.activeNotifications.first { it.notification.extras.getCharSequence("android.title")?.toString() == name }
             require(title.notification.channelId == RoutineRunner.CHECK_IN_CHANNEL) { "channel ${title.notification.channelId}" }
+            require(title.notification.getLargeIcon() != null) { "the note has no Companion picture" }
         }
         check("the same event doesn't wake her twice") {
             require(wake() == null) { "she woke again" }

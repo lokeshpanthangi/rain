@@ -4,6 +4,6 @@
      can read them; mipmap-*dpi also holds plain square and round pictures. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/icon_tile" />
-    <foreground android:drawable="@mipmap/ic_launcher_fg" />
-    <monochrome android:drawable="@mipmap/ic_launcher_mono" />
+    <foreground android:drawable="@mipmap/ic_rain_fg" />
+    <monochrome android:drawable="@mipmap/ic_rain_mono" />
 </adaptive-icon>

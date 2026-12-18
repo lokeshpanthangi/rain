@@ -30,6 +30,7 @@ class RoutineWorker(context: Context, params: WorkerParameters) : CoroutineWorke
     override suspend fun getForegroundInfo(): ForegroundInfo {
         val note = NotificationCompat.Builder(applicationContext, RoutineRunner.CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
+            .setLargeIcon(RoutineRunner.face(applicationContext))
             .setContentTitle("Getting your scheduled task ready")
             .setSilent(true)
             .setPriority(NotificationCompat.PRIORITY_MIN)

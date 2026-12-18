@@ -158,6 +158,7 @@ object Approvals {
         val name = runCatching { app.core.assistantName() }.getOrDefault("Mira")
         val note = androidx.core.app.NotificationCompat.Builder(app, RoutineRunner.CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
+            .setLargeIcon(RoutineRunner.face(app))
             .setContentTitle("Needs your approval: $task")
             .setSubText(name)
             .setContentText(request.action + ". Open RAIN to answer; it waits up to five minutes.")

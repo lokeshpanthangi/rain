@@ -6,10 +6,12 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.toBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -96,6 +98,7 @@ object RoutineRunner {
         if (!notesAllowed(context)) return
         val note = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_notification)
+            .setLargeIcon(RoutineRunner.face(context))
             .setContentTitle(title)
             .setSubText(name)
             .setContentText(text.take(120))
@@ -105,6 +108,18 @@ object RoutineRunner {
             .build()
         NotificationManagerCompat.from(context).notify(id, note)
     }
+
+    @Volatile private var faceCache: Bitmap? = null
+
+    /**
+     * The Companion on its tile, carried by every note. Some phones (Xiaomi's
+     * HyperOS) show their own saved copy of an app's icon beside a note, and
+     * can keep an old one after an update; with this picture the note shows
+     * the Companion whatever the phone saved.
+     */
+    fun face(context: Context): Bitmap? = faceCache ?: runCatching {
+        ContextCompat.getDrawable(context, R.mipmap.ic_rain_round)?.toBitmap(192, 192)
+    }.getOrNull()?.also { faceCache = it }
 
     fun notesAllowed(context: Context): Boolean =
         Build.VERSION.SDK_INT < 33 ||
