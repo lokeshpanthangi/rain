@@ -45,7 +45,7 @@ class WorkPill {
         compose.runOnUiThread { Work.replyStarted(app) }
         assertTrue("No service while a reply is written", waitUntil(5_000) { running() })
         say("reply: running=${running()} pill=${shown()}")
-        assertTrue("No pill while a reply is written", waitUntil(5_000) { shown() })
+        assertTrue("No pill while a reply is written", waitUntil(3_000) { shown() })
 
         // A song starts, the reply ends: the pill stays, now for the song.
         compose.runOnUiThread {

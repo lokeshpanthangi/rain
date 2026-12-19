@@ -107,6 +107,8 @@ object Work {
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setContentIntent(RoutineRunner.openApp(context, null, 7601))
         RoutineRunner.face(context)?.let { b.setLargeIcon(it) }
+        // Shown at once: Android otherwise holds a new service's note back for ten seconds.
+        if (Build.VERSION.SDK_INT >= 31) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
         if (playing != null) {
             val pause = PendingIntent.getBroadcast(
                 context, 7602,
