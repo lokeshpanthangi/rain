@@ -406,6 +406,44 @@ object Browser {
     /** The assistant is acting in the browser right now. */
     val working = MutableStateFlow(false)
 
+    /**
+     * What plays on the page (a song, a video), by its title; null when
+     * nothing does. While something plays, the page stays open and in a
+     * window, and RAIN keeps running with the app closed.
+     */
+    val playing = MutableStateFlow<String?>(null)
+
+    private fun mediaNow(title: String?) {
+        if (playing.value == title) return
+        playing.value = title
+        (appContext as? RainApp)?.let { Work.mediaChanged(it, title) }
+        if (title == null) {
+            lastUse = System.currentTimeMillis()
+            main.removeCallbacks(unpark)
+            main.postDelayed(unpark, PARK_MS)
+            main.removeCallbacks(letGo)
+            main.postDelayed(letGo, IDLE_MS)
+        }
+    }
+
+    /** Pause on the live pill: stop what plays on the page. */
+    fun pauseMedia() {
+        main.post {
+            view?.evaluateJavascript("document.querySelectorAll('video,audio').forEach(function(m){try{m.pause()}catch(e){}})", null)
+        }
+    }
+
+    /**
+     * A WebView that keeps behaving as on screen when RAIN goes to the
+     * background: the page isn't told it was hidden, so a song or video keeps
+     * playing and Mira's work goes on at full speed.
+     */
+    private class KeptWebView(context: Context) : WebView(context) {
+        override fun onWindowVisibilityChanged(visibility: Int) {
+            if (visibility != View.GONE) super.onWindowVisibilityChanged(View.VISIBLE)
+        }
+    }
+
     /** The one WebView, made on the main thread on first use. */
     @SuppressLint("SetJavaScriptEnabled")
     fun webView(context: Context): WebView {
@@ -413,7 +451,7 @@ object Browser {
         appContext = context.applicationContext
         loadSites(context)
         Logins.init(context)
-        val web = WebView(MutableContextWrapper(host?.get() ?: context.applicationContext))
+        val web: WebView = KeptWebView(MutableContextWrapper(host?.get() ?: context.applicationContext))
         web.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_YES
         // The login helper talks back only from the top page itself, never
         // from a frame inside it (ads, widgets), and only for the page shown.
@@ -428,12 +466,19 @@ object Browser {
                     "offer" -> bridge.offer(parts.optString(1), parts.optString(2))
                     "form" -> bridge.form(parts.optString(1))
                     "started" -> bridge.started()
+                    "media" -> {
+                        val on = parts.optString(1) == "1"
+                        val name = parts.optString(2).trim().take(120)
+                        val site = here.host.orEmpty().removePrefix("www.")
+                        main.post { mediaNow(if (on) name.ifBlank { site } else null) }
+                    }
                 }
             }
         }
         // Before each page's own scripts: note what it listens to taps on.
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             runCatching { WebViewCompat.addDocumentStartJavaScript(web, browserStartScript(), setOf("*")) }
+            runCatching { WebViewCompat.addDocumentStartJavaScript(web, KEEP_PLAYING, setOf("*")) }
         }
         web.settings.apply {
             javaScriptEnabled = true
@@ -565,6 +610,11 @@ object Browser {
     fun detached(context: Context) {
         view?.let { web ->
             (web.parent as? ViewGroup)?.removeView(web)
+            // Still playing: it waits in the app's window, off to the side, and keeps going.
+            if (playing.value != null) {
+                park(web)
+                if (web.parent != null) return
+            }
             sizeOffScreen(web, context)
         }
     }
@@ -664,7 +714,7 @@ object Browser {
     private const val PARK_MS = 30_000L
     private val unpark = Runnable {
         val web = view ?: return@Runnable
-        if (working.value || showing.value || web.translationX == 0f) return@Runnable
+        if (working.value || showing.value || playing.value != null || web.translationX == 0f) return@Runnable
         (web.parent as? ViewGroup)?.removeView(web)
         appContext?.let { sizeOffScreen(web, it) }
     }
@@ -924,7 +974,7 @@ object Browser {
 
     /** Lets the idle WebView go to free memory. Cookies and sign-ins stay. */
     private val letGo = Runnable {
-        if (System.currentTimeMillis() - lastUse < IDLE_MS || showing.value || held.value || working.value) return@Runnable
+        if (System.currentTimeMillis() - lastUse < IDLE_MS || showing.value || held.value || working.value || playing.value != null) return@Runnable
         view?.apply {
             stopLoading()
             (parent as? ViewGroup)?.removeView(this)
@@ -932,6 +982,7 @@ object Browser {
         }
         view = null
         active.value = false
+        mediaNow(null)
     }
 
     /** Sites that refuse to sign people in inside an app's browser. */
@@ -1046,6 +1097,7 @@ object Browser {
                 clearFormData()
                 loadUrl("about:blank")
             }
+            mediaNow(null)
             url.value = ""
             title.value = ""
             active.value = false
@@ -1065,6 +1117,7 @@ object Browser {
                 loadUrl("about:blank")
                 clearHistory()
             }
+            mediaNow(null)
             active.value = false
             showing.value = false
             held.value = false
@@ -1092,6 +1145,45 @@ object Browser {
 }
 
 /** What a page that nobody watches can do without: fonts, media and ad servers. */
+/**
+ * Before each page's own scripts: the page always reads as on screen, so it
+ * doesn't stop a song or video when RAIN goes to the background, and the top
+ * page tells RAIN when something starts or stops playing.
+ */
+private const val KEEP_PLAYING = """
+(function () {
+  try {
+    Object.defineProperty(Document.prototype, 'hidden', { get: function () { return false; }, configurable: true });
+    Object.defineProperty(Document.prototype, 'visibilityState', { get: function () { return 'visible'; }, configurable: true });
+    Object.defineProperty(Document.prototype, 'webkitHidden', { get: function () { return false; }, configurable: true });
+    var hush = function (e) { e.stopImmediatePropagation(); };
+    window.addEventListener('visibilitychange', hush, true);
+    document.addEventListener('visibilitychange', hush, true);
+    document.addEventListener('webkitvisibilitychange', hush, true);
+  } catch (e) {}
+  if (window !== window.top || typeof RainLogins === 'undefined') return;
+  var last = null;
+  var tell = function () {
+    var on = false;
+    var ms = document.querySelectorAll('video,audio');
+    for (var i = 0; i < ms.length; i++) {
+      var m = ms[i];
+      if (!m.paused && !m.ended && !m.muted && m.volume > 0) { on = true; break; }
+    }
+    var name = '';
+    try { name = (navigator.mediaSession && navigator.mediaSession.metadata && navigator.mediaSession.metadata.title) || document.title || ''; } catch (e) {}
+    var now = on ? 'on:' + name : 'off';
+    if (now === last) return;
+    last = now;
+    try { RainLogins.postMessage(JSON.stringify(['media', on ? '1' : '0', String(name).slice(0, 120)])); } catch (e) {}
+  };
+  ['play', 'playing', 'pause', 'ended', 'emptied', 'volumechange'].forEach(function (t) {
+    document.addEventListener(t, function () { setTimeout(tell, 0); }, true);
+  });
+  window.addEventListener('pagehide', function () { last = null; try { RainLogins.postMessage(JSON.stringify(['media', '0', ''])); } catch (e) {} }, true);
+})();
+"""
+
 internal object Lean {
     private val heavy = Regex("""\.(woff2?|ttf|otf|eot|mp4|webm|m4a|mp3|ogg|wav|m3u8|mpd)(\?|$)""", RegexOption.IGNORE_CASE)
     private val ads = listOf(

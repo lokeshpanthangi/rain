@@ -346,7 +346,8 @@ private enum class Screen(val label: String) {
 @Composable
 private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
     val scope = rememberCoroutineScope()
-    val chat = remember { ChatController(app, scope) }
+    // The chat lives with the app, not this screen: a reply goes on with RAIN closed.
+    val chat = remember { app.chat ?: ChatController(app, app.scope).also { app.chat = it } }
     var screen by rememberSaveable { mutableStateOf(Screen.Chat) }
     var drawer by rememberSaveable { mutableStateOf(false) }
     // True while the person reads back up the chat: the tabs step aside.
@@ -604,7 +605,6 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
             },
             onSettings = { drawer = false; settings = true },
             onMemory = { drawer = false; screen = Screen.Memory },
-            onSkills = { drawer = false; screen = Screen.Skills },
         )
 
         saneai.rain.ui.AddSheet(
@@ -831,7 +831,6 @@ private fun Drawer(
     onPick: (String?) -> Unit,
     onSettings: () -> Unit,
     onMemory: () -> Unit,
-    onSkills: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
@@ -934,20 +933,11 @@ private fun Drawer(
                         SpaceRow(space.title, whenText(space.updatedAt), chat.space == space.id, null, saneai.rain.ui.spaceShade(space.color)?.dot)
                     }
                 }
-                item {
-                    Pill(
-                        "New space",
-                        onClick = { onPick("") },
-                        kind = PillKind.Outline,
-                        icon = RainIcons.Plus,
-                        height = 48.dp,
-                        modifier = Modifier.padding(top = 12.dp),
-                    )
-                }
             }
-            Row(Modifier.padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.padding(top = 12.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Pill("Memory", onClick = onMemory, kind = PillKind.Outline, icon = RainIcons.Memory, height = 46.dp, padH = 14.dp, modifier = Modifier.weight(1f))
-                Pill("Skills", onClick = onSkills, kind = PillKind.Outline, icon = RainIcons.Skills, height = 46.dp, padH = 14.dp, modifier = Modifier.weight(1f))
+                // Skills open from the + menu by the chat box (Nani, Dec 19).
+                Pill("New space", onClick = { onPick("") }, kind = PillKind.Outline, icon = RainIcons.Plus, height = 46.dp, padH = 14.dp, modifier = Modifier.weight(1f))
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CircleButton(RainIcons.Person, "Settings", onSettings)

@@ -15,6 +15,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <!-- Background jobs: longer work the assistant does while the person keeps chatting. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- A song or video Mira plays in her browser keeps playing with RAIN closed. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <!-- The live pill at the top of the phone while Mira works (Android 16 Live Updates). -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
@@ -165,6 +169,18 @@
             android:name="androidx.work.impl.foreground.SystemForegroundService"
             android:foregroundServiceType="dataSync"
             tools:node="merge" />
+
+        <!-- Keeps RAIN running while Mira writes a reply or plays something with the app
+             closed, shown as a live pill; it stops as soon as nothing is left. -->
+        <service
+            android:name=".WorkService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync|mediaPlayback" />
+
+        <!-- Pause on the pill. -->
+        <receiver
+            android:name=".WorkPause"
+            android:exported="false" />
 
         <receiver
             android:name=".WakeReceiver"

@@ -608,7 +608,7 @@ class UiTour {
         step("memory") {
             // Memory lives in the side menu now; the button by the tabs is the browser.
             compose.onNodeWithContentDescription("Spaces").performClick()
-            waitFor("Skills")
+            waitFor("Memory")
             text("Memory").performClick()
             waitFor("Search notes")
         }
@@ -619,7 +619,9 @@ class UiTour {
             waitFor("Search notes")
         }
         step("skills") {
-            compose.onNodeWithContentDescription("Spaces").performClick()
+            // Skills open from the + menu by the chat box.
+            tab("Chat").performClick()
+            compose.onNodeWithContentDescription("Add to chat").performClick()
             waitFor("Skills")
             text("Skills").performClick()
             waitFor("Write a skill")
@@ -792,6 +794,8 @@ class UiTour {
         step("parallel-runs") {
             send("Take your time and write it out slowly")
             waitFor("Slow start", substring = true, seconds = 30)
+            // The reply keeps RAIN running with its live pill while it's written.
+            check(saneai.rain.Work.replies.value > 0) { "No work counted while a reply is written" }
             // Open a new space while that reply is still being written.
             compose.onNodeWithContentDescription("Spaces").performClick()
             waitFor("New space")

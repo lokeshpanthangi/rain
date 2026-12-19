@@ -1734,11 +1734,13 @@ impl RainCore {
         choice: ModelChoice,
         local_model: Option<Arc<dyn LocalModel>>,
     ) -> Vec<String> {
-        let (asked, answered) = {
+        // The newest messages, newest first: the last exchange, and the
+        // person's own earlier messages so the chips sound like them.
+        let rows = {
             let db = self.db();
             let Ok(mut stmt) = db.prepare_cached(
                 "SELECT role, text FROM message WHERE conversation_id = ?1 AND hidden = 0
-                  ORDER BY rowid DESC LIMIT 2",
+                  ORDER BY rowid DESC LIMIT 24",
             ) else {
                 return Vec::new();
             };
@@ -1750,32 +1752,26 @@ impl RainCore {
             else {
                 return Vec::new();
             };
-            let answered = rows
-                .iter()
-                .find(|(role, _)| role == "assistant")
-                .map(|r| r.1.clone());
-            let asked = rows
-                .iter()
-                .find(|(role, _)| role == "user")
-                .map(|r| r.1.clone());
-            match (asked, answered) {
-                (Some(a), Some(b)) => (a, b),
-                _ => return Vec::new(),
-            }
+            rows
         };
-        let answered = bubbles::clean(&strip_notes(&answered));
+        // Chips go under an answer only: the newest message must be Mira's.
+        let Some((role, answered)) = rows.first() else {
+            return Vec::new();
+        };
+        if role != "assistant" {
+            return Vec::new();
+        }
+        let Some(asked) = rows.iter().find(|(r, _)| r == "user").map(|r| r.1.clone()) else {
+            return Vec::new();
+        };
+        let voice = own_voice(&rows);
+        let answered = bubbles::clean(&strip_notes(answered));
         let clip = |t: &str, n: usize| t.chars().take(n).collect::<String>();
-        let system = "You suggest what the person might tap to reply next in a chat with their assistant. \
-            Give up to three replies, one per line, each 2 to 6 words, in the person's own voice and language. \
-            Each is a message the person sends to the assistant: an ask or an answer that moves \
-            things on, like \"Make it every 2 hours\" or \"Add garlic bread too\". \
-            Never a question the assistant would ask them, never \"What should I…\", and never \
-            asking the assistant to check or confirm what it just did. \
-            Never suggest paying, sending, buying, signing in or deleting anything. \
-            No numbering, no quotation marks, no emoji. If nothing natural fits, reply with NONE."
-            .to_string();
+        let system = SUGGEST_SYSTEM.to_string();
         let prompt = format!(
-            "The person said:\n{}\n\nThe assistant replied:\n{}",
+            "How this person writes (their own earlier messages):\n{voice}\n\n\
+             The person said:\n{}\n\nThe assistant replied:\n{}\n\n\
+             Now write up to three messages THE PERSON would send next, in their own voice.",
             clip(&asked, 1500),
             clip(&answered, 3000)
         );
@@ -6073,9 +6069,45 @@ mod reminder_line_tests {
     }
 }
 
+/// How chips are written: as the person, never as Mira.
+const SUGGEST_SYSTEM: &str = "You write quick-reply buttons for a chat between a person and their assistant. \
+Each button is a message THE PERSON sends to the assistant. You are writing as the person, never as the assistant.\n\
+Give up to three, one per line, each 2 to 6 words. Match how the person writes: their language \
+(Hinglish stays Hinglish), their casing, how short and casual they are.\n\
+Each one moves things on: answers what the assistant just asked (put that first), changes the plan, or asks for \
+the next thing. Write it the way the person would type it to the assistant, as in \"Make it every 2 hours\", \
+\"Add garlic bread too\", \"Yes, 7 works\", \"Kal subah remind karo\".\n\
+Never write the assistant's side: no \"I've set…\", \"I'll…\", \"Sure, I can…\", \"Got it\", \"Your reminder is…\", \
+\"Done!\", no offers like \"Want me to…\" or \"Shall I…\", no questions to the person like \
+\"What time works?\", and never ask the assistant to check or confirm what she just did.\n\
+Never suggest paying, sending, buying, signing in or deleting anything. \
+No numbering, no quotation marks, no emoji. If nothing natural fits, reply with NONE.";
+
+/// Up to six of the person's own recent messages, short ones, oldest first,
+/// so the chips can copy how they write.
+fn own_voice(rows: &[(String, String)]) -> String {
+    let mut mine: Vec<String> = rows
+        .iter()
+        .filter(|(role, text)| role == "user" && !text.trim().is_empty())
+        .map(|(_, text)| {
+            let line = text.split_whitespace().collect::<Vec<_>>().join(" ");
+            line.chars().take(160).collect::<String>()
+        })
+        .take(6)
+        .collect();
+    mine.reverse();
+    if mine.is_empty() {
+        return "(none yet)".into();
+    }
+    mine.iter()
+        .map(|m| format!("- {m}"))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
 /// The model's suggestion lines, cleaned: at most three short distinct ones.
 /// Chips that read as Mira talking, or that ask her to recheck herself.
-const WRONG_SIDE: [&str; 14] = [
+const WRONG_SIDE: &[&str] = &[
     "should i",
     "shall i",
     "what should i",
@@ -6090,7 +6122,41 @@ const WRONG_SIDE: [&str; 14] = [
     "is that right",
     "let me know",
     "anything else",
+    "i've",
+    "i have set",
+    "i have added",
+    "i'll",
+    "i will",
+    "i can ",
+    "i've set",
+    "i set ",
+    "i added",
+    "i found",
+    "here's",
+    "here is",
+    "here are",
+    "your ",
+    "you're all set",
+    "you can ",
+    "you'll ",
+    "all set",
+    "noted",
+    "reminder set",
+    "it's set",
+    "sure, i",
+    "got it, i",
+    "okay, i",
+    "ok, i",
+    "done!",
+    "done, ",
+    "what time works",
+    "how about i",
+    "happy to",
+    "no problem",
 ];
+
+/// Words only Mira would put in a chip, anywhere in it.
+const WRONG_SIDE_INSIDE: &[&str] = &[" for you", "i'll ", "i've ", "let me "];
 
 fn suggestions_from(text: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
@@ -6111,6 +6177,7 @@ fn suggestions_from(text: &str) -> Vec<String> {
             || line.chars().count() > 48
             || lower.contains("http")
             || WRONG_SIDE.iter().any(|w| lower.starts_with(w))
+            || WRONG_SIDE_INSIDE.iter().any(|w| lower.contains(w))
             || out.iter().any(|o| o.eq_ignore_ascii_case(line))
         {
             continue;
@@ -6149,6 +6216,25 @@ mod suggestion_tests {
             "Can you check the alarm label?\nWhat should I do at 2 PM?\nShould I set another?\nMake it every 2 hours",
         );
         assert_eq!(got, vec!["Make it every 2 hours"]);
+    }
+
+    #[test]
+    fn drops_chips_that_sound_like_her_answer() {
+        let got = suggestions_from(
+            "I've set your reminder\nYour order is ready\nGot it, I'll remind you\nI can book it for you\nAll set for 2 PM\nAdd garlic bread too\nKal subah remind karo",
+        );
+        assert_eq!(got, vec!["Add garlic bread too", "Kal subah remind karo"]);
+    }
+
+    #[test]
+    fn the_person_s_voice_is_their_own_recent_messages() {
+        let rows = vec![
+            ("assistant".to_string(), "Done, set for 2 PM.".to_string()),
+            ("user".to_string(), "pizza at 2 bro".to_string()),
+            ("assistant".to_string(), "Which one?".to_string()),
+            ("user".to_string(), "  order   dominos ".to_string()),
+        ];
+        assert_eq!(super::own_voice(&rows), "- order dominos\n- pizza at 2 bro");
     }
 
     #[test]

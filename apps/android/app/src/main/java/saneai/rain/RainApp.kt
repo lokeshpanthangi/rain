@@ -22,6 +22,15 @@ class RainApp : Application() {
     /** The phone's own speech: listening for the mic, and reading replies aloud. */
     val voice: Voice by lazy { Voice(this).also { it.allowOnline = { prefs.speechOnline.value } } }
 
+    /**
+     * Work that outlives the screen: a reply keeps being written when RAIN
+     * is closed, while [WorkService] keeps the app running.
+     */
+    val scope = kotlinx.coroutines.MainScope()
+
+    /** The chat on screen, kept with the app so a closed and reopened RAIN finds its replies. */
+    var chat: saneai.rain.ui.ChatController? = null
+
     override fun onCreate() {
         super.onCreate()
         val channel = NotificationChannel(
@@ -44,6 +53,7 @@ class RainApp : Application() {
                 .apply { description = "When you pass a place a to-do needs, once a day at most, outside your quiet hours." },
         )
         Jobs.channel(this)
+        Work.channel(this)
         RoutineWorker.schedule(this)
         Rainmo.schedule(this)
         kotlin.concurrent.thread(name = "rain-jobs") { JobWorker.resume(this) }

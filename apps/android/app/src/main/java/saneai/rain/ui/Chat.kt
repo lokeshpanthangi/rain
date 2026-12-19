@@ -114,6 +114,8 @@ import saneai.rain.Models
 import saneai.rain.OnDeviceModel
 import saneai.rain.syncClock
 import saneai.rain.RainApp
+import saneai.rain.Work
+import saneai.rain.Jobs
 import uniffi.rain_core.ReplyListener
 import uniffi.rain_core.Attachment
 import saneai.rain.Attachments
@@ -269,6 +271,9 @@ class ChatController(private val app: RainApp, private val scope: CoroutineScope
 
     /** Short replies the person can tap after the last answer. */
     val suggestions = mutableStateListOf<String>()
+    /** The answer the chips were written for: they show under it and nowhere else. */
+    var suggestedFor by mutableStateOf<String?>(null)
+        private set
     private var suggesting: Job? = null
 
     private val tools = AppTools(app)
@@ -494,53 +499,78 @@ class ChatController(private val app: RainApp, private val scope: CoroutineScope
         val paint = color
         val known = conversationId
         if (known != null) addRun(known, run) else making = true
+        // Keeps RAIN running, with a live pill, while this reply is written.
+        Work.replyStarted(app)
         scope.launch {
-            val id = known ?: io { app.core.createConversation().id }.getOrElse {
-                if (opened == view) {
-                    error = it.friendly()
-                    lines.remove(reply)
-                    lines.remove(mine)
-                    pending += files
-                    making = false
-                }
-                return@launch
-            }.also { newId ->
-                addRun(newId, run)
-                paint?.let { c -> io { app.core.setConversationColor(newId, c) } }
-                if (main) app.prefs.setMainChat(newId)
-                if (opened == view) {
-                    conversationId = newId
-                    if (!main) space = newId
-                    making = false
-                }
+            try { write(known, words, files, run, mine, reply, view, main, paint, following) } finally { Work.replyEnded(app) }
+        }
+    }
+
+    private suspend fun write(
+        known: String?,
+        words: String,
+        files: List<Attachment>,
+        run: Run,
+        mine: Line,
+        reply: Line,
+        view: Int,
+        main: Boolean,
+        paint: String?,
+        following: Boolean,
+    ) {
+        val id = known ?: io { app.core.createConversation().id }.getOrElse {
+            if (opened == view) {
+                error = it.friendly()
+                lines.remove(reply)
+                lines.remove(mine)
+                pending += files
+                making = false
             }
-            val result = io {
-                app.syncClock()
-                app.core.sendMessage(id, words, Models.choice(app), Streamer(run), OnDeviceModel, tools, files)
+            return
+        }.also { newId ->
+            addRun(newId, run)
+            paint?.let { c -> io { app.core.setConversationColor(newId, c) } }
+            if (main) app.prefs.setMainChat(newId)
+            if (opened == view) {
+                conversationId = newId
+                if (!main) space = newId
+                making = false
             }
-            val shown = conversationId == id
-            settle(id, run, result.getOrNull(), result.exceptionOrNull(), shown)
-            dropRun(id, run)
-            if (runs.isEmpty()) AppTools.clearActivity()
-            // The last reply here is done: show the chat in saved order, so a
-            // message sent mid-reply sits above the answer that took it in.
-            if (following) mixed += id
-            if (runs[id].isNullOrEmpty() && mixed.remove(id)) refresh(id)
-            loadJobs(id)
-            val answer = lines.lastOrNull { it.key == reply.key }
-            if (shown && conversationId == id && result.isSuccess && app.prefs.readAloud.value && answer?.id != null) {
-                app.voice.speak(answer.id, answer.text)
+        }
+        val result = io {
+            app.syncClock()
+            app.core.sendMessage(id, words, Models.choice(app), Streamer(run), OnDeviceModel, tools, files)
+        }
+        val shown = conversationId == id
+        settle(id, run, result.getOrNull(), result.exceptionOrNull(), shown)
+        dropRun(id, run)
+        if (runs.isEmpty()) AppTools.clearActivity()
+        // The last reply here is done: show the chat in saved order, so a
+        // message sent mid-reply sits above the answer that took it in.
+        if (following) mixed += id
+        if (runs[id].isNullOrEmpty() && mixed.remove(id)) refresh(id)
+        loadJobs(id)
+        val answer = lines.lastOrNull { it.key == reply.key }
+        if (shown && conversationId == id && result.isSuccess && app.prefs.readAloud.value && answer?.id != null) {
+            app.voice.speak(answer.id, answer.text)
+        }
+        if (result.isSuccess && app.prefs.suggest.value) suggest(id)
+        // Written with RAIN closed: the answer comes as a note.
+        if (!Jobs.visible && result.isSuccess) {
+            io { app.core.messages(id).lastOrNull() }.getOrNull()?.let { last ->
+                Work.replied(app, id, last.parts.firstOrNull() ?: last.text)
             }
-            if (result.isSuccess && app.prefs.suggest.value) suggest(id)
         }
     }
 
     private fun suggest(id: String) {
         suggesting = scope.launch {
             val got = io { app.core.replySuggestions(id, Models.choice(app), OnDeviceModel) }.getOrNull().orEmpty()
-            if (!busy && conversationId == id && draft.isBlank() && runs[id].isNullOrEmpty()) {
+            // They stay while the person types, and go once a newer message is here.
+            if (!busy && conversationId == id && runs[id].isNullOrEmpty()) {
                 suggestions.clear()
                 suggestions += got
+                suggestedFor = lines.lastOrNull()?.takeIf { it.role == Role.ASSISTANT }?.key
             }
         }
     }
@@ -715,9 +745,10 @@ fun ChatPane(
             verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.Bottom),
         ) {
             // Replies to tap, right under the last answer; they go as soon as
-            // they're tapped. First here, so at the bottom of the reversed list.
+            // one is tapped or another message is sent. First here, so at the bottom of the reversed list.
             val chips = chat.suggestions.toList()
-            if (chips.isNotEmpty() && !chat.busy && chat.draft.isEmpty() && shown.firstOrNull()?.role == Role.ASSISTANT) {
+            // They stay while the person types; a newer message takes them away.
+            if (chips.isNotEmpty() && !chat.busy && shown.firstOrNull()?.let { it.role == Role.ASSISTANT && it.key == chat.suggestedFor } == true) {
                 item(key = "suggested-replies", contentType = "suggestions") {
                     // One under another, like steps, so each reads whole.
                     Column(
