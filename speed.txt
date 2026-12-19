@@ -1,0 +1,24 @@
+12-19 12:02:44.780  8746  8776 I RAIN-SPEED: MEM start 104,183K: in.saneai.rain (pid 8746)
+12-19 12:02:44.780  8746  8776 I RAIN-SPEED: MEM start 22,523K: in.saneai.rain.test (pid 6505)
+12-19 12:02:45.661  8746  8776 I RAIN-SPEED: PAGE lean-first https://example.com/ open-to-text 878ms read 2ms text 962 chars
+12-19 12:02:46.466  8746  8776 I RAIN-SPEED: PAGE lean-first https://en.wikipedia.org/wiki/Monsoon open-to-text 793ms read 12ms text 8892 chars
+12-19 12:02:47.392  8746  8776 I RAIN-SPEED: PAGE lean-first https://news.ycombinator.com/ open-to-text 912ms read 14ms text 8986 chars
+12-19 12:02:48.364  8746  8776 I RAIN-SPEED: PAGE lean-first https://www.bbc.com/news open-to-text 888ms read 84ms text 9000 chars
+12-19 12:02:48.814  8746  8776 I RAIN-SPEED: PAGE lean-first https://github.com/trending open-to-text 369ms read 81ms text 9031 chars
+12-19 12:02:50.391  8746  8776 I RAIN-SPEED: MEM lean 163,778K: in.saneai.rain (pid 8746)
+12-19 12:02:50.391  8746  8776 I RAIN-SPEED: MEM lean 133,833K: com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 (pid 8833)
+12-19 12:02:50.391  8746  8776 I RAIN-SPEED: MEM lean 22,543K: in.saneai.rain.test (pid 6505)
+12-19 12:02:50.546  8746  8776 I RAIN-SPEED: PAGE lean-again https://example.com/ open-to-text 153ms read 2ms text 962 chars
+12-19 12:02:50.890  8746  8776 I RAIN-SPEED: PAGE lean-again https://en.wikipedia.org/wiki/Monsoon open-to-text 334ms read 10ms text 8892 chars
+12-19 12:02:51.145  8746  8776 I RAIN-SPEED: PAGE lean-again https://news.ycombinator.com/ open-to-text 242ms read 13ms text 8986 chars
+12-19 12:02:51.646  8746  8776 I RAIN-SPEED: PAGE lean-again https://www.bbc.com/news open-to-text 426ms read 75ms text 9031 chars
+12-19 12:02:52.262  8746  8776 I RAIN-SPEED: PAGE lean-again https://github.com/trending open-to-text 600ms read 16ms text 8994 chars
+12-19 12:02:52.638  8746  8776 I RAIN-SPEED: PAGE full-first https://example.com/ open-to-text 370ms read 3ms text 962 chars
+12-19 12:02:53.006  8746  8776 I RAIN-SPEED: PAGE full-first https://en.wikipedia.org/wiki/Monsoon open-to-text 357ms read 10ms text 8892 chars
+12-19 12:02:53.490  8746  8776 I RAIN-SPEED: PAGE full-first https://news.ycombinator.com/ open-to-text 470ms read 13ms text 8986 chars
+12-19 12:02:53.901  8746  8776 I RAIN-SPEED: PAGE full-first https://www.bbc.com/news open-to-text 347ms read 63ms text 9000 chars
+12-19 12:02:54.520  8746  8776 I RAIN-SPEED: PAGE full-first https://github.com/trending open-to-text 603ms read 16ms text 8994 chars
+12-19 12:02:55.713  8746  8776 I RAIN-SPEED: MEM full 268,861K: com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 (pid 8833)
+12-19 12:02:55.713  8746  8776 I RAIN-SPEED: MEM full 157,316K: in.saneai.rain (pid 8746)
+12-19 12:02:55.713  8746  8776 I RAIN-SPEED: MEM full 22,542K: in.saneai.rain.test (pid 6505)
+12-19 12:02:55.713  8746  8776 I RAIN-SPEED: DONE

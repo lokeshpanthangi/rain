@@ -1,0 +1,39 @@
+--------- beginning of main
+I/RAIN-ACTS( 9114): STEP start
+I/RAIN-ACTS( 9114): STEP app on screen
+I/RAIN-ACTS( 9114): STEP screen open fixture
+I/RAIN-ACTS( 9114): STEP screen opened, 107 chars, error=null
+I/RAIN-ACTS( 9114): PASS screen from-listed
+I/RAIN-ACTS( 9114): PASS screen suggestions-show
+I/RAIN-ACTS( 9114): PASS screen suggestion-picked
+I/RAIN-ACTS( 9114): PASS screen dropdown
+I/RAIN-ACTS( 9114): PASS screen calendar
+I/RAIN-ACTS( 9114): KEYS screen real 3 fake 0
+I/RAIN-ACTS( 9114): PASS screen strict-box-filled
+I/RAIN-ACTS( 9114): STEP no screen
+I/RAIN-ACTS( 9114): STEP noscreen open fixture
+I/RAIN-ACTS( 9114): STEP noscreen opened, 107 chars, error=null
+I/RAIN-ACTS( 9114): PASS noscreen from-listed
+I/RAIN-ACTS( 9114): FAIL noscreen suggestions-show
+I/RAIN-ACTS( 9114): PAGE noscreen suggestions-show
+I/RAIN-ACTS( 9114): [e1 item] From
+I/RAIN-ACTS( 9114): [e2 textbox search focused] Search city = "Hyde"
+I/RAIN-ACTS( 9114): [e3 select] Sleeper Seater = "Sleeper"
+I/RAIN-ACTS( 9114): [e4 item] Date
+I/RAIN-ACTS( 9114): Strict box
+I/RAIN-ACTS( 9114): [e5 textbox] Only real keys
+I/RAIN-ACTS( 9114): FAIL noscreen suggestion-picked error: Nothing on the page shows those words. Read the page again.
+I/RAIN-ACTS( 9114): PAGE noscreen suggestion-picked
+I/RAIN-ACTS( 9114): FAIL noscreen dropdown error: Nothing on the page shows those words. Read the page again.
+I/RAIN-ACTS( 9114): PAGE noscreen dropdown
+I/RAIN-ACTS( 9114): FAIL noscreen calendar error: Nothing on the page shows those words. Read the page again.
+I/RAIN-ACTS( 9114): PAGE noscreen calendar
+I/RAIN-ACTS( 9114): KEYS noscreen none
+I/RAIN-ACTS( 9114): FAIL noscreen strict-box-filled error: Nothing on the page shows those words. Read the page again.
+I/RAIN-ACTS( 9114): PAGE noscreen strict-box-filled
+I/RAIN-ACTS( 9114): STEP redbus
+I/RAIN-ACTS( 9114): REDBUS screen open about:blank error=null chars=0
+I/RAIN-ACTS( 9114): REDBUS screen SNAP
+I/RAIN-ACTS( 9114): REDBUS screen From ref=null
+I/RAIN-ACTS( 9114): REDBUS screen To ref=null
+I/RAIN-ACTS( 9114): DONE

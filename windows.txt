@@ -1,0 +1,7 @@
+--------- beginning of main
+12-19 11:54:10.993  4988  5178 I RAIN-WINDOWS: screen window.open -> https://example.com/?seats=1405 null
+12-19 11:54:15.213  4988  5178 I RAIN-WINDOWS: screen target=_blank -> https://example.org/ null
+12-19 11:54:31.224  4988  5178 I RAIN-WINDOWS: screen pop-up -> data:text/html;base64,PCFkb2N0eXBlIGh0bWw+PGh0bWw+PGhlYWQ+PG1ldGEgbmFtZT0idmlld3BvcnQiIGNvbnRlbnQ9IndpZHRoPWRldmljZS13aWR0aCxpbml0aWFsLXNjYWxlPTEiPjxzdHlsZT5ib2R5e2ZvbnQ6MTZweCBzYW5zLXNlcmlmO3BhZGRpbmc6MTZweH0gYnV0dG9uLGF7ZGlzcGxheTpibG9jaztwYWRkaW5nOjE0cHg7bWFyZ2luOjEycHggMH08L3N0eWxlPjwvaGVhZD48Ym9keT48aDE+UXVpZXQgcGFnZTwvaDE+CjxzY3JpcHQ+c2V0VGltZW91dChmdW5jdGlvbiAoKSB7IHdpbmRvdy5vcGVuKCdodHRwczovL2V4YW1wbGUubmV0LycsICdfYmxhbmsnKTsgfSwgNjAwMCk7PC9zY3JpcHQ+PC9ib2R5PjwvaHRtbD4=
+12-19 11:54:35.509  4988  5178 I RAIN-WINDOWS: noscreen window.open -> https://example.com/?seats=1405 null
+12-19 11:54:36.532  4988  5178 I RAIN-WINDOWS: noscreen target=_blank -> https://example.org/ null
+12-19 11:54:51.692  4988  5178 I RAIN-WINDOWS: noscreen pop-up -> data:text/html;base64,PCFkb2N0eXBlIGh0bWw+PGh0bWw+PGhlYWQ+PG1ldGEgbmFtZT0idmlld3BvcnQiIGNvbnRlbnQ9IndpZHRoPWRldmljZS13aWR0aCxpbml0aWFsLXNjYWxlPTEiPjxzdHlsZT5ib2R5e2ZvbnQ6MTZweCBzYW5zLXNlcmlmO3BhZGRpbmc6MTZweH0gYnV0dG9uLGF7ZGlzcGxheTpibG9jaztwYWRkaW5nOjE0cHg7bWFyZ2luOjEycHggMH08L3N0eWxlPjwvaGVhZD48Ym9keT48aDE+UXVpZXQgcGFnZTwvaDE+CjxzY3JpcHQ+c2V0VGltZW91dChmdW5jdGlvbiAoKSB7IHdpbmRvdy5vcGVuKCdodHRwczovL2V4YW1wbGUubmV0LycsICdfYmxhbmsnKTsgfSwgNjAwMCk7PC9zY3JpcHQ+PC9ib2R5PjwvaHRtbD4=

@@ -1,0 +1,6 @@
+--------- beginning of main
+12-19 11:54:58.114  6339  6362 I RAIN-WATCH: PASS opens to watch
+12-19 11:54:59.095  6339  6362 I RAIN-WATCH: PASS person's taps don't reach the page
+12-19 11:55:00.491  6339  6362 I RAIN-WATCH: PASS Mira's taps still work while watching
+12-19 11:55:01.611  6339  6362 I RAIN-WATCH: PASS Take control gives the page, Hand back shows
+12-19 11:55:01.728  6339  6362 I RAIN-WATCH: PASS Hand back returns the page to Mira
