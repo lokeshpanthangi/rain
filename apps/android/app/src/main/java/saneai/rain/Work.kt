@@ -120,7 +120,8 @@ object Work {
             // A Live Update: the phone shows it as a pill at the top.
             if (moving) b.setStyle(Notification.ProgressStyle().setProgressIndeterminate(true))
             b.setShortCriticalText(chip)
-            b.setRequestPromotedOngoing(true)
+            // Asks the phone to promote it (Notification.EXTRA_REQUEST_PROMOTED_ONGOING).
+            b.addExtras(android.os.Bundle().apply { putBoolean("android.requestPromotedOngoing", true) })
         } else if (moving) {
             b.setProgress(0, 0, true)
         }
