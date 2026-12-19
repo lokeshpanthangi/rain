@@ -44,6 +44,17 @@ grep -q "OK (1 test)" "$OUT/secret-instrument.txt" || status=1
 adb logcat -d -s RAIN-SECRET:I RAIN-BROWSER:W | tee "$OUT/secret.txt"
 adb shell am force-stop "$APP"
 
+# A reply or a song keeps RAIN running, with its live pill, and lets go after.
+echo "== Live pill"
+adb shell pm clear "$APP" >/dev/null
+adb shell pm grant "$APP" android.permission.POST_NOTIFICATIONS 2>/dev/null || true
+adb logcat -c
+timeout 300 adb shell am instrument -w -e class saneai.rain.WorkPill \
+  "$APP.test/androidx.test.runner.AndroidJUnitRunner" | tee "$OUT/pill-instrument.txt"
+grep -q "OK (1 test)" "$OUT/pill-instrument.txt" || status=1
+adb logcat -d -s RAIN-WORK:I | tee "$OUT/pill.txt"
+adb shell am force-stop "$APP"
+
 # Scheduled tasks run out of sight: notify, agent, nothing to say, a yes,
 # then the main chat still answers.
 echo "== Scheduled tasks"

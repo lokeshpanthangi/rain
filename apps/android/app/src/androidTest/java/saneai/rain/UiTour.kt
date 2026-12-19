@@ -794,8 +794,6 @@ class UiTour {
         step("parallel-runs") {
             send("Take your time and write it out slowly")
             waitFor("Slow start", substring = true, seconds = 30)
-            // The reply keeps RAIN running with its live pill while it's written.
-            check(saneai.rain.Work.replies.value > 0) { "No work counted while a reply is written" }
             // Open a new space while that reply is still being written.
             compose.onNodeWithContentDescription("Spaces").performClick()
             waitFor("New space")
