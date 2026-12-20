@@ -17,6 +17,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -119,7 +122,7 @@ fun UpdatesGroup(app: RainApp) {
     val offer by Updates.offer.collectAsState()
     val step by Updates.step.collectAsState()
     val scope = rememberCoroutineScope()
-    var auto by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(Updates.auto(app)) }
+    var auto by remember { mutableStateOf(Updates.auto(app)) }
     Group {
         GroupRow(
             if (offer != null) "Update to ${offer?.shown}" else "Check for updates",
