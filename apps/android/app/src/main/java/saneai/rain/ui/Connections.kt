@@ -24,28 +24,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
-import android.Manifest
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import saneai.rain.AppTools
-import saneai.rain.Briefs
-import saneai.rain.Phone
 import saneai.rain.RainApp
 import saneai.rain.SignIns
 import saneai.rain.WEB_ACCESS
-import uniffi.rain_core.AppKind
-import uniffi.rain_core.AppLink
-import uniffi.rain_core.CatalogAuth
-import uniffi.rain_core.CatalogEntry
 import uniffi.rain_core.ConnectionStatus
 import uniffi.rain_core.McpServer
-import uniffi.rain_core.connectionCatalog
 
 /** A row with words on the left and a switch on the right. */
 @Composable

@@ -34,14 +34,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.repeatOnLifecycle
@@ -50,9 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -436,25 +432,6 @@ fun ErrorLine(text: String?, modifier: Modifier = Modifier) {
         Text(text, style = MaterialTheme.typography.bodyMedium, color = Rain.danger, modifier = modifier.padding(vertical = 4.dp))
     }
 }
-
-/** A circle with a letter, for a brain or a connection without a logo. */
-@Composable
-fun InitialTile(text: String, size: Dp = 40.dp, shape: Shape = CircleShape) {
-    Box(
-        Modifier
-            .size(size)
-            .clip(shape)
-            .background(Rain.s3),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(text.take(1).uppercase(), color = Rain.ink, fontWeight = Heavy, fontSize = (size.value * 0.42f).sp)
-    }
-}
-
-/** Content colour for icons inside a block, matching the text. */
-@Composable
-fun Inked(color: Color = Rain.ink, content: @Composable () -> Unit) =
-    CompositionLocalProvider(LocalContentColor provides color, content = content)
 
 @Composable
 fun Gap(h: Dp) = Spacer(Modifier.height(h))

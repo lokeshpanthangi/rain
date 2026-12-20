@@ -10,7 +10,6 @@ publish.workspace = true
 rain-config = { workspace = true, optional = true }
 reqwest = { workspace = true, optional = true }
 futures-util = { workspace = true, optional = true }
-serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 tracing.workspace = true

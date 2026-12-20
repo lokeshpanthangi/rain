@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/*", "apps/server", "apps/cli", "apps/uniffi-bindgen"]
+members = ["crates/*", "apps/server", "apps/uniffi-bindgen"]
 default-members = ["apps/server"]
 
 [workspace.package]

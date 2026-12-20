@@ -43,12 +43,6 @@ import uniffi.rain_core.Routine
 
 private val intervals = listOf(15u to "15 min", 60u to "Hourly", 1440u to "Daily")
 
-private fun intervalText(minutes: UInt): String = when (minutes) {
-    60u -> "Every hour"
-    1440u -> "Every day"
-    else -> "Every $minutes min"
-}
-
 private object Quiet : ReplyListener {
     override fun onText(text: String): Boolean = true
 }

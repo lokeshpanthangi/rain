@@ -55,9 +55,15 @@ class RainApp : Application() {
         Jobs.channel(this)
         Work.channel(this)
         Updates.channel(this)
-        Updates.afterReplace(this)
-        Updates.schedule(this)
-        if (Updates.available) kotlin.concurrent.thread(name = "rain-update") { Updates.check(this) }
+        // Off the main thread, so RAIN opens as fast as before: a note after
+        // an update, the twice-a-day check, and one look at the site now.
+        if (Updates.available) {
+            kotlin.concurrent.thread(name = "rain-update") {
+                Updates.afterReplace(this)
+                Updates.schedule(this)
+                Updates.check(this)
+            }
+        }
         RoutineWorker.schedule(this)
         Rainmo.schedule(this)
         kotlin.concurrent.thread(name = "rain-jobs") { JobWorker.resume(this) }

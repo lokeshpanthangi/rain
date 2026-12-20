@@ -2094,18 +2094,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
 
 [[package]]
-name = "rain-agent"
-version = "0.1.0"
-
-[[package]]
-name = "rain-channels"
-version = "0.1.0"
-
-[[package]]
-name = "rain-cli"
-version = "0.1.0"
-
-[[package]]
 name = "rain-config"
 version = "0.1.0"
 dependencies = [
@@ -2113,10 +2101,6 @@ dependencies = [
  "serde",
  "thiserror",
 ]
-
-[[package]]
-name = "rain-connectors"
-version = "0.1.0"
 
 [[package]]
 name = "rain-core"
@@ -2144,7 +2128,6 @@ version = "0.1.0"
 dependencies = [
  "form_urlencoded",
  "rain-core",
- "rusqlite",
  "serde",
  "serde_json",
  "ureq",
@@ -2180,25 +2163,12 @@ dependencies = [
  "futures-util",
  "rain-config",
  "reqwest",
- "serde",
  "serde_json",
  "thiserror",
  "tokio",
  "tracing",
  "wiremock",
 ]
-
-[[package]]
-name = "rain-local-llm"
-version = "0.1.0"
-
-[[package]]
-name = "rain-memory"
-version = "0.1.0"
-
-[[package]]
-name = "rain-scheduler"
-version = "0.1.0"
 
 [[package]]
 name = "rain-server"
@@ -2225,10 +2195,6 @@ dependencies = [
  "tokio",
  "tracing",
 ]
-
-[[package]]
-name = "rain-tools"
-version = "0.1.0"
 
 [[package]]
 name = "rain-types"

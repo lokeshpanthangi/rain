@@ -67,17 +67,9 @@ rain/
     rain-store/              SQLite pool, migrations/, all data access
     rain-gateway/            Axum routes, templates/ (Askama), static/ (CSS, htmx)
     rain-llm/                Provider trait, Anthropic + OpenAI-compatible clients, router, cost meter   [stub]
-    rain-agent/              agent loop, prompt assembly, context compression                         [stub]
-    rain-tools/              Tool trait, built-in tools, MCP client, WASM sandbox                     [stub]
-    rain-memory/             MEMORY.md / USER.md / SOUL.md, search, skills store                      [stub]
-    rain-scheduler/          jobs, cron, script-first routines                                       [stub]
-    rain-channels/           Channel trait; WebSocket, Telegram, WhatsApp, email                     [stub]
-    rain-connectors/         Gmail and Google Calendar over OAuth                                    [stub]
     rain-core/               phone-side Rust core exposed through UniFFI                             [stub]
-    rain-local-llm/          llama.cpp backend for on-device models                                  [stub]
   apps/
     server/                  rain-server: the one server binary
-    cli/                     rain: admin commands and terminal chat                                  [stub]
     android/                 Kotlin + Jetpack Compose app                                            [later]
     ios/                     SwiftUI app                                                             [later]
   config/                    example config file
