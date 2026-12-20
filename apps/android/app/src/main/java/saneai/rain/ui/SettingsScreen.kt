@@ -425,6 +425,10 @@ fun SettingsContent(
                 }
             }
         }
+        if (saneai.rain.Updates.available) {
+            item { GroupLabel("Updates") }
+            item { UpdatesGroup(app) }
+        }
         item { GroupLabel("Privacy") }
         item {
             Group {

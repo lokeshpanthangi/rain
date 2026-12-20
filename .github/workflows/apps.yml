@@ -147,7 +147,14 @@ jobs:
             fi
             mkdir -p site/download
             cp "$RUNNER_TEMP/apk/rain-android.apk" site/download/rain-android.apk
-            git add site/download/rain-android.apk
+            # What the app reads to offer "Update available": the version that
+            # sits next to it, and the APK's checksum to check the download.
+            name=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' apps/android/app/build.gradle.kts | head -1)
+            sum=$(sha256sum site/download/rain-android.apk | cut -d' ' -f1)
+            size=$(stat -c %s site/download/rain-android.apk)
+            printf '{"version":"%s","code":%s,"apk":"/download/rain-android.apk","sha256":"%s","size":%s}\n' \
+              "$name" "$BUILD" "$sum" "$size" > site/download/version.json
+            git add site/download/rain-android.apk site/download/version.json
             if git diff --cached --quiet; then
               echo "The APK is unchanged."
               exit 0

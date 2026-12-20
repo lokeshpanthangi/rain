@@ -393,6 +393,7 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
             open == "tasks" -> screen = Screen.Tasks
             open == "bills" -> screen = Screen.Bills
             open == "trips" -> screen = Screen.Trips
+            open == "update" -> saneai.rain.Updates.later.value = false
             open == "ask" -> {
                 // A reply under way in the open chat keeps going in parallel.
                 chat.startNew()
@@ -560,6 +561,9 @@ private fun Home(app: RainApp, name: String, onName: (String) -> Unit) {
             onSettings = { settings = true },
             modifier = Modifier.onSizeChanged { topPx = it.height },
         )
+
+        // A newer RAIN on saneai.in: Update available, with Install.
+        saneai.rain.ui.UpdateBanner(app, Modifier.align(Alignment.TopCenter).padding(top = top + 6.dp))
 
         Column(
             Modifier

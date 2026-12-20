@@ -54,6 +54,10 @@ class RainApp : Application() {
         )
         Jobs.channel(this)
         Work.channel(this)
+        Updates.channel(this)
+        Updates.afterReplace(this)
+        Updates.schedule(this)
+        if (Updates.available) kotlin.concurrent.thread(name = "rain-update") { Updates.check(this) }
         RoutineWorker.schedule(this)
         Rainmo.schedule(this)
         kotlin.concurrent.thread(name = "rain-jobs") { JobWorker.resume(this) }

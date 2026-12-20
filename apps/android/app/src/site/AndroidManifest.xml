@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The "site" build is the download on saneai.in, and updates itself from there:
+     it hands each new version to Android's installer, which the person allows
+     once. From Android 12, later updates of the app RAIN installed itself can
+     go in without a tap. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+
+</manifest>

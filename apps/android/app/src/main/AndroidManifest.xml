@@ -177,6 +177,11 @@
             android:exported="false"
             android:foregroundServiceType="dataSync|mediaPlayback" />
 
+        <!-- Android's installer reports how an update went. -->
+        <receiver
+            android:name=".UpdateResult"
+            android:exported="false" />
+
         <!-- Pause on the pill. -->
         <receiver
             android:name=".WorkPause"

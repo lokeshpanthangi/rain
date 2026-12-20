@@ -55,6 +55,16 @@ grep -q "OK (1 test)" "$OUT/pill-instrument.txt" || status=1
 adb logcat -d -s RAIN-WORK:I | tee "$OUT/pill.txt"
 adb shell am force-stop "$APP"
 
+# A newer RAIN on the site shows "Update available" with Install.
+echo "== Update offer"
+adb shell pm clear "$APP" >/dev/null
+adb logcat -c
+timeout 300 adb shell am instrument -w -e class saneai.rain.UpdateOffer \
+  "$APP.test/androidx.test.runner.AndroidJUnitRunner" | tee "$OUT/update-instrument.txt"
+grep -q "OK (1 test)" "$OUT/update-instrument.txt" || status=1
+adb logcat -d -s RAIN-UPDATE:I | tee "$OUT/update.txt"
+adb shell am force-stop "$APP"
+
 # Scheduled tasks run out of sight: notify, agent, nothing to say, a yes,
 # then the main chat still answers.
 echo "== Scheduled tasks"

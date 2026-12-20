@@ -25,9 +25,12 @@ cp -R "$here/static/"* "$out/static/"
 if [ -f "$here/download/rain-android.apk" ]; then
   mkdir -p "$out/download"
   cp "$here/download/rain-android.apk" "$out/download/"
+  # The app checks this to offer an update; never kept in a cache.
+  if [ -f "$here/download/version.json" ]; then cp "$here/download/version.json" "$out/download/"; fi
 else
   echo "Note: site/download/rain-android.apk is missing, so the download link will 404." >&2
 fi
+cp "$here/_headers" "$out/_headers"
 cp "$app/app.css" "$app/app.js" "$app/water.js" "$app/favicon.svg" "$out/static/"
 cp "$app/fonts/"* "$out/static/fonts/"
 cp "$app/vendor/three-0.187.0/three.module.js" \

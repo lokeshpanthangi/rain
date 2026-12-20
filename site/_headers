@@ -1,0 +1,4 @@
+# Cloudflare Pages headers. The app reads version.json to offer updates, so
+# it is never served from a cache.
+/download/version.json
+  Cache-Control: no-cache
