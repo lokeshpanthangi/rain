@@ -3591,6 +3591,7 @@ impl RainCore {
             kit.made_dir.clone_from(&self.made_dir);
         }
         if let Some(dir) = self.skills_dir() {
+            skills::defaults::seed(&dir);
             let on: Vec<Skill> = skills::list(&dir)
                 .into_iter()
                 .filter(|s| s.enabled)
@@ -4779,7 +4780,10 @@ impl RainCore {
     /// Every skill, by name.
     pub fn list_skills(&self) -> Vec<Skill> {
         self.skills_dir()
-            .map(|d| skills::list(&d))
+            .map(|d| {
+                skills::defaults::seed(&d);
+                skills::list(&d)
+            })
             .unwrap_or_default()
     }
 

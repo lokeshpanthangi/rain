@@ -2608,6 +2608,13 @@ fn a_space_keeps_its_colour() {
 #[test]
 fn skills_are_listed_loaded_and_their_code_runs_in_the_phones_box() {
     let (core, _dir) = core();
+    // RAIN's own skills come first; this test starts without them, and
+    // once deleted they stay gone.
+    assert!(core.list_skills().iter().any(|s| s.name == "Plan my day"));
+    for s in core.list_skills() {
+        core.delete_skill(s.id).expect("delete");
+    }
+    assert!(core.list_skills().is_empty());
     let skill = core
         .save_skill(
             None,

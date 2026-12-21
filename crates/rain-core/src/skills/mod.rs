@@ -15,6 +15,8 @@ use serde_json::{Value, json};
 
 use crate::assist;
 
+pub(crate) mod defaults;
+
 pub(crate) const USE: &str = "use_skill";
 pub(crate) const READ_FILE: &str = "read_skill_file";
 pub(crate) const RUN: &str = "run_skill_code";
