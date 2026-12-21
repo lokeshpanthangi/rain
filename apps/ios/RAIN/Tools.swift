@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import UIKit
 
 /// What the screens show while RAIN uses tools: the action waiting for a
 /// yes or no, and what RAIN is doing now.
@@ -108,6 +109,18 @@ final class AppTools: ToolHost, @unchecked Sendable {
     func jobChanged(id: String) {}
 
     func chatChanged(conversationId: String) {}
+
+    func appSettings() -> [AppSetting] { [] }
+
+    func setAppSetting(key: String, value: String) -> String? {
+        "This setting isn't on iPhone yet."
+    }
+
+    func openLink(url: String) -> Bool {
+        guard url.hasPrefix("https://"), let link = URL(string: url) else { return false }
+        DispatchQueue.main.async { UIApplication.shared.open(link) }
+        return true
+    }
 
     func onActivity(text: String) {
         guard !background else { return }
