@@ -111,8 +111,11 @@ fun ConnectionsCard(app: RainApp, startAdding: Boolean = false) {
     var error by remember { mutableStateOf<String?>(null) }
     val signIn by SignIns.result.collectAsState()
 
+    var watching by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
+
     suspend fun reload() {
         io { app.core.mcpServers() }.onSuccess { servers = it }.onFailure { error = it.friendly() }
+        io { servers.associate { it.id to app.core.connectionReadsOnItsOwn(it.id) } }.onSuccess { watching = it }
     }
 
     LaunchedEffect(signIn) { reload() }
@@ -145,6 +148,9 @@ fun ConnectionsCard(app: RainApp, startAdding: Boolean = false) {
                 }
                 SwitchRow("Ask before actions", server.askFirst) { ask ->
                     act(server.id) { app.core.setMcpServer(server.id, server.enabled, ask) }
+                }
+                SwitchRow("Mira reads it on her own", watching[server.id] ?: true) { on ->
+                    act(server.id) { app.core.setConnectionReadsOnItsOwn(server.id, on) }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (busy == server.id) {

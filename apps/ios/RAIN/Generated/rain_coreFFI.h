@@ -831,6 +831,16 @@ void uniffi_rain_core_fn_method_raincore_unlink_app(uint64_t ptr, RustBuffer kin
 RustBuffer uniffi_rain_core_fn_method_raincore_sign_in_code(uint64_t ptr, uint64_t tools, RustBuffer site, int64_t since, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_CONNECTION_READS_ON_ITS_OWN
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_CONNECTION_READS_ON_ITS_OWN
+int8_t uniffi_rain_core_fn_method_raincore_connection_reads_on_its_own(uint64_t ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SET_CONNECTION_READS_ON_ITS_OWN
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_SET_CONNECTION_READS_ON_ITS_OWN
+void uniffi_rain_core_fn_method_raincore_set_connection_reads_on_its_own(uint64_t ptr, RustBuffer id, int8_t on, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_DUES
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_RAINCORE_DUES
 RustBuffer uniffi_rain_core_fn_method_raincore_dues(uint64_t ptr, uint64_t tools, RustCallStatus *_Nonnull out_status
@@ -2044,6 +2054,18 @@ uint16_t uniffi_rain_core_checksum_method_raincore_unlink_app(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SIGN_IN_CODE
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SIGN_IN_CODE
 uint16_t uniffi_rain_core_checksum_method_raincore_sign_in_code(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_CONNECTION_READS_ON_ITS_OWN
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_CONNECTION_READS_ON_ITS_OWN
+uint16_t uniffi_rain_core_checksum_method_raincore_connection_reads_on_its_own(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SET_CONNECTION_READS_ON_ITS_OWN
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_RAINCORE_SET_CONNECTION_READS_ON_ITS_OWN
+uint16_t uniffi_rain_core_checksum_method_raincore_set_connection_reads_on_its_own(void
     
 );
 #endif

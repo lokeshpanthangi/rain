@@ -1087,6 +1087,10 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_sign_in_code(
     ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_connection_reads_on_its_own(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_set_connection_reads_on_its_own(
+    ): Int
     external fun uniffi_rain_core_checksum_method_raincore_dues(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_set_due_alerts(
@@ -1401,6 +1405,10 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_rain_core_fn_method_raincore_sign_in_code(`ptr`: Long,`tools`: Long,`site`: RustBuffer.ByValue,`since`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_connection_reads_on_its_own(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Byte
+    external fun uniffi_rain_core_fn_method_raincore_set_connection_reads_on_its_own(`ptr`: Long,`id`: RustBuffer.ByValue,`on`: Byte,uniffi_out_err: Pointer, 
+    ): Unit
     external fun uniffi_rain_core_fn_method_raincore_dues(`ptr`: Long,`tools`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_set_due_alerts(`ptr`: Long,`tools`: Long,`on`: Byte,uniffi_out_err: Pointer, 
@@ -1946,6 +1954,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_sign_in_code() and 0xFFFF) != 14769) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_connection_reads_on_its_own() and 0xFFFF) != 47967) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_set_connection_reads_on_its_own() and 0xFFFF) != 62406) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_dues() and 0xFFFF) != 5538) {
@@ -3387,6 +3401,16 @@ public interface RainCoreInterface {
      * about money. Nothing here is stored.
      */
     fun `signInCode`(`tools`: ToolHost, `site`: kotlin.String, `since`: kotlin.Long): SignInCode?
+    
+    /**
+     * True when Mira reads this connection on her own, on the heartbeat.
+     */
+    fun `connectionReadsOnItsOwn`(`id`: kotlin.String): kotlin.Boolean
+    
+    /**
+     * Let Mira read this connection on her own, or pause that.
+     */
+    fun `setConnectionReadsOnItsOwn`(`id`: kotlin.String, `on`: kotlin.Boolean)
     
     /**
      * Bills, renewals and dues coming up, soonest first, from texts, mail
@@ -5000,6 +5024,41 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
     }
     )
     }
+    
+
+    
+    /**
+     * True when Mira reads this connection on her own, on the heartbeat.
+     */override fun `connectionReadsOnItsOwn`(`id`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_connection_reads_on_its_own(
+        it,
+        
+        FfiConverterString.lower(`id`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Let Mira read this connection on her own, or pause that.
+     */
+    @Throws(RainException::class)override fun `setConnectionReadsOnItsOwn`(`id`: kotlin.String, `on`: kotlin.Boolean)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_set_connection_reads_on_its_own(
+        it,
+        
+        FfiConverterString.lower(`id`),
+        FfiConverterBoolean.lower(`on`),_status)
+}
+    }
+    
     
 
     

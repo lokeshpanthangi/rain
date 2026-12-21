@@ -19,12 +19,14 @@ pub(crate) fn tool() -> Tool {
          RAIN connects it and opens the service's own sign-in page when it needs one.\n\
          - sign_in: `name`; opens its sign-in page again.\n\
          - remove: `name`, only when they ask.\n\
+         - pause / resume: `name`; stops or starts you reading it on your own every so often \
+         (new connections are read on their own by default).\n\
          Add or sign in only when they ask. They sign in themselves on the page; never ask for a \
          password. A service that needs a token: they paste it in Connections, never in chat.",
         json!({
             "type": "object",
             "properties": {
-                "action": { "type": "string", "enum": ["list", "add", "sign_in", "remove"] },
+                "action": { "type": "string", "enum": ["list", "add", "sign_in", "remove", "pause", "resume"] },
                 "name": { "type": "string" },
                 "url": { "type": "string" }
             },
@@ -128,8 +130,14 @@ impl RainCore {
                 };
                 self.connection_remove(&name, host)
             }
+            "pause" | "resume" => {
+                let Some(name) = name else {
+                    return result(id, format!("{act} needs `name`."), true);
+                };
+                self.connection_watch(&name, act == "resume")
+            }
             other => Err(format!(
-                "\"{other}\" isn't an action: list, add, sign_in or remove."
+                "\"{other}\" isn't an action: list, add, sign_in, remove, pause or resume."
             )),
         };
         match out {
@@ -159,6 +167,14 @@ impl RainCore {
                 if s.enabled { "" } else { ", turned off" },
                 s.tools.len()
             ));
+            if self
+                .setting(format!("{}{}", crate::nudge::WATCH_OFF, s.id))
+                .ok()
+                .flatten()
+                .is_some()
+            {
+                lines.push("  (paused: you don't read it on your own)".into());
+            }
         }
         if lines.len() == 1 {
             lines.push("- nothing yet".into());
@@ -327,6 +343,52 @@ impl RainCore {
             .map_err(|e| e.to_string())?;
         host.save_secret(crate::server_secret(&s.id), None);
         Ok(format!("{} is removed, with its sign-in.", s.name))
+    }
+}
+
+impl RainCore {
+    fn connection_watch(&self, name: &str, on: bool) -> Result<String, String> {
+        let servers = self.mcp_servers().unwrap_or_default();
+        let Some(s) = servers.iter().find(|s| same(&s.name, name)) else {
+            return Err(format!("There's no connection called {name}."));
+        };
+        self.set_connection_reads_on_its_own(s.id.clone(), on)
+            .map_err(|e| e.to_string())?;
+        Ok(if on {
+            format!("You'll read {} on your own again, every so often.", s.name)
+        } else {
+            format!(
+                "{} is paused: you won't read it on your own until they say.",
+                s.name
+            )
+        })
+    }
+}
+
+#[uniffi::export]
+impl RainCore {
+    /// True when Mira reads this connection on her own, on the heartbeat.
+    pub fn connection_reads_on_its_own(&self, id: String) -> bool {
+        self.setting(format!("{}{id}", crate::nudge::WATCH_OFF))
+            .ok()
+            .flatten()
+            .is_none()
+    }
+
+    /// Let Mira read this connection on her own, or pause that.
+    pub fn set_connection_reads_on_its_own(
+        &self,
+        id: String,
+        on: bool,
+    ) -> Result<(), crate::RainError> {
+        let key = format!("{}{id}", crate::nudge::WATCH_OFF);
+        if on {
+            self.db()
+                .execute("DELETE FROM setting WHERE key = ?1", rusqlite::params![key])?;
+            Ok(())
+        } else {
+            self.set_setting(key, "1".into())
+        }
     }
 }
 

@@ -1276,6 +1276,16 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
     func signInCode(tools: ToolHost, site: String, since: Int64)  -> SignInCode?
     
     /**
+     * True when Mira reads this connection on her own, on the heartbeat.
+     */
+    func connectionReadsOnItsOwn(id: String)  -> Bool
+    
+    /**
+     * Let Mira read this connection on her own, or pause that.
+     */
+    func setConnectionReadsOnItsOwn(id: String, on: Bool) throws 
+    
+    /**
      * Bills, renewals and dues coming up, soonest first, from texts, mail
      * read so far and payments that repeat. Reads new texts (cheap); call
      * [`RainCore::refresh_brief`] to bring in new mail.
@@ -2517,6 +2527,32 @@ open func signInCode(tools: ToolHost, site: String, since: Int64) -> SignInCode?
         FfiConverterInt64.lower(since),uniffiCallStatus
     )
 })
+}
+    
+    /**
+     * True when Mira reads this connection on her own, on the heartbeat.
+     */
+open func connectionReadsOnItsOwn(id: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_connection_reads_on_its_own(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Let Mira read this connection on her own, or pause that.
+     */
+open func setConnectionReadsOnItsOwn(id: String, on: Bool)throws   {try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_set_connection_reads_on_its_own(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),
+        FfiConverterBool.lower(on),uniffiCallStatus
+    )
+}
 }
     
     /**
@@ -11769,6 +11805,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_sign_in_code() != 14769) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_connection_reads_on_its_own() != 47967) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_set_connection_reads_on_its_own() != 62406) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_dues() != 5538) {
