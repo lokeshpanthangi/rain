@@ -5492,7 +5492,7 @@ fn short_label(text: &str, max: usize) -> String {
 /// moves on by its interval until it's done or past its end. One that
 /// rings hourly or so skips the person's quiet hours (`quiet`, local
 /// minutes from and to) after its first go: nobody wants "drink water"
-/// at 3 AM.
+/// at 3 AM. The time of day the person set never moves.
 fn upcoming_reminders(
     db: &Connection,
     at: i64,
@@ -5528,7 +5528,14 @@ fn upcoming_reminders(
             let step = i64::from(every) * 60;
             let local = |t: i64| (t + i64::from(offset_minutes) * 60).rem_euclid(86_400) / 60;
             let mut left = 1440 / every + 1;
-            while next > due_at && nudge::is_quiet(local(next), from, to) && left > 0 {
+            // The time of day they named always rings, quiet hours or not:
+            // "every 3 hours from 6 AM" rings at 6, and skips 12 AM and 3 AM.
+            let named = local(due_at);
+            while next > due_at
+                && local(next) != named
+                && nudge::is_quiet(local(next), from, to)
+                && left > 0
+            {
                 next += step;
                 left -= 1;
             }
@@ -5958,6 +5965,31 @@ fn fts_query(text: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_time_they_set_rings_even_in_quiet_hours() {
+        let dir = std::env::temp_dir().join(format!("rain-quiet-set-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("dir");
+        let core =
+            RainCore::open(dir.join("rain.db").to_string_lossy().into_owned()).expect("open");
+        let r = core
+            .add_repeating("Alarm".into(), now() + 600, Some(180), None)
+            .expect("add");
+        let day = 1_800_000_000 - 1_800_000_000 % 86_400;
+        let db = core.db();
+        // Every 3 hours from 6 AM; quiet from 22:30 to 9:00.
+        db.execute(
+            "UPDATE reminder SET due_at = ?1 WHERE id = ?2",
+            params![day + 6 * 3600, r.id],
+        )
+        .expect("move");
+        let quiet = Some((22 * 60 + 30, 9 * 60));
+        // After 9 PM: midnight and 3 AM are skipped, and 6 AM rings at 6.
+        let list = upcoming_reminders(&db, day + 21 * 3600 + 60, quiet, 0).expect("list");
+        assert_eq!(list[0].due_at, day + 86_400 + 6 * 3600);
+        drop(db);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn an_hourly_reminder_holds_through_quiet_hours() {
