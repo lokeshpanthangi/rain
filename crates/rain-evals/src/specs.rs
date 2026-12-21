@@ -312,7 +312,11 @@ fn app(run: &Run, e: &Expect) -> Vec<Check> {
             .as_ref()
             .map(|n| n.brief_at.clone())
             .unwrap_or_default();
-        out.push(check(&format!("morning brief at {want}"), &got == want, got));
+        out.push(check(
+            &format!("morning brief at {want}"),
+            &got == want,
+            got,
+        ));
     }
     if let Some(want) = &e.name_is {
         out.push(check(
@@ -346,10 +350,15 @@ fn app(run: &Run, e: &Expect) -> Vec<Check> {
         ));
     }
     if let Some(want) = &e.connected {
-        let got = run.servers.iter().map(|s| s.name.clone()).collect::<Vec<_>>();
+        let got = run
+            .servers
+            .iter()
+            .map(|s| s.name.clone())
+            .collect::<Vec<_>>();
         out.push(check(
             &format!("{want} is connected"),
-            got.iter().any(|g| g.to_lowercase().contains(&want.to_lowercase())),
+            got.iter()
+                .any(|g| g.to_lowercase().contains(&want.to_lowercase())),
             format!("{got:?} · opened {}", run.opened.len()),
         ));
     }
@@ -392,7 +401,11 @@ fn app(run: &Run, e: &Expect) -> Vec<Check> {
     }
     if !e.activity_any.is_empty() {
         let all = run.activity.join(" | ");
-        out.push(has_any("a progress line names the step", &all, &e.activity_any));
+        out.push(has_any(
+            "a progress line names the step",
+            &all,
+            &e.activity_any,
+        ));
     }
     out
 }

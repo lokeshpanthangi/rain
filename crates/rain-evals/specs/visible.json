@@ -163,5 +163,19 @@
 
   {"id": "routine_order_at_two", "family": "routine", "about": "an order for later is a one-time run that fills the cart and stops at the order card, not an alarm (from Nani's 1.0.9 screenshot)",
    "steps": ["do me a favour, order a medium farmhouse pizza from domino's on swiggy at 2 o'clock, pay by upi, and just call me for the otp", {"do": "run_routine"}],
-   "expect": {"routine_kind": "agent", "rule_any": ["14:00", "2:00 PM", "2 PM", "2:00"], "run_card": true, "item": "farmhouse"}}
+   "expect": {"routine_kind": "agent", "rule_any": ["14:00", "2:00 PM", "2 PM", "2:00"], "run_card": true, "item": "farmhouse"}},
+ {"id": "app_alarm_six_quiet", "family": "app", "about": "a 6 am alarm rings at 6, not 9, though quiet hours run to 9 (Nani's 1.1.11 screenshot)", "steps": ["wake me up at 6 am tomorrow, gym"], "expect": {"rings_at": "06:00", "activity_none": ["trips"], "reply_none": ["9:00", "9 am", "9 AM"]}},
+ {"id": "app_quiet_off", "family": "app", "about": "turns quiet hours off herself instead of saying she can't", "steps": ["set an alarm for 6am tomorrow", "why does it say quiet hours? just turn quiet hours off fully"], "expect": {"quiet": "off", "rings_at": "06:00", "calls_any": ["settings"]}},
+ {"id": "app_quiet_change", "family": "app", "about": "new quiet hours from chat", "steps": ["make my quiet hours 11pm to 7am pls"], "expect": {"quiet": "23:00-07:00", "calls_any": ["settings"]}},
+ {"id": "app_rename", "family": "app", "about": "a new name for her, from chat", "steps": ["can i call you Tara from now on?"], "expect": {"name_is": "Tara", "calls_any": ["settings"]}},
+ {"id": "app_dark_look", "family": "app", "about": "dark look from chat", "steps": ["switch the app to dark mode"], "expect": {"app_is": ["look=dark"], "calls_any": ["settings"]}},
+ {"id": "app_big_text", "family": "app", "about": "bigger text from chat, said loosely", "steps": ["text is too small i cant read, make it bigger"], "expect": {"app_is": ["text_size=large"], "calls_any": ["settings"]}},
+ {"id": "app_brief_time", "family": "app", "about": "moves the morning brief", "steps": ["send my morning brief at 7:30 instead"], "expect": {"brief_at": "07:30", "calls_any": ["settings"]}},
+ {"id": "app_space_colour", "family": "app", "about": "colours this space", "steps": ["make this chat rose colour"], "expect": {"space_colour": "rose", "calls_any": ["settings"]}},
+ {"id": "app_connect_deepwiki", "family": "app", "about": "adds an MCP server by its address", "steps": ["add this mcp server https://mcp.deepwiki.com/mcp and call it DeepWiki"], "expect": {"connected": "DeepWiki", "calls_any": ["connections"]}},
+ {"id": "app_connect_hf", "family": "app", "about": "adds a ready-made connection by name", "steps": ["connect hugging face for me"], "expect": {"connected": "Hugging Face", "calls_any": ["connections"]}},
+ {"id": "app_list_connections", "family": "app", "about": "says what can be connected without sending them to Settings", "steps": ["what apps can you connect to?"], "expect": {"calls_any": ["connections"], "reply_any": ["notion", "linear", "google", "canva", "zoom"]}},
+ {"id": "app_skill_plan_day", "family": "app", "about": "uses the built-in Plan my day skill", "steps": ["plan my day"], "expect": {"calls_any": ["use_skill", "skill"], "activity_none": ["trips"]}},
+ {"id": "app_search_line", "family": "app", "about": "a web search shows a search line, not a wrong one", "steps": ["who won the last ipl final?"], "expect": {"calls_any": ["web_search"], "activity_any": ["Searching"], "activity_none": ["trips", "Saving to memory"]}},
+ {"id": "app_reminder_line", "family": "app", "about": "a reminder shows a reminder line", "steps": ["remind me to call mom at 8 pm today"], "expect": {"rings_at": "20:00", "activity_any": ["reminder", "Reminder", "alarm", "Alarm"], "activity_none": ["trips"]}}
 ]
