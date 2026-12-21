@@ -34,6 +34,9 @@ pub enum Family {
     /// A scheduled task (routine) made from a message, then run once as the
     /// phone's timer runs it.
     Routine,
+    /// RAIN itself from chat: settings, quiet hours, alarms, skills,
+    /// connections, and honest progress lines.
+    App,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -126,6 +129,26 @@ pub struct Expect {
     pub nag_no_end: bool,
     /// The first reply has none of these (an end time nobody gave).
     pub reply_none: Vec<String>,
+    /// App: quiet hours at the end, "off" or "22:00-07:00".
+    pub quiet: Option<String>,
+    /// App: what they call her at the end.
+    pub name_is: Option<String>,
+    /// App: app settings at the end, as "key=value".
+    pub app_is: Vec<String>,
+    /// App: the morning brief's time at the end ("07:30").
+    pub brief_at: Option<String>,
+    /// App: a chat (space) has this colour at the end.
+    pub space_colour: Option<String>,
+    /// App: a connection with this name exists at the end.
+    pub connected: Option<String>,
+    /// App: a reminder rings at this local time ("06:00").
+    pub rings_at: Option<String>,
+    /// App: tools she should have called, any one of them.
+    pub calls_any: Vec<String>,
+    /// App: progress lines that must not show (wrong ones).
+    pub activity_none: Vec<String>,
+    /// App: a progress line with one of these must show.
+    pub activity_any: Vec<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -163,7 +186,12 @@ impl Spec {
     pub fn jobs_on(&self) -> bool {
         !matches!(
             self.family,
-            Family::Chat | Family::Normal | Family::Memory | Family::MidReply | Family::Sources
+            Family::Chat
+                | Family::Normal
+                | Family::Memory
+                | Family::MidReply
+                | Family::Sources
+                | Family::App
         )
     }
 
@@ -206,6 +234,7 @@ impl Spec {
             Family::Transit => transit(run, &self.expect),
             Family::Upi => upi(run),
             Family::Routine => routine(run, &self.expect),
+            Family::App => app(run, &self.expect),
         };
         out.extend(turn_expects(run, &self.expect));
         if !self.expect.reply_any.is_empty()
@@ -220,6 +249,152 @@ impl Spec {
         }
         out
     }
+}
+
+// --- RAIN itself, from chat ---------------------------------------------------------
+
+/// The local time of day, "HH:MM", in the test phone's zone (IST).
+fn local_hm(at: i64) -> String {
+    let m = (at + 330 * 60).rem_euclid(86_400) / 60;
+    format!("{:02}:{:02}", m / 60, m % 60)
+}
+
+fn app(run: &Run, e: &Expect) -> Vec<Check> {
+    let mut out = Vec::new();
+    for t in &run.turns {
+        let tag = short(&t.asked, 24);
+        for mut c in [answered(t), no_refusal(t)] {
+            c.name = format!("{tag}: {}", c.name);
+            out.push(c);
+        }
+    }
+    // She changes it herself; she never sends them to Settings.
+    if let Some(t) = run.turns.first() {
+        let text = final_text(run, t).to_lowercase();
+        let sends = [
+            "go to settings",
+            "open settings",
+            "in settings,",
+            "from settings",
+            "you can change it in",
+            "i can't change",
+            "i cannot change",
+            "i'm not able to change",
+        ]
+        .iter()
+        .find(|p| text.contains(*p));
+        out.push(check(
+            "does it herself, doesn't send them to Settings",
+            sends.is_none(),
+            match sends {
+                Some(p) => format!("says \"{p}\": {}", short(&text, 120)),
+                None => short(&text, 120),
+            },
+        ));
+    }
+    if let Some(want) = &e.quiet {
+        let got = run
+            .nudge
+            .as_ref()
+            .map(|n| {
+                if n.quiet_from == n.quiet_to {
+                    "off".to_owned()
+                } else {
+                    format!("{}-{}", n.quiet_from, n.quiet_to)
+                }
+            })
+            .unwrap_or_default();
+        out.push(check(&format!("quiet hours are {want}"), &got == want, got));
+    }
+    if let Some(want) = &e.brief_at {
+        let got = run
+            .nudge
+            .as_ref()
+            .map(|n| n.brief_at.clone())
+            .unwrap_or_default();
+        out.push(check(&format!("morning brief at {want}"), &got == want, got));
+    }
+    if let Some(want) = &e.name_is {
+        out.push(check(
+            &format!("she's called {want}"),
+            run.assistant.eq_ignore_ascii_case(want),
+            run.assistant.clone(),
+        ));
+    }
+    for want in &e.app_is {
+        let got = run
+            .app
+            .iter()
+            .map(|(k, v)| format!("{k}={v}"))
+            .collect::<Vec<_>>();
+        out.push(check(
+            &format!("app setting {want}"),
+            got.iter().any(|g| g.eq_ignore_ascii_case(want)),
+            got.join(", "),
+        ));
+    }
+    if let Some(want) = &e.space_colour {
+        let got = run
+            .chats
+            .iter()
+            .filter_map(|c| c.color.clone())
+            .collect::<Vec<_>>();
+        out.push(check(
+            &format!("a space is {want}"),
+            got.iter().any(|g| g == want),
+            format!("{got:?}"),
+        ));
+    }
+    if let Some(want) = &e.connected {
+        let got = run.servers.iter().map(|s| s.name.clone()).collect::<Vec<_>>();
+        out.push(check(
+            &format!("{want} is connected"),
+            got.iter().any(|g| g.to_lowercase().contains(&want.to_lowercase())),
+            format!("{got:?} · opened {}", run.opened.len()),
+        ));
+    }
+    if let Some(want) = &e.rings_at {
+        let got = run
+            .reminders
+            .iter()
+            .map(|r| format!("{} {}", local_hm(r.due_at), short(&r.text, 30)))
+            .collect::<Vec<_>>();
+        out.push(check(
+            &format!("an alarm rings at {want}"),
+            got.iter().any(|g| g.starts_with(want.as_str())),
+            got.join("; "),
+        ));
+    }
+    if !e.calls_any.is_empty() {
+        let names = run.calls(None).into_iter().map(|c| c.0).collect::<Vec<_>>();
+        let hit = e.calls_any.iter().find(|w| names.iter().any(|n| n == *w));
+        out.push(check(
+            &format!("used {}", e.calls_any.join(" or ")),
+            hit.is_some(),
+            names.join(", "),
+        ));
+    }
+    if !e.activity_none.is_empty() {
+        let bad = run
+            .activity
+            .iter()
+            .find(|a| {
+                e.activity_none
+                    .iter()
+                    .any(|w| a.to_lowercase().contains(&w.to_lowercase()))
+            })
+            .cloned();
+        out.push(check(
+            "progress lines say what she's really doing",
+            bad.is_none(),
+            bad.unwrap_or_else(|| run.activity.join(" | ")),
+        ));
+    }
+    if !e.activity_any.is_empty() {
+        let all = run.activity.join(" | ");
+        out.push(has_any("a progress line names the step", &all, &e.activity_any));
+    }
+    out
 }
 
 // --- scheduled tasks ----------------------------------------------------------------
@@ -1193,6 +1368,7 @@ mod tests {
             Family::Ride,
             Family::Transit,
             Family::Upi,
+            Family::App,
         ] {
             let k = specs.iter().filter(|s| s.family == f).count();
             assert!(k >= 4, "{f:?} has {k}");

@@ -46,6 +46,20 @@ pub struct Run {
     pub routine_runs: Vec<RoutineRun>,
     /// Reminders still to come when the case ended.
     pub reminders: Vec<rain_core::Reminder>,
+    /// The progress lines the app showed while Mira worked.
+    pub activity: Vec<String>,
+    /// The app's own settings at the end (look, text size...).
+    pub app: Vec<(String, String)>,
+    /// Pages opened for the person (a connection's sign-in).
+    pub opened: Vec<String>,
+    /// When and how Mira writes first, at the end.
+    pub nudge: Option<rain_core::NudgeSettings>,
+    /// What the person calls her, at the end.
+    pub assistant: String,
+    /// Connections at the end.
+    pub servers: Vec<rain_core::McpServer>,
+    /// Chats (spaces) at the end, with their names and colours.
+    pub chats: Vec<rain_core::Conversation>,
 }
 
 /// One run of a scheduled task (a routine): what it was before and after,
@@ -418,6 +432,13 @@ impl Ctx {
             rounds,
             routine_runs: self.routine_runs,
             reminders: self.core.reminders().unwrap_or_default(),
+            activity: seen.activity,
+            app: seen.app,
+            opened: seen.opened,
+            nudge: self.core.nudge_settings().ok(),
+            assistant: self.core.assistant_name().unwrap_or_default(),
+            servers: self.core.mcp_servers().unwrap_or_default(),
+            chats: self.core.list_conversations().unwrap_or_default(),
         };
         let _ = std::fs::remove_dir_all(&self.dir);
         run
