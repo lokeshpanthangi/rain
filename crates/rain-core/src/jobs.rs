@@ -338,6 +338,9 @@ impl ToolHost for JobHost<'_> {
     fn set_app_setting(&self, _key: String, _value: String) -> Option<String> {
         Some("A background job doesn't change settings.".into())
     }
+    fn open_link(&self, _url: String) -> bool {
+        false
+    }
 }
 
 struct Quiet(Arc<AtomicBool>);

@@ -774,6 +774,9 @@ internal interface UniffiCallbackInterfaceToolHostMethod17 : com.sun.jna.Callbac
 internal interface UniffiCallbackInterfaceToolHostMethod18 : com.sun.jna.Callback {
     fun callback(`uniffiHandle`: Long,`key`: RustBuffer.ByValue,`value`: RustBuffer.ByValue,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,)
 }
+internal interface UniffiCallbackInterfaceToolHostMethod19 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`url`: RustBuffer.ByValue,`uniffiOutReturn`: ByteByReference,uniffiCallStatus: UniffiRustCallStatus,)
+}
 @Structure.FieldOrder("uniffiFree", "uniffiClone", "isAvailable", "generate")
 internal open class UniffiVTableCallbackInterfaceLocalModel(
     @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
@@ -815,7 +818,7 @@ internal open class UniffiVTableCallbackInterfaceReplyListener(
     }
 
 }
-@Structure.FieldOrder("uniffiFree", "uniffiClone", "secret", "saveSecret", "approve", "onActivity", "remindersChanged", "setAlarm", "canReadTexts", "textMessages", "hasBrowser", "location", "routeReady", "browser", "runCode", "canRunJobs", "startJob", "jobChanged", "chatChanged", "appSettings", "setAppSetting")
+@Structure.FieldOrder("uniffiFree", "uniffiClone", "secret", "saveSecret", "approve", "onActivity", "remindersChanged", "setAlarm", "canReadTexts", "textMessages", "hasBrowser", "location", "routeReady", "browser", "runCode", "canRunJobs", "startJob", "jobChanged", "chatChanged", "appSettings", "setAppSetting", "openLink")
 internal open class UniffiVTableCallbackInterfaceToolHost(
     @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
     @JvmField internal var `uniffiClone`: UniffiCallbackInterfaceClone? = null,
@@ -838,6 +841,7 @@ internal open class UniffiVTableCallbackInterfaceToolHost(
     @JvmField internal var `chatChanged`: UniffiCallbackInterfaceToolHostMethod16? = null,
     @JvmField internal var `appSettings`: UniffiCallbackInterfaceToolHostMethod17? = null,
     @JvmField internal var `setAppSetting`: UniffiCallbackInterfaceToolHostMethod18? = null,
+    @JvmField internal var `openLink`: UniffiCallbackInterfaceToolHostMethod19? = null,
 ) : Structure() {
     class UniffiByValue(
         `uniffiFree`: UniffiCallbackInterfaceFree? = null,
@@ -861,7 +865,8 @@ internal open class UniffiVTableCallbackInterfaceToolHost(
         `chatChanged`: UniffiCallbackInterfaceToolHostMethod16? = null,
         `appSettings`: UniffiCallbackInterfaceToolHostMethod17? = null,
         `setAppSetting`: UniffiCallbackInterfaceToolHostMethod18? = null,
-    ): UniffiVTableCallbackInterfaceToolHost(`uniffiFree`,`uniffiClone`,`secret`,`saveSecret`,`approve`,`onActivity`,`remindersChanged`,`setAlarm`,`canReadTexts`,`textMessages`,`hasBrowser`,`location`,`routeReady`,`browser`,`runCode`,`canRunJobs`,`startJob`,`jobChanged`,`chatChanged`,`appSettings`,`setAppSetting`,), Structure.ByValue
+        `openLink`: UniffiCallbackInterfaceToolHostMethod19? = null,
+    ): UniffiVTableCallbackInterfaceToolHost(`uniffiFree`,`uniffiClone`,`secret`,`saveSecret`,`approve`,`onActivity`,`remindersChanged`,`setAlarm`,`canReadTexts`,`textMessages`,`hasBrowser`,`location`,`routeReady`,`browser`,`runCode`,`canRunJobs`,`startJob`,`jobChanged`,`chatChanged`,`appSettings`,`setAppSetting`,`openLink`,), Structure.ByValue
 
    internal fun uniffiSetValue(other: UniffiVTableCallbackInterfaceToolHost) {
         `uniffiFree` = other.`uniffiFree`
@@ -885,6 +890,7 @@ internal open class UniffiVTableCallbackInterfaceToolHost(
         `chatChanged` = other.`chatChanged`
         `appSettings` = other.`appSettings`
         `setAppSetting` = other.`setAppSetting`
+        `openLink` = other.`openLink`
     }
 
 }
@@ -1215,6 +1221,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_method_toolhost_set_app_setting(
     ): Int
+    external fun uniffi_rain_core_checksum_method_toolhost_open_link(
+    ): Int
     external fun uniffi_rain_core_checksum_constructor_raincore_open(
     ): Int
     external fun ffi_rain_core_uniffi_contract_version(
@@ -1539,6 +1547,8 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_toolhost_set_app_setting(`ptr`: Long,`key`: RustBuffer.ByValue,`value`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_toolhost_open_link(`ptr`: Long,`url`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Byte
     external fun uniffi_rain_core_fn_func_code_box_page(uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_func_code_box_python_file_allowed(`name`: RustBuffer.ByValue,`lock`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -2137,6 +2147,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_toolhost_set_app_setting() and 0xFFFF) != 12759) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_toolhost_open_link() and 0xFFFF) != 17437) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_constructor_raincore_open() and 0xFFFF) != 36938) {
@@ -6463,6 +6476,12 @@ public interface ToolHost {
      */
     fun `setAppSetting`(`key`: kotlin.String, `value`: kotlin.String): kotlin.String?
     
+    /**
+     * Open an https page in the phone's own browser, for the person: a
+     * connection's sign-in. Returns false when it couldn't.
+     */
+    fun `openLink`(`url`: kotlin.String): kotlin.Boolean
+    
     companion object
 }
 
@@ -6907,6 +6926,24 @@ open class ToolHostImpl: Disposable, AutoCloseable, ToolHost
     
 
     
+    /**
+     * Open an https page in the phone's own browser, for the person: a
+     * connection's sign-in. Returns false when it couldn't.
+     */override fun `openLink`(`url`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_toolhost_open_link(
+        it,
+        
+        FfiConverterString.lower(`url`),_status)
+}
+    }
+    )
+    }
+    
+
+    
 
     
 
@@ -7150,6 +7187,18 @@ internal object uniffiCallbackInterfaceToolHost {
             uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
         }
     }
+    internal object `openLink`: UniffiCallbackInterfaceToolHostMethod19 {
+        override fun callback(`uniffiHandle`: Long,`url`: RustBuffer.ByValue,`uniffiOutReturn`: ByteByReference,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeToolHost.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`openLink`(
+                    FfiConverterString.lift(`url`),
+                )
+            }
+            val writeReturn = { value: kotlin.Boolean -> uniffiOutReturn.setValue(FfiConverterBoolean.lower(value)) }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
 
     internal object uniffiFree: UniffiCallbackInterfaceFree {
         override fun callback(handle: Long) {
@@ -7185,6 +7234,7 @@ internal object uniffiCallbackInterfaceToolHost {
         `chatChanged`,
         `appSettings`,
         `setAppSetting`,
+        `openLink`,
     )
 
     // Registers the foreign callback with the Rust side.

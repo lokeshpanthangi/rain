@@ -50,6 +50,7 @@ mod unified;
 mod when;
 #[doc(hidden)]
 pub use model::set_wait_unit_ms;
+mod connect;
 mod nudge;
 mod phone_models;
 mod places;
@@ -166,7 +167,9 @@ with \"Shall I open…?\". For prices, fares, stock or the best one, answer from
 themselves (product pages, two booking sites for a trip), not from search results. Prefer the \
 direct tool: messages for mail and texts, schedule with `ring` to wake them.
 You run RAIN itself: change any setting they ask for (your name, quiet hours, the brief, a \
-space's colour or name, look, text size) with `settings`, and never send them to Settings.
+space's colour or name, look, text size) with `settings`, and never send them to Settings. \
+Add, sign in to or remove an app or MCP server with `connections` when they ask; it opens the \
+sign-in page on their phone.
 
 # Ask first
 Ask before anything that sends, books, posts, deletes, signs up or signs in, saying exactly what \
@@ -828,6 +831,9 @@ pub trait ToolHost: Send + Sync {
     /// Change one of the app's own settings when the person asks in chat.
     /// None when it's done, or a line saying why it couldn't be.
     fn set_app_setting(&self, key: String, value: String) -> Option<String>;
+    /// Open an https page in the phone's own browser, for the person: a
+    /// connection's sign-in. Returns false when it couldn't.
+    fn open_link(&self, url: String) -> bool;
 }
 
 /// A one-off notification at a set time.
@@ -2579,30 +2585,7 @@ impl RainCore {
         token: Option<String>,
         host: Arc<dyn ToolHost>,
     ) -> Result<McpServer, RainError> {
-        let name = not_blank(&name, "A name")?;
-        let url = url.trim().to_owned();
-        let parsed: Option<ureq::http::Uri> = url.parse().ok();
-        let site = parsed.as_ref().and_then(|u| u.host()).unwrap_or("");
-        // Plain http only for a server running on this phone itself.
-        let on_phone = matches!(site, "127.0.0.1" | "localhost" | "[::1]");
-        let scheme = parsed.as_ref().and_then(|u| u.scheme_str());
-        if site.is_empty() || !(scheme == Some("https") || (scheme == Some("http") && on_phone)) {
-            return Err(RainError::InvalidInput {
-                reason: "The connection's address must start with https://".into(),
-            });
-        }
-        let id = new_id();
-        self.db().execute(
-            "INSERT INTO mcp_server (id, name, url, created_at) VALUES (?1, ?2, ?3, ?4)",
-            params![id, name, url, now()],
-        )?;
-        if let Some(token) = token.map(|t| t.trim().to_owned()).filter(|t| !t.is_empty()) {
-            host.save_secret(
-                server_secret(&id),
-                Some(mcp::Tokens::plain(token).to_secret()),
-            );
-        }
-        self.check_mcp_server(id, host)
+        self.add_server(name, url, token, host.as_ref())
     }
 
     /// Connect again and refresh the list of tools.
@@ -2611,24 +2594,8 @@ impl RainCore {
         id: String,
         host: Arc<dyn ToolHost>,
     ) -> Result<McpServer, RainError> {
-        let row = self.server(&id)?;
-        let mut client = self.mcp_client(&row, host.as_ref());
-        let status = match self.with_sign_in(&row, host.as_ref(), &mut client, |c| c.list_tools()) {
-            Ok(tools) => {
-                let json = Value::Array(tools.iter().map(mcp::McpTool::to_json).collect());
-                self.db().execute(
-                    "UPDATE mcp_server SET tools_json = ?2 WHERE id = ?1",
-                    params![id, json.to_string()],
-                )?;
-                ConnectionStatus::Ready
-            }
-            Err(mcp::McpError::SignIn { .. }) => ConnectionStatus::NeedsSignIn,
-            Err(mcp::McpError::Failed(reason)) => ConnectionStatus::Failed { reason },
-        };
-        self.set_status(&id, &status)?;
-        Ok(self.server(&id)?.public())
+        self.check_server(id, host.as_ref())
     }
-
     /// Turn a connection on or off, and choose whether its actions ask first.
     pub fn set_mcp_server(
         &self,
@@ -4641,6 +4608,66 @@ impl RainCore {
         self.db
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+}
+
+impl RainCore {
+    /// [`RainCore::add_mcp_server`], for a tool's call too.
+    pub(crate) fn add_server(
+        &self,
+        name: String,
+        url: String,
+        token: Option<String>,
+        host: &dyn ToolHost,
+    ) -> Result<McpServer, RainError> {
+        let name = not_blank(&name, "A name")?;
+        let url = url.trim().to_owned();
+        let parsed: Option<ureq::http::Uri> = url.parse().ok();
+        let site = parsed.as_ref().and_then(|u| u.host()).unwrap_or("");
+        // Plain http only for a server running on this phone itself.
+        let on_phone = matches!(site, "127.0.0.1" | "localhost" | "[::1]");
+        let scheme = parsed.as_ref().and_then(|u| u.scheme_str());
+        if site.is_empty() || !(scheme == Some("https") || (scheme == Some("http") && on_phone)) {
+            return Err(RainError::InvalidInput {
+                reason: "The connection's address must start with https://".into(),
+            });
+        }
+        let id = new_id();
+        self.db().execute(
+            "INSERT INTO mcp_server (id, name, url, created_at) VALUES (?1, ?2, ?3, ?4)",
+            params![id, name, url, now()],
+        )?;
+        if let Some(token) = token.map(|t| t.trim().to_owned()).filter(|t| !t.is_empty()) {
+            host.save_secret(
+                server_secret(&id),
+                Some(mcp::Tokens::plain(token).to_secret()),
+            );
+        }
+        self.check_server(id, host)
+    }
+
+    /// [`RainCore::check_mcp_server`], for a tool's call too.
+    pub(crate) fn check_server(
+        &self,
+        id: String,
+        host: &dyn ToolHost,
+    ) -> Result<McpServer, RainError> {
+        let row = self.server(&id)?;
+        let mut client = self.mcp_client(&row, host);
+        let status = match self.with_sign_in(&row, host, &mut client, |c| c.list_tools()) {
+            Ok(tools) => {
+                let json = Value::Array(tools.iter().map(mcp::McpTool::to_json).collect());
+                self.db().execute(
+                    "UPDATE mcp_server SET tools_json = ?2 WHERE id = ?1",
+                    params![id, json.to_string()],
+                )?;
+                ConnectionStatus::Ready
+            }
+            Err(mcp::McpError::SignIn { .. }) => ConnectionStatus::NeedsSignIn,
+            Err(mcp::McpError::Failed(reason)) => ConnectionStatus::Failed { reason },
+        };
+        self.set_status(&id, &status)?;
+        Ok(self.server(&id)?.public())
     }
 }
 

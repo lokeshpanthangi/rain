@@ -109,6 +109,17 @@ class AppTools(
 
     override fun chatChanged(conversationId: String) = Jobs.reported(app, conversationId)
 
+    /** Opens a sign-in page the person asked for in chat, in their own browser. */
+    override fun openLink(url: String): Boolean {
+        if (background || job || !url.startsWith("https://")) return false
+        return runCatching {
+            app.startActivity(
+                android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }.isSuccess
+    }
+
     /** The app's own settings, for Mira to read and change when the person asks in chat. */
     override fun appSettings(): List<AppSetting> {
         val onOff = listOf("on", "off")

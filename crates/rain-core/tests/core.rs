@@ -1000,6 +1000,13 @@ impl ToolHost for Host {
     fn set_app_setting(&self, key: String, value: String) -> Option<String> {
         (key != "look").then(|| format!("no {key}={value}"))
     }
+    fn open_link(&self, url: String) -> bool {
+        self.activity
+            .lock()
+            .expect("lock")
+            .push(format!("open {url}"));
+        true
+    }
 }
 
 fn home_model(base: &str) -> ModelChoice {

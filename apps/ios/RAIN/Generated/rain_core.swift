@@ -3544,6 +3544,12 @@ public protocol ToolHost: AnyObject, Sendable {
      */
     func setAppSetting(key: String, value: String)  -> String?
     
+    /**
+     * Open an https page in the phone's own browser, for the person: a
+     * connection's sign-in. Returns false when it couldn't.
+     */
+    func openLink(url: String)  -> Bool
+    
 }
 /**
  * What the core needs from the app to use tools: the phone's secure store
@@ -3852,6 +3858,20 @@ open func setAppSetting(key: String, value: String) -> String?  {
             self.uniffiCloneHandle(),
         FfiConverterString.lower(key),
         FfiConverterString.lower(value),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Open an https page in the phone's own browser, for the person: a
+     * connection's sign-in. Returns false when it couldn't.
+     */
+open func openLink(url: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_toolhost_open_link(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(url),uniffiCallStatus
     )
 })
 }
@@ -4362,6 +4382,32 @@ fileprivate struct UniffiCallbackInterfaceToolHost {
 
             
             let writeReturn = { uniffiOutReturn.pointee = FfiConverterOptionString.lower($0) }
+            uniffiTraitInterfaceCall(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn
+            )
+        },
+        openLink: { (
+            uniffiHandle: UInt64,
+            url: RustBuffer,
+            uniffiOutReturn: UnsafeMutablePointer<Int8>,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+            nonisolated(unsafe) let url = url
+
+            let makeCall: @Sendable () throws -> Bool = {
+                () throws -> Bool in
+                guard let uniffiObj = try? FfiConverterTypeToolHost.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return uniffiObj.openLink(
+                     url: try FfiConverterString.lift(url)
+                )
+            }
+
+            
+            let writeReturn = { uniffiOutReturn.pointee = FfiConverterBool.lower($0) }
             uniffiTraitInterfaceCall(
                 callStatus: uniffiCallStatus,
                 makeCall: makeCall,
@@ -11924,6 +11970,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_toolhost_set_app_setting() != 12759) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_toolhost_open_link() != 17437) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_constructor_raincore_open() != 36938) {

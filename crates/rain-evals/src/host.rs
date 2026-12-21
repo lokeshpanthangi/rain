@@ -30,6 +30,8 @@ pub struct Seen {
     pub chats_changed: Vec<String>,
     /// The app's own settings as the test phone has them (look, text size...).
     pub app: Vec<(String, String)>,
+    /// Pages opened for the person (a connection's sign-in).
+    pub opened: Vec<String>,
 }
 
 #[derive(Debug)]
@@ -241,5 +243,9 @@ impl ToolHost for EvalHost {
         }
         lock(&self.seen).app.push((key, value.to_lowercase()));
         None
+    }
+    fn open_link(&self, url: String) -> bool {
+        lock(&self.seen).opened.push(url);
+        true
     }
 }

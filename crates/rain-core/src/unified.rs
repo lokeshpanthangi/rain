@@ -254,6 +254,12 @@ pub(crate) fn describe(name: &str, input: &Value) -> Option<String> {
             (_, Some(src)) if src.contains("mail") => "Reading your mail".into(),
             _ => "Reading your messages".into(),
         },
+        crate::connect::CONNECTIONS => match (act, s("name")) {
+            ("add" | "connect", Some(n)) => format!("Connecting {}", clip(n, 30)),
+            ("sign_in", Some(n)) => format!("Opening the {} sign-in", clip(n, 30)),
+            ("remove", Some(n)) => format!("Removing {}", clip(n, 30)),
+            _ => "Looking at your connections".into(),
+        },
         crate::settings::SETTINGS => match (act, s("key")) {
             ("show" | "list" | "", None) => "Reading RAIN's settings".into(),
             (_, Some(k)) => format!("Changing {}", k.replace('_', " ")),
@@ -293,6 +299,7 @@ pub(crate) fn offer(tools: &[Tool]) -> Vec<Tool> {
         out.push(messages_tool(has("search_mail"), has("search_texts")));
     }
     out.push(crate::settings::tool());
+    out.push(crate::connect::tool());
     out.extend(
         tools
             .iter()
@@ -703,6 +710,9 @@ impl RainCore {
             SCHEDULE => return self.schedule(id, &input, kit, host, clients),
             crate::settings::SETTINGS => {
                 return (self.settings_call(id, &input, kit, host), vec![]);
+            }
+            crate::connect::CONNECTIONS => {
+                return (self.connections_call(id, &input, kit, host), vec![]);
             }
             _ => Ok(vec![given.clone()]),
         };
@@ -2281,6 +2291,7 @@ mod tests {
                 "places",
                 "messages",
                 "settings",
+                "connections",
                 "browser_secret",
                 "watch_video",
                 "fetch_page",

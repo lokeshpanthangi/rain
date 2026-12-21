@@ -397,6 +397,13 @@ typedef void (*UniffiCallbackInterfaceToolHostMethod18)(uint64_t, RustBuffer, Ru
     );
 
 #endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD19
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD19
+typedef void (*UniffiCallbackInterfaceToolHostMethod19)(uint64_t, RustBuffer, int8_t* _Nonnull, 
+        RustCallStatus *_Nonnull uniffiCallStatus
+    );
+
+#endif
 #ifndef UNIFFI_FFIDEF_V_TABLE_CALLBACK_INTERFACE_LOCAL_MODEL
 #define UNIFFI_FFIDEF_V_TABLE_CALLBACK_INTERFACE_LOCAL_MODEL
 typedef struct UniffiVTableCallbackInterfaceLocalModel {
@@ -440,6 +447,7 @@ typedef struct UniffiVTableCallbackInterfaceToolHost {
     UniffiCallbackInterfaceToolHostMethod16 _Nonnull chatChanged;
     UniffiCallbackInterfaceToolHostMethod17 _Nonnull appSettings;
     UniffiCallbackInterfaceToolHostMethod18 _Nonnull setAppSetting;
+    UniffiCallbackInterfaceToolHostMethod19 _Nonnull openLink;
 } UniffiVTableCallbackInterfaceToolHost;
 
 #endif
@@ -1186,6 +1194,11 @@ RustBuffer uniffi_rain_core_fn_method_toolhost_app_settings(uint64_t ptr, RustCa
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_SET_APP_SETTING
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_SET_APP_SETTING
 RustBuffer uniffi_rain_core_fn_method_toolhost_set_app_setting(uint64_t ptr, RustBuffer key, RustBuffer value, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_OPEN_LINK
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_OPEN_LINK
+int8_t uniffi_rain_core_fn_method_toolhost_open_link(uint64_t ptr, RustBuffer url, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_CODE_BOX_PAGE
@@ -2433,6 +2446,12 @@ uint16_t uniffi_rain_core_checksum_method_toolhost_app_settings(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_SET_APP_SETTING
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_SET_APP_SETTING
 uint16_t uniffi_rain_core_checksum_method_toolhost_set_app_setting(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_OPEN_LINK
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_OPEN_LINK
+uint16_t uniffi_rain_core_checksum_method_toolhost_open_link(void
     
 );
 #endif
