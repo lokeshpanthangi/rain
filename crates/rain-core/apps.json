@@ -1,5 +1,5 @@
 {
   "_comment": "Client IDs for signing in to Google and Microsoft from the phone. They are public (no secret). Leave blank until the apps are registered; RAIN then shows them as not set up in this build. See docs/CONNECTORS.md.",
-  "google_client_id": "",
+  "google_client_id": "202688360199-5te8k051t5k9kdhuvs1ikc1s74qrirac.apps.googleusercontent.com",
   "microsoft_client_id": ""
 }

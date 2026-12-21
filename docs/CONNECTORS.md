@@ -18,6 +18,12 @@ sign-in return address, so nothing else needs editing.
 
 ## Google (Gmail and Google Calendar)
 
+Set up on 21 Dec 2026: Google Cloud project **RAIN** (`rain-518417`), External,
+Testing, iOS client "RAIN phone app" for `in.saneai.rain`, home page
+https://saneai.in/rain/, privacy https://saneai.in/privacy/, authorised domain
+`saneai.in`. Gmail, Calendar, People, Tasks and Drive APIs are on. Add each
+Gmail that tries RAIN under **Audience > Test users**.
+
 In Google Cloud Console, in one project:
 
 1. **APIs & Services > Library:** enable the **Gmail API** and the **Google
