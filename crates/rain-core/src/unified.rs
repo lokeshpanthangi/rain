@@ -137,6 +137,132 @@ fn daily_window(
     })
 }
 
+thread_local! {
+    /// A broad call already said what it does: its inner steps stay quiet,
+    /// so a reminder being set never shows as "Looking at your trips".
+    static SAID: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// True while a broad call's own line is on screen.
+pub(crate) fn said_already() -> bool {
+    SAID.with(std::cell::Cell::get)
+}
+
+fn clip(t: &str, n: usize) -> String {
+    let t = t.split_whitespace().collect::<Vec<_>>().join(" ");
+    if t.chars().count() <= n {
+        t
+    } else {
+        format!("{}…", t.chars().take(n - 1).collect::<String>())
+    }
+}
+
+/// What a broad call does, in the person's words, for the line in the chat.
+fn an(word: &str) -> &'static str {
+    if word.starts_with(['a', 'e', 'i', 'o', 'u']) {
+        "an"
+    } else {
+        "a"
+    }
+}
+
+pub(crate) fn describe(name: &str, input: &Value) -> Option<String> {
+    let s = |k: &str| {
+        input
+            .get(k)
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|v| !v.is_empty())
+    };
+    let act = s("action").unwrap_or("");
+    let what = s("text").or_else(|| s("prompt")).map(|t| clip(t, 40));
+    let when = s("when").map(|t| clip(t, 24));
+    let thing = |k: &str| match s("type").unwrap_or(k) {
+        "routine" => "scheduled task",
+        "task" => "to-do",
+        "bill" => "bill",
+        "trip" => "trip",
+        "event" => "event",
+        _ => "reminder",
+    };
+    Some(match name {
+        SCHEDULE => match act {
+            "add" | "" => {
+                let kind =
+                    if s("repeat").is_some() || s("type") == Some("routine") || s("kind").is_some()
+                    {
+                        "scheduled task"
+                    } else {
+                        thing("reminder")
+                    };
+                let kind = if input.get("ring").and_then(Value::as_bool) == Some(true) {
+                    "alarm"
+                } else {
+                    kind
+                };
+                match (what, when) {
+                    (Some(w), Some(t)) => format!("Setting {} {kind}: {w}, {t}", an(kind)),
+                    (Some(w), None) => format!("Setting {} {kind}: {w}", an(kind)),
+                    _ => format!("Setting {} {kind}", an(kind)),
+                }
+            }
+            "list" => match s("type") {
+                Some("trip") => "Looking at your trips".into(),
+                Some("bill") => "Looking at your bills".into(),
+                Some("event") => "Looking at your calendar".into(),
+                Some("task") => "Looking at your to-dos".into(),
+                Some("routine") => "Looking at your scheduled tasks".into(),
+                Some("reminder") => "Looking at your reminders".into(),
+                _ => "Looking at what's coming up".into(),
+            },
+            "change" => format!("Changing {} {}", an(thing("reminder")), thing("reminder")),
+            "pause" => "Pausing a scheduled task".into(),
+            "resume" => "Starting a scheduled task again".into(),
+            "delete" => format!("Deleting {} {}", an(thing("reminder")), thing("reminder")),
+            "done" => format!(
+                "Marking {} {} done",
+                an(thing("reminder")),
+                thing("reminder")
+            ),
+            _ => return None,
+        },
+        MEMORY => match act {
+            "search" => "Looking through what I know about you".into(),
+            "forget" => "Forgetting a note".into(),
+            "update" => "Updating a note".into(),
+            _ => "Saving to memory".into(),
+        },
+        DOCUMENT => match act {
+            "edit" => "Editing the file".into(),
+            "image" => "Making an image".into(),
+            _ => match s("kind") {
+                Some(k) => format!("Making a {} file", k.to_uppercase()),
+                None => "Making a file".into(),
+            },
+        },
+        PLACES => match act {
+            "route" => "Working out the route".into(),
+            "save" => "Saving a place".into(),
+            _ => match s("query").or_else(|| s("what")) {
+                Some(q) => format!("Finding places: {}", clip(q, 40)),
+                None => "Finding places".into(),
+            },
+        },
+        MESSAGES => match (act, s("source")) {
+            ("spend", _) => "Adding up your spending".into(),
+            (_, Some("sms" | "texts")) => "Reading your texts".into(),
+            (_, Some(src)) if src.contains("mail") => "Reading your mail".into(),
+            _ => "Reading your messages".into(),
+        },
+        crate::settings::SETTINGS => match (act, s("key")) {
+            ("show" | "list" | "", None) => "Reading RAIN's settings".into(),
+            (_, Some(k)) => format!("Changing {}", k.replace('_', " ")),
+            _ => "Changing a setting".into(),
+        },
+        _ => return None,
+    })
+}
+
 /// How many items a list gives when nothing narrows it.
 const LIST_MAX: usize = 20;
 /// The days a list covers when no dates are given.
@@ -502,6 +628,22 @@ fn act_of(word: &str) -> Option<Act> {
     })
 }
 
+/// Keeps inner lines quiet for as long as it lives.
+struct Hush(bool);
+
+impl Hush {
+    fn new(on: bool) -> Self {
+        let was = SAID.with(|c| c.replace(on || c.get()));
+        Hush(was)
+    }
+}
+
+impl Drop for Hush {
+    fn drop(&mut self) {
+        SAID.with(|c| c.set(self.0));
+    }
+}
+
 fn fix(id: &str, line: &str) -> ToolResult {
     ToolResult {
         call_id: id.to_owned(),
@@ -541,6 +683,13 @@ impl RainCore {
             let out = self.run_tool(&c, kit, host, clients);
             return (out, vec![c]);
         }
+        // Say what this call does, in its own words, and keep its inner
+        // steps from saying something else.
+        let said = describe(&given.name, &input);
+        if let (Some(line), Some(h)) = (&said, host) {
+            h.on_activity(line.clone());
+        }
+        let _quiet = Hush::new(said.is_some());
         let mapped: Result<Vec<ToolCall>, String> = match given.name.as_str() {
             BROWSER => browser_call(id, &input).map(|c| vec![c]),
             MEMORY => match self.memory_call(id, &input, host) {
@@ -2077,6 +2226,45 @@ mod tests {
         tools.push(crate::tools::fetch_tool());
         tools.push(crate::tools::search_tool());
         tools
+    }
+
+    #[test]
+    fn the_line_says_what_the_call_does() {
+        let line = |name: &str, v: Value| describe(name, &v).unwrap_or_default();
+        assert_eq!(
+            line(
+                SCHEDULE,
+                json!({"action": "add", "text": "Wake up", "when": "6 am", "ring": true})
+            ),
+            "Setting an alarm: Wake up, 6 am"
+        );
+        assert_eq!(
+            line(
+                SCHEDULE,
+                json!({"action": "add", "text": "Drink water", "repeat": "every hour"})
+            ),
+            "Setting a scheduled task: Drink water"
+        );
+        assert_eq!(
+            line(SCHEDULE, json!({"action": "list", "type": "trip"})),
+            "Looking at your trips"
+        );
+        assert_eq!(
+            line(SCHEDULE, json!({"action": "list"})),
+            "Looking at what's coming up"
+        );
+        assert_eq!(
+            line(
+                crate::settings::SETTINGS,
+                json!({"action": "change", "key": "quiet_hours", "value": "off"})
+            ),
+            "Changing quiet hours"
+        );
+        assert_eq!(
+            line(MEMORY, json!({"action": "add", "text": "x"})),
+            "Saving to memory"
+        );
+        assert!(describe(BROWSER, &json!({"action": "open"})).is_none());
     }
 
     #[test]

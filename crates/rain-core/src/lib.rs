@@ -2972,6 +2972,13 @@ impl RainCore {
             if round >= max_rounds {
                 break;
             }
+            // After a step, the line says the model is choosing the next one,
+            // not the step that already ended.
+            if round > 0
+                && let Some(h) = host
+            {
+                h.on_activity("Working out the next step".into());
+            }
             let mut request = Request::new(turns.clone()).with_system(system.clone());
             request.model = model_name.to_owned();
             request.max_tokens = 8_000;
@@ -3702,7 +3709,9 @@ impl RainCore {
             is_error,
         };
         let activity = |text: String| {
-            if let Some(host) = host {
+            if let Some(host) = host
+                && !unified::said_already()
+            {
                 host.on_activity(text);
             }
         };
@@ -3936,7 +3945,9 @@ impl RainCore {
                 .ok_or_else(|| format!("Give `{key}`."))
         };
         let activity = |text: &str| {
-            if let Some(host) = host {
+            if let Some(host) = host
+                && !unified::said_already()
+            {
                 host.on_activity(text.into());
             }
         };
@@ -4674,7 +4685,9 @@ impl RainCore {
             })?)
         };
         let activity = |text: String| {
-            if let Some(host) = host {
+            if let Some(host) = host
+                && !unified::said_already()
+            {
                 host.on_activity(text);
             }
         };

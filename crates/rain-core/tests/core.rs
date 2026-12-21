@@ -1135,7 +1135,10 @@ fn the_model_cannot_open_an_address_nobody_gave_it() {
         "{}",
         requests[2]
     );
-    assert_eq!(*host.activity.lock().expect("lock"), ["Looking into it…"]);
+    assert_eq!(
+        *host.activity.lock().expect("lock"),
+        ["Working out the next step", "Looking into it…"]
+    );
     // Both rounds and the review count as one reply and one usage row.
     assert_eq!(core.messages(chat.id).expect("messages").len(), 2);
     let usage = core.usage_since(0).expect("usage");
@@ -1339,7 +1342,11 @@ fn allowed_actions_run_on_the_connection_and_the_result_goes_back() {
     assert_eq!(host.asked.lock().expect("lock").len(), 1);
     assert_eq!(
         *host.activity.lock().expect("lock"),
-        ["Using Notes: create_note", "Looking into it…"]
+        [
+            "Using Notes: create_note",
+            "Working out the next step",
+            "Looking into it…"
+        ]
     );
 }
 
