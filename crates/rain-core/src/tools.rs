@@ -303,6 +303,151 @@ pub(crate) fn brave_search(agent: &ureq::Agent, key: &str, query: &str) -> Resul
     Ok(format_results(&json))
 }
 
+/// Quick search turned off: the prompt tests keep every search on their fake browser.
+static QUICK_OFF: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// For the prompt tests: search only through the phone's browser.
+#[doc(hidden)]
+pub fn set_quick_search(on: bool) {
+    QUICK_OFF.store(!on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// DuckDuckGo's plain results page, read straight over the network: one
+/// request and no browser, so a search answers in well under a second.
+/// None when the page didn't come back with results (a check, an error),
+/// so the browser takes over.
+pub(crate) fn quick_search(query: &str) -> Option<String> {
+    if cfg!(test) || QUICK_OFF.load(std::sync::atomic::Ordering::Relaxed) || query.trim().is_empty()
+    {
+        return None;
+    }
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .http_status_as_error(false)
+        .max_redirects(2)
+        .timeout_connect(Some(Duration::from_secs(4)))
+        .timeout_global(Some(Duration::from_secs(7)))
+        .user_agent(
+            "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) \
+             Chrome/131.0.0.0 Mobile Safari/537.36",
+        )
+        .build()
+        .into();
+    let response = agent
+        .post("https://html.duckduckgo.com/html/")
+        .header("accept", "text/html")
+        .header("accept-language", "en-IN,en;q=0.9")
+        .send_form([("q", query.trim()), ("kl", "in-en")])
+        .ok()?;
+    if response.status().as_u16() != 200 {
+        return None;
+    }
+    let mut bytes = Vec::new();
+    response
+        .into_body()
+        .into_reader()
+        .take(MAX_PAGE_BYTES)
+        .read_to_end(&mut bytes)
+        .ok()?;
+    let html = String::from_utf8_lossy(&bytes);
+    let hits = ddg_results(&html);
+    if hits.is_empty() {
+        return None;
+    }
+    Some(
+        hits.iter()
+            .enumerate()
+            .map(|(i, (t, u, s))| format!("{}. {t}\n{u}\n{s}", i + 1))
+            .collect::<Vec<_>>()
+            .join("\n\n"),
+    )
+}
+
+/// Title, address and summary of each result on DuckDuckGo's plain page,
+/// ads left out.
+fn ddg_results(html: &str) -> Vec<(String, String, String)> {
+    let mut out: Vec<(String, String, String)> = Vec::new();
+    let mut rest = html;
+    while let Some(at) = rest.find("class=\"result__a\"") {
+        let block_start = at;
+        rest = &rest[block_start..];
+        let next = rest[1..]
+            .find("class=\"result__a\"")
+            .map(|n| n + 1)
+            .unwrap_or(rest.len());
+        let block = &rest[..next];
+        rest = &rest[next..];
+        let tag_end = block.find('>').unwrap_or(0);
+        let Some(href) = attr(&block[..tag_end], "href") else {
+            continue;
+        };
+        let Some(url) = real_address(&decode(&href)) else {
+            continue;
+        };
+        let title_end = block[tag_end..]
+            .find("</a>")
+            .map(|e| e + tag_end)
+            .unwrap_or(block.len());
+        let title = strip_tags(&block[tag_end + 1..title_end]).trim().to_owned();
+        let summary = block
+            .find("class=\"result__snippet\"")
+            .and_then(|s| {
+                let open = block[s..].find('>')? + s + 1;
+                let close = block[open..]
+                    .find("</a>")
+                    .map(|e| e + open)
+                    .unwrap_or(block.len());
+                Some(strip_tags(&block[open..close]).trim().to_owned())
+            })
+            .unwrap_or_default();
+        if title.is_empty() || out.iter().any(|r| r.1 == url) {
+            continue;
+        }
+        out.push((title, url, summary));
+        if out.len() >= 8 {
+            break;
+        }
+    }
+    out
+}
+
+/// One attribute's value from an opening tag.
+fn attr(tag: &str, name: &str) -> Option<String> {
+    let key = format!("{name}=\"");
+    let start = tag.find(&key)? + key.len();
+    let end = tag[start..].find('"')? + start;
+    Some(tag[start..end].to_owned())
+}
+
+/// The page a result really goes to: DuckDuckGo's redirect unwrapped, its
+/// ad links dropped.
+fn real_address(href: &str) -> Option<String> {
+    let full = if let Some(rest) = href.strip_prefix("//") {
+        format!("https://{rest}")
+    } else {
+        href.to_owned()
+    };
+    if full.contains("duckduckgo.com/y.js") || full.contains("ad_domain=") {
+        return None;
+    }
+    if full.contains("duckduckgo.com/l/") {
+        let query = full.split_once('?')?.1;
+        let target = form_urlencoded::parse(query.as_bytes())
+            .find(|(k, _)| k == "uddg")
+            .map(|(_, v)| v.into_owned())?;
+        return target.starts_with("http").then_some(target);
+    }
+    let host = full
+        .split("://")
+        .nth(1)?
+        .split('/')
+        .next()?
+        .to_ascii_lowercase();
+    if !full.starts_with("http") || host.ends_with("duckduckgo.com") {
+        return None;
+    }
+    Some(full)
+}
+
 fn format_results(json: &Value) -> String {
     let results = json["web"]["results"]
         .as_array()
@@ -662,6 +807,22 @@ pub(crate) fn read_on(id: &str, max: usize) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn quick_search_reads_the_plain_results_page() {
+        let html = r#"<div class="result results_links"><h2 class="result__title">
+          <a rel="nofollow" class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fweather.com%2Fhyd&amp;rut=abc">Hyderabad <b>Weather</b></a></h2>
+          <a class="result__snippet" href="x">Today 31&#176;, clear skies.</a></div>
+          <div class="result result--ad"><a class="result__a" href="https://duckduckgo.com/y.js?ad_domain=shop.com">Ad</a></div>
+          <div class="result"><a class="result__a" href="https://en.wikipedia.org/wiki/Hyderabad">Hyderabad - Wikipedia</a>
+          <a class="result__snippet" href="y">Capital of Telangana.</a></div>"#;
+        let hits = ddg_results(html);
+        assert_eq!(hits.len(), 2, "{hits:?}");
+        assert_eq!(hits[0].0, "Hyderabad Weather");
+        assert_eq!(hits[0].1, "https://weather.com/hyd");
+        assert!(hits[0].2.contains("clear skies"), "{hits:?}");
+        assert_eq!(hits[1].1, "https://en.wikipedia.org/wiki/Hyderabad");
+    }
 
     #[test]
     fn an_ampersand_before_a_long_dash_reads_without_a_crash() {

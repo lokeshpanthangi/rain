@@ -50,6 +50,7 @@ mod unified;
 mod when;
 #[doc(hidden)]
 pub use model::set_wait_unit_ms;
+pub use tools::set_quick_search;
 mod connect;
 mod nudge;
 mod phone_models;
@@ -3822,9 +3823,18 @@ impl RainCore {
                 if let Some(text) = tools::activity(tools::SEARCH_TOOL, input) {
                     activity(text);
                 }
-                let found = match host.filter(|h| key.trim().is_empty() && h.has_browser()) {
-                    Some(host) => kit.browser.search(query, host, &mut kit.seen),
-                    None => tools::brave_search(&self.http, key.trim(), query),
+                let quick = key
+                    .trim()
+                    .is_empty()
+                    .then(|| tools::quick_search(query))
+                    .flatten();
+                let found = match (
+                    quick,
+                    host.filter(|h| key.trim().is_empty() && h.has_browser()),
+                ) {
+                    (Some(text), _) => Ok(text),
+                    (None, Some(host)) => kit.browser.search(query, host, &mut kit.seen),
+                    (None, None) => tools::brave_search(&self.http, key.trim(), query),
                 };
                 match found {
                     Ok(text) => {

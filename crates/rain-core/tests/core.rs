@@ -16,6 +16,7 @@ use rain_core::{
 
 fn core() -> (Arc<RainCore>, tempdir::Dir) {
     let dir = tempdir::Dir::new();
+    rain_core::set_quick_search(false);
     let core = RainCore::open(dir.path("rain.db")).expect("open");
     (core, dir)
 }

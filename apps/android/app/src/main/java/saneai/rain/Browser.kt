@@ -862,7 +862,7 @@ object Browser {
         val byKey = text.take(60)
         for (c in byKey) {
             if (!press(c)) eval("window.__rain.key(${quote(c.toString())})")
-            Thread.sleep(35)
+            Thread.sleep(20)
         }
         if (text.length > byKey.length) eval("(function(){var t=${quote(text.drop(60))};for(var i=0;i<t.length;i++)window.__rain.key(t.charAt(i));return '{}';})()")
         Thread.sleep(120)

@@ -148,6 +148,7 @@ impl Ctx {
         std::fs::create_dir_all(&dir).expect("temp dir");
         let core =
             RainCore::open(dir.join("rain.db").to_string_lossy().into_owned()).expect("open core");
+        rain_core::set_quick_search(false);
         core.set_clock("Asia/Kolkata".into(), 330);
         // The fake sites live on Wednesday 16 December 2026, 11:00 IST, so
         // "tomorrow" and "this friday" mean the same days on any run.
