@@ -166,6 +166,7 @@ pub(crate) fn offer(tools: &[Tool]) -> Vec<Tool> {
     if has("search_mail") || has("search_texts") {
         out.push(messages_tool(has("search_mail"), has("search_texts")));
     }
+    out.push(crate::settings::tool());
     out.extend(
         tools
             .iter()
@@ -551,6 +552,9 @@ impl RainCore {
             PLACES => places_call(id, &input).map(|c| vec![c]),
             MESSAGES => messages_calls(id, &input, kit),
             SCHEDULE => return self.schedule(id, &input, kit, host, clients),
+            crate::settings::SETTINGS => {
+                return (self.settings_call(id, &input, kit, host), vec![]);
+            }
             _ => Ok(vec![given.clone()]),
         };
         let calls = match mapped {
@@ -2088,6 +2092,7 @@ mod tests {
                 "document",
                 "places",
                 "messages",
+                "settings",
                 "browser_secret",
                 "watch_video",
                 "fetch_page",

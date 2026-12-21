@@ -5,6 +5,7 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import uniffi.rain_core.AppSetting
 import uniffi.rain_core.GeoPoint
 import uniffi.rain_core.BrowserCommand
 import uniffi.rain_core.BrowserPage
@@ -107,6 +108,57 @@ class AppTools(
     override fun jobChanged(id: String) = Jobs.changed()
 
     override fun chatChanged(conversationId: String) = Jobs.reported(app, conversationId)
+
+    /** The app's own settings, for Mira to read and change when the person asks in chat. */
+    override fun appSettings(): List<AppSetting> {
+        val onOff = listOf("on", "off")
+        fun yes(b: Boolean) = if (b) "on" else "off"
+        val list = mutableListOf(
+            AppSetting("look", "Look", app.prefs.look.value.name.lowercase(), saneai.rain.ui.Look.entries.map { it.name.lowercase() }),
+            AppSetting("text_size", "Text size", app.prefs.size.value.name.lowercase(), saneai.rain.ui.UiSize.entries.map { it.name.lowercase() }),
+            AppSetting("read_aloud", "Read replies aloud", yes(app.prefs.readAloud.value), onOff),
+            AppSetting("reply_suggestions", "Reply suggestions", yes(app.prefs.suggest.value), onOff),
+            AppSetting("online_speech", "Online speech", yes(app.prefs.speechOnline.value), onOff),
+        )
+        if (Updates.available) list += AppSetting("update_by_itself", "Update by itself", yes(Updates.auto(app)), onOff)
+        return list
+    }
+
+    override fun setAppSetting(key: String, value: String): String? {
+        if (background || job) return "Settings change only when the person asks in chat."
+        val v = value.trim().lowercase()
+        val on = when (v) {
+            "on", "yes", "true", "1", "enable", "enabled" -> true
+            "off", "no", "false", "0", "disable", "disabled" -> false
+            else -> null
+        }
+        when (key) {
+            "look" -> {
+                val look = when (v) {
+                    "light", "day" -> saneai.rain.ui.Look.LIGHT
+                    "dark", "night", "black" -> saneai.rain.ui.Look.DARK
+                    "phone", "system", "auto", "default" -> saneai.rain.ui.Look.PHONE
+                    else -> return "Look takes light, dark or phone."
+                }
+                app.prefs.setLook(look)
+            }
+            "text_size" -> {
+                val size = when (v) {
+                    "small", "smaller" -> saneai.rain.ui.UiSize.SMALL
+                    "default", "normal", "medium" -> saneai.rain.ui.UiSize.DEFAULT
+                    "large", "big", "bigger" -> saneai.rain.ui.UiSize.LARGE
+                    else -> return "Text size takes small, default or large."
+                }
+                app.prefs.setSize(size)
+            }
+            "read_aloud" -> app.prefs.setReadAloud(on ?: return "Give on or off.")
+            "reply_suggestions" -> app.prefs.setSuggest(on ?: return "Give on or off.")
+            "online_speech" -> app.prefs.setSpeechOnline(on ?: return "Give on or off.")
+            "update_by_itself" -> if (Updates.available) Updates.setAuto(app, on ?: return "Give on or off.") else return "This build doesn't update itself."
+            else -> return "\"$key\" isn't one of the app's settings."
+        }
+        return null
+    }
 
     override fun browser(command: BrowserCommand): BrowserPage = Browser.run(app, command)
 

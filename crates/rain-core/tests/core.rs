@@ -989,6 +989,17 @@ impl ToolHost for Host {
             .expect("lock")
             .push(conversation_id);
     }
+    fn app_settings(&self) -> Vec<rain_core::AppSetting> {
+        vec![rain_core::AppSetting {
+            key: "look".into(),
+            label: "Look".into(),
+            value: "phone".into(),
+            choices: vec!["light".into(), "dark".into(), "phone".into()],
+        }]
+    }
+    fn set_app_setting(&self, key: String, value: String) -> Option<String> {
+        (key != "look").then(|| format!("no {key}={value}"))
+    }
 }
 
 fn home_model(base: &str) -> ModelChoice {

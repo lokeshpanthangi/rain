@@ -3533,6 +3533,17 @@ public protocol ToolHost: AnyObject, Sendable {
      */
     func chatChanged(conversationId: String) 
     
+    /**
+     * The app's own settings (look, text size...), for Mira to read out.
+     */
+    func appSettings()  -> [AppSetting]
+    
+    /**
+     * Change one of the app's own settings when the person asks in chat.
+     * None when it's done, or a line saying why it couldn't be.
+     */
+    func setAppSetting(key: String, value: String)  -> String?
+    
 }
 /**
  * What the core needs from the app to use tools: the phone's secure store
@@ -3816,6 +3827,33 @@ open func chatChanged(conversationId: String)  {try! rustCall() {
         FfiConverterString.lower(conversationId),uniffiCallStatus
     )
 }
+}
+    
+    /**
+     * The app's own settings (look, text size...), for Mira to read out.
+     */
+open func appSettings() -> [AppSetting]  {
+    return try!  FfiConverterSequenceTypeAppSetting.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_toolhost_app_settings(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Change one of the app's own settings when the person asks in chat.
+     * None when it's done, or a line saying why it couldn't be.
+     */
+open func setAppSetting(key: String, value: String) -> String?  {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_toolhost_set_app_setting(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(key),
+        FfiConverterString.lower(value),uniffiCallStatus
+    )
+})
 }
     
 
@@ -4277,6 +4315,58 @@ fileprivate struct UniffiCallbackInterfaceToolHost {
                 makeCall: makeCall,
                 writeReturn: writeReturn
             )
+        },
+        appSettings: { (
+            uniffiHandle: UInt64,
+            uniffiOutReturn: UnsafeMutablePointer<RustBuffer>,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+
+            let makeCall: @Sendable () throws -> [AppSetting] = {
+                () throws -> [AppSetting] in
+                guard let uniffiObj = try? FfiConverterTypeToolHost.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return uniffiObj.appSettings(
+                )
+            }
+
+            
+            let writeReturn = { uniffiOutReturn.pointee = FfiConverterSequenceTypeAppSetting.lower($0) }
+            uniffiTraitInterfaceCall(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn
+            )
+        },
+        setAppSetting: { (
+            uniffiHandle: UInt64,
+            key: RustBuffer,
+            value: RustBuffer,
+            uniffiOutReturn: UnsafeMutablePointer<RustBuffer>,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+            nonisolated(unsafe) let key = key
+            nonisolated(unsafe) let value = value
+
+            let makeCall: @Sendable () throws -> String? = {
+                () throws -> String? in
+                guard let uniffiObj = try? FfiConverterTypeToolHost.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return uniffiObj.setAppSetting(
+                     key: try FfiConverterString.lift(key),
+                     value: try FfiConverterString.lift(value)
+                )
+            }
+
+            
+            let writeReturn = { uniffiOutReturn.pointee = FfiConverterOptionString.lower($0) }
+            uniffiTraitInterfaceCall(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn
+            )
         }
     )
 
@@ -4447,6 +4537,95 @@ public func FfiConverterTypeAppLink_lift(_ buf: RustBuffer) throws -> AppLink {
 #endif
 @Sendable public func FfiConverterTypeAppLink_lower(_ value: AppLink) -> RustBuffer {
     return FfiConverterTypeAppLink.lower(value)
+}
+
+
+/**
+ * A setting the app itself keeps (look, text size...), as the app tells it.
+ */
+public struct AppSetting: Equatable, Hashable {
+    /**
+     * The name Mira uses to change it, like "look".
+     */
+    public var key: String
+    /**
+     * What the person sees in Settings, like "Look".
+     */
+    public var label: String
+    /**
+     * What it is now, like "dark".
+     */
+    public var value: String
+    /**
+     * The values it takes, when there are only a few.
+     */
+    public var choices: [String]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * The name Mira uses to change it, like "look".
+         */key: String, 
+        /**
+         * What the person sees in Settings, like "Look".
+         */label: String, 
+        /**
+         * What it is now, like "dark".
+         */value: String, 
+        /**
+         * The values it takes, when there are only a few.
+         */choices: [String]) {
+        self.key = key
+        self.label = label
+        self.value = value
+        self.choices = choices
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension AppSetting: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAppSetting: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AppSetting {
+        return
+            try AppSetting(
+                key: FfiConverterString.read(from: &buf), 
+                label: FfiConverterString.read(from: &buf), 
+                value: FfiConverterString.read(from: &buf), 
+                choices: FfiConverterSequenceString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: AppSetting, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.key, into: &buf)
+        FfiConverterString.write(value.label, into: &buf)
+        FfiConverterString.write(value.value, into: &buf)
+        FfiConverterSequenceString.write(value.choices, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAppSetting_lift(_ buf: RustBuffer) throws -> AppSetting {
+    return try FfiConverterTypeAppSetting.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeAppSetting_lower(_ value: AppSetting) -> RustBuffer {
+    return FfiConverterTypeAppSetting.lower(value)
 }
 
 
@@ -10431,6 +10610,31 @@ fileprivate struct FfiConverterSequenceTypeAppLink: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeAppSetting: FfiConverterRustBuffer {
+    typealias SwiftType = [AppSetting]
+
+    public static func write(_ value: [AppSetting], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeAppSetting.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [AppSetting] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [AppSetting]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeAppSetting.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeAttachment: FfiConverterRustBuffer {
     typealias SwiftType = [Attachment]
 
@@ -11714,6 +11918,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_toolhost_chat_changed() != 28022) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_toolhost_app_settings() != 13065) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_toolhost_set_app_setting() != 12759) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_constructor_raincore_open() != 36938) {

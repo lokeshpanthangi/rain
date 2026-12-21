@@ -383,6 +383,20 @@ typedef void (*UniffiCallbackInterfaceToolHostMethod16)(uint64_t, RustBuffer, vo
     );
 
 #endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD17
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD17
+typedef void (*UniffiCallbackInterfaceToolHostMethod17)(uint64_t, RustBuffer* _Nonnull, 
+        RustCallStatus *_Nonnull uniffiCallStatus
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD18
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_TOOL_HOST_METHOD18
+typedef void (*UniffiCallbackInterfaceToolHostMethod18)(uint64_t, RustBuffer, RustBuffer, RustBuffer* _Nonnull, 
+        RustCallStatus *_Nonnull uniffiCallStatus
+    );
+
+#endif
 #ifndef UNIFFI_FFIDEF_V_TABLE_CALLBACK_INTERFACE_LOCAL_MODEL
 #define UNIFFI_FFIDEF_V_TABLE_CALLBACK_INTERFACE_LOCAL_MODEL
 typedef struct UniffiVTableCallbackInterfaceLocalModel {
@@ -424,6 +438,8 @@ typedef struct UniffiVTableCallbackInterfaceToolHost {
     UniffiCallbackInterfaceToolHostMethod14 _Nonnull startJob;
     UniffiCallbackInterfaceToolHostMethod15 _Nonnull jobChanged;
     UniffiCallbackInterfaceToolHostMethod16 _Nonnull chatChanged;
+    UniffiCallbackInterfaceToolHostMethod17 _Nonnull appSettings;
+    UniffiCallbackInterfaceToolHostMethod18 _Nonnull setAppSetting;
 } UniffiVTableCallbackInterfaceToolHost;
 
 #endif
@@ -1160,6 +1176,16 @@ void uniffi_rain_core_fn_method_toolhost_job_changed(uint64_t ptr, RustBuffer id
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_CHAT_CHANGED
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_CHAT_CHANGED
 void uniffi_rain_core_fn_method_toolhost_chat_changed(uint64_t ptr, RustBuffer conversation_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_APP_SETTINGS
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_APP_SETTINGS
+RustBuffer uniffi_rain_core_fn_method_toolhost_app_settings(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_SET_APP_SETTING
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_METHOD_TOOLHOST_SET_APP_SETTING
+RustBuffer uniffi_rain_core_fn_method_toolhost_set_app_setting(uint64_t ptr, RustBuffer key, RustBuffer value, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_FN_FUNC_CODE_BOX_PAGE
@@ -2395,6 +2421,18 @@ uint16_t uniffi_rain_core_checksum_method_toolhost_job_changed(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_CHAT_CHANGED
 #define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_CHAT_CHANGED
 uint16_t uniffi_rain_core_checksum_method_toolhost_chat_changed(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_APP_SETTINGS
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_APP_SETTINGS
+uint16_t uniffi_rain_core_checksum_method_toolhost_app_settings(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_SET_APP_SETTING
+#define UNIFFI_FFIDEF_UNIFFI_RAIN_CORE_CHECKSUM_METHOD_TOOLHOST_SET_APP_SETTING
+uint16_t uniffi_rain_core_checksum_method_toolhost_set_app_setting(void
     
 );
 #endif

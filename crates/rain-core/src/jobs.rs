@@ -332,6 +332,12 @@ impl ToolHost for JobHost<'_> {
     fn chat_changed(&self, conversation_id: String) {
         self.inner.chat_changed(conversation_id)
     }
+    fn app_settings(&self) -> Vec<crate::AppSetting> {
+        self.inner.app_settings()
+    }
+    fn set_app_setting(&self, _key: String, _value: String) -> Option<String> {
+        Some("A background job doesn't change settings.".into())
+    }
 }
 
 struct Quiet(Arc<AtomicBool>);

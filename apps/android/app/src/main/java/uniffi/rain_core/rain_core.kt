@@ -768,6 +768,12 @@ internal interface UniffiCallbackInterfaceToolHostMethod15 : com.sun.jna.Callbac
 internal interface UniffiCallbackInterfaceToolHostMethod16 : com.sun.jna.Callback {
     fun callback(`uniffiHandle`: Long,`conversationId`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
 }
+internal interface UniffiCallbackInterfaceToolHostMethod17 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,)
+}
+internal interface UniffiCallbackInterfaceToolHostMethod18 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`key`: RustBuffer.ByValue,`value`: RustBuffer.ByValue,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,)
+}
 @Structure.FieldOrder("uniffiFree", "uniffiClone", "isAvailable", "generate")
 internal open class UniffiVTableCallbackInterfaceLocalModel(
     @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
@@ -809,7 +815,7 @@ internal open class UniffiVTableCallbackInterfaceReplyListener(
     }
 
 }
-@Structure.FieldOrder("uniffiFree", "uniffiClone", "secret", "saveSecret", "approve", "onActivity", "remindersChanged", "setAlarm", "canReadTexts", "textMessages", "hasBrowser", "location", "routeReady", "browser", "runCode", "canRunJobs", "startJob", "jobChanged", "chatChanged")
+@Structure.FieldOrder("uniffiFree", "uniffiClone", "secret", "saveSecret", "approve", "onActivity", "remindersChanged", "setAlarm", "canReadTexts", "textMessages", "hasBrowser", "location", "routeReady", "browser", "runCode", "canRunJobs", "startJob", "jobChanged", "chatChanged", "appSettings", "setAppSetting")
 internal open class UniffiVTableCallbackInterfaceToolHost(
     @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
     @JvmField internal var `uniffiClone`: UniffiCallbackInterfaceClone? = null,
@@ -830,6 +836,8 @@ internal open class UniffiVTableCallbackInterfaceToolHost(
     @JvmField internal var `startJob`: UniffiCallbackInterfaceToolHostMethod14? = null,
     @JvmField internal var `jobChanged`: UniffiCallbackInterfaceToolHostMethod15? = null,
     @JvmField internal var `chatChanged`: UniffiCallbackInterfaceToolHostMethod16? = null,
+    @JvmField internal var `appSettings`: UniffiCallbackInterfaceToolHostMethod17? = null,
+    @JvmField internal var `setAppSetting`: UniffiCallbackInterfaceToolHostMethod18? = null,
 ) : Structure() {
     class UniffiByValue(
         `uniffiFree`: UniffiCallbackInterfaceFree? = null,
@@ -851,7 +859,9 @@ internal open class UniffiVTableCallbackInterfaceToolHost(
         `startJob`: UniffiCallbackInterfaceToolHostMethod14? = null,
         `jobChanged`: UniffiCallbackInterfaceToolHostMethod15? = null,
         `chatChanged`: UniffiCallbackInterfaceToolHostMethod16? = null,
-    ): UniffiVTableCallbackInterfaceToolHost(`uniffiFree`,`uniffiClone`,`secret`,`saveSecret`,`approve`,`onActivity`,`remindersChanged`,`setAlarm`,`canReadTexts`,`textMessages`,`hasBrowser`,`location`,`routeReady`,`browser`,`runCode`,`canRunJobs`,`startJob`,`jobChanged`,`chatChanged`,), Structure.ByValue
+        `appSettings`: UniffiCallbackInterfaceToolHostMethod17? = null,
+        `setAppSetting`: UniffiCallbackInterfaceToolHostMethod18? = null,
+    ): UniffiVTableCallbackInterfaceToolHost(`uniffiFree`,`uniffiClone`,`secret`,`saveSecret`,`approve`,`onActivity`,`remindersChanged`,`setAlarm`,`canReadTexts`,`textMessages`,`hasBrowser`,`location`,`routeReady`,`browser`,`runCode`,`canRunJobs`,`startJob`,`jobChanged`,`chatChanged`,`appSettings`,`setAppSetting`,), Structure.ByValue
 
    internal fun uniffiSetValue(other: UniffiVTableCallbackInterfaceToolHost) {
         `uniffiFree` = other.`uniffiFree`
@@ -873,6 +883,8 @@ internal open class UniffiVTableCallbackInterfaceToolHost(
         `startJob` = other.`startJob`
         `jobChanged` = other.`jobChanged`
         `chatChanged` = other.`chatChanged`
+        `appSettings` = other.`appSettings`
+        `setAppSetting` = other.`setAppSetting`
     }
 
 }
@@ -1199,6 +1211,10 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_method_toolhost_chat_changed(
     ): Int
+    external fun uniffi_rain_core_checksum_method_toolhost_app_settings(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_toolhost_set_app_setting(
+    ): Int
     external fun uniffi_rain_core_checksum_constructor_raincore_open(
     ): Int
     external fun ffi_rain_core_uniffi_contract_version(
@@ -1519,6 +1535,10 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_rain_core_fn_method_toolhost_chat_changed(`ptr`: Long,`conversationId`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
+    external fun uniffi_rain_core_fn_method_toolhost_app_settings(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_toolhost_set_app_setting(`ptr`: Long,`key`: RustBuffer.ByValue,`value`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_func_code_box_page(uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_func_code_box_python_file_allowed(`name`: RustBuffer.ByValue,`lock`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -2111,6 +2131,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_toolhost_chat_changed() and 0xFFFF) != 28022) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_toolhost_app_settings() and 0xFFFF) != 13065) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_toolhost_set_app_setting() and 0xFFFF) != 12759) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_constructor_raincore_open() and 0xFFFF) != 36938) {
@@ -6426,6 +6452,17 @@ public interface ToolHost {
      */
     fun `chatChanged`(`conversationId`: kotlin.String)
     
+    /**
+     * The app's own settings (look, text size...), for Mira to read out.
+     */
+    fun `appSettings`(): List<AppSetting>
+    
+    /**
+     * Change one of the app's own settings when the person asks in chat.
+     * None when it's done, or a line saying why it couldn't be.
+     */
+    fun `setAppSetting`(`key`: kotlin.String, `value`: kotlin.String): kotlin.String?
+    
     companion object
 }
 
@@ -6835,6 +6872,41 @@ open class ToolHostImpl: Disposable, AutoCloseable, ToolHost
     
 
     
+    /**
+     * The app's own settings (look, text size...), for Mira to read out.
+     */override fun `appSettings`(): List<AppSetting> {
+            return FfiConverterSequenceTypeAppSetting.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_toolhost_app_settings(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Change one of the app's own settings when the person asks in chat.
+     * None when it's done, or a line saying why it couldn't be.
+     */override fun `setAppSetting`(`key`: kotlin.String, `value`: kotlin.String): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_toolhost_set_app_setting(
+        it,
+        
+        FfiConverterString.lower(`key`),
+        FfiConverterString.lower(`value`),_status)
+}
+    }
+    )
+    }
+    
+
+    
 
     
 
@@ -7054,6 +7126,30 @@ internal object uniffiCallbackInterfaceToolHost {
             uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
         }
     }
+    internal object `appSettings`: UniffiCallbackInterfaceToolHostMethod17 {
+        override fun callback(`uniffiHandle`: Long,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeToolHost.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`appSettings`(
+                )
+            }
+            val writeReturn = { value: List<AppSetting> -> uniffiOutReturn.setValue(FfiConverterSequenceTypeAppSetting.lower(value)) }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
+    internal object `setAppSetting`: UniffiCallbackInterfaceToolHostMethod18 {
+        override fun callback(`uniffiHandle`: Long,`key`: RustBuffer.ByValue,`value`: RustBuffer.ByValue,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeToolHost.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`setAppSetting`(
+                    FfiConverterString.lift(`key`),
+                    FfiConverterString.lift(`value`),
+                )
+            }
+            val writeReturn = { value: kotlin.String? -> uniffiOutReturn.setValue(FfiConverterOptionalString.lower(value)) }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
 
     internal object uniffiFree: UniffiCallbackInterfaceFree {
         override fun callback(handle: Long) {
@@ -7087,6 +7183,8 @@ internal object uniffiCallbackInterfaceToolHost {
         `startJob`,
         `jobChanged`,
         `chatChanged`,
+        `appSettings`,
+        `setAppSetting`,
     )
 
     // Registers the foreign callback with the Rust side.
@@ -7206,6 +7304,69 @@ public object FfiConverterTypeAppLink: FfiConverterRustBuffer<AppLink> {
             FfiConverterBoolean.write(value.`linked`, buf)
             FfiConverterString.write(value.`account`, buf)
             FfiConverterTypeConnectionStatus.write(value.`status`, buf)
+    }
+}
+
+
+
+/**
+ * A setting the app itself keeps (look, text size...), as the app tells it.
+ */
+data class AppSetting (
+    /**
+     * The name Mira uses to change it, like "look".
+     */
+    var `key`: kotlin.String
+    , 
+    /**
+     * What the person sees in Settings, like "Look".
+     */
+    var `label`: kotlin.String
+    , 
+    /**
+     * What it is now, like "dark".
+     */
+    var `value`: kotlin.String
+    , 
+    /**
+     * The values it takes, when there are only a few.
+     */
+    var `choices`: List<kotlin.String>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAppSetting: FfiConverterRustBuffer<AppSetting> {
+    override fun read(buf: ByteBuffer): AppSetting {
+        return AppSetting(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterSequenceString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AppSetting) = (
+            FfiConverterString.allocationSize(value.`key`) +
+            FfiConverterString.allocationSize(value.`label`) +
+            FfiConverterString.allocationSize(value.`value`) +
+            FfiConverterSequenceString.allocationSize(value.`choices`)
+    )
+
+    override fun write(value: AppSetting, buf: ByteBuffer) {
+            FfiConverterString.write(value.`key`, buf)
+            FfiConverterString.write(value.`label`, buf)
+            FfiConverterString.write(value.`value`, buf)
+            FfiConverterSequenceString.write(value.`choices`, buf)
     }
 }
 
@@ -12050,6 +12211,34 @@ public object FfiConverterSequenceTypeAppLink: FfiConverterRustBuffer<List<AppLi
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeAppLink.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeAppSetting: FfiConverterRustBuffer<List<AppSetting>> {
+    override fun read(buf: ByteBuffer): List<AppSetting> {
+        val len = buf.getInt()
+        return List<AppSetting>(len) {
+            FfiConverterTypeAppSetting.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<AppSetting>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeAppSetting.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<AppSetting>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeAppSetting.write(it, buf)
         }
     }
 }

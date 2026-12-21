@@ -299,7 +299,9 @@ class MainActivity : ComponentActivity() {
 private fun Root(app: RainApp) {
     val setUp by app.prefs.setUp.collectAsState()
     var name by remember { mutableStateOf("RAIN") }
-    LaunchedEffect(Unit) { io { app.core.assistantName() }.onSuccess { name = it } }
+    // Read again after each reply: Mira can change her own name when asked.
+    val writing by Work.replies.collectAsState()
+    LaunchedEffect(writing) { io { app.core.assistantName() }.onSuccess { name = it } }
     val reduced = saneai.rain.ui.LocalReducedMotion.current
 
     Box(Modifier.fillMaxSize().background(Rain.bg)) {

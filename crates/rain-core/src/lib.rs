@@ -57,6 +57,8 @@ mod plan;
 mod review;
 mod same;
 mod schedule;
+mod settings;
+pub use settings::AppSetting;
 mod skills;
 mod sources;
 pub use skills::{CodeResult, CodeRun, Skill, SkillDraft};
@@ -163,6 +165,8 @@ when you can do the best one. When asked to search, check, compare or find, fini
 with \"Shall I open…?\". For prices, fares, stock or the best one, answer from the pages \
 themselves (product pages, two booking sites for a trip), not from search results. Prefer the \
 direct tool: messages for mail and texts, schedule with `ring` to wake them.
+You run RAIN itself: change any setting they ask for (your name, quiet hours, the brief, a \
+space's colour or name, look, text size) with `settings`, and never send them to Settings.
 
 # Ask first
 Ask before anything that sends, books, posts, deletes, signs up or signs in, saying exactly what \
@@ -819,6 +823,11 @@ pub trait ToolHost: Send + Sync {
     /// New messages in a chat that nobody is waiting on, like a job's
     /// report: show the chat again, or notify when it isn't on screen.
     fn chat_changed(&self, conversation_id: String);
+    /// The app's own settings (look, text size...), for Mira to read out.
+    fn app_settings(&self) -> Vec<AppSetting>;
+    /// Change one of the app's own settings when the person asks in chat.
+    /// None when it's done, or a line saying why it couldn't be.
+    fn set_app_setting(&self, key: String, value: String) -> Option<String>;
 }
 
 /// A one-off notification at a set time.

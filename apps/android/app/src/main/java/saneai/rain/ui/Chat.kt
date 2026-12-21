@@ -630,7 +630,11 @@ class ChatController(private val app: RainApp, private val scope: CoroutineScope
         // is shown fresh from what was saved when they come back.
         if (conversationId != id) return
         if (shown) failure?.let { error = it.friendly() }
-        if (title.isBlank()) io { app.core.conversation(id)?.title }.getOrNull()?.let { title = it }
+        // The name and colour, which Mira may have just changed when asked.
+        io { app.core.conversation(id) }.getOrNull()?.let { c ->
+            title = c.title
+            color = c.color
+        }
         val user = saved?.lastOrNull { it.role == Role.USER && it.text.trim() == run.words }
             ?: saved?.lastOrNull { it.role == Role.USER }
         val answer = reply ?: saved?.lastOrNull()?.takeIf { it.role == Role.ASSISTANT && failure == null }

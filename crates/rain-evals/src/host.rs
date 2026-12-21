@@ -28,6 +28,8 @@ pub struct Seen {
     pub browser: Vec<String>,
     pub jobs_started: Vec<String>,
     pub chats_changed: Vec<String>,
+    /// The app's own settings as the test phone has them (look, text size...).
+    pub app: Vec<(String, String)>,
 }
 
 #[derive(Debug)]
@@ -190,5 +192,54 @@ impl ToolHost for EvalHost {
     fn job_changed(&self, _id: String) {}
     fn chat_changed(&self, conversation_id: String) {
         lock(&self.seen).chats_changed.push(conversation_id);
+    }
+    fn app_settings(&self) -> Vec<rain_core::AppSetting> {
+        let seen = lock(&self.seen);
+        let value = |k: &str, d: &str| {
+            seen.app
+                .iter()
+                .rev()
+                .find(|(key, _)| key == k)
+                .map_or_else(|| d.to_owned(), |(_, v)| v.clone())
+        };
+        let on_off = || vec!["on".to_owned(), "off".to_owned()];
+        vec![
+            rain_core::AppSetting {
+                key: "look".into(),
+                label: "Look".into(),
+                value: value("look", "phone"),
+                choices: vec!["light".into(), "dark".into(), "phone".into()],
+            },
+            rain_core::AppSetting {
+                key: "text_size".into(),
+                label: "Text size".into(),
+                value: value("text_size", "default"),
+                choices: vec!["small".into(), "default".into(), "large".into()],
+            },
+            rain_core::AppSetting {
+                key: "read_aloud".into(),
+                label: "Read replies aloud".into(),
+                value: value("read_aloud", "off"),
+                choices: on_off(),
+            },
+            rain_core::AppSetting {
+                key: "reply_suggestions".into(),
+                label: "Reply suggestions".into(),
+                value: value("reply_suggestions", "on"),
+                choices: on_off(),
+            },
+        ]
+    }
+    fn set_app_setting(&self, key: String, value: String) -> Option<String> {
+        let ok = self
+            .app_settings()
+            .into_iter()
+            .find(|a| a.key == key)
+            .is_some_and(|a| a.choices.contains(&value.to_lowercase()));
+        if !ok {
+            return Some(format!("{key} doesn't take \"{value}\"."));
+        }
+        lock(&self.seen).app.push((key, value.to_lowercase()));
+        None
     }
 }
