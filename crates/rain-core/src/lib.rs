@@ -1927,7 +1927,7 @@ impl RainCore {
             .and_then(|q| nudge::quiet_window(&q));
         Ok(upcoming_reminders(
             &self.db(),
-            now(),
+            self.now(),
             quiet,
             self.clock().offset_minutes,
         )?)
@@ -1951,7 +1951,7 @@ impl RainCore {
     ) -> Result<Reminder, RainError> {
         let text = not_blank(&text, "A reminder")?;
         let text: String = text.replace('\n', " ").chars().take(200).collect();
-        let at = now();
+        let at = self.now();
         if due_at <= at {
             return Err(RainError::InvalidInput {
                 reason: "That time has already passed.".into(),
@@ -3959,7 +3959,7 @@ impl RainCore {
                         "\"{when}\" isn't a time I can read. Write it as YYYY-MM-DD HH:MM."
                     ));
                 };
-                let ahead = at - now();
+                let ahead = at - self.now();
                 if ahead <= 0 {
                     return Err(format!("{} has already passed.", clock.local(at)));
                 }
