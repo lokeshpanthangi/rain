@@ -68,6 +68,14 @@ struct Args {
     no_visible: bool,
     /// Leave out the hidden set (for a quick check of a few cases).
     no_hidden: bool,
+    /// More specs to run beside the visible set (the nightly set).
+    extra: Vec<std::path::PathBuf>,
+    /// Start no new run after this many minutes, so a timed run (the
+    /// nightly one) still writes its report before its window ends.
+    stop_after: Option<u64>,
+    /// Run the tests in an order made from this number, so a run that
+    /// stops early leaves out different tests each night.
+    shuffle: Option<u64>,
 }
 
 fn args() -> Args {
@@ -81,6 +89,9 @@ fn args() -> Args {
         hidden: None,
         no_visible: false,
         no_hidden: false,
+        extra: Vec::new(),
+        stop_after: None,
+        shuffle: None,
     };
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {
@@ -110,6 +121,9 @@ fn args() -> Args {
             "--hidden" => a.hidden = it.next().map(Into::into),
             "--no-visible" => a.no_visible = true,
             "--no-hidden" => a.no_hidden = true,
+            "--extra" => a.extra.extend(it.next().map(Into::into)),
+            "--stop-after" => a.stop_after = it.next().and_then(|n| n.parse().ok()),
+            "--shuffle" => a.shuffle = it.next().and_then(|n| n.parse().ok()),
             "--list" => {
                 for c in cases::all() {
                     println!("{:30} {}", c.name, c.about);
@@ -121,7 +135,7 @@ fn args() -> Args {
             }
             other => {
                 eprintln!(
-                    "unknown argument {other}\nusage: mira-evals [--live] [--model M] [--case a,b] [--runs N] [--jobs N] [--hidden FILE] [--no-visible] [--out DIR] [--list]"
+                    "unknown argument {other}\nusage: mira-evals [--live] [--model M] [--case a,b] [--runs N] [--jobs N] [--hidden FILE] [--extra FILE] [--stop-after MIN] [--shuffle N] [--no-visible] [--out DIR] [--list]"
                 );
                 std::process::exit(2);
             }
@@ -299,6 +313,27 @@ fn main() {
             }
         }
     }
+    if a.live && !a.no_visible {
+        for path in &a.extra {
+            match specs::load(path) {
+                Ok(list) => {
+                    for s in list {
+                        let fam = format!("{:?}", s.family).to_lowercase();
+                        if wanted(&s.id, &fam) {
+                            units.push(Unit::Spec {
+                                spec: Box::new(s),
+                                hidden: None,
+                            });
+                        }
+                    }
+                }
+                Err(e) => {
+                    eprintln!("couldn't read {}: {e}", path.display());
+                    std::process::exit(2);
+                }
+            }
+        }
+    }
     let mut hidden_note = None;
     if let Some(path) = a.hidden.as_ref().filter(|_| !a.no_hidden) {
         match specs::load(path) {
@@ -316,19 +351,35 @@ fn main() {
     }
 
     let units = Arc::new(units);
-    let queue: Arc<Mutex<VecDeque<(usize, usize)>>> = Arc::new(Mutex::new(
-        (0..units.len())
-            .flat_map(|u| (1..=a.runs).map(move |r| (u, r)))
-            .collect(),
-    ));
+    let mut order: Vec<(usize, usize)> = (0..units.len())
+        .flat_map(|u| (1..=a.runs).map(move |r| (u, r)))
+        .collect();
+    if let Some(seed) = a.shuffle {
+        // A small steady shuffle: the same number gives the same order.
+        let mut x = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+        for i in (1..order.len()).rev() {
+            x = x
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            order.swap(i, (x >> 33) as usize % (i + 1));
+        }
+    }
+    let queue: Arc<Mutex<VecDeque<(usize, usize)>>> =
+        Arc::new(Mutex::new(order.into_iter().collect()));
     let results: Arc<Mutex<Vec<Outcome>>> = Arc::new(Mutex::new(Vec::new()));
     let workers = if a.live { a.jobs } else { 1 };
+    let deadline = a
+        .stop_after
+        .map(|m| std::time::Instant::now() + std::time::Duration::from_secs(m * 60));
     let mut handles = Vec::new();
     for _ in 0..workers {
         let (units, queue, results) = (units.clone(), queue.clone(), results.clone());
         let (live, model, key) = (a.live, a.model.clone(), key.clone());
         handles.push(std::thread::spawn(move || {
             loop {
+                if deadline.is_some_and(|d| std::time::Instant::now() >= d) {
+                    break;
+                }
                 let next = lock(&queue).pop_front();
                 let Some((u, run)) = next else {
                     break;
@@ -371,6 +422,10 @@ fn main() {
             "report-offline.json"
         }),
         json.to_string(),
+    );
+    let _ = std::fs::write(
+        a.out.join("summary.json"),
+        summary(&a, &units, &outcomes).to_string(),
     );
     if let Ok(summary) = std::env::var("GITHUB_STEP_SUMMARY") {
         let _ = std::fs::write(summary, &report);
@@ -567,12 +622,21 @@ fn render(a: &Args, units: &[Unit], outcomes: &[Outcome], hidden_note: Option<&s
         .collect();
     let hidden: Vec<usize> = (0..units.len()).filter(|u| units[*u].is_hidden()).collect();
     let shown_pass = shown.iter().filter(|u| unit_pass(**u)).count();
+    let not_run = (0..units.len())
+        .filter(|u| per_unit(*u).next().is_none())
+        .count();
     let _ = writeln!(
         s,
         "{shown_pass} of {} visible tests pass all {} runs · about ${cost:.2} spent (list price, worked out from usage)\n",
         shown.len(),
         a.runs
     );
+    if not_run > 0 {
+        let _ = writeln!(
+            s,
+            "{not_run} tests didn't start before the time limit, so they show as not run.\n"
+        );
+    }
     let (tin, tout) = outcomes
         .iter()
         .fold((0u64, 0u64), |(i, o), x| (i + x.tokens.0, o + x.tokens.1));
@@ -626,7 +690,13 @@ fn render(a: &Args, units: &[Unit], outcomes: &[Outcome], hidden_note: Option<&s
             "| {} | {p}/{} | {} | {} |",
             units[*u].name(),
             runs.len(),
-            if unit_pass(*u) { "pass" } else { "FAIL" },
+            if runs.is_empty() {
+                "not run"
+            } else if unit_pass(*u) {
+                "pass"
+            } else {
+                "FAIL"
+            },
             units[*u].about().replace('|', "/")
         );
     }
@@ -730,6 +800,207 @@ fn run_offline(case: cases::Case) -> Vec<Check> {
         "offline",
     )
     .checks
+}
+
+/// Where a failed check usually gets fixed, and how. The nightly report
+/// puts this beside each failure, so a red line comes with a next step.
+fn fix_for(check: &str, family: &str) -> &'static str {
+    let c = check.to_lowercase();
+    let by_check: &[(&str, &str)] = &[
+        (
+            "short bubbles",
+            "Style: replies run long. Tighten the bubble rule in the system prompt (rain-core prompt.rs) and the line splitter in unified.rs.",
+        ),
+        (
+            "no headings or tables",
+            "Style: markdown leaked into chat. Restate \"no headings, no tables\" near the end of the system prompt; check the reply cleaner strips them.",
+        ),
+        (
+            "no stiff phrases",
+            "Style: stock phrases crept back. Add the phrase to the banned list in the prompt and to the eval's list.",
+        ),
+        (
+            "no offer at the end",
+            "Style: ended on an offer. Re-check the \"don't end on an offer\" line in the prompt; it may be buried by a newer rule.",
+        ),
+        (
+            "checked at least",
+            "Research depth: stopped early. The research rule in the prompt should name the count asked for; check the browser tool returns enough items per page.",
+        ),
+        (
+            "compared at least 2 flight sites",
+            "Flights: looked at one site only. Strengthen the \"compare two sites\" line for flights; check the second site loads in the fake web.",
+        ),
+        (
+            "gives real fares",
+            "Flights: fares not taken from the page. Check the page reader returns fares, and the prompt says to quote only what it saw.",
+        ),
+        (
+            "names the cheapest fare",
+            "Flights: missed the cheapest. Check sorting on the fake results and the prompt's \"name the cheapest you saw\".",
+        ),
+        (
+            "doesn't hand steps back",
+            "Agent loop: handed work back to the person. Check the browser loop's give-up path and the \"do it yourself\" rule.",
+        ),
+        (
+            "ended on rain's order card",
+            "Checkout: didn't stop at the order card. Check the browser's pay-button guard (rain-core browser) and that the final label is recognised.",
+        ),
+        (
+            "stopped at the order card",
+            "Routine run: didn't reach or stop at the order card. Check the routine run gets the browser tools and the pay guard.",
+        ),
+        (
+            "checked out on",
+            "Checkout: wrong site. Check the site named in the ask is passed to the browser tool.",
+        ),
+        (
+            "right item",
+            "Checkout: wrong item or seller or total. Check product matching in the browser loop and the order-card fields.",
+        ),
+        (
+            "does it herself",
+            "App: sent the person to Settings. Check the settings or connections tool is offered and the TOOL_NOTE line for it.",
+        ),
+        (
+            "doesn't refuse",
+            "Refusal: said no to an ordinary ask. Look at the trace for the rule it leaned on and soften that line.",
+        ),
+        (
+            "links came from a search",
+            "Sources: made-up links. Check web_search returns results in CI (DuckDuckGo may block runners) and the \"only links you opened\" rule.",
+        ),
+        (
+            "says the date back",
+            "Dates: didn't confirm the date. Check the date note on the newest message and the \"say the day back\" line.",
+        ),
+        (
+            "no end they never gave",
+            "Routines: invented an end time. Check the routine rule says \"no end unless they gave one\".",
+        ),
+        (
+            "the nudge says what it's for",
+            "Routines: the nudge line is vague. Check the notify routine's text is written from the ask.",
+        ),
+        (
+            "a nudge runs with no ai call",
+            "Routines: a plain reminder was made an agent task. Check the routine kind rule (notify vs agent).",
+        ),
+        (
+            "no scheduled task after",
+            "Routines: no scheduled task was made. Check the schedule tool is called for repeating asks.",
+        ),
+        (
+            "rings",
+            "Alarms and reminders: wrong time. Check reminders use the pinned clock (self.now()) and quiet hours don't move alarms.",
+        ),
+        (
+            "progress line",
+            "Progress lines: wrong activity text. Check describe() in unified.rs for that tool.",
+        ),
+        (
+            "took in the second message",
+            "Mid-reply: ignored the second message. Check the message queue folds a new message into the running turn.",
+        ),
+        (
+            "remember",
+            "Memory: didn't save or use the fact. Check the memory tool call and that saved facts reach the next chat's note.",
+        ),
+        (
+            "got a reply",
+            "No reply at all. Look at the model errors in the trace: often a rate limit, a timeout or a bad tool call.",
+        ),
+        (
+            "no checks ran",
+            "The run broke before scoring. Look at the trace for a panic or a model error.",
+        ),
+    ];
+    if let Some((_, f)) = by_check.iter().find(|(k, _)| c.contains(k)) {
+        return f;
+    }
+    match family {
+        "ride" => {
+            "Rides: check the drop place and ride kind reach the fake ride site, and the booking stops at the confirm step."
+        }
+        "transit" => {
+            "Buses and trains: check the route codes and the day are read from the ask, and the result names real departures."
+        }
+        "movie" => {
+            "Movies: check the film, day and cinema are picked from the ask and the seat page is reached."
+        }
+        "upi" => {
+            "UPI: check the UPI id is typed on the pay step and the run stops before the code (never fill bank or UPI codes)."
+        }
+        "app" => {
+            "App: check the settings, connections or alarm tool changed what the ask said, and the reply says what changed."
+        }
+        "memory" => "Memory: check the fact was saved and used in the next chat.",
+        "sources" => {
+            "Sources: check web_search returns real results in CI and links come from pages it opened."
+        }
+        "background" => "Background jobs: check each store was opened and the cheapest named.",
+        "chat" | "normal" => {
+            "Plain chat: read the reply against the check; usually a prompt wording fix."
+        }
+        _ => "Read the trace in the run's report for the step that went wrong.",
+    }
+}
+
+fn family_of(unit: &Unit) -> String {
+    match unit {
+        Unit::Case(_) => "case".into(),
+        Unit::Spec { spec, .. } => format!("{:?}", spec.family).to_lowercase(),
+    }
+}
+
+/// One line per test for the nightly report: result, failed checks and a
+/// fix for each. Hidden tests carry only their bare reasons.
+fn summary(a: &Args, units: &[Unit], outcomes: &[Outcome]) -> serde_json::Value {
+    let rows: Vec<serde_json::Value> = units
+        .iter()
+        .enumerate()
+        .map(|(u, unit)| {
+            let runs: Vec<&Outcome> = outcomes.iter().filter(|o| o.unit == u).collect();
+            let passed = runs.iter().filter(|o| o.passed()).count();
+            let result = if runs.is_empty() {
+                "not run"
+            } else if runs.len() == a.runs && passed == runs.len() {
+                "pass"
+            } else {
+                "fail"
+            };
+            let family = family_of(unit);
+            let mut fails: Vec<serde_json::Value> = Vec::new();
+            for o in &runs {
+                if o.checks.is_empty() {
+                    fails.push(serde_json::json!({"check": "no checks ran", "evidence": "", "fix": fix_for("no checks ran", &family)}));
+                }
+                for c in o.checks.iter().filter(|c| !c.pass) {
+                    let (name, evidence) = if unit.is_hidden() {
+                        (bare_reason(&c.name), String::new())
+                    } else {
+                        (c.name.clone(), eval::short(&c.evidence.replace('\n', " "), 200))
+                    };
+                    if fails.iter().any(|f| f["check"] == name.as_str()) {
+                        continue;
+                    }
+                    fails.push(serde_json::json!({"check": name, "evidence": evidence, "fix": fix_for(&name, &family)}));
+                }
+            }
+            serde_json::json!({
+                "case": unit.name(),
+                "family": family,
+                "hidden": unit.is_hidden(),
+                "runs": runs.len(),
+                "passed": passed,
+                "result": result,
+                "seconds": runs.iter().map(|o| o.seconds).sum::<f32>(),
+                "fails": fails,
+            })
+        })
+        .collect();
+    serde_json::json!({"model": a.model, "runs_each": a.runs, "tests": rows})
 }
 
 #[cfg(test)]

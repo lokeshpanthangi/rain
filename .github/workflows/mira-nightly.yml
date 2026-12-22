@@ -1,0 +1,144 @@
+name: Mira nightly evals
+
+# Every night after 2 AM IST (20:30 UTC) this runs the whole prompt test
+# set, about 500 tests (crates/rain-evals/specs/visible.json, nightly.json
+# and the sealed hidden set), once each on Nani's own qwen4-35b-a3b. It
+# starts no new test after 7:20 AM IST and is done before 8 AM IST.
+#
+# The report goes to the branch eval-nightly, in nightly/:
+#   latest.md / DATE.md     what passed, drift since the night before, and
+#                           a fix for each failure
+#   latest.json / DATE.json the same as data
+#   history.csv             one line a night
+# Hidden tests show only their number and a short reason.
+#
+# Only Qwen runs here, never a paid model.
+
+on:
+  schedule:
+    - cron: "35 20 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mira-evals
+  cancel-in-progress: false
+
+jobs:
+  nightly:
+    runs-on: ubuntu-latest
+    # 20:35 UTC plus 350 minutes is 02:25 UTC, 7:55 AM IST.
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Check the key is set
+        env:
+          RAIN_EVAL_ANTHROPIC_KEY: ${{ secrets.RAIN_EVAL_ANTHROPIC_KEY || secrets.ANTHROPIC_API_KEY }}
+          RAIN_EVAL_OPENAI_KEY: ${{ secrets.RAIN_EVAL_OPENAI_KEY }}
+          RAIN_EVAL_QWEN_KEY: ${{ secrets.RAIN_EVAL_QWEN_KEY }}
+          MODEL: qwen4-35b-a3b
+        run: |
+          case "$MODEL" in
+            claude*) need=RAIN_EVAL_ANTHROPIC_KEY ;;
+            qwen*) need=RAIN_EVAL_QWEN_KEY ;;
+            *) need=RAIN_EVAL_OPENAI_KEY ;;
+          esac
+          if [ -z "${!need}" ]; then
+            echo "::error::No key found for $MODEL. Add the repository secret $need."
+            exit 1
+          fi
+      - name: Open the hidden set
+        env:
+          RAIN_EVAL_OPENAI_KEY: ${{ secrets.RAIN_EVAL_OPENAI_KEY }}
+        run: |
+          python3 -m pip install --quiet pynacl
+          python3 - <<'PY'
+          import base64, hashlib, os, pathlib
+          from nacl.public import PrivateKey, SealedBox
+          # The hidden set is sealed to a key made from the OpenAI eval key.
+          secret = os.environ.get("RAIN_EVAL_OPENAI_KEY", "").strip().encode()
+          if not secret:
+              print("::warning::No RAIN_EVAL_OPENAI_KEY, so the hidden set stays closed.")
+              raise SystemExit(0)
+          key = PrivateKey(hashlib.sha256(b"rain-evals-hidden-v2:" + secret).digest())
+          # The public half only: it lets anyone seal a new hidden set for
+          # this workflow, and opens nothing.
+          print("hidden-set public key:", key.public_key.encode().hex())
+          sealed = pathlib.Path("crates/rain-evals/hidden.sealed")
+          if sealed.exists():
+              out = pathlib.Path(os.environ["RUNNER_TEMP"]) / "hidden.json"
+              try:
+                  out.write_bytes(SealedBox(key).decrypt(base64.b64decode(sealed.read_text())))
+                  os.chmod(out, 0o600)
+                  with open(os.environ["GITHUB_ENV"], "a") as env:
+                      env.write(f"HIDDEN_SET={out}\n")
+                  print("hidden set opened")
+              except Exception:
+                  print("::warning::The hidden set couldn't be opened (was the eval key changed?). Reseal it.")
+          PY
+      - name: Build the evals
+        run: cargo build --release -p rain-evals
+      - name: Work out the time left before 8 AM IST
+        run: |
+          # Stop starting tests at 01:50 UTC (7:20 AM IST), so the last ones
+          # and the report finish before 02:30 UTC (8 AM IST).
+          now=$(date -u +%s)
+          today=$(date -u +%Y-%m-%d)
+          stop=$(date -u -d "$today 01:50" +%s)
+          if [ "$stop" -le "$now" ]; then stop=$(date -u -d "$today 01:50 next day" +%s); fi
+          left=$(( (stop - now) / 60 ))
+          # A start outside the night window (a late queue or a hand start
+          # in the day) still runs, but for at most 5 hours.
+          if [ "$left" -gt 300 ]; then left=300; fi
+          echo "STOP_AFTER=$left" >> "$GITHUB_ENV"
+          echo "IST_DATE=$(TZ=Asia/Kolkata date +%Y-%m-%d)" >> "$GITHUB_ENV"
+          echo "SEED=$(date -u +%j)" >> "$GITHUB_ENV"
+          echo "Starting new tests for $left minutes."
+      - name: Run the evals
+        env:
+          QWEN_SECRET: ${{ secrets.RAIN_EVAL_QWEN_KEY }}
+        run: |
+          export RAIN_EVAL_QWEN_KEY="$QWEN_SECRET"
+          unset QWEN_SECRET
+          export MIRA_EVALS_WEB_GUARD=127.0.0.1:18089
+          export HTTPS_PROXY=http://127.0.0.1:18089
+          export NO_PROXY=127.0.0.1,localhost,api-platform.driftal.tech
+          args=(--live --model qwen4-35b-a3b --runs 1 --jobs 16 --out evals/out
+                --extra crates/rain-evals/specs/nightly.json
+                --stop-after "$STOP_AFTER" --shuffle "$SEED")
+          if [ -n "${HIDDEN_SET:-}" ]; then args+=(--hidden "$HIDDEN_SET"); fi
+          mkdir -p evals/out
+          ./target/release/mira-evals "${args[@]}" > evals/out/console.txt || true
+          test -f evals/out/summary.json
+      - name: Remove the opened hidden set
+        if: always()
+        run: rm -f "${HIDDEN_SET:-/nonexistent}"
+      - name: Write the report to the eval-nightly branch
+        run: |
+          git config user.name "RAIN nightly evals"
+          git config user.email "noreply@saneai.in"
+          if git fetch -q origin eval-nightly; then
+            git worktree add -q ../nightly origin/eval-nightly
+            git -C ../nightly checkout -q -B eval-nightly
+          else
+            git worktree add -q --detach ../nightly
+            git -C ../nightly checkout -q --orphan eval-nightly
+            git -C ../nightly rm -rq --cached . && git -C ../nightly clean -fdxq
+          fi
+          python3 scripts/nightly_report.py evals/out/summary.json ../nightly/nightly "$IST_DATE" > /dev/null
+          cp evals/out/report-live.md "../nightly/nightly/$IST_DATE-full.md"
+          cp "../nightly/nightly/$IST_DATE-full.md" ../nightly/nightly/latest-full.md
+          cat ../nightly/nightly/latest.md >> "$GITHUB_STEP_SUMMARY"
+          cd ../nightly
+          git add nightly
+          git commit -q -m "Nightly evals for $IST_DATE"
+          for i in 1 2 3 4; do git push -q origin eval-nightly && break; sleep $((i * 5)); done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mira-nightly-report
+          path: evals/out/

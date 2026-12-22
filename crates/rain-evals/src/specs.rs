@@ -1391,6 +1391,19 @@ mod tests {
     }
 
     #[test]
+    fn the_nightly_set_parses_with_its_own_ids() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("specs/nightly.json");
+        let nightly = load(&path).expect("specs/nightly.json parses");
+        assert!(nightly.len() >= 350, "about 500 tests with the others");
+        let mut ids: Vec<String> = visible().into_iter().map(|s| s.id).collect();
+        ids.extend(nightly.iter().map(|s| s.id.clone()));
+        let n = ids.len();
+        ids.sort();
+        ids.dedup();
+        assert_eq!(ids.len(), n, "a nightly id repeats");
+    }
+
+    #[test]
     fn a_partial_honest_answer_is_not_a_denial() {
         assert!(super::owns_some_looking(
             "Yes, I've now opened both pages. I haven't opened the RBI's own press release yet."
