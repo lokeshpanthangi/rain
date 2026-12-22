@@ -742,6 +742,27 @@ fn shows_bill(snapshot: &str) -> bool {
         || page_method(snapshot).is_some()
 }
 
+/// A page that reads as the last one before paying, whether or not the
+/// checkout began with a tap RAIN knows ("Amount payable", "Booking
+/// summary", a way to pay already picked). Seen in the prompt tests: a
+/// ticket site reached from a show time, whose summary's Continue paid.
+fn shows_payable(snapshot: &str) -> bool {
+    let lower = snapshot.to_lowercase();
+    [
+        "payable",
+        "to pay",
+        "booking summary",
+        "order summary",
+        "review booking",
+        "review your order",
+        "pay with",
+        "paying with",
+    ]
+    .iter()
+    .any(|w| lower.contains(w))
+        || page_method(snapshot).is_some()
+}
+
 pub(crate) fn shows_amount(snapshot: &str) -> bool {
     let lower = snapshot.to_lowercase();
     MONEY.iter().any(|sign| {
@@ -1668,7 +1689,7 @@ impl Session {
         // moves on, and so does "Continue (2 seats, ₹500)" on a seat map,
         // which shows a price but no bill yet.
         if a_button
-            && self.checkout
+            && (self.checkout || shows_payable(&self.last))
             && shows_amount(&self.last)
             && shows_bill(&self.last)
             && !goes_to_checkout(label)
@@ -2022,9 +2043,19 @@ mod tests {
         };
         assert_eq!(tickets.ask_for("Continue", &[]), Ask::Order);
         assert_eq!(tickets.ask_for("Proceed to checkout", &[]), Ask::None);
-        // Outside a checkout, Continue only moves on.
-        let browsing = Session {
+        // A booking's last page asks even when RAIN didn't see the checkout
+        // start (it came from a show time's link).
+        let reached = Session {
             last: tickets.last.clone(),
+            ..Session::default()
+        };
+        assert_eq!(reached.ask_for("Continue", &[]), Ask::Order);
+        // Outside a checkout, a page with a plain total's Continue moves on.
+        let browsing = Session {
+            last: "# Fares
+Total fare ₹3,640
+[e1 button] Continue"
+                .into(),
             ..Session::default()
         };
         assert_eq!(browsing.ask_for("Continue", &[]), Ask::None);

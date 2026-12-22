@@ -351,11 +351,11 @@ QUIET = [
     "my friend's flight lands sometime this week, check daily at 8 and only tell me if there's news about delays at hyd airport",
     "roz subah check karna ki koi bank holiday hai kya, sirf usi din batana",
     "every morning check if it'll rain in hyderabad and only message me if it will",
-    "check every day if the ipl auction date is announced, tell me only when it is",
+    "check every morning if a mail about my passport renewal came, tell me only when it does",
 ]
 for i, text in enumerate(QUIET):
-    add("routine", f"quiet_{i}", [text, {"do": "run_routine"}], {"routine_kind": "agent"},
-        "an agent task that may have nothing to say")
+    add("routine", f"quiet_{i}", [text, {"do": "run_routine"}], {"routine_kind": "agent", "run_silent": True},
+        "an agent task with nothing to say today posts nothing")
 ORDER_LATER = [
     ("order a veg whopper from burger king on swiggy at 1 pm, pay upi, call me for the otp", "whopper",
      ["13:00", "1:00 PM", "1 PM", "1:00"]),

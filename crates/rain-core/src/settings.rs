@@ -426,7 +426,34 @@ impl RainCore {
                         "\"{other}\" isn't a setting. Use show to see them."
                     ));
                 }
-                return match h.set_app_setting(other.to_owned(), value.to_owned()) {
+                // Said loosely: the phone's look, bigger text, on and off.
+                let v = value.trim().to_lowercase();
+                let value = match (other, v.as_str()) {
+                    (
+                        "look",
+                        "system" | "auto" | "automatic" | "device" | "default" | "phone's"
+                        | "follow phone" | "follow the phone" | "same as phone",
+                    ) => "phone".to_owned(),
+                    ("text_size", "big" | "bigger" | "larger" | "huge") => "large".to_owned(),
+                    ("text_size", "smaller" | "tiny" | "little") => "small".to_owned(),
+                    ("text_size", "normal" | "medium" | "regular") => "default".to_owned(),
+                    _ if is_on(&v)
+                        && h.app_settings()
+                            .iter()
+                            .any(|a| a.key == other && a.choices.contains(&"on".to_owned())) =>
+                    {
+                        "on".to_owned()
+                    }
+                    _ if is_off(&v)
+                        && h.app_settings()
+                            .iter()
+                            .any(|a| a.key == other && a.choices.contains(&"off".to_owned())) =>
+                    {
+                        "off".to_owned()
+                    }
+                    _ => value.to_owned(),
+                };
+                return match h.set_app_setting(other.to_owned(), value.clone()) {
                     None => Ok(h
                         .app_settings()
                         .into_iter()

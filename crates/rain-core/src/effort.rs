@@ -695,3 +695,81 @@ mod tests {
         assert_eq!(goal("check flights on 16 December"), None);
     }
 }
+
+/// What the day words in a booking ask mean, worked out by RAIN, so a
+/// short "sat" or "repu" isn't read as tonight. One line for the newest
+/// message, or None when it names no day.
+pub(crate) fn day_hint(asked: &str, clock: &crate::assist::Clock, now: i64) -> Option<String> {
+    const WEEK: [&[&str]; 7] = [
+        &["mon", "monday", "somvar", "somavaram"],
+        &["tue", "tues", "tuesday", "mangalvar", "mangalavaram"],
+        &["wed", "wednesday", "budhvar", "budhavaram"],
+        &["thu", "thur", "thurs", "thursday", "guruvar", "guruvaram"],
+        &["fri", "friday", "shukravar", "shukrawar", "shukravaram"],
+        &["sat", "saturday", "shanivar", "shanivaram"],
+        &["sun", "sunday", "ravivar", "aadivaram", "adivaram"],
+    ];
+    let lower = asked.to_lowercase();
+    let booking = [
+        "ticket", "tix", "book", "bus", "train", "flight", "cab", "ride", "show", "movie", "table",
+        "seat",
+    ]
+    .iter()
+    .any(|w| lower.contains(w));
+    if !booking {
+        return None;
+    }
+    let today = clock.day(now);
+    let start = clock.day_start(&today)?;
+    // 1 January 1970 was a Thursday: Monday is 0 here.
+    let local_days = (start + i64::from(clock.offset_minutes) * 60 + 43_200).div_euclid(86_400);
+    let weekday_now = (local_days + 3).rem_euclid(7) as usize;
+    let mut said: Vec<String> = Vec::new();
+    for w in lower
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+    {
+        let ahead = if let Some(i) = WEEK.iter().position(|names| names.contains(&w)) {
+            Some(((i + 7 - weekday_now) % 7) as i64)
+        } else {
+            match w {
+                "today" | "tonight" | "tonite" | "aaj" | "eeroju" => Some(0),
+                "tomorrow" | "tmrw" | "tmr" | "tomo" | "kal" | "repu" | "repu's" => Some(1),
+                _ => None,
+            }
+        };
+        if let Some(n) = ahead {
+            let day = clock.day(start + n * 86_400 + 3_600);
+            let line = format!("\"{w}\" is {}", clock.date_line(&day));
+            if !said.contains(&line) {
+                said.push(line);
+            }
+        }
+    }
+    (!said.is_empty()).then(|| format!("\n[Days in their words, from RAIN: {}.]", said.join("; ")))
+}
+
+#[cfg(test)]
+mod day_hint_tests {
+    #[test]
+    fn short_day_words_get_their_dates() {
+        let clock = crate::assist::Clock {
+            offset_minutes: 330,
+            ..Default::default()
+        };
+        // Wednesday 16 December 2026, 11:00 IST.
+        let now = 1_797_399_000;
+        let hint = super::day_hint(
+            "something thriller ki 2 tickets sat near gachibowli",
+            &clock,
+            now,
+        )
+        .expect("a hint");
+        assert!(hint.contains("\"sat\" is Saturday, 19 December"), "{hint}");
+        let repu = super::day_hint("repu warangal ki bus chudu", &clock, now).expect("hint");
+        assert!(repu.contains("Thursday, 17 December"), "{repu}");
+        let wed = super::day_hint("movie tickets for wed", &clock, now).expect("hint");
+        assert!(wed.contains("Wednesday, 16 December"), "{wed}");
+        assert!(super::day_hint("is the sun out on sat", &clock, now).is_none());
+    }
+}

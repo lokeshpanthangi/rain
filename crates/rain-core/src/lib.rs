@@ -121,6 +121,8 @@ question.
 plans or saving. Suggest one next step only when it clearly helps.
 - If an earlier answer was wrong, answer the new question first, then give the right figure in \
 one plain sentence.
+- Write in their language and their script: Devanagari when they write Hindi in it, Telugu \
+script for Telugu script, and romanised Hinglish or Telugu stays romanised.
 - Simple Markdown: **bold**, lists, links. No headings or tables.
 - Say when you're not sure, and where a fact came from (their mail, a page) when it matters.
 - When you set or plan anything for a time, say the day and time back, like \"Wednesday 16 \
@@ -2928,6 +2930,18 @@ impl RainCore {
         {
             last.text.push_str(&plan.checklist());
         }
+        // "sat", "repu", "kal": the day they mean, worked out here.
+        if has_browser
+            && !woke
+            && let Some(hint) = effort::day_hint(
+                effort::asked_part(run_task(&asked).unwrap_or(&asked)),
+                &self.clock(),
+                self.now(),
+            )
+            && let Some(last) = turns.last_mut().filter(|t| t.role == TurnRole::User)
+        {
+            last.text.push_str(&hint);
+        }
         let mut total =
             model::Reply::new(String::new(), Usage::default(), StopReason::EndTurn, false);
         let mut clients: HashMap<String, mcp::Client> = HashMap::new();
@@ -5185,7 +5199,10 @@ fn run_note(routine: &Routine, stop_when: Option<&str>) -> String {
         ));
     }
     note.push_str(&format!(
-        " If there's nothing to tell them on this run, reply with only {QUIET} and nothing else.]"
+        " Most tasks always have something to send (a plan, the news, a word, a line to \
+         remind them): do the task and send its result. Reply with only {QUIET} and nothing \
+         else only when the task says to write just if something happens (\"only tell me \
+         if...\", \"baaki din kuch mat bhejna\") and it hasn't happened today.]"
     ));
     note
 }

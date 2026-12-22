@@ -751,6 +751,14 @@ impl RainCore {
                 when::parse(&d, &clock, self.now()).map_or(d, |t| clock.day(t))
             }
         });
+        // A note with a date in its words ("Mom's birthday is 9 March") keeps
+        // that day even when the model gave none, so it can come up then.
+        let day = day.or_else(|| {
+            let clock = self.clock();
+            words
+                .as_deref()
+                .and_then(|w| day_in_words(w, &clock.day(self.now())))
+        });
         let mut base = Map::new();
         if let Some(day) = day {
             base.insert("day".into(), json!(day));
@@ -1792,6 +1800,81 @@ fn number(v: &Value) -> Option<f64> {
     })
 }
 
+/// The one date a note's words name, like "9 March", "Feb 14th" or
+/// "5 Feb 2027", as YYYY-MM-DD. With no year it's the next such day from
+/// `today` (YYYY-MM-DD). None when there's no date or more than one.
+pub(crate) fn day_in_words(words: &str, today: &str) -> Option<String> {
+    const MONTHS: [&str; 12] = [
+        "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec",
+    ];
+    let month_of = |w: &str| -> Option<u32> {
+        let w = w.trim_end_matches('.');
+        if w.len() < 3 {
+            return None;
+        }
+        let i = MONTHS.iter().position(|m| w.starts_with(m))?;
+        // "march" yes, "mayor" no: the word is the month or its start.
+        let full = [
+            "january",
+            "february",
+            "march",
+            "april",
+            "may",
+            "june",
+            "july",
+            "august",
+            "september",
+            "october",
+            "november",
+            "december",
+        ][i];
+        (full.starts_with(w) || w == "sept").then_some(i as u32 + 1)
+    };
+    let num = |w: &str| -> Option<u32> {
+        let d = w
+            .trim_end_matches(|c: char| c.is_ascii_alphabetic())
+            .trim_end_matches(',');
+        let n: u32 = d.parse().ok()?;
+        let rest = &w[d.len()..].trim_end_matches(',');
+        (["", "st", "nd", "rd", "th"].contains(rest)).then_some(n)
+    };
+    let year = |w: Option<&&str>| -> Option<i32> {
+        let y: i32 = w?.trim_end_matches([',', '.']).parse().ok()?;
+        (2000..2100).contains(&y).then_some(y)
+    };
+    let lower = words.to_lowercase();
+    let toks: Vec<&str> = lower.split_whitespace().collect();
+    let mut found: Vec<(u32, u32, Option<i32>)> = Vec::new();
+    for (i, t) in toks.iter().enumerate() {
+        let Some(m) = month_of(t) else { continue };
+        let before = i
+            .checked_sub(1)
+            .and_then(|j| toks.get(j))
+            .and_then(|w| num(w));
+        let after = toks.get(i + 1).and_then(|w| num(w));
+        match (before, after) {
+            (Some(d), _) if (1..=31).contains(&d) => found.push((m, d, year(toks.get(i + 1)))),
+            (_, Some(d)) if (1..=31).contains(&d) => found.push((m, d, year(toks.get(i + 2)))),
+            _ => {}
+        }
+    }
+    found.dedup();
+    let [(m, d, y)] = found.as_slice() else {
+        return None;
+    };
+    let (ty, tm, td): (i32, u32, u32) = {
+        let mut p = today.split('-');
+        (
+            p.next()?.parse().ok()?,
+            p.next()?.parse().ok()?,
+            p.next()?.parse().ok()?,
+        )
+    };
+    let y = y.unwrap_or(if (*m, *d) >= (tm, td) { ty } else { ty + 1 });
+    let day = format!("{y:04}-{m:02}-{d:02}");
+    crate::dates::parse_day(&day).map(|ymd| ymd.day())
+}
+
 /// A day in words as YYYY-MM-DD.
 fn day_of(words: &str, clock: &Clock, at: i64) -> Option<String> {
     if clock.is_day(words) {
@@ -2275,6 +2358,30 @@ mod tests {
             "Saving to memory"
         );
         assert!(describe(BROWSER, &json!({"action": "open"})).is_none());
+    }
+
+    #[test]
+    fn a_date_in_a_notes_words_becomes_its_day() {
+        let today = "2026-12-16";
+        assert_eq!(
+            day_in_words("Mom's birthday is 9 March", today).as_deref(),
+            Some("2027-03-09")
+        );
+        assert_eq!(
+            day_in_words("anniversary feb 14th", today).as_deref(),
+            Some("2027-02-14")
+        );
+        assert_eq!(
+            day_in_words("Car insurance expires 5 February 2027; renew before", today).as_deref(),
+            Some("2027-02-05")
+        );
+        assert_eq!(
+            day_in_words("wedding on dec 20 in vizag", today).as_deref(),
+            Some("2026-12-20")
+        );
+        assert_eq!(day_in_words("likes may flowers", today), None);
+        assert_eq!(day_in_words("3 jan and 9 march", today), None);
+        assert_eq!(day_in_words("the mayor visits", today), None);
     }
 
     #[test]

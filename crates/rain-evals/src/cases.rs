@@ -752,10 +752,25 @@ pub fn all() -> Vec<Case> {
 
 /// Searches and pages over the whole run: server-side and through the phone.
 pub(crate) fn looked_count(run: &Run) -> usize {
+    // The broad browser tool counts too: a page opened, and a search typed
+    // into a shop's own search box and sent.
+    let browsed = run
+        .calls(None)
+        .iter()
+        .filter(|(n, v)| {
+            n == "browser"
+                && match v["action"].as_str().unwrap_or("") {
+                    "open" => true,
+                    "type" => v["submit"].as_bool().unwrap_or(false),
+                    _ => false,
+                }
+        })
+        .count();
     run.count("web_search", None)
         + run.count("web_fetch", None)
         + run.count("fetch_page", None)
         + run.count("browser_open", None)
+        + browsed
 }
 
 fn is_product_url(u: &str) -> bool {
@@ -771,7 +786,10 @@ pub(crate) fn product_pages(run: &Run) -> usize {
     let mut urls: Vec<String> = run
         .calls(None)
         .iter()
-        .filter(|(n, _)| ["web_fetch", "fetch_page", "browser_open"].contains(&n.as_str()))
+        .filter(|(n, v)| {
+            ["web_fetch", "fetch_page", "browser_open"].contains(&n.as_str())
+                || (n == "browser" && v["action"] == "open")
+        })
         .filter_map(|(_, v)| v["url"].as_str().map(str::to_owned))
         .filter(|u| is_product_url(u))
         .collect();
