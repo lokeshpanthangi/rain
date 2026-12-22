@@ -52,6 +52,8 @@ pub struct Run {
     pub app: Vec<(String, String)>,
     /// Pages opened for the person (a connection's sign-in).
     pub opened: Vec<String>,
+    /// Clock-app alarms set: "06:00 Gym".
+    pub alarms: Vec<String>,
     /// When and how Mira writes first, at the end.
     pub nudge: Option<rain_core::NudgeSettings>,
     /// What the person calls her, at the end.
@@ -435,6 +437,7 @@ impl Ctx {
             activity: seen.activity,
             app: seen.app,
             opened: seen.opened,
+            alarms: seen.alarms,
             nudge: self.core.nudge_settings().ok(),
             assistant: self.core.assistant_name().unwrap_or_default(),
             servers: self.core.mcp_servers().unwrap_or_default(),

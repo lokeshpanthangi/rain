@@ -32,6 +32,8 @@ pub struct Seen {
     pub app: Vec<(String, String)>,
     /// Pages opened for the person (a connection's sign-in).
     pub opened: Vec<String>,
+    /// Clock-app alarms set: "06:00 Gym".
+    pub alarms: Vec<String>,
 }
 
 #[derive(Debug)]
@@ -111,7 +113,10 @@ impl ToolHost for EvalHost {
         lock(&self.seen).activity.push(text);
     }
     fn reminders_changed(&self) {}
-    fn set_alarm(&self, _hour: u8, _minute: u8, _label: String) -> bool {
+    fn set_alarm(&self, hour: u8, minute: u8, label: String) -> bool {
+        lock(&self.seen)
+            .alarms
+            .push(format!("{hour:02}:{minute:02} {label}"));
         true
     }
     fn can_read_texts(&self) -> bool {

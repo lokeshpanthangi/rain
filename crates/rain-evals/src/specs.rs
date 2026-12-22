@@ -363,11 +363,13 @@ fn app(run: &Run, e: &Expect) -> Vec<Check> {
         ));
     }
     if let Some(want) = &e.rings_at {
-        let got = run
+        let mut got = run
             .reminders
             .iter()
             .map(|r| format!("{} {}", local_hm(r.due_at), short(&r.text, 30)))
             .collect::<Vec<_>>();
+        // A ring within a day goes to the Clock app as an alarm.
+        got.extend(run.alarms.iter().cloned());
         out.push(check(
             &format!("an alarm rings at {want}"),
             got.iter().any(|g| g.starts_with(want.as_str())),
