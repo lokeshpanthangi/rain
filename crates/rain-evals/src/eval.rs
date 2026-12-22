@@ -62,6 +62,18 @@ pub struct Run {
     pub servers: Vec<rain_core::McpServer>,
     /// Chats (spaces) at the end, with their names and colours.
     pub chats: Vec<rain_core::Conversation>,
+    /// Each time the case woke Mira on her own, as the phone's worker does.
+    pub wakes: Vec<WakeRun>,
+    /// Her notebook (heartbeat.md) at the end.
+    pub notebook: String,
+}
+
+/// One wake: what she sent, if anything, and her notebook after it.
+#[derive(Debug, Clone)]
+pub struct WakeRun {
+    pub sent: Option<String>,
+    /// Model calls the wake made (0 when the quick look found nothing new).
+    pub calls: usize,
 }
 
 /// One run of a scheduled task (a routine): what it was before and after,
@@ -136,6 +148,7 @@ pub struct Ctx {
     pub turns: Vec<Turn>,
     pub routine_runs: Vec<RoutineRun>,
     dir: std::path::PathBuf,
+    wakes: Vec<WakeRun>,
 }
 
 impl std::fmt::Debug for Ctx {
@@ -193,6 +206,7 @@ impl Ctx {
             proxy,
             turns: Vec::new(),
             routine_runs: Vec::new(),
+            wakes: Vec::new(),
             dir,
         }
     }
@@ -259,6 +273,74 @@ impl Ctx {
 
     /// Run the newest scheduled task once, as the phone's timer does when
     /// it's due: what it posts is its turn.
+    /// Put her notebook as a case sets it up, with times from the pinned
+    /// clock: {soon_past} is ten minutes ago, {later} three hours on.
+    pub fn set_notebook(&self, text: &str) {
+        let local = |at: i64| {
+            let l = at + 330 * 60;
+            let (days, secs) = (l.div_euclid(86_400), l.rem_euclid(86_400));
+            // 16 December 2026 is day 20438 since 1970.
+            let day = 16 + (days - 20_438);
+            format!(
+                "2026-12-{day:02} {:02}:{:02}",
+                secs / 3600,
+                (secs % 3600) / 60
+            )
+        };
+        let now = crate::web::PINNED_NOW;
+        let text = text
+            .replace("{soon_past}", &local(now - 600))
+            .replace("{later}", &local(now + 3 * 3600));
+        let _ = self.core.set_heartbeat_notebook(text);
+    }
+
+    /// Wake Mira on her own as the phone's 15-minute worker does, with
+    /// quiet hours off so the run's own time of day doesn't matter. A
+    /// fresh wake starts the quick look over; a later one keeps it, to see
+    /// that nothing new means no model call.
+    pub fn wake(&mut self, fresh: bool) {
+        if let Ok(mut s) = self.core.nudge_settings() {
+            s.enabled = true;
+            s.quiet_from = "00:00".into();
+            s.quiet_to = "00:00".into();
+            s.brief_enabled = false;
+            s.lunch_at = String::new();
+            s.dinner_at = String::new();
+            if s.heartbeat_minutes == 0 {
+                s.heartbeat_minutes = 15;
+            }
+            let _ = self.core.set_nudge_settings(s);
+        }
+        let _ = self
+            .core
+            .set_setting("nudge.last_heartbeat".into(), "0".into());
+        let _ = self
+            .core
+            .set_setting("nudge.last_connections".into(), "0".into());
+        if fresh {
+            let _ = self
+                .core
+                .set_setting("nudge.last_print".into(), String::new());
+        }
+        let start = self.proxy.rounds().len();
+        let sent = self
+            .core
+            .wake_mira(
+                self.choice.clone(),
+                Arc::new(Sink),
+                None,
+                Some(self.host.clone()),
+                Vec::new(),
+            )
+            .ok()
+            .flatten()
+            .map(|n| n.text);
+        self.wakes.push(WakeRun {
+            sent,
+            calls: self.proxy.rounds().len().saturating_sub(start),
+        });
+    }
+
     pub fn run_routine(&mut self) {
         let all = self.core.routines().unwrap_or_default();
         let made = all.len();
@@ -442,6 +524,8 @@ impl Ctx {
             assistant: self.core.assistant_name().unwrap_or_default(),
             servers: self.core.mcp_servers().unwrap_or_default(),
             chats: self.core.list_conversations().unwrap_or_default(),
+            notebook: self.core.heartbeat_notebook().unwrap_or_default(),
+            wakes: self.wakes,
         };
         let _ = std::fs::remove_dir_all(&self.dir);
         run

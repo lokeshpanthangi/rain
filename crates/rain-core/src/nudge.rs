@@ -341,10 +341,10 @@ impl RainCore {
         // A heartbeat or a look at the connections, with nothing timed:
         // first a quick look with no model. When nothing she'd read has
         // changed since her last wake, the model isn't called.
-        if due
+        let beat_only = due
             .iter()
-            .all(|r| r.kind == "heartbeat" || r.kind == "connections")
-        {
+            .all(|r| r.kind == "heartbeat" || r.kind == "connections");
+        if beat_only {
             let (print, read) = self.wake_print(at, &phone, tools.as_deref(), &due)?;
             let last = self.setting(PRINT.into())?;
             if last.as_deref() == Some(print.as_str()) {
@@ -407,7 +407,13 @@ impl RainCore {
             .or_else(|| due.iter().find(|r| r.kind == "heartbeat"))
             .map_or("connections", |r| r.kind);
         let note = wake_note(&due, &context);
-        let said = self.wake_with(kind, note, choice, listener, local_model, tools)?;
+        let said = self.wake_with(kind, note, choice, listener, local_model, tools.clone())?;
+        // What she leaves behind (a note written, a message sent) is what
+        // the next quick look compares with.
+        if beat_only {
+            let (print, _) = self.wake_print(at, &phone, tools.as_deref(), &due)?;
+            self.set_setting(PRINT.into(), print)?;
+        }
         // A look at the connections after today's messages are used up stays
         // quiet: what she found is in her notes and reminders.
         if quiet_look && due.iter().all(|r| r.kind == "connections") {

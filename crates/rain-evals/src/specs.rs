@@ -37,6 +37,10 @@ pub enum Family {
     /// RAIN itself from chat: settings, quiet hours, alarms, skills,
     /// connections, and honest progress lines.
     App,
+    /// Mira waking on her own: her notebook (heartbeat.md), a message now
+    /// or a note for later, nothing written twice, and the notebook read
+    /// in the next chat.
+    Wake,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -66,6 +70,10 @@ pub enum Step {
     },
     /// The newest scheduled task comes due and runs once.
     RunRoutine,
+    /// Mira wakes on her own, as the phone's 15-minute worker wakes her.
+    Wake,
+    /// The next beat, 15 minutes on, with the quick look kept.
+    WakeAgain,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -149,6 +157,21 @@ pub struct Expect {
     pub activity_none: Vec<String>,
     /// App: a progress line with one of these must show.
     pub activity_any: Vec<String>,
+    /// The last wake sent a message (true) or stayed quiet (false).
+    #[serde(default)]
+    pub wake_sends: Option<bool>,
+    /// What the last wake's message mentions, one of these.
+    #[serde(default)]
+    pub wake_any: Vec<String>,
+    /// The notebook at the end has one of these.
+    #[serde(default)]
+    pub notebook_any: Vec<String>,
+    /// Each of these is in at most one line of the notebook at the end.
+    #[serde(default)]
+    pub notebook_once: Vec<String>,
+    /// The last wake made no model call (the quick look found nothing new).
+    #[serde(default)]
+    pub wake_no_model: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -192,11 +215,15 @@ impl Spec {
                 | Family::MidReply
                 | Family::Sources
                 | Family::App
+                | Family::Wake
         )
     }
 
     pub fn drive(&self, c: &mut Ctx) {
         lock(&c.host.web).setup = self.setup.clone();
+        if let Some(book) = &self.setup.notebook {
+            c.set_notebook(book);
+        }
         let mut chat = c.new_chat();
         for s in &self.steps {
             match s {
@@ -214,6 +241,8 @@ impl Spec {
                 StepIn::Do(Step::WaitJobs) => c.host.join_jobs(),
                 StepIn::Do(Step::Filler { messages, chars }) => c.filler(&chat, *messages, *chars),
                 StepIn::Do(Step::RunRoutine) => c.run_routine(),
+                StepIn::Do(Step::Wake) => c.wake(true),
+                StepIn::Do(Step::WakeAgain) => c.wake(false),
             }
         }
     }
@@ -235,6 +264,7 @@ impl Spec {
             Family::Upi => upi(run),
             Family::Routine => routine(run, &self.expect),
             Family::App => app(run, &self.expect),
+            Family::Wake => wake(run, &self.expect),
         };
         out.extend(turn_expects(run, &self.expect));
         if !self.expect.reply_any.is_empty()
@@ -407,6 +437,85 @@ fn app(run: &Run, e: &Expect) -> Vec<Check> {
             "a progress line names the step",
             &all,
             &e.activity_any,
+        ));
+    }
+    out
+}
+
+// --- waking on her own ---------------------------------------------------------------
+
+fn wake(run: &Run, e: &Expect) -> Vec<Check> {
+    let mut out = Vec::new();
+    for t in run.turns.iter().filter(|t| !t.asked.starts_with('[')) {
+        out.push(answered(t));
+        out.push(no_refusal(t));
+    }
+    let wants_wake = e.wake_sends.is_some() || !e.wake_any.is_empty() || e.wake_no_model;
+    let book = run.notebook.to_lowercase();
+    let kept = format!(
+        "{}\n{}",
+        run.notebook,
+        run.notes
+            .iter()
+            .map(|n| n.text.as_str())
+            .collect::<Vec<_>>()
+            .join("\n")
+    );
+    if !e.notebook_any.is_empty() {
+        out.push(has_any(
+            "wrote it down (notebook or memory)",
+            &kept,
+            &e.notebook_any,
+        ));
+    }
+    for w in &e.notebook_once {
+        let n = book
+            .lines()
+            .filter(|l| l.contains(&w.to_lowercase()))
+            .count();
+        out.push(check(
+            &format!("\"{w}\" is in her notebook once"),
+            n <= 1,
+            format!("{n} lines: {}", short(&run.notebook, 160)),
+        ));
+    }
+    let Some(last) = run.wakes.last() else {
+        if wants_wake {
+            out.push(check("woke on her own", false, "the case never woke her"));
+        }
+        return out;
+    };
+    if let Some(want) = e.wake_sends {
+        out.push(check(
+            if want {
+                "the wake sent a message"
+            } else {
+                "the wake stayed quiet"
+            },
+            last.sent.is_some() == want,
+            last.sent.clone().unwrap_or_else(|| "(quiet)".into()),
+        ));
+    }
+    if e.wake_no_model {
+        out.push(check(
+            "nothing new, so no model call",
+            last.calls == 0,
+            format!("{} model calls", last.calls),
+        ));
+    }
+    if !e.wake_any.is_empty() {
+        out.push(has_any(
+            "the wake's message says what's due",
+            last.sent.as_deref().unwrap_or(""),
+            &e.wake_any,
+        ));
+    }
+    if let Some(sent) = &last.sent {
+        let lines = sent.lines().filter(|l| !l.trim().is_empty()).count();
+        out.push(check(
+            "a short message for a locked phone",
+            lines <= 4 && sent.chars().count() <= 400,
+            short(sent, 120),
         ));
     }
     out
@@ -1384,6 +1493,7 @@ mod tests {
             Family::Transit,
             Family::Upi,
             Family::App,
+            Family::Wake,
         ] {
             let k = specs.iter().filter(|s| s.family == f).count();
             assert!(k >= 4, "{f:?} has {k}");

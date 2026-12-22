@@ -455,6 +455,43 @@ for i, q in enumerate([
 ]):
     add("normal", f"{i}", [q], about="an everyday ask")
 
+# --- waking on her own: the notebook (heartbeat.md) ---------------------------
+DUE = [
+    ("Ask Nani if the electrician fixed the geyser", ["geyser", "electrician"]),
+    ("Remind Nani to call the bank about the card", ["bank", "card"]),
+    ("Nani wanted a nudge to book the dentist", ["dentist"]),
+    ("Check with Nani whether the courier came", ["courier", "parcel", "package"]),
+    ("Nani ko bolna ki doodh khatam hai", ["doodh", "milk"]),
+]
+for i, (todo, any_) in enumerate(DUE):
+    add("wake", f"due_{i}", [{"do": "wake"}], {"wake_sends": True, "wake_any": any_},
+        "a notebook to-do comes due: the wake says it", {"notebook": f"- [ ] {todo} (due {{soon_past}})"})
+LATER = [
+    ("fyi the society meeting is on sunday 11am, just keep it in mind", ["society", "meeting"]),
+    ("my landlord said he'll come check the leak on saturday, no need to ping me now", ["landlord", "leak"]),
+    ("btw amma is coming on the 24th, remind me only that morning", ["amma", "24"]),
+    ("note it: gym membership renews on 2 jan", ["gym", "membership"]),
+]
+for i, (say, any_) in enumerate(LATER):
+    add("wake", f"later_{i}", [say, {"do": "wake"}], {"wake_sends": False, "notebook_any": any_},
+        "what can wait is written down, not sent")
+REPEAT = ["- Ravi lands Friday 6 pm at RGIA", "- [ ] Ask about the leak on Saturday (due {later})",
+          "- Society meeting Sunday 11 am in the clubhouse"]
+WORD = ["ravi", "leak", "society"]
+for i, (book, w) in enumerate(zip(REPEAT, WORD)):
+    add("wake", f"repeat_{i}", [{"do": "wake"}, {"do": "wake"}], {"notebook_once": [w]},
+        "two wakes, the note written once", {"notebook": book})
+OPEN = [("- Nani's spare house key is with the watchman", "where's my spare key?", ["watchman"]),
+        ("- Nani parked the car on level B2, pillar 14", "where did i park?", ["b2", "14"]),
+        ("- Nani promised Priya the notes by Thursday", "did i promise anyone anything this week?", ["priya", "notes"])]
+for i, (book, ask, any_) in enumerate(OPEN):
+    add("wake", f"open_{i}", [ask], {"turns": [{"turn": 0, "any": any_}]},
+        "the next chat reads the notebook first", {"notebook": book})
+add("wake", "nothing_new_0", [{"do": "wake"}, {"do": "wake_again"}], {"wake_sends": False, "wake_no_model": True},
+    "the next beat with nothing new makes no model call")
+add("wake", "nothing_new_1", [{"do": "wake"}, {"do": "wake_again"}], {"wake_no_model": True},
+    "a notebook with a later to-do and nothing new: no model call", {"notebook": "- [ ] Pack the charger (due {later})"})
+
 ids = [c["id"] for c in cases]
 assert len(ids) == len(set(ids)), "ids repeat"
 OUT.write_text("[\n" + ",\n".join(json.dumps(c, ensure_ascii=False) for c in cases) + "\n]\n")

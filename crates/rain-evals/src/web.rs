@@ -136,6 +136,8 @@ pub struct Setup {
     pub delivery_fee: u32,
     /// This film's advance booking isn't open until a scheduled task runs.
     pub closed_until_run: Option<String>,
+    /// Mira's notebook (heartbeat.md) before the case starts.
+    pub notebook: Option<String>,
 }
 
 /// What a page that can place an order, pay or book showed.
