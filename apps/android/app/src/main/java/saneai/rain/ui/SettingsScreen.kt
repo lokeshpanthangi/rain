@@ -590,9 +590,9 @@ private fun OnItsOwn(app: RainApp, name: String) {
                 }
             }
             RowLine()
-            GroupRow("Unasked messages", "${now.maxPerDay} a day at most", RainIcons.Gauge) {
+            GroupRow("Unasked messages", if (now.maxPerDay == 0u) "No limit" else "${now.maxPerDay} a day at most", RainIcons.Gauge) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(2u, 4u, 6u).forEach { n -> Chip("$n", now.maxPerDay == n) { save(now.copy(maxPerDay = n)) } }
+                    listOf(0u, 4u, 8u).forEach { n -> Chip(if (n == 0u) "No limit" else "$n", now.maxPerDay == n) { save(now.copy(maxPerDay = n)) } }
                 }
             }
         }

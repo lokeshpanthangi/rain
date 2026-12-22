@@ -2156,7 +2156,7 @@ fn the_model_doesnt_add_a_task_that_is_already_there() {
 fn always_awake(core: &RainCore) {
     let mut settings = core.nudge_settings().expect("settings");
     assert!(settings.enabled && settings.brief_enabled);
-    assert_eq!(settings.max_per_day, 4);
+    assert_eq!(settings.max_per_day, 0, "no daily limit by default");
     settings.quiet_from = "00:00".into();
     settings.quiet_to = "00:00".into();
     core.set_nudge_settings(settings).expect("save");

@@ -44,7 +44,7 @@ pub struct NudgeSettings {
     pub quiet_from: String,
     /// ...until this one.
     pub quiet_to: String,
-    /// The most messages on one day.
+    /// The most messages on one day; 0 for no limit (the default).
     pub max_per_day: u32,
     /// Make the day brief every morning and say so.
     pub brief_enabled: bool,
@@ -78,6 +78,8 @@ const ENABLED: &str = "nudge.enabled";
 const QUIET_FROM: &str = "nudge.quiet_from";
 const QUIET_TO: &str = "nudge.quiet_to";
 const MAX_PER_DAY: &str = "nudge.max_per_day";
+/// Set once the day cap moved to "no limit" (Nani, Dec 22).
+const UNLIMITED: &str = "nudge.unlimited_1";
 const BRIEF_ENABLED: &str = "brief.enabled";
 const BRIEF_AT: &str = "brief.at";
 const HEARTBEAT: &str = "nudge.heartbeat_minutes";
@@ -189,6 +191,12 @@ fn clean_optional_time(text: &str, what: &str) -> Result<String, RainError> {
 #[uniffi::export]
 impl RainCore {
     pub fn nudge_settings(&self) -> Result<NudgeSettings, RainError> {
+        // Unasked messages have no daily limit unless the person sets one
+        // again; an older saved cap is lifted once.
+        if self.setting(UNLIMITED.into())?.is_none() {
+            self.set_setting(MAX_PER_DAY.into(), "0".into())?;
+            self.set_setting(UNLIMITED.into(), "1".into())?;
+        }
         let get = |k: &str| self.setting(k.into());
         let number = |k: &str, fallback: u32| -> Result<u32, RainError> {
             Ok(get(k)?.and_then(|v| v.parse().ok()).unwrap_or(fallback))
@@ -197,7 +205,7 @@ impl RainCore {
             enabled: get(ENABLED)?.as_deref() != Some("off"),
             quiet_from: get(QUIET_FROM)?.unwrap_or_else(|| "22:30".into()),
             quiet_to: get(QUIET_TO)?.unwrap_or_else(|| "08:00".into()),
-            max_per_day: number(MAX_PER_DAY, 4)?,
+            max_per_day: number(MAX_PER_DAY, 0)?,
             brief_enabled: get(BRIEF_ENABLED)?.as_deref() != Some("off"),
             brief_at: get(BRIEF_AT)?.unwrap_or_else(|| "08:00".into()),
             heartbeat_minutes: number(HEARTBEAT, 15)?,
@@ -217,10 +225,7 @@ impl RainCore {
         self.set_setting(ENABLED.into(), on(settings.enabled))?;
         self.set_setting(QUIET_FROM.into(), quiet_from)?;
         self.set_setting(QUIET_TO.into(), quiet_to)?;
-        self.set_setting(
-            MAX_PER_DAY.into(),
-            settings.max_per_day.clamp(1, 12).to_string(),
-        )?;
+        self.set_setting(MAX_PER_DAY.into(), settings.max_per_day.min(48).to_string())?;
         self.set_setting(BRIEF_ENABLED.into(), on(settings.brief_enabled))?;
         self.set_setting(BRIEF_AT.into(), brief_at)?;
         // 0 switches the heartbeat off; otherwise Android's 15 minutes at least.
@@ -598,7 +603,7 @@ impl RainCore {
             [],
             |r| r.get(0),
         )?;
-        if own_today >= i64::from(settings.max_per_day)
+        if (settings.max_per_day > 0 && own_today >= i64::from(settings.max_per_day))
             || last_said.is_some_and(|t| at - t < HEARTBEAT_BUSY)
         {
             return Ok(None);
@@ -675,7 +680,7 @@ impl RainCore {
             |r| r.get(0),
         )?;
         drop(db);
-        let may_write = own_today < i64::from(settings.max_per_day);
+        let may_write = settings.max_per_day == 0 || own_today < i64::from(settings.max_per_day);
         let since = last.map_or_else(
             || "the last day".to_owned(),
             |t| format!("your last look, {}", ago(at - t)),

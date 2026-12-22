@@ -6449,7 +6449,7 @@ public struct NudgeSettings: Equatable, Hashable {
      */
     public var quietTo: String
     /**
-     * The most messages on one day.
+     * The most messages on one day; 0 for no limit (the default).
      */
     public var maxPerDay: UInt32
     /**
@@ -6491,7 +6491,7 @@ public struct NudgeSettings: Equatable, Hashable {
          * ...until this one.
          */quietTo: String, 
         /**
-         * The most messages on one day.
+         * The most messages on one day; 0 for no limit (the default).
          */maxPerDay: UInt32, 
         /**
          * Make the day brief every morning and say so.

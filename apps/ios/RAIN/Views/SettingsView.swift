@@ -411,7 +411,7 @@ struct OnItsOwn: View {
                             Text("At most").font(.rain(17, .bold))
                             Spacer()
                             Picker("At most", selection: Binding(get: { now.maxPerDay }, set: { v in var n = now; n.maxPerDay = v; save(n) })) {
-                                ForEach([UInt32(2), 4, 6], id: \.self) { Text("\($0) a day").tag($0) }
+                                ForEach([UInt32(0), 4, 8], id: \.self) { Text($0 == 0 ? "No limit" : "\($0) a day").tag($0) }
                             }
                             .pickerStyle(.segmented).frame(maxWidth: 220)
                         }

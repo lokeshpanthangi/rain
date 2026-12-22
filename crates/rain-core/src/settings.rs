@@ -178,7 +178,11 @@ impl RainCore {
             format!("lunch_check: {}", blank(&s.lunch_at)),
             format!("dinner_check: {}", blank(&s.dinner_at)),
             format!("look_at_day: every {} minutes", s.heartbeat_minutes),
-            format!("messages_per_day: {}", s.max_per_day),
+            if s.max_per_day == 0 {
+                "messages_per_day: no limit".to_owned()
+            } else {
+                format!("messages_per_day: {}", s.max_per_day)
+            },
         ];
         if let Some(chat) = &kit.chat {
             let row: Option<(String, Option<String>)> = self
@@ -380,8 +384,18 @@ impl RainCore {
                 }
             }
             "messages_per_day" => {
-                s.max_per_day = number(value).ok_or("Give a number, like 4.")?;
-                format!("At most {} messages a day.", s.max_per_day)
+                let v = value.trim().to_lowercase();
+                s.max_per_day =
+                    if ["no limit", "unlimited", "none", "off", "any", "0"].contains(&v.as_str()) {
+                        0
+                    } else {
+                        number(value).ok_or("Give a number, like 4, or \"no limit\".")?
+                    };
+                if s.max_per_day == 0 {
+                    "No limit on messages a day.".into()
+                } else {
+                    format!("At most {} messages a day.", s.max_per_day)
+                }
             }
             "space_colour" => {
                 let chat = kit.chat.clone().ok_or("There's no chat here to colour.")?;

@@ -8823,7 +8823,7 @@ data class NudgeSettings (
     var `quietTo`: kotlin.String
     , 
     /**
-     * The most messages on one day.
+     * The most messages on one day; 0 for no limit (the default).
      */
     var `maxPerDay`: kotlin.UInt
     , 
