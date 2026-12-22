@@ -1,0 +1,8 @@
+--------- beginning of main
+12-22 07:42:02.247  9431  9453 I RAIN-ROLE: PASS role held
+12-22 07:42:02.257  9431  9453 I RAIN-ROLE: texts read: 1
+12-22 07:42:02.257  9431  9453 I RAIN-ROLE: PASS texts read while assistant
+12-22 07:42:06.282  9431  9453 I RAIN-ROLE: PASS home button opens RAIN listening
+12-22 07:42:08.283  9562  9584 I RAIN-ROLE: PASS no texts without the role
+12-22 07:42:08.283  9562  9584 I RAIN-ROLE: PASS texts page explains the stop
+12-22 07:42:11.643  9562  9584 I RAIN-ROLE: PASS assist intent from elsewhere doesn't listen

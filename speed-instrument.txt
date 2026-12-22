@@ -1,0 +1,8 @@
+
+saneai.rain.BrowserSpeed:.
+
+Time: 12.659
+
+OK (1 test)
+
+

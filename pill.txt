@@ -1,0 +1,4 @@
+--------- beginning of main
+12-22 07:33:27.759  6576  6597 I RAIN-WORK: reply: running=true pill=true
+12-22 07:33:30.268  6576  6597 I RAIN-WORK: song: running=true text=Kesariya
+12-22 07:33:31.781  6576  6597 I RAIN-WORK: done

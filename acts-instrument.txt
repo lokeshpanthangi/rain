@@ -1,0 +1,8 @@
+
+saneai.rain.BrowserActs:.
+
+Time: 28.502
+
+OK (1 test)
+
+

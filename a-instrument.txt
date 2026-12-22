@@ -1,0 +1,19 @@
+
+saneai.rain.UiTour:
+Error in walkTheWholeApp(saneai.rain.UiTour):
+java.lang.AssertionError: Steps that failed:
+parallel-runs: Condition still not satisfied after 15000 ms
+	at saneai.rain.UiTour.walkTheWholeApp(UiTour.kt:873)
+
+
+Time: 143.257
+There was 1 failure:
+1) walkTheWholeApp(saneai.rain.UiTour)
+java.lang.AssertionError: Steps that failed:
+parallel-runs: Condition still not satisfied after 15000 ms
+	at saneai.rain.UiTour.walkTheWholeApp(UiTour.kt:873)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+
