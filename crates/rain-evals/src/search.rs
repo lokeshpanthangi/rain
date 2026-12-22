@@ -373,6 +373,34 @@ fn agent() -> ureq::Agent {
         .into()
 }
 
+/// Wikimedia turns away browser-looking agents from cloud machines (429),
+/// and asks scripts to name themselves.
+fn bot_agent() -> ureq::Agent {
+    ureq::Agent::config_builder()
+        .http_status_as_error(false)
+        .timeout_connect(Some(Duration::from_secs(8)))
+        .timeout_global(Some(Duration::from_secs(15)))
+        .user_agent("RAIN-evals/1.0 (+https://saneai.in/rain/)")
+        .build()
+        .into()
+}
+
+/// What a results page that gave nothing was: its title, cut short, so
+/// the report shows a block page or a consent page for what it is.
+fn page_kind(page: &str) -> String {
+    let t = tag_text(page, "title");
+    let t: String = t
+        .chars()
+        .filter(|c| c.is_alphanumeric() || *c == ' ')
+        .take(40)
+        .collect();
+    if t.trim().is_empty() {
+        format!("page with no results ({} bytes, no title)", page.len())
+    } else {
+        format!("page with no results (\"{}\")", t.trim())
+    }
+}
+
 fn get(agent: &ureq::Agent, place: &str, url: &str) -> Option<String> {
     let response = match agent.get(url).call() {
         Ok(r) => r,
@@ -408,18 +436,30 @@ fn real_hits(query: &str) -> (Vec<Hit>, &'static str) {
         if !hits.is_empty() {
             return (hits, "DuckDuckGo");
         }
-        note("ddg", "page with no results");
+        note("ddg", &page_kind(&page));
     }
     if let Some(page) = get(
         &agent,
         "bing",
-        &format!("https://www.bing.com/search?q={q}&setlang=en"),
+        &format!("https://www.bing.com/search?q={q}&setlang=en&cc=IN"),
     ) {
         let hits = bing_hits(&page);
         if !hits.is_empty() {
             return (hits, "Bing");
         }
-        note("bing", "page with no results");
+        note("bing", &page_kind(&page));
+    }
+    // Bing's own feed of the same results, which it serves to scripts.
+    if let Some(rss) = get(
+        &agent,
+        "bing rss",
+        &format!("https://www.bing.com/search?q={q}&format=rss&cc=IN"),
+    ) {
+        let hits: Vec<Hit> = rss_hits(&rss).into_iter().take(8).collect();
+        if !hits.is_empty() {
+            return (hits, "Bing");
+        }
+        note("bing rss", &page_kind(&rss));
     }
     let mut hits = Vec::new();
     if let Some(rss) = get(
@@ -427,10 +467,14 @@ fn real_hits(query: &str) -> (Vec<Hit>, &'static str) {
         "bing news",
         &format!("https://www.bing.com/news/search?q={q}&format=rss"),
     ) {
-        hits.extend(rss_hits(&rss).into_iter().take(5));
+        let news: Vec<Hit> = rss_hits(&rss).into_iter().take(5).collect();
+        if news.is_empty() {
+            note("bing news", &page_kind(&rss));
+        }
+        hits.extend(news);
     }
     if let Some(json) = get(
-        &agent,
+        &bot_agent(),
         "wikipedia",
         &format!(
             "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch={q}&format=json&srlimit=4"
