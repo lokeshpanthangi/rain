@@ -985,7 +985,12 @@ fn summary(a: &Args, units: &[Unit], outcomes: &[Outcome]) -> serde_json::Value 
                     if fails.iter().any(|f| f["check"] == name.as_str()) {
                         continue;
                     }
-                    fails.push(serde_json::json!({"check": name, "evidence": evidence, "fix": fix_for(&name, &family)}));
+                    let fix = if c.evidence.contains("didn't accept the key") {
+                        "The model's key was refused (401), so this test never got an answer. Nani adds a working key to the RAIN_EVAL_QWEN_KEY secret; nothing in RAIN to fix."
+                    } else {
+                        fix_for(&name, &family)
+                    };
+                    fails.push(serde_json::json!({"check": name, "evidence": evidence, "fix": fix}));
                 }
             }
             serde_json::json!({

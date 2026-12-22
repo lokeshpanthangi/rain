@@ -385,20 +385,24 @@ fn bot_agent() -> ureq::Agent {
         .into()
 }
 
-/// What a results page that gave nothing was: its title, cut short, so
-/// the report shows a block page or a consent page for what it is.
+/// What a results page that gave nothing was, in a word: a block, a
+/// check, a consent page, or a page whose results didn't parse. Never its
+/// title, which is the search itself (and could be a hidden test's ask).
 fn page_kind(page: &str) -> String {
-    let t = tag_text(page, "title");
-    let t: String = t
-        .chars()
-        .filter(|c| c.is_alphanumeric() || *c == ' ')
-        .take(40)
-        .collect();
-    if t.trim().is_empty() {
-        format!("page with no results ({} bytes, no title)", page.len())
+    let t = tag_text(page, "title").to_lowercase();
+    let l = page.to_lowercase();
+    let kind = if l.contains("captcha") || l.contains("unusual traffic") || t.contains("verify") {
+        "a check"
+    } else if t.contains("blocked") || t.contains("forbidden") || t.contains("denied") {
+        "a block"
+    } else if l.contains("consent") && l.len() < 40_000 {
+        "a consent page"
+    } else if page.len() < 2_000 {
+        "a short page"
     } else {
-        format!("page with no results (\"{}\")", t.trim())
-    }
+        "results that didn't parse"
+    };
+    format!("page with no results ({kind})")
 }
 
 fn get(agent: &ureq::Agent, place: &str, url: &str) -> Option<String> {

@@ -45,10 +45,18 @@ if prev:
     lines.append(
         f"Last night ({prev.get('date', '?')}): {len(p_pass)} of {len(p_ran)} ({pct(len(p_pass), len(p_ran))})."
     )
+keyless = [t for t in ran if any("didn't accept the key" in f.get("evidence", "") for f in t["fails"])]
+if keyless:
+    lines.append(
+        f"**The model's key was refused for {len(keyless)} tests**, so they never got an answer. "
+        "A working key in the RAIN_EVAL_QWEN_KEY secret fixes that; "
+        f"of the {len(ran) - len(keyless)} tests that did get answers, "
+        f"{len(passed)} passed ({pct(len(passed), len(ran) - len(keyless))})."
+    )
 lines.append("")
 
 # Drift: tests whose result changed since last night.
-broke = [t for t in ran if prev_by.get(t["case"], {}).get("result") == "pass" and t["result"] == "fail"]
+broke = [t for t in ran if prev_by.get(t["case"], {}).get("result") == "pass" and t["result"] == "fail" and t not in keyless]
 fixed = [t for t in ran if prev_by.get(t["case"], {}).get("result") == "fail" and t["result"] == "pass"]
 lines.append("## Drift since last night")
 lines.append("")
@@ -89,7 +97,10 @@ groups = defaultdict(list)
 for t in ran:
     if t["result"] != "fail":
         continue
-    for f in t["fails"] or [{"check": "a run was missing", "evidence": "", "fix": "Look at the run's trace."}]:
+    fails = t["fails"] or [{"check": "a run was missing", "evidence": "", "fix": "Look at the run's trace."}]
+    # A test the key never reached failed for that alone.
+    refused = [f for f in fails if "didn't accept the key" in f.get("evidence", "")]
+    for f in refused[:1] or fails:
         groups[f["fix"]].append((t, f))
 lines += ["## Failures and how to fix them", ""]
 if not groups:
