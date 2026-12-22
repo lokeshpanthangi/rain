@@ -597,7 +597,56 @@ private fun OnItsOwn(app: RainApp, name: String) {
             }
         }
     }
-    Note("Heads-ups ring on time when alarms are allowed. Each look at your day is a call to your AI.", Modifier.padding(start = 18.dp, top = 8.dp))
+    Notebook(app, name)
+    Note("Heads-ups ring on time when alarms are allowed. A look at your day calls your AI only when something changed.", Modifier.padding(start = 18.dp, top = 8.dp))
+}
+
+/** Mira's notebook (heartbeat.md): what she noted on her own wakes, to read and edit. */
+@Composable
+private fun Notebook(app: RainApp, name: String) {
+    val scope = rememberCoroutineScope()
+    var book by remember { mutableStateOf<String?>(null) }
+    var editing by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) { io { app.core.heartbeatNotebook() }.onSuccess { book = it } }
+    val text = book ?: return
+    val open = text.lines().count { it.trim().startsWith("- ") && !it.contains("[x]") }
+    Group(Modifier.padding(top = 12.dp)) {
+        GroupRow(
+            "$name's notebook",
+            if (open == 0) "Empty. $name writes here what can wait." else "$open open, from $name's own looks at your day",
+            RainIcons.Chat,
+            onClick = { editing = text },
+        )
+    }
+    editing?.let { draft ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { editing = null },
+            containerColor = Rain.s1,
+            title = { Text("$name's notebook", color = Rain.ink, fontWeight = FontWeight.Bold) },
+            text = {
+                Field(
+                    draft,
+                    { editing = it },
+                    "- [ ] A to-do (due 2026-12-24 09:00)\n- A note",
+                    singleLine = false,
+                    minLines = 6,
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    val next = draft
+                    editing = null
+                    scope.launch {
+                        io { app.core.setHeartbeatNotebook(next) }
+                        io { app.core.heartbeatNotebook() }.onSuccess { book = it }
+                    }
+                }) { Text("Save", color = Rain.ink, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { editing = null }) { Text("Cancel", color = Rain.ink2) }
+            },
+        )
+    }
 }
 
 private fun timeLabel(context: android.content.Context, hm: String): String {
