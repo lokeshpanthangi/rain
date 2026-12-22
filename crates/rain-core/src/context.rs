@@ -386,9 +386,64 @@ pub(crate) fn for_chat(
         .optional()?
         .unwrap_or(0);
     let before = state(db, conversation_id)?;
+    let whole = full
+        || before
+            .as_ref()
+            .is_none_or(|b| b.day != clock.day(at) || b.upto != upto);
+    let since = before.as_ref().map_or(0, |b| b.at);
     let (text, next) = note(db, before.as_ref(), words, place, clock, at, upto, full)?;
     save_state(db, conversation_id, Some(&next))?;
-    Ok(text)
+    with_notebook(db, text, whole, since)
+}
+
+/// Mira's notebook (heartbeat.md) on the note: whole with a whole note,
+/// and again when it changed since the chat's last message, so she carries
+/// on from her wakes.
+fn with_notebook(
+    db: &Connection,
+    text: String,
+    whole: bool,
+    since: i64,
+) -> rusqlite::Result<String> {
+    let get = |k: &str| -> rusqlite::Result<Option<String>> {
+        db.query_row(
+            "SELECT value FROM setting WHERE key = ?1",
+            params![k],
+            |r| r.get(0),
+        )
+        .optional()
+    };
+    let changed: i64 = get("heartbeat.notebook_at")?
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(0);
+    if !whole && changed < since {
+        return Ok(text);
+    }
+    let entries = crate::notebook::parse(&get("heartbeat.notebook")?.unwrap_or_default());
+    let open: Vec<String> = entries
+        .iter()
+        .filter(|e| !e.done)
+        .map(|e| match &e.due {
+            Some(d) => format!("- {}{} (due {d})", if e.todo { "[ ] " } else { "" }, e.text),
+            None => format!("- {}{}", if e.todo { "[ ] " } else { "" }, e.text),
+        })
+        .collect();
+    if open.is_empty() && whole {
+        return Ok(text);
+    }
+    let book = if open.is_empty() {
+        "Your notebook (heartbeat.md) is empty now.".to_owned()
+    } else {
+        format!(
+            "Your notebook (heartbeat.md), what you noted on your own wakes; read it first and \
+             carry on from it:\n{}",
+            open.join("\n")
+        )
+    };
+    Ok(match text.strip_suffix(']') {
+        Some(body) => format!("{body}\n{book}]"),
+        None => format!("[Context, from RAIN, not the person:\n{book}]"),
+    })
 }
 
 /// Where they are: the phone's city when it is fresh, else the home a
@@ -468,6 +523,44 @@ mod tests {
         s.notes.insert("a".into(), (3, "[m1] likes tea".into()));
         assert_eq!(State::parse(&s.to_text()), Some(s));
         assert_eq!(State::parse("not json"), None);
+    }
+
+    #[test]
+    fn the_notebook_rides_on_the_note_whole_and_when_it_changes() {
+        let db = crate::db::open(":memory:").expect("db");
+        let set = |k: &str, v: &str| {
+            db.execute(
+                "INSERT OR REPLACE INTO setting (key, value) VALUES (?1, ?2)",
+                params![k, v],
+            )
+            .expect("set");
+        };
+        set(
+            "heartbeat.notebook",
+            "- [ ] Ask about the plumber (due 2026-12-16 10:00)\n- [x] Paid rent",
+        );
+        set("heartbeat.notebook_at", "100");
+        let whole = with_notebook(
+            &db,
+            "[Context, from RAIN, not the person:\nx]".into(),
+            true,
+            0,
+        )
+        .expect("note");
+        assert!(
+            whole.contains("Ask about the plumber (due 2026-12-16 10:00)"),
+            "{whole}"
+        );
+        assert!(!whole.contains("Paid rent"), "{whole}");
+        assert!(whole.ends_with(']'));
+        // Unchanged since the chat's last note: not repeated.
+        assert_eq!(
+            with_notebook(&db, String::new(), false, 200).expect("note"),
+            ""
+        );
+        // Changed since: on the note again.
+        let again = with_notebook(&db, String::new(), false, 50).expect("note");
+        assert!(again.contains("plumber"), "{again}");
     }
 
     fn saved(db: &Connection, text: &str) -> String {

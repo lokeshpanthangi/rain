@@ -1353,6 +1353,16 @@ public protocol RainCoreProtocol: AnyObject, Sendable {
     func undoMemoryChange(n: Int64) throws 
     
     /**
+     * Mira's notebook as markdown, for the app to show.
+     */
+    func heartbeatNotebook() throws  -> String
+    
+    /**
+     * The notebook as the person edited it in the app.
+     */
+    func setHeartbeatNotebook(text: String) throws 
+    
+    /**
      * The chat RAIN's own messages go to, if there's one yet.
      */
     func checkInsConversation() throws  -> String?
@@ -2717,6 +2727,30 @@ open func undoMemoryChange(n: Int64)throws   {try rustCallWithError(FfiConverter
     uniffi_rain_core_fn_method_raincore_undo_memory_change(
             self.uniffiCloneHandle(),
         FfiConverterInt64.lower(n),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Mira's notebook as markdown, for the app to show.
+     */
+open func heartbeatNotebook()throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_heartbeat_notebook(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The notebook as the person edited it in the app.
+     */
+open func setHeartbeatNotebook(text: String)throws   {try rustCallWithError(FfiConverterTypeRainError_lift) {
+        uniffiCallStatus in
+    uniffi_rain_core_fn_method_raincore_set_heartbeat_notebook(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(text),uniffiCallStatus
     )
 }
 }
@@ -11847,6 +11881,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_undo_memory_change() != 19211) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_heartbeat_notebook() != 64096) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_rain_core_checksum_method_raincore_set_heartbeat_notebook() != 9592) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_rain_core_checksum_method_raincore_check_ins_conversation() != 55782) {

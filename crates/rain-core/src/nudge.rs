@@ -173,9 +173,15 @@ const MORNING_UNTIL: i64 = 12 * 60;
 const HEARTBEAT_BUSY: i64 = 15 * 60;
 /// The evening before a trip, Mira checks they're ready, at this hour.
 const TRIP_EVE: &str = "19:00";
+/// How long a notebook to-do stays worth a wake after its time.
+const NOTEBOOK_WINDOW: i64 = 3 * 3600;
 const HEARTBEAT_AT: &str = "nudge.last_heartbeat";
 /// When Mira last read the connections on her own.
 const CONNECTIONS_AT: &str = "nudge.last_connections";
+/// What the last wake saw, as one number, for the quick look before the model.
+const PRINT: &str = "nudge.last_print";
+/// The mail part of it, kept between the hourly reads.
+const MAIL_PRINT: &str = "nudge.mail_print";
 /// A connection she doesn't read on her own: this, then its id.
 pub(crate) const WATCH_OFF: &str = "watch.off.";
 
@@ -250,7 +256,7 @@ impl RainCore {
         if !settings.enabled {
             return Ok(None);
         }
-        let at = now();
+        let at = self.now();
         let reasons = self.wake_reasons(at, &phone, &settings)?;
         let fired = self.fired(&reasons)?;
         let next = reasons
@@ -304,7 +310,7 @@ impl RainCore {
             return Ok(None);
         }
         let clock = self.clock();
-        let at = now();
+        let at = self.now();
         if quiet_now(self, &clock, at)? {
             return Ok(None);
         }
@@ -331,6 +337,31 @@ impl RainCore {
         };
         if due.is_empty() {
             return Ok(None);
+        }
+        // A heartbeat or a look at the connections, with nothing timed:
+        // first a quick look with no model. When nothing she'd read has
+        // changed since her last wake, the model isn't called.
+        if due
+            .iter()
+            .all(|r| r.kind == "heartbeat" || r.kind == "connections")
+        {
+            let (print, read) = self.wake_print(at, &phone, tools.as_deref(), &due)?;
+            let last = self.setting(PRINT.into())?;
+            if last.as_deref() == Some(print.as_str()) {
+                if read {
+                    self.set_setting(MAIL_LOOK.into(), at.to_string())?;
+                }
+                for r in &due {
+                    let key = if r.kind == "heartbeat" {
+                        HEARTBEAT_AT
+                    } else {
+                        CONNECTIONS_AT
+                    };
+                    self.set_setting(key.into(), at.to_string())?;
+                }
+                return Ok(None);
+            }
+            self.set_setting(PRINT.into(), print)?;
         }
         // Mark them first, so a failure can't wake her again and again.
         {
@@ -555,6 +586,24 @@ impl RainCore {
                 ),
             });
         }
+        // To-dos Mira wrote in her notebook for a time.
+        for (text, due) in self.notebook_dues()? {
+            if due + NOTEBOOK_WINDOW <= at {
+                continue;
+            }
+            let short: String = text.chars().take(60).collect();
+            out.push(Reason {
+                key: format!("notebook:{due}:{short}"),
+                kind: "notebook",
+                at: due,
+                until: due + NOTEBOOK_WINDOW,
+                line: format!(
+                    "Your notebook says to bring this up at {}: \"{text}\". Tell them now, in \
+                     your own words, then tick it off with `notebook` done.",
+                    clock.hm(due)
+                ),
+            });
+        }
         Ok(out)
     }
 
@@ -702,11 +751,85 @@ impl RainCore {
                 at,
                 until: at + every,
                 line: format!(
-                    "Connections: read what's new in {names} since {since}, with their                      read-only tools (a list or search of recent items; a few calls at most).                      Save a fact worth keeping about them with `memory`, and a date or deadline                      you find as a reminder, once: look at your notes and reminders first so                      nothing is added twice. Nothing new is the usual answer. {write}"
+                    "Connections: read what's new in {names} since {since}, with their \
+                     read-only tools (a list or search of recent items; a few calls at most). \
+                     What can wait goes in your notebook; a fact about them that lasts goes \
+                     in `memory`. Look at your notebook first so nothing is written twice. \
+                     Nothing new is the usual answer. {write}"
                 ),
             },
             may_write,
         )))
+    }
+
+    /// Everything a heartbeat would read, as one number: her notebook,
+    /// what's open today, her notes about them, their last message, her
+    /// own last message, new mail (hourly) and the connections she watches.
+    /// Read with no model call.
+    fn wake_print(
+        &self,
+        at: i64,
+        phone: &[PhoneItem],
+        host: Option<&dyn ToolHost>,
+        due: &[Reason],
+    ) -> Result<(String, bool), RainError> {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        self.heartbeat_notebook()?.hash(&mut h);
+        let clock = self.clock();
+        clock.day(at).hash(&mut h);
+        for i in self.day_brief(phone.to_vec())?.items {
+            (i.key, i.title, i.at, i.done, i.overdue).hash(&mut h);
+        }
+        {
+            let db = self.db();
+            let notes: (i64, Option<i64>) =
+                db.query_row("SELECT count(*), max(updated_at) FROM memory", [], |r| {
+                    Ok((r.get(0)?, r.get(1)?))
+                })?;
+            notes.hash(&mut h);
+            let said: Option<i64> = db.query_row(
+                "SELECT max(created_at) FROM message WHERE role = 'user' AND hidden = 0",
+                [],
+                |r| r.get(0),
+            )?;
+            said.hash(&mut h);
+            let sent: Option<i64> = db.query_row("SELECT max(at) FROM nudge", [], |r| r.get(0))?;
+            sent.hash(&mut h);
+        }
+        // Mail, at most once an hour; between reads, the last read stands.
+        let last_mail: Option<i64> = self.setting(MAIL_LOOK.into())?.and_then(|v| v.parse().ok());
+        let read = host.is_some() && last_mail.is_none_or(|t| at - t >= LOOK_GAP);
+        let mail = match host {
+            Some(host) if read => {
+                let since = at - 12 * 3600;
+                let mut m = String::new();
+                for kind in self.linked_apps()? {
+                    for found in self
+                        .app_mail(kind, host, None, since, 8)
+                        .unwrap_or_default()
+                    {
+                        m.push_str(&format!("{}|{}|{}\n", found.at, found.from, found.subject));
+                    }
+                }
+                self.set_setting(MAIL_PRINT.into(), m.clone())?;
+                m
+            }
+            _ => self.setting(MAIL_PRINT.into())?.unwrap_or_default(),
+        };
+        mail.hash(&mut h);
+        // The connections she watches, when it's time to look at them.
+        if due.iter().any(|r| r.kind == "connections") {
+            for s in self.watched_connections()? {
+                s.id.hash(&mut h);
+                match host.and_then(|host| self.connection_probe(&s.id, host)) {
+                    Some(seen) => seen.hash(&mut h),
+                    // No way to tell without the model: let her look once an hour.
+                    None => (at / 3600).hash(&mut h),
+                }
+            }
+        }
+        Ok((format!("{:016x}", h.finish()), read))
     }
 
     /// Run Mira on a wake note in the check-ins chat and keep what she said.
@@ -773,7 +896,8 @@ impl RainCore {
         last_sent: Option<i64>,
     ) -> Result<String, RainError> {
         let clock = self.clock();
-        let mut out = vec![clock.now_line(at)];
+        // `at` is the pinned time already; the line pins it again.
+        let mut out = vec![clock.now_line(at - clock.shift_secs)];
 
         // Who they are, from memory.
         {
@@ -906,6 +1030,14 @@ impl RainCore {
             }
         }
 
+        // Her notebook, read first on every wake.
+        match self.notebook_text()? {
+            Some(book) => out.push(format!(
+                "\nYour notebook (heartbeat.md), your own to-dos and notes from earlier wakes:\n{book}"
+            )),
+            None => out.push("\nYour notebook (heartbeat.md) is empty.".into()),
+        }
+
         // New mail since the last message or look.
         if let Some(host) = host {
             let since = last_sent.unwrap_or(at - 6 * 3600).max(at - 12 * 3600);
@@ -938,7 +1070,18 @@ impl RainCore {
     }
 }
 
-/// What Mira reads when she wakes on her own: why, their day, and how to answer.
+/// The job every wake starts with, the same words each time.
+pub(crate) const WAKE_JOB: &str = "Your heartbeat job, every wake: \
+1. Read your notebook (heartbeat.md) below first. \
+2. Read what's new since your last look: their day, their mail, and your connections when the \
+list says so. \
+3. Decide. If something needs them now, your reply is the message they get. If it can wait, \
+write it in your notebook with `notebook` (a to-do with `due` when it should come up, or a \
+note), tick off what's been dealt with, and end quiet. Never write down what the notebook \
+already has.";
+
+/// What Mira reads when she wakes on her own: her job, why, their day, and
+/// how to answer.
 fn wake_note(reasons: &[Reason], context: &str) -> String {
     let why = reasons
         .iter()
@@ -949,7 +1092,7 @@ fn wake_note(reasons: &[Reason], context: &str) -> String {
         .iter()
         .all(|r| r.kind == "heartbeat" || r.kind == "connections")
     {
-        format!("If nothing is worth saying right now, reply with only {QUIET} and nothing else.")
+        format!("If nothing needs them right now, reply with only {QUIET} and nothing else.")
     } else {
         "Something is due, so write to them.".to_owned()
     };
@@ -960,7 +1103,7 @@ fn wake_note(reasons: &[Reason], context: &str) -> String {
     };
     format!(
         "{RUN_MARK} {WOKE}. This isn't the person writing, and the chat \
-         doesn't show this note.\nWhy you woke:\n{why}\n\n{context}\n\n\
+         doesn't show this note.\n{WAKE_JOB}\n\nWhy you woke:\n{why}\n\n{context}\n\n\
          Your reply is the message they get, as a notification if they aren't in the app. \
          Write it as yourself: one to three short sentences, in their language and tone, by \
          their name if you know it, with no greeting formula, no sign-off and nothing that \
@@ -1069,6 +1212,51 @@ mod tests {
             note.contains("only add the ones the connections call for"),
             "{note}"
         );
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn a_wake_with_nothing_new_looks_the_same_and_a_notebook_change_shows() {
+        let path =
+            std::env::temp_dir().join(format!("rain-print-{}-{}.db", std::process::id(), now()));
+        let core = RainCore::open(path.to_string_lossy().into_owned()).expect("open");
+        let at = now();
+        let beat = Reason {
+            key: String::new(),
+            kind: "heartbeat",
+            at,
+            until: at,
+            line: String::new(),
+        };
+        let (a, _) = core
+            .wake_print(at, &[], None, std::slice::from_ref(&beat))
+            .expect("print");
+        let (b, _) = core
+            .wake_print(at + 900, &[], None, std::slice::from_ref(&beat))
+            .expect("print");
+        assert_eq!(a, b, "nothing changed, so no model call");
+        let added = core.notebook_call(
+            "c1",
+            &serde_json::json!({"action": "add", "text": "Ravi lands Friday 6 pm"}),
+        );
+        assert!(!added.is_error, "{}", added.content);
+        let again = core.notebook_call(
+            "c2",
+            &serde_json::json!({"action": "add", "text": "ravi lands on friday at 6pm"}),
+        );
+        assert!(
+            again.content.starts_with("Already in your notebook"),
+            "{}",
+            again.content
+        );
+        let (c, _) = core
+            .wake_print(at + 1800, &[], None, &[beat])
+            .expect("print");
+        assert_ne!(b, c, "the notebook changed");
+        let book = core.notebook_text().expect("book").expect("some");
+        assert!(book.contains("Ravi lands Friday 6 pm"), "{book}");
+        let note = wake_note(&[], &book);
+        assert!(note.contains(WAKE_JOB), "{note}");
         let _ = std::fs::remove_file(path);
     }
 

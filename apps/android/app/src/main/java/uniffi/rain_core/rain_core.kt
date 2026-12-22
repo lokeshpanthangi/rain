@@ -1115,6 +1115,10 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_undo_memory_change(
     ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_heartbeat_notebook(
+    ): Int
+    external fun uniffi_rain_core_checksum_method_raincore_set_heartbeat_notebook(
+    ): Int
     external fun uniffi_rain_core_checksum_method_raincore_check_ins_conversation(
     ): Int
     external fun uniffi_rain_core_checksum_method_raincore_next_wake_at(
@@ -1432,6 +1436,10 @@ internal object UniffiLib {
     external fun uniffi_rain_core_fn_method_raincore_save_memory(`ptr`: Long,`text`: RustBuffer.ByValue,`kind`: RustBuffer.ByValue,`day`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rain_core_fn_method_raincore_undo_memory_change(`ptr`: Long,`n`: Long,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_rain_core_fn_method_raincore_heartbeat_notebook(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rain_core_fn_method_raincore_set_heartbeat_notebook(`ptr`: Long,`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
     external fun uniffi_rain_core_fn_method_raincore_check_ins_conversation(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1996,6 +2004,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_undo_memory_change() and 0xFFFF) != 19211) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_heartbeat_notebook() and 0xFFFF) != 64096) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rain_core_checksum_method_raincore_set_heartbeat_notebook() and 0xFFFF) != 9592) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rain_core_checksum_method_raincore_check_ins_conversation() and 0xFFFF) != 55782) {
@@ -3478,6 +3492,16 @@ public interface RainCoreInterface {
      * Put a note back the way it was before change `n`.
      */
     fun `undoMemoryChange`(`n`: kotlin.Long)
+    
+    /**
+     * Mira's notebook as markdown, for the app to show.
+     */
+    fun `heartbeatNotebook`(): kotlin.String
+    
+    /**
+     * The notebook as the person edited it in the app.
+     */
+    fun `setHeartbeatNotebook`(`text`: kotlin.String)
     
     /**
      * The chat RAIN's own messages go to, if there's one yet.
@@ -5282,6 +5306,40 @@ open class RainCore: Disposable, AutoCloseable, RainCoreInterface
         it,
         
         FfiConverterLong.lower(`n`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Mira's notebook as markdown, for the app to show.
+     */
+    @Throws(RainException::class)override fun `heartbeatNotebook`(): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_heartbeat_notebook(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The notebook as the person edited it in the app.
+     */
+    @Throws(RainException::class)override fun `setHeartbeatNotebook`(`text`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(RainException) { _status ->
+    UniffiLib.uniffi_rain_core_fn_method_raincore_set_heartbeat_notebook(
+        it,
+        
+        FfiConverterString.lower(`text`),_status)
 }
     }
     

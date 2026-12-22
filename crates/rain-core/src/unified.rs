@@ -260,6 +260,12 @@ pub(crate) fn describe(name: &str, input: &Value) -> Option<String> {
             ("remove", Some(n)) => format!("Removing {}", clip(n, 30)),
             _ => "Looking at your connections".into(),
         },
+        crate::notebook::NOTEBOOK => match act {
+            "read" | "show" | "list" | "" => "Reading my notebook".into(),
+            "done" | "tick" | "complete" => "Ticking off a to-do".into(),
+            "remove" | "delete" => "Tidying my notebook".into(),
+            _ => "Writing in my notebook".into(),
+        },
         crate::settings::SETTINGS => match (act, s("key")) {
             ("show" | "list" | "", None) => "Reading RAIN's settings".into(),
             (_, Some(k)) => format!("Changing {}", k.replace('_', " ")),
@@ -300,6 +306,7 @@ pub(crate) fn offer(tools: &[Tool]) -> Vec<Tool> {
     }
     out.push(crate::settings::tool());
     out.push(crate::connect::tool());
+    out.push(crate::notebook::tool());
     out.extend(
         tools
             .iter()
@@ -713,6 +720,9 @@ impl RainCore {
             }
             crate::connect::CONNECTIONS => {
                 return (self.connections_call(id, &input, kit, host), vec![]);
+            }
+            crate::notebook::NOTEBOOK => {
+                return (self.notebook_call(id, &input), vec![]);
             }
             _ => Ok(vec![given.clone()]),
         };
@@ -2399,6 +2409,7 @@ mod tests {
                 "messages",
                 "settings",
                 "connections",
+                "notebook",
                 "browser_secret",
                 "watch_video",
                 "fetch_page",

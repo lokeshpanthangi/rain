@@ -52,6 +52,7 @@ mod when;
 pub use model::set_wait_unit_ms;
 pub use tools::set_quick_search;
 mod connect;
+mod notebook;
 mod nudge;
 mod phone_models;
 mod places;
@@ -4427,6 +4428,37 @@ impl RainCore {
             params![id, status.to_db()],
         )?;
         Ok(())
+    }
+
+    /// A quick look at a connection with no model: one of its read-only
+    /// tools that lists recent things and needs nothing filled in, called
+    /// as is. None when it has no such tool or the call fails, so the wake
+    /// can't tell whether anything changed there.
+    pub(crate) fn connection_probe(&self, server_id: &str, host: &dyn ToolHost) -> Option<String> {
+        let server = self.server(server_id).ok()?;
+        let wanted = [
+            "unread",
+            "inbox",
+            "recent",
+            "latest",
+            "list",
+            "search",
+            "notifications",
+        ];
+        let tool = wanted.iter().find_map(|w| {
+            server.tools.iter().find(|t| {
+                t.read_only
+                    && t.name.to_lowercase().contains(w)
+                    && t.input_schema["required"]
+                        .as_array()
+                        .is_none_or(|r| r.is_empty())
+            })
+        })?;
+        let mut client = self.mcp_client(&server, host);
+        match client.call_tool(&tool.name, &serde_json::json!({})) {
+            Ok((text, false)) => Some(text.chars().take(4000).collect()),
+            _ => None,
+        }
     }
 
     /// A client for a server, with its sign-in renewed first if it's running out.

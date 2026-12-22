@@ -2315,6 +2315,79 @@ fn a_heartbeat_with_nothing_to_say_leaves_nothing() {
 }
 
 #[test]
+fn a_notebook_todo_wakes_her_at_its_time_with_the_job_and_the_notebook() {
+    let (core, _dir) = core();
+    only_events(&core);
+    let clock_now = unix_now() - 120;
+    // The notebook keeps local times; this phone's clock is UTC in tests.
+    let secs = clock_now.rem_euclid(86_400);
+    let days = clock_now.div_euclid(86_400);
+    let day = {
+        // Days since 1970 to a date, the civil way.
+        let z = days + 719_468;
+        let era = z.div_euclid(146_097);
+        let doe = z - era * 146_097;
+        let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+        let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+        let mp = (5 * doy + 2) / 153;
+        let d = doy - (153 * mp + 2) / 5 + 1;
+        let m = if mp < 10 { mp + 3 } else { mp - 9 };
+        let y = yoe + era * 400 + i64::from(m <= 2);
+        format!("{y:04}-{m:02}-{d:02}")
+    };
+    let due = format!("{day} {:02}:{:02}", secs / 3600, (secs % 3600) / 60);
+    core.set_heartbeat_notebook(format!(
+        "- [ ] Ask whether the plumber came (due {due})\n- Ravi lands Friday 6 pm"
+    ))
+    .expect("notebook");
+    assert!(core.heartbeat_notebook().expect("read").contains("plumber"));
+    let (base, server) = serve_many(vec![(
+        "200 OK",
+        "text/event-stream",
+        text_reply("Did the plumber make it this morning?"),
+    )]);
+    let nudge = core
+        .wake_mira(
+            home_model(&base),
+            Arc::new(Collect::default()),
+            None,
+            None,
+            vec![],
+        )
+        .expect("wake")
+        .expect("a message");
+    let requests = server.join().expect("server");
+    assert!(
+        requests[0].contains("Your heartbeat job"),
+        "{}",
+        requests[0]
+    );
+    assert!(
+        requests[0].contains("Your notebook says to bring this up"),
+        "{}",
+        requests[0]
+    );
+    assert!(
+        requests[0].contains("Ravi lands Friday 6 pm"),
+        "{}",
+        requests[0]
+    );
+    assert!(nudge.text.contains("plumber"), "{}", nudge.text);
+    // Once: the same to-do doesn't wake her again.
+    assert_eq!(
+        core.wake_mira(
+            home_model("http://127.0.0.1:9"),
+            Arc::new(Collect::default()),
+            None,
+            None,
+            vec![]
+        )
+        .expect("wake"),
+        None
+    );
+}
+
+#[test]
 fn a_reminder_is_said_by_mira_or_left_to_its_own_words() {
     let (core, _dir) = core();
     let (base, server) = serve_many(vec![(
