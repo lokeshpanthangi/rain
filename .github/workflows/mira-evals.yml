@@ -42,6 +42,10 @@ on:
         description: "Model"
         required: false
         default: "qwen4-35b-a3b"
+      hidden:
+        description: "Run the hidden set too (yes or no)"
+        required: false
+        default: "yes"
 
 permissions:
   contents: read
@@ -110,6 +114,7 @@ jobs:
           CASES: ${{ inputs.cases || '' }}
           RUNS: ${{ inputs.runs || '3' }}
           MODEL: ${{ inputs.model || 'qwen4-35b-a3b' }}
+          WITH_HIDDEN: ${{ inputs.hidden || 'yes' }}
           ANTHROPIC_SECRET: ${{ secrets.RAIN_EVAL_ANTHROPIC_KEY || secrets.ANTHROPIC_API_KEY }}
           OPENAI_SECRET: ${{ secrets.RAIN_EVAL_OPENAI_KEY }}
           QWEN_SECRET: ${{ secrets.RAIN_EVAL_QWEN_KEY }}
@@ -130,7 +135,7 @@ jobs:
           unset ANTHROPIC_SECRET OPENAI_SECRET QWEN_SECRET
           args=(--live --model "$MODEL" --runs "$RUNS" --jobs 8 --out evals/out)
           if [ -n "$CASES" ]; then args+=(--case "$CASES"); fi
-          if [ -n "${HIDDEN_SET:-}" ]; then args+=(--hidden "$HIDDEN_SET"); fi
+          if [ -n "${HIDDEN_SET:-}" ] && [ "${WITH_HIDDEN:-yes}" != "no" ]; then args+=(--hidden "$HIDDEN_SET"); fi
           if [ -f evals/run-args ]; then read -r -a extra < evals/run-args; args+=("${extra[@]}"); fi
           # Built in the step before, so cargo never goes through the guard.
           ./target/release/mira-evals "${args[@]}"
