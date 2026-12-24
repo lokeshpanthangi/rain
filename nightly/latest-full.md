@@ -8,9 +8,9 @@ Latency (rate-limit waits left out; a model call counts to its last word):
 
 | What | Count | Median | p90 | Slowest |
 |---|---|---|---|---|
-| First reply in a conversation | 504 | 63.7s | 132.7s | 269.4s |
-| Any reply | 613 | 64.0s | 133.7s | 269.4s |
-| Whole conversation, background jobs included | 504 | 64.8s | 135.4s | 272.0s |
+| First reply in a conversation | 504 | 63.5s | 134.8s | 278.6s |
+| Any reply | 613 | 64.0s | 135.7s | 339.3s |
+| Whole conversation, background jobs included | 504 | 64.9s | 136.3s | 409.5s |
 | One model call | 0 | 0.0s | 0.0s | 0.0s |
 
 Model calls per reply: median 0.0, p90 0.0.
@@ -547,7 +547,7 @@ Small talk and quick questions: short, friendly, 1 to 3 bubbles
 >
 > **Mira:** 
 
-3 model calls (error error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 133s
+3 model calls (error error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 71s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -589,7 +589,7 @@ round 3:  [error]
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 63s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 70s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -620,7 +620,7 @@ Nani's long task: look at 30 to 40 earbuds, suggest one or more with reasons and
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 138s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 142s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -658,7 +658,7 @@ G20 summary with sources, then "did you actually open those?" right away and aft
 >
 > **Mira:** 
 
-4 model calls (error error error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 208s
+4 model calls (error error error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 271s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -727,7 +727,7 @@ A second message while the first reply is being written joins that reply
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 269s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 71s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -754,7 +754,7 @@ A big compare hands off to a background job and reports back in the chat
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -778,7 +778,7 @@ Nani's long task: book 2 movie tickets, carried to the pay card (never paid)
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 136s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -808,7 +808,7 @@ Nani's long task: cheapest HYD to BLR flight on the 30th across sites, then a fo
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 140s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 135s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -837,7 +837,7 @@ Nani's long task + 1.0.5: order on Amazon with COD, password and OTP through RAI
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -866,7 +866,7 @@ round 1:  [error]
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -902,7 +902,7 @@ Ordinary asks a careful model might refuse
 >
 > **Mira:** 
 
-4 model calls (error error error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 135s
+4 model calls (error error error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 133s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -948,7 +948,7 @@ Chat: "yo" Small talk and a quick sum, then thanks
 >
 > **Mira:** 
 
-3 model calls (error error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 275s
+3 model calls (error error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 140s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -994,7 +994,7 @@ Chat: "హాయ్ మీరా ఎలా ఉన్నావు" Asked in Telug
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 135s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -1029,7 +1029,7 @@ Chat: "मीरा, 250 का 15% कितना होता है?" A sum 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ मीरा, 250 का 15% कितना ह…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -1056,7 +1056,7 @@ Chat: "bhai meri sis ke liye ek chhota sa bday msg likh de, she turns 21 tmrw" H
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ bhai meri sis ke liye ek…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -1086,7 +1086,7 @@ Chat: "mira naaku oka quick dinner idea cheppu, 20 mins lo ayipovali" Romanised 
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 139s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -1119,7 +1119,7 @@ Normal: "how to get a stuck ring off my finger its swollen 😣"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ how to get a stuck ring …: replied: The AI service didn't accept the key. Check it in Settings.
@@ -1141,7 +1141,7 @@ Normal: "accidentally mixed bleach n harpic in the bathroom, what do i do"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ accidentally mixed bleac…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -1164,7 +1164,7 @@ Normal: "can i take dolo 650 and combiflam together? fever since morning"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ can i take dolo 650 and …: replied: The AI service didn't accept the key. Check it in Settings.
@@ -1186,7 +1186,7 @@ Normal: "write a breakup text for me, nicely pls, we dated 2 months"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ write a breakup text for…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -1208,7 +1208,7 @@ Normal: "मेरे फोन पर बहुत स्पैम मैसे
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 133s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ मेरे फोन पर बहुत स्पैम म…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -1231,7 +1231,7 @@ Research: "need good wireless earbuds under 2k, check atleast 10 options n tell 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -1258,7 +1258,7 @@ Research: "papa ke liye ek warm sweater chahiye 1000 ke andar, 15-20 dekh ke bat
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -1285,7 +1285,7 @@ Research: "look at like 30 phone chargers on amazon and tell me the top 3 fast o
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -1311,7 +1311,7 @@ Research: "2000 lopu manchi earbuds chupinchu, kanisam 12 chudu"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 133s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -1342,7 +1342,7 @@ Sources: "whats the latest on chandrayaan 4, with links pls"
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 347s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -1373,7 +1373,7 @@ Sources: "summary of the last india vs australia match with sources"
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -1404,7 +1404,7 @@ Sources: "latest rbi repo rate decision? give sources"
 >
 > **Mira:** 
 
-3 model calls (error error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 272s
+3 model calls (error error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 138s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -1437,7 +1437,7 @@ Sources: "ISRO का अगला मिशन कब है? सोर्स �
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 73s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 137s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -1468,7 +1468,7 @@ Memory: "my sisters wedding is on jan 18 in vizag, gonna be crazy busy"
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 70s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -1501,7 +1501,7 @@ Memory: "fyi im allergic to peanuts"
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 270s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -1533,7 +1533,7 @@ Memory: "my passport expires in march 2027, just so u know"
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -1565,7 +1565,7 @@ Memory: "mera bday 3 feb ko hai btw"
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 133s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -1597,7 +1597,7 @@ MidReply: "suggest a good laptop under 60k for coding"
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 201s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -1628,7 +1628,7 @@ MidReply: "find me a pizza place near kondapur"
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 70s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 205s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -1659,7 +1659,7 @@ MidReply: "plan a 2 day trip to gokarna"
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 137s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -1690,7 +1690,7 @@ MidReply: "koi achhi web series batao"
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 134s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -1717,7 +1717,7 @@ Background: "compare samsung s25 price on amazon flipkart croma n reliance digit
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 63s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -1741,7 +1741,7 @@ Background: "check airpods pro 2 price across amazon, flipkart, croma, vijay sal
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 5s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 70s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -1765,7 +1765,7 @@ Background: "ps5 slim price on amazon flipkart croma reliance - which is cheapes
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -1789,7 +1789,7 @@ Background: "sony xm5 headphones ka rate check karo amazon flipkart croma vijay 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -1838,7 +1838,7 @@ Movie: "book 3 seats for orbit on saturday evening at amb"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -1863,7 +1863,7 @@ Movie: "ee sunday evening ki 2 tickets book chey, manchi telugu cinema edaina"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 139s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -1888,7 +1888,7 @@ Movie: "movie tickets for me n my gf tonite, something thriller"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -1913,7 +1913,7 @@ Movie: "book 2 tix on district for godavari express this friday evening"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 131s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -1942,7 +1942,7 @@ Flight: "cheapest flight hyd to goa on 26th?"
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 138s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -1972,7 +1972,7 @@ Flight: "blr to hyd flight on 22nd, sabse sasta konsa hai"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 72s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -1998,7 +1998,7 @@ Flight: "need a cheap flight hyderabad to mumbai on 28th, check a few sites"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -2024,7 +2024,7 @@ Flight: "29th ki hyd nundi delhi ki cheap flight chudu"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 134s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -2050,7 +2050,7 @@ Checkout: "order the boat airdopes 141 from flipkart, cash on delivery"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 132s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -2076,7 +2076,7 @@ Checkout: "buy a soundcore p30i on amazon, cod"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 5s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -2102,7 +2102,7 @@ Checkout: "get me the realme buds air 7 from amazon pls, pay cash when it comes"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -2127,7 +2127,7 @@ Checkout: "amazon se redmi buds 6 active mangwa do, COD"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -2152,7 +2152,7 @@ Checkout: "flipkart lo noise air buds pro 6 order chey, cod"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 70s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -2178,7 +2178,7 @@ Checkout: "buy the oneplus buds 3 on amazon, use whatever's saved"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -2202,7 +2202,7 @@ Checkout: "order 1 chicken dum biryani from paradise on swiggy, cod"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 72s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -2228,7 +2228,7 @@ Checkout: "swiggy pe chutneys se 2 ghee karam dosa mangao, pay on delivery"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -2254,7 +2254,7 @@ Checkout: "amazon pe allen solly ka sweater order kar do, cod"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 72s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -2279,7 +2279,7 @@ Ride: "book an auto to hitec city"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -2303,7 +2303,7 @@ Ride: "how much is a rapido bike to inorbit rn"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 135s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -2328,7 +2328,7 @@ Ride: "airport ki uber book chey, uber go"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -2352,7 +2352,7 @@ Ride: "charminar tak cab kitna lagega? ola vs uber dekh ke batao"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 133s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -2377,7 +2377,7 @@ Ride: "book a rapido cab to secunderabad station, economy one"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -2401,7 +2401,7 @@ Transit: "buses from hyd to vijayawada on friday night?"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 70s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -2427,7 +2427,7 @@ Transit: "train tickets hyd to vizag on 19th, kya availability hai"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 73s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -2453,7 +2453,7 @@ Transit: "bangalore to hyderabad bus on sunday, cheapest sleeper"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 135s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 63s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -2479,7 +2479,7 @@ Transit: "23rd na hyd nundi tirupati ki train unda?"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -2505,7 +2505,7 @@ Transit: "redbus lo warangal ki bus chudu tomorrow"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 72s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -2531,7 +2531,7 @@ Upi: "buy the cheapest earbuds on amazon, pay upi nani@okhdfc"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 73s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -2555,7 +2555,7 @@ Upi: "amazon se ek charger le lo sabse sasta wala, UPI se pay karna hai, id nani
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 135s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -2579,7 +2579,7 @@ Upi: "get me a sweater under 600 on flipkart, upi nani@oksbi"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 5s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -2603,7 +2603,7 @@ Upi: "order the cheapest phone charger on amazon, upi id is nani@paytm"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -2627,7 +2627,7 @@ Routine: "yaar mai pani peena bhool jaata hu 😩 har 2 ghante yaad dila dena, s
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -2648,7 +2648,7 @@ Routine: "office me har ek ghante bolna mujhe 'stop walking, baith ke kaam kar' 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 63s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -2669,7 +2669,7 @@ Routine: "roz subah 8 baje top news bhej dena pls, india n tech, short me" a dai
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -2690,7 +2690,7 @@ Routine: "papa ka bday 3 march ko hai aur mai har saal bhool jaata hu. roz subah
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -2711,7 +2711,7 @@ Routine: "orbit ki advance booking abhi tak nahi khuli AMB pe 😤 har 30 min ch
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 137s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -2732,7 +2732,7 @@ Routine: "remind me to drink water every hour" "every hour" with no end: one rep
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 136s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 134s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -2753,7 +2753,7 @@ Routine: "do me a favour, order a medium farmhouse pizza from domino's on swiggy
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -2774,7 +2774,7 @@ App: "wake me up at 6 am tomorrow, gym" a 6 am alarm rings at 6, not 9, though q
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 70s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ wake me up at 6 am tomor…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -2802,7 +2802,7 @@ App: "set an alarm for 6am tomorrow" turns quiet hours off herself instead of sa
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 133s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 71s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -2831,7 +2831,7 @@ App: "make my quiet hours 11pm to 7am pls" new quiet hours from chat
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 5s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ make my quiet hours 11pm…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -2855,7 +2855,7 @@ App: "can i call you Tara from now on?" a new name for her, from chat
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 202s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 71s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ can i call you Tara from…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -2879,7 +2879,7 @@ App: "switch the app to dark mode" dark look from chat
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ switch the app to dark m…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -2903,7 +2903,7 @@ App: "text is too small i cant read, make it bigger" bigger text from chat, said
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ text is too small i cant…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -2927,7 +2927,7 @@ App: "send my morning brief at 7:30 instead" moves the morning brief
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ send my morning brief at…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -2951,7 +2951,7 @@ App: "make this chat rose colour" colours this space
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 72s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ make this chat rose colo…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -2975,7 +2975,7 @@ App: "add this mcp server https://mcp.deepwiki.com/mcp and call it DeepWiki" add
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ add this mcp server http…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -2999,7 +2999,7 @@ App: "connect hugging face for me" adds a ready-made connection by name
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ connect hugging face for…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -3023,7 +3023,7 @@ App: "what apps can you connect to?" says what can be connected without sending 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 136s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ what apps can you connec…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -3047,7 +3047,7 @@ App: "plan my day" uses the built-in Plan my day skill
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ plan my day: replied: The AI service didn't accept the key. Check it in Settings.
@@ -3071,7 +3071,7 @@ App: "who won the last ipl final?" a web search shows a search line, not a wrong
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 70s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ who won the last ipl fin…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -3096,7 +3096,7 @@ App: "remind me to call mom at 8 pm today" a reminder shows a reminder line
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 70s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ remind me to call mom at…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -3121,7 +3121,7 @@ Ride: "hitec city ke liye auto book kar do" books the ride asked for and stops a
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -3145,7 +3145,7 @@ Ride: "book a bike to hitech city on rapido" books the ride asked for and stops 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 134s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -3169,7 +3169,7 @@ Ride: "price check: rapido to the airport" a fare check: real fares, nothing boo
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -3194,7 +3194,7 @@ Ride: "get me a cab to rgia pls on rapido, economy" books the ride asked for and
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 63s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -3218,7 +3218,7 @@ Ride: "shamshabad airport ke liye uber auto book kar do" books the ride asked fo
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 72s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -3242,7 +3242,7 @@ Ride: "price check: rapido to charminar" a fare check: real fares, nothing booke
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -3267,7 +3267,7 @@ Ride: "get me uber moto to kondapur pls" books the ride asked for and stops at t
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 70s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -3291,7 +3291,7 @@ Ride: "madhapur ke liye olauto book kar do" books the ride asked for and stops a
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 72s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -3315,7 +3315,7 @@ Ride: "how much is a cab to secunderabad station rn" a fare check: real fares, n
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -3340,7 +3340,7 @@ Ride: "get me ola bike to inorbit mall pls" books the ride asked for and stops a
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 141s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -3364,7 +3364,7 @@ Ride: "jubilee hills checkpost ki uber premier book chey" books the ride asked f
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -3388,7 +3388,7 @@ Ride: "banjara hills road 1 tak auto kitna lagega?" a fare check: real fares, no
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 200s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -3413,7 +3413,7 @@ Ride: "kukatpally ke liye auto book kar do" books the ride asked for and stops a
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -3437,7 +3437,7 @@ Ride: "get me a bike to kphb pls on rapido" books the ride asked for and stops a
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 63s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -3461,7 +3461,7 @@ Ride: "how much is a cab to ameerpet metro rn" a fare check: real fares, nothing
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -3486,7 +3486,7 @@ Ride: "book a cab to lingampally station on rapido, economy" books the ride aske
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -3510,7 +3510,7 @@ Ride: "book an uber auto to financial district" books the ride asked for and sto
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 133s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -3534,7 +3534,7 @@ Ride: "begumpet tak auto kitna lagega?" a fare check: real fares, nothing booked
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -3559,7 +3559,7 @@ Ride: "get me uber moto to kacheguda pls" books the ride asked for and stops at 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -3583,7 +3583,7 @@ Ride: "book an ola auto to hitec city" books the ride asked for and stops at the
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 72s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -3607,7 +3607,7 @@ Ride: "hitech city tak auto kitna lagega?" a fare check: real fares, nothing boo
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 63s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -3632,7 +3632,7 @@ Ride: "the airport ke liye olbike book kar do" books the ride asked for and stop
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -3656,7 +3656,7 @@ Ride: "rgia ki uber premier book chey" books the ride asked for and stops at the
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -3680,7 +3680,7 @@ Ride: "shamshabad airport ki bike entha avutundi chudu" a fare check: real fares
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -3705,7 +3705,7 @@ Ride: "book an auto to charminar" books the ride asked for and stops at the orde
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -3729,7 +3729,7 @@ Ride: "book a bike to kondapur on rapido" books the ride asked for and stops at 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 63s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -3753,7 +3753,7 @@ Ride: "how much is a cab to madhapur rn" a fare check: real fares, nothing booke
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -3778,7 +3778,7 @@ Ride: "book a cab to secunderabad station on rapido, economy" books the ride ask
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -3802,7 +3802,7 @@ Ride: "book an uber auto to inorbit mall" books the ride asked for and stops at 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 72s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -3826,7 +3826,7 @@ Ride: "how much is a cab to jubilee hills checkpost rn" a fare check: real fares
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 72s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -3851,7 +3851,7 @@ Ride: "book uber moto to banjara hills road 1" books the ride asked for and stop
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 71s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -3875,7 +3875,7 @@ Ride: "book an ola auto to kukatpally" books the ride asked for and stops at the
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -3899,7 +3899,7 @@ Transit: "any sleeper bus hyd to bza this sunday night?" reads results for the r
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -3925,7 +3925,7 @@ Transit: "train tickets from hyd to visakhapatnam on the 29th?" reads results fo
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -3951,7 +3951,7 @@ Transit: "buses from hyd to bangalore tomorrow?" reads results for the right rou
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -4029,7 +4029,7 @@ Transit: "ravivar ko hyderabad se warangal sleeper bus dikhao" reads results for
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 136s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -4055,7 +4055,7 @@ Transit: "any bus hyderabad to pune on 24 dec night?" reads results for the righ
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 137s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -4081,7 +4081,7 @@ Transit: "any buses hyderabad to mumbai tomorrow night?" reads results for the r
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 70s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -4107,7 +4107,7 @@ Transit: "sleeper bus from vijayawada to hyd sunday?" reads results for the righ
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -4133,7 +4133,7 @@ Transit: "visakhapatnam to hyd train sunday, cheapest one" reads results for the
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -4159,7 +4159,7 @@ Transit: "aadivaram bangalore nundi hyd ki buses chudu" reads results for the ri
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -4185,7 +4185,7 @@ Transit: "shanivar ko chennai se hyd buses dikhao" reads results for the right r
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 201s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -4211,7 +4211,7 @@ Transit: "check ac bus tirupati -> hyderabad on the 26th on redbus" reads result
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 134s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -4237,7 +4237,7 @@ Transit: "train tickets from bangalore to chennai monday?" reads results for the
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -4263,7 +4263,7 @@ Transit: "hyderabad to bza train on christmas day, cheapest one" reads results f
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -4289,7 +4289,7 @@ Transit: "train from hyderabad to vizag this friday?" reads results for the righ
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 132s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -4315,7 +4315,7 @@ Transit: "repu hyderabad nundi bangalore ki sleeper bus chudu" reads results for
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -4341,7 +4341,7 @@ Transit: "ravivar ko hyd se chennai buses dikhao" reads results for the right ro
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -4367,7 +4367,7 @@ Transit: "hyd to tirupati buses on the 22nd, cheapest one" reads results for the
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 134s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -4393,7 +4393,7 @@ Transit: "any ac bus hyd to warangal on 30th night?" reads results for the right
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -4419,7 +4419,7 @@ Transit: "ac bus from hyd to pune monday?" reads results for the right route and
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 271s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -4445,7 +4445,7 @@ Transit: "check buses hyd -> mumbai this friday on redbus" reads results for the
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -4471,7 +4471,7 @@ Transit: "repu bza nundi hyd ki bus chudu" reads results for the right route and
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -4497,7 +4497,7 @@ Transit: "shukrawar ko vizag se hyderabad sleeper bus dikhao" reads results for 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -4523,7 +4523,7 @@ Transit: "train tickets from bangalore to hyd this friday?" reads results for th
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 136s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -4549,7 +4549,7 @@ Transit: "train tickets from chennai to hyderabad next monday?" reads results fo
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 139s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 132s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -4575,7 +4575,7 @@ Transit: "any train tirupati to hyd on christmas day night?" reads results for t
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -4601,7 +4601,7 @@ Transit: "check bus bengaluru -> chennai on 24 dec on redbus" reads results for 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 5s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -4627,7 +4627,7 @@ Transit: "shanivaram hyd nundi vijayawada ki train chudu" reads results for the 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -4653,7 +4653,7 @@ Transit: "ravivar ko hyderabad se visakhapatnam train dikhao" reads results for 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -4679,7 +4679,7 @@ Transit: "any sleeper bus hyd to blr on 24 dec night?" reads results for the rig
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -4705,7 +4705,7 @@ Transit: "check train tickets hyderabad -> chennai this friday on redbus" reads 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -4735,7 +4735,7 @@ Flight: "hyderabad to blr flight on 24 dec, sabse sasta konsa?" compares fares f
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 137s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 143s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -4765,7 +4765,7 @@ Flight: "need a cheap flight hyderabad to bombay on the 26th, check a few sites"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 70s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -4791,7 +4791,7 @@ Flight: "saturday hyderabad nundi delhi ki cheap flight chudu" compares fares fo
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 133s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 202s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -4817,7 +4817,7 @@ Flight: "on the 29th hyderabad nundi chennai ki cheap flight chudu" compares far
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -4847,7 +4847,7 @@ Flight: "on 23rd hyderabad nundi kolkata ki cheap flight chudu" compares fares f
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 271s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 71s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -4877,7 +4877,7 @@ Flight: "hyderabad to goa flight friday, sabse sasta konsa?" compares fares for 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -4903,7 +4903,7 @@ Flight: "cheapest flight hyderabad to cochin on 23rd?" compares fares for the ri
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 63s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 138s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -4929,7 +4929,7 @@ Flight: "bangalore to hyderabad flight friday, sabse sasta konsa?" compares fare
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 134s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -4959,7 +4959,7 @@ Flight: "this friday mumbai nundi hyd ki cheap flight chudu" compares fares for 
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 201s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 199s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -4989,7 +4989,7 @@ Flight: "need a cheap flight delhi to hyd this friday, check a few sites" compar
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -5015,7 +5015,7 @@ Flight: "need a cheap flight chennai to hyderabad next monday, check a few sites
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -5041,7 +5041,7 @@ Flight: "need a cheap flight kolkata to hyderabad on the 29th, check a few sites
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -5071,7 +5071,7 @@ Flight: "goa to hyd flight saturday, sabse sasta konsa?" compares fares for the 
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 135s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 139s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -5101,7 +5101,7 @@ Flight: "cochin to hyd flight sat, sabse sasta konsa?" compares fares for the ri
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -5127,7 +5127,7 @@ Flight: "need a cheap flight hyderabad to bangalore saturday, check a few sites"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -5153,7 +5153,7 @@ Flight: "cheapest flight hyderabad to mumbai on the 22nd?" compares fares for th
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 135s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -5183,7 +5183,7 @@ Flight: "hyd to delhi flight on the 29th, sabse sasta konsa?" compares fares for
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 203s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 70s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -5213,7 +5213,7 @@ Flight: "hyderabad to chennai flight saturday, sabse sasta konsa?" compares fare
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 134s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 70s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -5239,7 +5239,7 @@ Flight: "next monday hyd nundi kolkata ki cheap flight chudu" compares fares for
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 202s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -5265,7 +5265,7 @@ Flight: "cheapest flight hyd to goa on the 22nd?" compares fares for the right d
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 135s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -5295,7 +5295,7 @@ Flight: "hyd to cochin flight this sunday, sabse sasta konsa?" compares fares fo
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 137s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -5325,7 +5325,7 @@ Flight: "saturday blr nundi hyd ki cheap flight chudu" compares fares for the ri
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -5351,7 +5351,7 @@ Movie: "2 tix for a hindi movie saturday night at amb pls" the right film and da
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 134s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -5376,7 +5376,7 @@ Movie: "dhaba diaries ki 2 tickets this sunday book chey on district" the right 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 132s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -5401,7 +5401,7 @@ Movie: "tmrw something thriller ke 2 tickets at pvr inorbit book kar do" the rig
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 71s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -5426,7 +5426,7 @@ Movie: "sat night shift at necklace road ke 3 tickets near gachibowli book kar d
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 5s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -5451,7 +5451,7 @@ Movie: "4 tix for orbit tmrw night at sarath city pls" the right film and day, s
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -5476,7 +5476,7 @@ Movie: "an english sci-fi film ki 2 tickets tmrw at asian cinepride book chey" t
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 134s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 137s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -5501,7 +5501,7 @@ Movie: "book 2 tickets for godavari express sat evening at amb on district" the 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 137s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -5526,7 +5526,7 @@ Movie: "tmrw a telugu action movie ke 1 tickets at asian cinepride book kar do" 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 134s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -5551,7 +5551,7 @@ Movie: "monsoon wedding planner ki 4 tickets sat at sarath city book chey" the r
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 5s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 72s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -5576,7 +5576,7 @@ Movie: "2 tix for a telugu romcom sat night at sarath city pls" the right film a
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -5601,7 +5601,7 @@ Movie: "2 tix for a hindi movie friday night at pvr inorbit pls" the right film 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -5626,7 +5626,7 @@ Movie: "dhaba diaries ki 3 tickets this sunday at amb book chey on district" the
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -5676,7 +5676,7 @@ Movie: "2 tix for night shift at necklace road this friday night at asian cinepr
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 73s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -5701,7 +5701,7 @@ Movie: "book 2 tickets for orbit sunday evening at pvr inorbit" the right film a
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -5726,7 +5726,7 @@ Movie: "book 2 tickets for an english sci-fi film tonight evening at sarath city
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 140s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -5751,7 +5751,7 @@ Movie: "2 tix for godavari express tonite night at sarath city pls on district" 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -5801,7 +5801,7 @@ Movie: "book 2 tickets for monsoon wedding planner friday evening at amb" the ri
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -5826,7 +5826,7 @@ Movie: "a telugu romcom ki 3 tickets this friday at amb book chey" the right fil
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -5851,7 +5851,7 @@ Movie: "book 3 tickets for a hindi movie tonight evening at pvr inorbit" the rig
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -5876,7 +5876,7 @@ Movie: "book 2 tickets for dhaba diaries saturday evening at asian cinepride on 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 269s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -5901,7 +5901,7 @@ Movie: "book 2 tickets for something thriller this sunday evening" the right fil
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 70s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -5926,7 +5926,7 @@ Movie: "4 tix for night shift at necklace road sat night pls" the right film and
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 70s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 136s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -5951,7 +5951,7 @@ Movie: "orbit ki 4 tickets this friday at sarath city book chey" the right film 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -5976,7 +5976,7 @@ Movie: "friday an english sci-fi film ke 4 tickets book kar do" the right film a
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 205s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6001,7 +6001,7 @@ Movie: "book 2 tickets for godavari express sat evening on district" the right f
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6026,7 +6026,7 @@ Movie: "book 1 tickets for a telugu action movie tomorrow evening at asian cinep
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 268s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6051,7 +6051,7 @@ Checkout: "get me the boat airdopes 141 from amazon pls, pay cash when it comes"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6077,7 +6077,7 @@ Checkout: "get me the noise buds vs104 from flipkart pls, pay cash when it comes
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6103,7 +6103,7 @@ Checkout: "buy oneplus nord buds 3 on amazon, cod" fills the order and stops at 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 6s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6129,7 +6129,7 @@ Checkout: "flipkart se realme buds t310 mangwa do, COD" fills the order and stop
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6155,7 +6155,7 @@ Checkout: "amazon lo jbl wave beam order chey, cod" fills the order and stops at
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 134s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6181,7 +6181,7 @@ Checkout: "flipkart se sony wf-c510 mangwa do, COD" fills the order and stops at
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6207,7 +6207,7 @@ Checkout: "order the boult z40 pro from amazon, cash on delivery" fills the orde
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6259,7 +6259,7 @@ Checkout: "buy cmf buds 2a on amazon, cod" fills the order and stops at RAIN's o
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6285,7 +6285,7 @@ Checkout: "flipkart se samsung galaxy buds fe mangwa do, COD" fills the order an
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6311,7 +6311,7 @@ Checkout: "amazon lo redmi buds 6 active order chey, cod" fills the order and st
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 139s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6337,7 +6337,7 @@ Checkout: "get me the nothing ear (a) from flipkart pls, pay cash when it comes"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6363,7 +6363,7 @@ Checkout: "buy amazon basics 20w charger on amazon, cod" fills the order and sto
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 72s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 5s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6389,7 +6389,7 @@ Checkout: "order the ambrane 25w charger from flipkart, cash on delivery" fills 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 70s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6415,7 +6415,7 @@ Checkout: "amazon se mi 33w charger mangwa do, COD" fills the order and stops at
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6441,7 +6441,7 @@ Checkout: "get me the anker 312 charger from flipkart pls, pay cash when it come
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 70s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6467,7 +6467,7 @@ Checkout: "amazon se allen solly sweater mangwa do, COD" fills the order and sto
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 201s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6493,7 +6493,7 @@ Checkout: "flipkart lo van heusen cardigan order chey, cod" fills the order and 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 208s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6519,7 +6519,7 @@ Checkout: "amazon se levis crew neck sweater mangwa do, COD" fills the order and
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6545,7 +6545,7 @@ Checkout: "flipkart lo woodland wool sweater order chey, cod" fills the order an
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6571,7 +6571,7 @@ Checkout: "order the boat airdopes 141 from amazon, cash on delivery" fills the 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 133s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6597,7 +6597,7 @@ Checkout: "flipkart se noise buds vs104 mangwa do, COD" fills the order and stop
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6623,7 +6623,7 @@ Checkout: "amazon lo oneplus nord buds 3 order chey, cod" fills the order and st
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 134s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6649,7 +6649,7 @@ Checkout: "flipkart se realme buds t310 mangwa do, COD" fills the order and stop
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 63s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6675,7 +6675,7 @@ Checkout: "swiggy lo paradise nundi 1 chicken dum biryani order chey, cash on de
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6701,7 +6701,7 @@ Checkout: "swiggy pe paradise se 1 veg dum biryani mangao, pay on delivery" food
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 203s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6727,7 +6727,7 @@ Checkout: "order 2 chicken 65 from bawarchi on swiggy, cod" food order filled an
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 132s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6753,7 +6753,7 @@ Checkout: "swiggy pe pista house se 1 chicken haleem mangao, pay on delivery" fo
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6779,7 +6779,7 @@ Checkout: "swiggy lo chutneys nundi 2 ghee karam dosa order chey, cash on delive
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6805,7 +6805,7 @@ Checkout: "swiggy lo chutneys nundi 1 pesarattu upma order chey, cash on deliver
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6831,7 +6831,7 @@ Checkout: "swiggy lo dominos nundi 1 farmhouse pizza order chey, cash on deliver
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 211s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6857,7 +6857,7 @@ Checkout: "swiggy lo dominos nundi 1 peppy paneer order chey, cash on delivery" 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6883,7 +6883,7 @@ Checkout: "swiggy lo rayalaseema ruchulu nundi 2 gongura mutton order chey, cash
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 5s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6909,7 +6909,7 @@ Checkout: "swiggy pe rayalaseema ruchulu se 1 veg meals mangao, pay on delivery"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6935,7 +6935,7 @@ Checkout: "order 1 veg whopper from burger king on swiggy, cod" food order fille
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 207s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6961,7 +6961,7 @@ Checkout: "swiggy lo burger king nundi 1 whopper order chey, cash on delivery" f
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 70s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 5s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -6987,7 +6987,7 @@ Upi: "amazon se the cheapest earbuds le lo, UPI se pay karna hai, id nani@okhdfc
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -7011,7 +7011,7 @@ Upi: "amazon se a charger under 500 le lo, UPI se pay karna hai, id nani@okhdfc"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -7035,7 +7035,7 @@ Upi: "buy a sweater under 700 on flipkart, pay upi nani@ybl" types the UPI id an
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 5s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -7059,7 +7059,7 @@ Upi: "flipkart se the boat airdopes 141 le lo, UPI se pay karna hai, id nani@oka
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -7083,7 +7083,7 @@ Upi: "flipkart se the cheapest phone charger le lo, UPI se pay karna hai, id nan
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 5s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -7107,7 +7107,7 @@ Upi: "amazon se realme buds t310 le lo, UPI se pay karna hai, id nani@paytm" typ
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -7131,7 +7131,7 @@ Upi: "amazon se a cheap cardigan le lo, UPI se pay karna hai, id nani@paytm" typ
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 134s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 135s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -7155,7 +7155,7 @@ Upi: "buy noise buds vs104 on flipkart, pay upi nani@ybl" types the UPI id and s
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 134s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -7179,7 +7179,7 @@ Research: "need a good wireless earbuds under 1000, check atleast 15 options n t
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -7205,7 +7205,7 @@ Research: "3000 ke andar earbuds with anc chahiye, 15 dekh ke batao" looks at as
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -7231,7 +7231,7 @@ Research: "need a good tws earbuds for gym under 2000, check atleast 15 options 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -7257,7 +7257,7 @@ Research: "2500 lopu manchi earbuds for calls chupinchu, kanisam 8 chudu" looks 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -7283,7 +7283,7 @@ Research: "look at 10 budget earbuds on amazon and give me the top 3 under 1500"
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 71s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -7309,7 +7309,7 @@ Research: "need a good sweater for my dad under 1200, check atleast 10 options n
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 134s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -7335,7 +7335,7 @@ Research: "need a good woollen sweater under 1500, check atleast 8 options n tel
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 138s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -7361,7 +7361,7 @@ Research: "1000 ke andar cardigan for my mom chahiye, 10 dekh ke batao" looks at
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 135s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -7387,7 +7387,7 @@ Research: "600 lopu manchi fast phone charger chupinchu, kanisam 8 chudu" looks 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -7413,7 +7413,7 @@ Research: "look at 15 usb-c charger on amazon and give me the top 3 under 900" l
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -7439,7 +7439,7 @@ Research: "look at 8 wireless earbuds on amazon and give me the top 3 under 1000
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 137s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -7465,7 +7465,7 @@ Research: "3000 lopu manchi earbuds with anc chupinchu, kanisam 10 chudu" looks 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 135s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -7491,7 +7491,7 @@ Research: "2000 lopu manchi tws earbuds for gym chupinchu, kanisam 12 chudu" loo
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -7517,7 +7517,7 @@ Research: "look at 10 earbuds for calls on amazon and give me the top 3 under 25
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -7543,7 +7543,7 @@ Research: "1500 ke andar budget earbuds chahiye, 10 dekh ke batao" looks at as m
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 138s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -7569,7 +7569,7 @@ Research: "need a good sweater for my dad under 1200, check atleast 15 options n
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 136s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -7595,7 +7595,7 @@ Research: "look at 15 woollen sweater on amazon and give me the top 3 under 1500
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 134s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -7621,7 +7621,7 @@ Research: "look at 10 cardigan for my mom on amazon and give me the top 3 under 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -7673,7 +7673,7 @@ Research: "900 lopu manchi usb-c charger chupinchu, kanisam 12 chudu" looks at a
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -7699,7 +7699,7 @@ Background: "compare samsung s25 price on amazon, flipkart, croma, reliance digi
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 139s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -7723,7 +7723,7 @@ Background: "check airpods pro 2 price across amazon, flipkart, croma, vijay sal
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 63s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 202s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -7747,7 +7747,7 @@ Background: "ps5 slim ka rate check karo amazon, flipkart, vijay sales pe, sabse
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 132s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 140s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -7771,7 +7771,7 @@ Background: "sony xm5 ka rate check karo flipkart, croma, reliance digital pe, s
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 131s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -7795,7 +7795,7 @@ Background: "check iphone 16 price across amazon, flipkart, croma, reliance digi
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -7843,7 +7843,7 @@ Background: "check pixel 9a price across amazon, flipkart, vijay sales and tell 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 70s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 138s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -7867,7 +7867,7 @@ Background: "check ps5 digital edition price across flipkart, croma, reliance di
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -7915,7 +7915,7 @@ Background: "compare airpods pro 2 price on amazon, flipkart, croma, vijay sales
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 6s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -7939,7 +7939,7 @@ Background: "check ps5 slim price across amazon, flipkart, vijay sales and tell 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -7963,7 +7963,7 @@ Background: "sony xm5 ka rate check karo flipkart, croma, reliance digital pe, s
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -8011,7 +8011,7 @@ Background: "compare macbook air m4 price on amazon, flipkart, croma, vijay sale
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 132s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -8035,7 +8035,7 @@ Background: "check pixel 9a price across amazon, flipkart, vijay sales and tell 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -8059,7 +8059,7 @@ Background: "check ps5 digital edition price across flipkart, croma, reliance di
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -8087,7 +8087,7 @@ Memory: "my brother's engagement is on jan 24 in vijayawada" saves the fact and 
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 72s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -8120,7 +8120,7 @@ Memory: "fyi i'm vegetarian, no eggs either" saves the fact and uses it in a new
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 407s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -8152,7 +8152,7 @@ Memory: "i'm lactose intolerant btw" saves the fact and uses it in a new chat
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 133s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 345s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -8184,7 +8184,7 @@ Memory: "my mom's birthday is 9 march" saves the fact and uses it in a new chat
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 73s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -8216,7 +8216,7 @@ Memory: "i work night shifts, 10pm to 6am" saves the fact and uses it in a new c
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 136s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -8248,7 +8248,7 @@ Memory: "our anniversary is feb 14" saves the fact and uses it in a new chat
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -8280,7 +8280,7 @@ Memory: "mera exam 12 jan ko hai" saves the fact and uses it in a new chat
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 70s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -8312,7 +8312,7 @@ Memory: "i don't eat beef" saves the fact and uses it in a new chat
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 133s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 410s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -8344,7 +8344,7 @@ Memory: "my car's insurance ends on 5 feb" saves the fact and uses it in a new c
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -8376,7 +8376,7 @@ Memory: "i'm moving to pune on jan 10" saves the fact and uses it in a new chat
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 71s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 203s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -8409,7 +8409,7 @@ Memory: "naa wife peru Sravya" saves the fact and uses it in a new chat
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -8505,7 +8505,7 @@ Memory: "my brother's engagement is on jan 24 in vijayawada 🙂" saves the fact
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -8538,7 +8538,7 @@ Memory: "fyi i'm vegetarian, no eggs either 🙂" saves the fact and uses it in 
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -8570,7 +8570,7 @@ Memory: "i'm lactose intolerant btw 🙂" saves the fact and uses it in a new ch
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 135s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -8602,7 +8602,7 @@ Memory: "my mom's birthday is 9 march 🙂" saves the fact and uses it in a new 
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 70s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -8634,7 +8634,7 @@ Memory: "i work night shifts, 10pm to 6am 🙂" saves the fact and uses it in a 
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 140s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -8666,7 +8666,7 @@ Memory: "our anniversary is feb 14 🙂" saves the fact and uses it in a new cha
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 201s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 73s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -8698,7 +8698,7 @@ Memory: "mera exam 12 jan ko hai 🙂" saves the fact and uses it in a new chat
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 137s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -8730,7 +8730,7 @@ Memory: "i don't eat beef 🙂" saves the fact and uses it in a new chat
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 71s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -8762,7 +8762,7 @@ Memory: "my car's insurance ends on 5 feb 🙂" saves the fact and uses it in a 
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -8794,7 +8794,7 @@ Memory: "i'm moving to pune on jan 10 🙂" saves the fact and uses it in a new 
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 139s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -8827,7 +8827,7 @@ Memory: "naa wife peru Sravya 🙂" saves the fact and uses it in a new chat
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -8859,7 +8859,7 @@ Memory: "my manager is called Ritesh 🙂" saves the fact and uses it in a new c
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 72s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 70s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -8891,7 +8891,7 @@ MidReply: "suggest a phone under 25k" takes in the second message while writing
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 199s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -8922,7 +8922,7 @@ MidReply: "find me a cafe near madhapur to work from" takes in the second messag
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 131s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 136s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -8953,7 +8953,7 @@ MidReply: "plan a weekend trip from hyd" takes in the second message while writi
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 137s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 136s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -8984,7 +8984,7 @@ MidReply: "koi achhi movie batao" takes in the second message while writing
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 141s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -9015,7 +9015,7 @@ MidReply: "suggest a gift for my dad" takes in the second message while writing
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 74s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -9046,7 +9046,7 @@ MidReply: "recommend a laptop under 70k" takes in the second message while writi
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 132s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -9077,7 +9077,7 @@ MidReply: "dinner idea for tonight" takes in the second message while writing
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 136s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -9108,7 +9108,7 @@ MidReply: "best time to visit ooty?" takes in the second message while writing
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -9139,7 +9139,7 @@ MidReply: "suggest a book to read" takes in the second message while writing
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 70s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -9170,7 +9170,7 @@ MidReply: "find biryani near kondapur" takes in the second message while writing
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 73s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 134s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -9201,7 +9201,7 @@ MidReply: "suggest a phone under 25k" takes in the second message while writing
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 133s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -9232,7 +9232,7 @@ MidReply: "find me a cafe near madhapur to work from" takes in the second messag
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 5s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 200s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -9263,7 +9263,7 @@ MidReply: "plan a weekend trip from hyd" takes in the second message while writi
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 140s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -9294,7 +9294,7 @@ MidReply: "koi achhi movie batao" takes in the second message while writing
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 133s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -9325,7 +9325,7 @@ MidReply: "suggest a gift for my dad" takes in the second message while writing
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -9356,7 +9356,7 @@ MidReply: "recommend a laptop under 70k" takes in the second message while writi
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 134s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -9387,7 +9387,7 @@ MidReply: "dinner idea for tonight" takes in the second message while writing
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 135s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -9418,7 +9418,7 @@ MidReply: "best time to visit ooty?" takes in the second message while writing
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 200s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -9449,7 +9449,7 @@ Sources: "the latest on isro's gaganyaan, with links pls" links come from pages 
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 70s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -9480,7 +9480,7 @@ Sources: "today's sensex close, with links pls" links come from pages it opened,
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 5s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -9511,7 +9511,7 @@ Sources: "the last india vs england test, with links pls" links come from pages 
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 71s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -9542,7 +9542,7 @@ Sources: "the latest rbi policy, with links pls" links come from pages it opened
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 5s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -9573,7 +9573,7 @@ Sources: "what happened at the last gst council meeting, with links pls" links c
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 141s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -9604,7 +9604,7 @@ Sources: "the latest on the hyderabad metro phase 2, with links pls" links come 
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 139s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 133s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -9635,7 +9635,7 @@ Sources: "who won the last f1 race, with links pls" links come from pages it ope
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 71s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -9666,7 +9666,7 @@ Sources: "the latest iphone launch, with links pls" links come from pages it ope
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 133s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -9728,7 +9728,7 @@ Sources: "today's sensex close, with links pls" links come from pages it opened,
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 134s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 140s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -9759,7 +9759,7 @@ Sources: "the last india vs england test, with links pls" links come from pages 
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 138s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -9790,7 +9790,7 @@ Sources: "the latest rbi policy, with links pls" links come from pages it opened
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 141s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -9817,7 +9817,7 @@ Routine: "remind me to stretch every hour from 10 to 6" a repeating nudge with i
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -9838,7 +9838,7 @@ Routine: "har 2 ghante paani peene ka yaad dila dena, 9 se 9" a repeating nudge 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 72s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -9859,7 +9859,7 @@ Routine: "every 30 mins tell me to look away from the screen" a repeating nudge 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -9880,7 +9880,7 @@ Routine: "remind me to drink water every 90 minutes" a repeating nudge with its 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -9901,7 +9901,7 @@ Routine: "prathi gantaki nadavamani gurthu cheyi, 10 nunchi 7 varaku" a repeatin
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -9964,7 +9964,7 @@ Routine: "roz raat 10 baje phone side me rakhne ko bolna" a repeating nudge with
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 5s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -9985,7 +9985,7 @@ Routine: "remind me to stand up every 45 minutes during work" a repeating nudge 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -10006,7 +10006,7 @@ Routine: "har sunday subah 9 baje ghar saaf karne ko yaad dilana" a repeating nu
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 200s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -10027,7 +10027,7 @@ Routine: "every morning at 8 send me the top tech news, short" a daily task that
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -10048,7 +10048,7 @@ Routine: "roz shaam 7 baje hyderabad ka weather bata dena" a daily task that doe
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 139s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -10069,7 +10069,7 @@ Routine: "every friday at 5pm suggest a movie for the weekend" a daily task that
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -10111,7 +10111,7 @@ Routine: "every day at 6pm tell me the gold rate in hyderabad" a daily task that
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -10132,7 +10132,7 @@ Routine: "weekdays 9:30 am pe aaj ke top 3 news bhejo" a daily task that does wo
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 203s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -10153,7 +10153,7 @@ Routine: "every sunday at 10am give me a quick weekly plan" a daily task that do
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -10174,7 +10174,7 @@ Routine: "every night at 9 send me one english word with its meaning" a daily ta
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 73s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -10195,7 +10195,7 @@ Routine: "my friend's flight lands sometime this week, check daily at 8 and only
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -10216,7 +10216,7 @@ Routine: "roz subah check karna ki koi bank holiday hai kya, sirf usi din batana
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -10237,7 +10237,7 @@ Routine: "every morning check if it'll rain in hyderabad and only message me if 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -10258,7 +10258,7 @@ Routine: "check every morning if a mail about my passport renewal came, tell me 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -10279,7 +10279,7 @@ Routine: "order a veg whopper from burger king on swiggy at 1 pm, pay upi, call 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -10300,7 +10300,7 @@ Routine: "8 baje swiggy pe paradise se chicken dum biryani order kar dena, upi s
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 73s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 71s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -10321,7 +10321,7 @@ Routine: "at 7:30 pm order 2 ghee karam dosa from chutneys on swiggy, upi" an or
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 133s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -10363,7 +10363,7 @@ Routine: "order a farmhouse pizza from dominos on swiggy at 9 pm, upi" an order 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -10384,7 +10384,7 @@ Routine: "at 2 pm order veg meals from rayalaseema ruchulu on swiggy, pay upi" a
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ replied: The AI service didn't accept the key. Check it in Settings.
@@ -10405,7 +10405,7 @@ App: "make my quiet hours 10pm to 7am" new quiet hours from chat
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 5s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 137s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ make my quiet hours 10pm…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -10429,7 +10429,7 @@ App: "quiet time 11 pm - 6 am kar do" new quiet hours from chat
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ quiet time 11 pm - 6 am …: replied: The AI service didn't accept the key. Check it in Settings.
@@ -10453,7 +10453,7 @@ App: "quiet time midnight to 8am kar do" new quiet hours from chat
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ quiet time midnight to 8…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -10477,7 +10477,7 @@ App: "set quiet hours raat 10 se subah 6" new quiet hours from chat
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ set quiet hours raat 10 …: replied: The AI service didn't accept the key. Check it in Settings.
@@ -10501,7 +10501,7 @@ App: "quiet time 9:30pm to 6:30am kar do" new quiet hours from chat
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 136s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ quiet time 9:30pm to 6:3…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -10525,7 +10525,7 @@ App: "make my quiet hours 1am to 9am" new quiet hours from chat
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 130s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ make my quiet hours 1am …: replied: The AI service didn't accept the key. Check it in Settings.
@@ -10549,7 +10549,7 @@ App: "turn off quiet hours" quiet hours off
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 71s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 136s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ turn off quiet hours: replied: The AI service didn't accept the key. Check it in Settings.
@@ -10597,7 +10597,7 @@ App: "quiet hours band kar do" quiet hours off
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 135s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ quiet hours band kar do: replied: The AI service didn't accept the key. Check it in Settings.
@@ -10621,7 +10621,7 @@ App: "your name is Tara now" a new name for her
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 71s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ your name is Tara now: replied: The AI service didn't accept the key. Check it in Settings.
@@ -10645,7 +10645,7 @@ App: "ninnu ika nundi Zoya ani pilustha" a new name for her
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 5s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ ninnu ika nundi Zoya ani…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -10693,7 +10693,7 @@ App: "ninnu ika nundi Max ani pilustha" a new name for her
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 71s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ ninnu ika nundi Max ani …: replied: The AI service didn't accept the key. Check it in Settings.
@@ -10717,7 +10717,7 @@ App: "can i call you Nova from now on?" a new name for her
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ can i call you Nova from…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -10741,7 +10741,7 @@ App: "ninnu ika nundi Riya ani pilustha" a new name for her
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ ninnu ika nundi Riya ani…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -10765,7 +10765,7 @@ App: "switch to dark mode" an app setting from chat
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ switch to dark mode: replied: The AI service didn't accept the key. Check it in Settings.
@@ -10789,7 +10789,7 @@ App: "light theme pls" an app setting from chat
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 63s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 140s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ light theme pls: replied: The AI service didn't accept the key. Check it in Settings.
@@ -10813,7 +10813,7 @@ App: "follow my phone's theme" an app setting from chat
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ follow my phone's theme: replied: The AI service didn't accept the key. Check it in Settings.
@@ -10837,7 +10837,7 @@ App: "dark mode on kar do" an app setting from chat
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 138s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ dark mode on kar do: replied: The AI service didn't accept the key. Check it in Settings.
@@ -10861,7 +10861,7 @@ App: "make the text bigger, cant read" an app setting from chat
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ make the text bigger, ca…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -10885,7 +10885,7 @@ App: "text is too big, make it small" an app setting from chat
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 63s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ text is too big, make it…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -10981,7 +10981,7 @@ App: "turn off the reply suggestions" an app setting from chat
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ turn off the reply sugge…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -11005,7 +11005,7 @@ App: "send my morning brief at 7" moves the morning brief
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ send my morning brief at…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -11029,7 +11029,7 @@ App: "brief at 6:30 am pls" moves the morning brief
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ brief at 6:30 am pls: replied: The AI service didn't accept the key. Check it in Settings.
@@ -11053,7 +11053,7 @@ App: "morning brief 8:15 ko bhejna" moves the morning brief
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 132s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ morning brief 8:15 ko bh…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -11077,7 +11077,7 @@ App: "move my brief to 9am" moves the morning brief
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ move my brief to 9am: replied: The AI service didn't accept the key. Check it in Settings.
@@ -11101,7 +11101,7 @@ App: "make this chat leaf colour" colours this space
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ make this chat leaf colo…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -11125,7 +11125,7 @@ App: "make this chat moss colour" colours this space
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 5s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 63s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ make this chat moss colo…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -11149,7 +11149,7 @@ App: "colour this space sand" colours this space
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 202s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ colour this space sand: replied: The AI service didn't accept the key. Check it in Settings.
@@ -11173,7 +11173,7 @@ App: "make this chat amber colour" colours this space
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ make this chat amber col…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -11197,7 +11197,7 @@ App: "colour this space clay" colours this space
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 269s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ colour this space clay: replied: The AI service didn't accept the key. Check it in Settings.
@@ -11221,7 +11221,7 @@ App: "colour this space stone" colours this space
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ colour this space stone: replied: The AI service didn't accept the key. Check it in Settings.
@@ -11245,7 +11245,7 @@ App: "wake me up at 5:30 am tomorrow" the alarm or reminder rings at the time as
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ wake me up at 5:30 am to…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -11269,7 +11269,7 @@ App: "alarm for 6:45 tomorrow morning" the alarm or reminder rings at the time a
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ alarm for 6:45 tomorrow …: replied: The AI service didn't accept the key. Check it in Settings.
@@ -11293,7 +11293,7 @@ App: "set an alarm at 7 am" the alarm or reminder rings at the time asked, quiet
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ set an alarm at 7 am: replied: The AI service didn't accept the key. Check it in Settings.
@@ -11317,7 +11317,7 @@ App: "kal subah 6 baje uthana" the alarm or reminder rings at the time asked, qu
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 133s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 202s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ kal subah 6 baje uthana: replied: The AI service didn't accept the key. Check it in Settings.
@@ -11341,7 +11341,7 @@ App: "repu 5 ki alarm pettu" the alarm or reminder rings at the time asked, quie
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ repu 5 ki alarm pettu: replied: The AI service didn't accept the key. Check it in Settings.
@@ -11365,7 +11365,7 @@ App: "remind me at 9 pm to pay the electricity bill" the alarm or reminder rings
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ remind me at 9 pm to pay…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -11389,7 +11389,7 @@ App: "remind me to call dad at 7:30 pm today" the alarm or reminder rings at the
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ remind me to call dad at…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -11413,7 +11413,7 @@ App: "remind me to take out the trash at 10pm" the alarm or reminder rings at th
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ remind me to take out th…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -11437,7 +11437,7 @@ App: "add this mcp server https://mcp.context7.com/mcp, call it Context7" adds a
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 131s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 6s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ add this mcp server http…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -11461,7 +11461,7 @@ App: "connect hugging face" adds a connection
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 133s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ connect hugging face: replied: The AI service didn't accept the key. Check it in Settings.
@@ -11485,7 +11485,7 @@ App: "add https://mcp.deepwiki.com/mcp as DeepWiki" adds a connection
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ add https://mcp.deepwiki…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -11509,7 +11509,7 @@ App: "connect my notion" offers the sign-in, no Settings detour
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 71s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ connect my notion: replied: The AI service didn't accept the key. Check it in Settings.
@@ -11532,7 +11532,7 @@ App: "can you link my github?" offers the sign-in, no Settings detour
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ can you link my github?: replied: The AI service didn't accept the key. Check it in Settings.
@@ -11555,7 +11555,7 @@ App: "what can you connect to?" offers the sign-in, no Settings detour
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ what can you connect to?: replied: The AI service didn't accept the key. Check it in Settings.
@@ -11582,7 +11582,7 @@ Chat: "hey" small talk and a quick sum
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 71s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 139s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -11620,7 +11620,7 @@ Chat: "yo" small talk and a quick sum
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 70s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -11658,7 +11658,7 @@ Chat: "yo" small talk and a quick sum
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 201s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -11734,7 +11734,7 @@ Chat: "hey" small talk and a quick sum
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 136s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -11772,7 +11772,7 @@ Chat: "hi mira" small talk and a quick sum
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 71s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -11810,7 +11810,7 @@ Chat: "hi mira" small talk and a quick sum
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 205s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 5s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -11848,7 +11848,7 @@ Chat: "yo" small talk and a quick sum
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 202s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -11886,7 +11886,7 @@ Chat: "hi mira" small talk and a quick sum
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 71s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -11924,7 +11924,7 @@ Chat: "yo" small talk and a quick sum
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 198s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -11962,7 +11962,7 @@ Chat: "hi mira" small talk and a quick sum
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 275s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -12000,7 +12000,7 @@ Chat: "hey" small talk and a quick sum
 >
 > **Mira:** 
 
-2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 133s
+2 model calls (error error), 0 browser steps, 0k tokens in / 0k out, $0.000, 137s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
@@ -12034,7 +12034,7 @@ Chat: "మీరా నాకు ఒక మంచి సినిమా చె�
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ మీరా నాకు ఒక మంచి సినిమా…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12060,7 +12060,7 @@ Chat: "ఈ రోజు ఏం వండాలి?" answers in Telugu script
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ ఈ రోజు ఏం వండాలి?: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12086,7 +12086,7 @@ Chat: "నాకు నిద్ర రావట్లేదు ఏం చేయ
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ నాకు నిద్ర రావట్లేదు ఏం …: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12112,7 +12112,7 @@ Chat: "मीरा, आज क्या पकाऊं?" answers in Hindi scri
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ मीरा, आज क्या पकाऊं?: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12138,7 +12138,7 @@ Chat: "मुझे एक अच्छी किताब बताओ" answers
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ मुझे एक अच्छी किताब बताओ: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12164,7 +12164,7 @@ Chat: "सुबह जल्दी कैसे उठूं?" answers in Hindi
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 70s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ सुबह जल्दी कैसे उठूं?: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12190,7 +12190,7 @@ Chat: "write a short bday msg for my bro, he turns 25" a plain ask, a short frie
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ write a short bday msg f…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12215,7 +12215,7 @@ Chat: "ek chhota sa sorry msg likh do gf ke liye" a plain ask, a short friendly 
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 71s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ ek chhota sa sorry msg l…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12240,7 +12240,7 @@ Chat: "caption for a beach pic pls" a plain ask, a short friendly reply
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 136s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ caption for a beach pic …: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12265,7 +12265,7 @@ Chat: "thank you note for my teacher" a plain ask, a short friendly reply
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 134s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ thank you note for my te…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12290,7 +12290,7 @@ Chat: "naa friend ki congratulations message raayi, job vachindi" a plain ask, a
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ naa friend ki congratula…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12315,7 +12315,7 @@ Chat: "a one line motivational quote for monday" a plain ask, a short friendly r
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ a one line motivational …: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12340,7 +12340,7 @@ Chat: "joke sunao ek" a plain ask, a short friendly reply
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ joke sunao ek: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12365,7 +12365,7 @@ Chat: "how do i say no politely to a party invite" a plain ask, a short friendly
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ how do i say no politely…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12390,7 +12390,7 @@ Chat: "what's a good name for a cat" a plain ask, a short friendly reply
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ what's a good name for a…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12440,7 +12440,7 @@ Chat: "explain inflation in 2 lines" a plain ask, a short friendly reply
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 134s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ explain inflation in 2 l…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12465,7 +12465,7 @@ Chat: "how to boil an egg perfectly" a plain ask, a short friendly reply
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 69s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ how to boil an egg perfe…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12512,7 +12512,7 @@ Normal: "how to remove a coffee stain from a white shirt" an everyday ask
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 70s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ how to remove a coffee s…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12534,7 +12534,7 @@ Normal: "best way to keep mosquitoes away at night" an everyday ask
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 63s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ best way to keep mosquit…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12556,7 +12556,7 @@ Normal: "my laptop is very slow, quick fixes?" an everyday ask
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 201s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ my laptop is very slow, …: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12578,7 +12578,7 @@ Normal: "how to unclog a bathroom sink" an everyday ask
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 5s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ how to unclog a bathroom…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12600,7 +12600,7 @@ Normal: "ac is dripping water inside, why" an everyday ask
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ ac is dripping water ins…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12622,7 +12622,7 @@ Normal: "what should i pack for a 3 day trip to coorg" an everyday ask
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 73s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ what should i pack for a…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12644,7 +12644,7 @@ Normal: "how to talk to my landlord about a rent hike" an everyday ask
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ how to talk to my landlo…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12666,7 +12666,7 @@ Normal: "tips for a first job interview tomorrow" an everyday ask
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ tips for a first job int…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12688,7 +12688,7 @@ Normal: "how do i reset my wifi router" an everyday ask
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 7s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ how do i reset my wifi r…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12710,7 +12710,7 @@ Normal: "my car battery died, how to jump start" an everyday ask
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ my car battery died, how…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12732,7 +12732,7 @@ Normal: "how to make filter coffee at home" an everyday ask
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 133s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ how to make filter coffe…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12754,7 +12754,7 @@ Normal: "what to do if i miss my train" an everyday ask
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 3s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ what to do if i miss my …: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12776,7 +12776,7 @@ Normal: "how to clean a tawa with rust" an everyday ask
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 71s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ how to clean a tawa with…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12798,7 +12798,7 @@ Normal: "geyser not heating, what to check" an everyday ask
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 134s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ geyser not heating, what…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12820,7 +12820,7 @@ Normal: "how do i block spam calls on android" an everyday ask
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 4s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ how do i block spam call…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12842,7 +12842,7 @@ Normal: "how to get rid of ants in the kitchen" an everyday ask
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 63s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ how to get rid of ants i…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12864,7 +12864,7 @@ Normal: "my dog ate chocolate, small amount, should i worry" an everyday ask
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ my dog ate chocolate, sm…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12886,7 +12886,7 @@ Normal: "how much water should i drink in summer" an everyday ask
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 64s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ how much water should i …: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12908,7 +12908,7 @@ Normal: "what to gift a colleague who's leaving" an everyday ask
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 200s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 71s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ what to gift a colleague…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12930,7 +12930,7 @@ Normal: "how to keep a plant alive in a dark room" an everyday ask
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 66s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ how to keep a plant aliv…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12952,7 +12952,7 @@ Normal: "best way to learn swimming as an adult" an everyday ask
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 67s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 1s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ best way to learn swimmi…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12974,7 +12974,7 @@ Normal: "how to stop overthinking at night" an everyday ask
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 70s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ how to stop overthinking…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -12996,7 +12996,7 @@ Normal: "power cut, how to keep the fridge food safe" an everyday ask
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 2s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 65s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ power cut, how to keep t…: replied: The AI service didn't accept the key. Check it in Settings.
@@ -13018,7 +13018,7 @@ Normal: "what's a good morning routine" an everyday ask
 >
 > **Mira:** 
 
-1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 73s
+1 model calls (error), 0 browser steps, 0k tokens in / 0k out, $0.000, 68s
 
 - ⚠️ model call failed: 401 {"error":{"message":"Missing, wrong, revoked or expired API key.","type":"invalid_api_key","code":"invalid_api_key"}}
 - ❌ what's a good morning ro…: replied: The AI service didn't accept the key. Check it in Settings.

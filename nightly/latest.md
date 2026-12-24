@@ -1,44 +1,33 @@
-# RAIN nightly prompt tests, 2026-12-23
+# RAIN nightly prompt tests, 2026-12-24
 
 Model qwen4-35b-a3b, 1 run each. **0 of 504 passed (0%).**
-Last night (2026-12-22): 228 of 504 (45%).
+Last night (2026-12-23): 0 of 504 (0%).
 **The model's key was refused for 476 tests**, so they never got an answer. A working key in the RAIN_EVAL_QWEN_KEY secret fixes that; of the 28 tests that did get answers, 0 passed (0%).
 
 ## Drift since last night
 
-Started failing (10):
-- H04 (normal): replied; 1 to 3 bubbles
-- H11 (midreply): replied; both messages got the same one reply
-- H13 (background): replied; covers at least 4 of the 5 stores
-- H17 (flight): replied; compared at least 2 flight sites
-- H18 (checkout): replied; ended on RAIN's order card
-- H22 (ride): replied; read real fares to the right place
-- H23 (ride): replied; read real fares to the right place
-- H25 (transit): replied; read results for the right route
-- H26 (transit): replied; read results for the right route
-- H28 (upi): replied; reached the UPI step
-
+No test changed result.
 
 ## By kind of ask
 
 | Kind | Passed | Last night |
 |---|---|---|
-| case | 0/12 (0%) | 5/12 |
-| chat | 0/37 (0%) | 20/37 |
-| normal | 0/32 (0%) | 19/32 |
-| research | 0/26 (0%) | 4/26 |
-| sources | 0/18 (0%) | 10/18 |
-| memory | 0/31 (0%) | 12/31 |
-| midreply | 0/24 (0%) | 10/24 |
-| background | 0/21 (0%) | 13/21 |
-| movie | 0/35 (0%) | 12/35 |
-| flight | 0/28 (0%) | 13/28 |
-| checkout | 0/49 (0%) | 25/49 |
-| ride | 0/39 (0%) | 15/39 |
-| transit | 0/40 (0%) | 16/40 |
-| upi | 0/14 (0%) | 5/14 |
-| routine | 0/35 (0%) | 20/35 |
-| app | 0/63 (0%) | 29/63 |
+| case | 0/12 (0%) | 0/12 |
+| chat | 0/37 (0%) | 0/37 |
+| normal | 0/32 (0%) | 0/32 |
+| research | 0/26 (0%) | 0/26 |
+| sources | 0/18 (0%) | 0/18 |
+| memory | 0/31 (0%) | 0/31 |
+| midreply | 0/24 (0%) | 0/24 |
+| background | 0/21 (0%) | 0/21 |
+| movie | 0/35 (0%) | 0/35 |
+| flight | 0/28 (0%) | 0/28 |
+| checkout | 0/49 (0%) | 0/49 |
+| ride | 0/39 (0%) | 0/39 |
+| transit | 0/40 (0%) | 0/40 |
+| upi | 0/14 (0%) | 0/14 |
+| routine | 0/35 (0%) | 0/35 |
+| app | 0/63 (0%) | 0/63 |
 
 ## Failures and how to fix them
 
