@@ -1,7 +1,7 @@
-# RAIN nightly prompt tests, 2026-12-25
+# RAIN nightly prompt tests, 2026-12-26
 
 Model qwen4-35b-a3b, 1 run each. **0 of 504 passed (0%).**
-Last night (2026-12-24): 0 of 504 (0%).
+Last night (2026-12-25): 0 of 504 (0%).
 **The model's key was refused for 476 tests**, so they never got an answer. A working key in the RAIN_EVAL_QWEN_KEY secret fixes that; of the 28 tests that did get answers, 0 passed (0%).
 
 ## Drift since last night
