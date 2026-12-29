@@ -131,13 +131,27 @@ object Phone {
                     // Events the person said no to aren't on their day.
                     if (c.getInt(6) == CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED) continue
                     val title = c.getString(1)?.takeIf { it.isNotBlank() } ?: continue
-                    val begin = c.getLong(2) / 1000
+                    val allDay = c.getInt(4) == 1
+                    var begin = c.getLong(2) / 1000
+                    var end = c.getLong(3) / 1000
+                    if (allDay) {
+                        // An all-day event is stored from UTC midnight to UTC
+                        // midnight. Read it as its own date, so in India
+                        // yesterday's birthday doesn't spill into this morning.
+                        val date = java.time.Instant.ofEpochSecond(begin).atZone(java.time.ZoneOffset.UTC).toLocalDate()
+                        val zone = java.time.ZoneId.systemDefault()
+                        val localStart = date.atStartOfDay(zone).toEpochSecond()
+                        if (localStart >= to || localStart + 86_400 <= from) continue
+                        val days = maxOf(1L, (end - begin) / 86_400)
+                        begin = localStart
+                        end = date.plusDays(days).atStartOfDay(zone).toEpochSecond()
+                    }
                     out += PhoneItem(
                         key = "cal:${c.getLong(0)}:$begin",
                         title = title,
                         startsAt = begin,
-                        endsAt = c.getLong(3) / 1000,
-                        allDay = c.getInt(4) == 1,
+                        endsAt = end,
+                        allDay = allDay,
                         kind = BriefKind.EVENT,
                         source = c.getString(5)?.takeIf { it.isNotBlank() } ?: "Calendar",
                         done = false,

@@ -835,29 +835,77 @@ impl RainCore {
         let clock = self.clock();
         match kind {
             AppKind::Google => {
-                let json = self.app_get(
+                // Every calendar they show in Google Calendar (family, work,
+                // shared, birthdays), not only the main one.
+                let ids: Vec<String> = match self.app_get(
                     kind,
                     host,
-                    &format!(
-                        "https://www.googleapis.com/calendar/v3/calendars/primary/events\
-                         ?timeMin={}&timeMax={}&singleEvents=true&orderBy=startTime&maxResults=50",
-                        encode(&assist::rfc3339(from)),
-                        encode(&assist::rfc3339(to))
-                    ),
-                )?;
-                Ok(json["items"]
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .filter(|e| e["status"].as_str() != Some("cancelled"))
-                    .filter_map(|e| {
+                    "https://www.googleapis.com/calendar/v3/users/me/calendarList\
+                     ?minAccessRole=reader&maxResults=25",
+                ) {
+                    Ok(list) => google_calendar_ids(&list),
+                    Err(reason) if reason.contains("sign in again") => return Err(reason),
+                    Err(_) => Vec::new(),
+                };
+                let ids = if ids.is_empty() {
+                    vec!["primary".to_owned()]
+                } else {
+                    ids
+                };
+                let mut out: Vec<Event> = Vec::new();
+                let mut seen: Vec<String> = Vec::new();
+                let mut failed = None;
+                for id in ids {
+                    let json = match self.app_get(
+                        kind,
+                        host,
+                        &format!(
+                            "https://www.googleapis.com/calendar/v3/calendars/{}/events\
+                             ?timeMin={}&timeMax={}&singleEvents=true&orderBy=startTime&maxResults=50",
+                            encode(&id),
+                            encode(&assist::rfc3339(from)),
+                            encode(&assist::rfc3339(to))
+                        ),
+                    ) {
+                        Ok(json) => json,
+                        Err(reason) => {
+                            failed.get_or_insert(reason);
+                            continue;
+                        }
+                    };
+                    for e in json["items"].as_array().into_iter().flatten() {
+                        if e["status"].as_str() == Some("cancelled") {
+                            continue;
+                        }
+                        // Declined invitations aren't on their day.
+                        let declined = e["attendees"].as_array().is_some_and(|a| {
+                            a.iter().any(|p| {
+                                p["self"].as_bool() == Some(true)
+                                    && p["responseStatus"].as_str() == Some("declined")
+                            })
+                        });
+                        if declined {
+                            continue;
+                        }
+                        // The same meeting on two calendars shows once.
+                        let uid = e["iCalUID"].as_str().unwrap_or("").to_owned();
                         let day = e["start"]["date"].as_str();
                         let starts_at = match day {
                             Some(d) => clock.day_start(d),
-                            None => assist::parse_rfc3339(e["start"]["dateTime"].as_str()?),
+                            None => e["start"]["dateTime"]
+                                .as_str()
+                                .and_then(assist::parse_rfc3339),
                         };
-                        Some(Event {
-                            key: format!("gcal:{}", e["id"].as_str()?),
+                        let once = format!("{uid}@{starts_at:?}");
+                        if !uid.is_empty() && seen.contains(&once) {
+                            continue;
+                        }
+                        seen.push(once);
+                        let Some(eid) = e["id"].as_str() else {
+                            continue;
+                        };
+                        out.push(Event {
+                            key: format!("gcal:{eid}"),
                             title: e["summary"].as_str().unwrap_or("(No title)").to_owned(),
                             starts_at,
                             ends_at: e["end"]["dateTime"]
@@ -865,9 +913,16 @@ impl RainCore {
                                 .and_then(assist::parse_rfc3339),
                             all_day: day.is_some(),
                             link: e["htmlLink"].as_str().map(str::to_owned),
-                        })
-                    })
-                    .collect())
+                        });
+                    }
+                }
+                if out.is_empty()
+                    && let Some(reason) = failed
+                {
+                    return Err(reason);
+                }
+                out.sort_by_key(|e| e.starts_at.unwrap_or(i64::MAX));
+                Ok(out)
             }
             AppKind::Microsoft => {
                 let json = self.app_get(
@@ -1090,9 +1145,41 @@ impl RainCore {
     }
 }
 
+/// The calendars to read from Google's calendar list: the ones shown in
+/// Google Calendar (selected, not hidden), the main one first.
+fn google_calendar_ids(list: &Value) -> Vec<String> {
+    let mut items: Vec<&Value> = list["items"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|c| c["hidden"].as_bool() != Some(true))
+        .filter(|c| c["selected"].as_bool() == Some(true) || c["primary"].as_bool() == Some(true))
+        .collect();
+    items.sort_by_key(|c| c["primary"].as_bool() != Some(true));
+    items
+        .into_iter()
+        .filter_map(|c| c["id"].as_str().map(str::to_owned))
+        .take(10)
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_shown_google_calendar_is_read_main_first() {
+        let list = serde_json::json!({"items": [
+            {"id": "family@group.calendar.google.com", "selected": true},
+            {"id": "me@example.com", "primary": true},
+            {"id": "holidays", "selected": true, "hidden": true},
+            {"id": "old@group", "selected": false}
+        ]});
+        assert_eq!(
+            google_calendar_ids(&list),
+            ["me@example.com", "family@group.calendar.google.com"]
+        );
+    }
 
     #[test]
     fn google_scheme_reverses_the_client_id() {

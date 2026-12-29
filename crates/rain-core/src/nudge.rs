@@ -176,6 +176,9 @@ const TRIP_EVE: &str = "19:00";
 const HEARTBEAT_AT: &str = "nudge.last_heartbeat";
 /// When Mira last read the connections on her own.
 const CONNECTIONS_AT: &str = "nudge.last_connections";
+/// When the wake last read the connected calendars.
+const EVENTS_AT: &str = "nudge.last_events";
+const EVENTS_GAP: i64 = 30 * 60;
 /// A connection she doesn't read on her own: this, then its id.
 pub(crate) const WATCH_OFF: &str = "watch.off.";
 
@@ -307,6 +310,17 @@ impl RainCore {
         let at = now();
         if quiet_now(self, &clock, at)? {
             return Ok(None);
+        }
+        // Connected calendars, read again every half hour (no model call),
+        // so an event added after the morning still gets its heads-up.
+        let last_read: Option<i64> = self.setting(EVENTS_AT.into())?.and_then(|v| v.parse().ok());
+        if let Some(host) = tools.as_deref()
+            && last_read.is_none_or(|t| at - t >= EVENTS_GAP)
+        {
+            self.set_setting(EVENTS_AT.into(), at.to_string())?;
+            let today = clock.day(at);
+            let start = clock.day_start(&today).unwrap_or(at);
+            let _ = self.read_calendars(host, &today, start);
         }
         let reasons = self.wake_reasons(at, &phone, &settings)?;
         let fired = self.fired(&reasons)?;

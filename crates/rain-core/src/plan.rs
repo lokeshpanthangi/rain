@@ -792,32 +792,17 @@ impl RainCore {
         Ok(at >= time && made.is_none_or(|m| m < time))
     }
 
-    /// Read today's events from the connected calendars and new mail from
-    /// the connected mail, and add the to-dos the model finds in the mail
-    /// as tasks for today. Returns the brief's note: what happened, or what
-    /// is missing. Slow (network and a model call); call it off the main thread.
-    pub fn refresh_brief(
+    /// Read the day's events from every connected calendar into the brief.
+    /// No model call: the wake does this through the day, so an event added
+    /// after the morning still gets its heads-up. Returns what went wrong.
+    pub(crate) fn read_calendars(
         &self,
-        choice: ModelChoice,
-        local_model: Option<Arc<dyn LocalModel>>,
-        tools: Arc<dyn ToolHost>,
-    ) -> Result<String, RainError> {
-        let host = tools.as_ref();
-        let clock = self.clock();
-        let at = now();
-        let day = clock.day(at);
-        let start = clock.day_start(&day).unwrap_or(at);
-        let linked = self.linked_apps()?;
-        let mut notes: Vec<String> = Vec::new();
-
-        if linked.is_empty() && !host.can_read_texts() {
-            notes.push(
-                "Connect Google or Microsoft in Connections to bring in mail and calendar.".into(),
-            );
-        }
-
-        // Calendars.
-        for kind in &linked {
+        host: &dyn ToolHost,
+        day: &str,
+        start: i64,
+    ) -> Result<Vec<String>, RainError> {
+        let mut notes = Vec::new();
+        for kind in &self.linked_apps()? {
             match self.app_events(*kind, host, start, start + 86_400) {
                 Ok(events) => {
                     let mut db = self.db();
@@ -848,6 +833,35 @@ impl RainCore {
                 Err(reason) => notes.push(reason),
             }
         }
+        Ok(notes)
+    }
+
+    /// Read today's events from the connected calendars and new mail from
+    /// the connected mail, and add the to-dos the model finds in the mail
+    /// as tasks for today. Returns the brief's note: what happened, or what
+    /// is missing. Slow (network and a model call); call it off the main thread.
+    pub fn refresh_brief(
+        &self,
+        choice: ModelChoice,
+        local_model: Option<Arc<dyn LocalModel>>,
+        tools: Arc<dyn ToolHost>,
+    ) -> Result<String, RainError> {
+        let host = tools.as_ref();
+        let clock = self.clock();
+        let at = now();
+        let day = clock.day(at);
+        let start = clock.day_start(&day).unwrap_or(at);
+        let linked = self.linked_apps()?;
+        let mut notes: Vec<String> = Vec::new();
+
+        if linked.is_empty() && !host.can_read_texts() {
+            notes.push(
+                "Connect Google or Microsoft in Connections to bring in mail and calendar.".into(),
+            );
+        }
+
+        // Calendars.
+        notes.extend(self.read_calendars(host, &day, start)?);
 
         // Mail since the last brief, at most a day back.
         let since = self
