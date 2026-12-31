@@ -1,0 +1,3 @@
+--------- beginning of main
+12-31 07:19:20.790  6979  7026 I RAIN-UPDATE: banner shows
+12-31 07:19:21.028  6979  7026 I RAIN-UPDATE: done

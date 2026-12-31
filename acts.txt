@@ -1,0 +1,28 @@
+--------- beginning of main
+I/RAIN-ACTS( 9360): STEP start
+I/RAIN-ACTS( 9360): STEP app on screen
+I/RAIN-ACTS( 9360): STEP screen open fixture
+I/RAIN-ACTS( 9360): STEP screen opened, 107 chars, error=null
+I/RAIN-ACTS( 9360): PASS screen from-listed
+I/RAIN-ACTS( 9360): PASS screen suggestions-show
+I/RAIN-ACTS( 9360): PASS screen suggestion-picked
+I/RAIN-ACTS( 9360): PASS screen dropdown
+I/RAIN-ACTS( 9360): PASS screen calendar
+I/RAIN-ACTS( 9360): KEYS screen real 3 fake 0
+I/RAIN-ACTS( 9360): PASS screen strict-box-filled
+I/RAIN-ACTS( 9360): STEP no screen
+I/RAIN-ACTS( 9360): STEP noscreen open fixture
+I/RAIN-ACTS( 9360): STEP noscreen opened, 107 chars, error=null
+I/RAIN-ACTS( 9360): PASS noscreen from-listed
+I/RAIN-ACTS( 9360): PASS noscreen suggestions-show
+I/RAIN-ACTS( 9360): PASS noscreen suggestion-picked
+I/RAIN-ACTS( 9360): PASS noscreen dropdown
+I/RAIN-ACTS( 9360): PASS noscreen calendar
+I/RAIN-ACTS( 9360): KEYS noscreen real 0 fake 3
+I/RAIN-ACTS( 9360): PASS noscreen strict-box-filled
+I/RAIN-ACTS( 9360): STEP redbus
+I/RAIN-ACTS( 9360): REDBUS screen open about:blank error=null chars=0
+I/RAIN-ACTS( 9360): REDBUS screen SNAP
+I/RAIN-ACTS( 9360): REDBUS screen From ref=null
+I/RAIN-ACTS( 9360): REDBUS screen To ref=null
+I/RAIN-ACTS( 9360): DONE
