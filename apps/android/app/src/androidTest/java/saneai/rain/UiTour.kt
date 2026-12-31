@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
@@ -445,7 +446,7 @@ class UiTour {
             waitFor("New space")
         }
         step("new-space") {
-            text("New space").performClick()
+            compose.onAllNodes(hasText("New space") and hasAnyAncestor(hasContentDescription("Side menu")))[0].performClick()
             waitFor("What should Juno do?")
         }
         step("back-to-everything") {
@@ -792,10 +793,14 @@ class UiTour {
         step("parallel-runs") {
             send("Take your time and write it out slowly")
             waitFor("Slow start", substring = true, seconds = 30)
-            // Open a new space while that reply is still being written.
+            // Open a new space while that reply is still being written. A chat
+            // with no name yet is titled "New space" too, so tap the side
+            // menu's own row, not the top bar's title.
             compose.onNodeWithContentDescription("Spaces").performClick()
-            waitFor("New space")
-            text("New space").performClick()
+            val menuRow = hasText("New space") and hasAnyAncestor(hasContentDescription("Side menu"))
+            compose.waitUntil(15_000) { compose.onAllNodes(menuRow).fetchSemanticsNodes().isNotEmpty() }
+            compose.waitForIdle()
+            compose.onAllNodes(menuRow)[0].performClick()
             waitFor("What should Juno do?")
             check(count("Slow reply finished.", substring = true) == 0) { "The slow reply ended before the switch" }
             // The new space works at the same time.
