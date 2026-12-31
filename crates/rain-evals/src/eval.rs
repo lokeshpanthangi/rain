@@ -203,6 +203,34 @@ impl Ctx {
 
     /// Send one message, as the app does, and wait for the reply.
     pub fn say(&mut self, chat: &str, text: &str) -> Turn {
+        self.say_with(chat, text, Vec::new())
+    }
+
+    /// Send a message with files, as the app does after reading them on the
+    /// phone: each file's words come as the app read them. A file's bytes
+    /// are made up; only its name, type and words matter to the model.
+    pub fn say_with(
+        &mut self,
+        chat: &str,
+        text: &str,
+        files: Vec<(String, String, Option<String>)>,
+    ) -> Turn {
+        let attachments = files
+            .into_iter()
+            .enumerate()
+            .map(|(n, (name, mime, words))| {
+                let path = self
+                    .dir
+                    .join(format!("attached-{n}-{}", name.replace('/', "_")));
+                let _ = std::fs::write(&path, b"made up for the test");
+                rain_core::Attachment {
+                    name,
+                    mime,
+                    path: path.to_string_lossy().into_owned(),
+                    text: words,
+                }
+            })
+            .collect();
         let start = self.proxy.rounds().len();
         let at = Instant::now();
         let out = self.core.send_message(
@@ -212,7 +240,7 @@ impl Ctx {
             Arc::new(Sink),
             None,
             Some(self.host.clone()),
-            vec![],
+            attachments,
         );
         let turn = self.turn(chat, text, out, at, start);
         self.turns.push(turn.clone());

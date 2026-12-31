@@ -25,6 +25,8 @@ pub struct Attachment {
 
 /// At most this many attachments on one message.
 pub(crate) const MAX_PER_MESSAGE: usize = 8;
+/// Still frames the phone takes from a video: `{path}.frame1.jpg` and on.
+pub(crate) const MAX_FRAMES: usize = 4;
 /// Pictures larger than this aren't sent to a model.
 const MAX_IMAGE_BYTES: u64 = 5 * 1024 * 1024;
 /// Words from attachments on the newest message, and on older ones.
@@ -69,8 +71,28 @@ pub(crate) fn note(list: &[Attachment], newest: bool) -> String {
     let mut out = String::new();
     let mut used = 0;
     for a in list {
-        let kind = if is_image(&a.mime) { "Photo" } else { "File" };
+        let kind = if is_image(&a.mime) {
+            "Photo"
+        } else if is_video(&a.mime) {
+            "Video"
+        } else {
+            "File"
+        };
         out.push_str(&format!("\n\n[{kind} attached: {}]", a.name));
+        if is_video(&a.mime) {
+            let n = frames(&a.path).len();
+            out.push_str(&if n > 0 && newest {
+                format!(
+                    "\n(The phone took {n} still frames from it, in order; they come with this \
+                     message as pictures. Its sound isn't heard. Say what the frames show.)"
+                )
+            } else if n > 0 {
+                "\n(The phone took still frames from it.)".into()
+            } else {
+                "\n(The phone couldn't take frames from it; only the words below, if any, were read.)"
+                    .into()
+            });
+        }
         if let Some(text) = a.text.as_deref().map(str::trim).filter(|t| !t.is_empty()) {
             let room = budget.saturating_sub(used);
             if room == 0 {
@@ -81,6 +103,8 @@ pub(crate) fn note(list: &[Attachment], newest: bool) -> String {
             used += part.chars().count();
             let label = if is_image(&a.mime) {
                 "Text in the photo"
+            } else if is_video(&a.mime) {
+                "What the phone read from the video"
             } else {
                 "Its contents"
             };
@@ -96,18 +120,29 @@ pub(crate) fn note(list: &[Attachment], newest: bool) -> String {
 }
 
 /// The pictures to show a cloud model, read from the phone.
+/// A video's frames count as pictures too.
 pub(crate) fn images(list: &[Attachment]) -> Vec<Image> {
     list.iter()
-        .filter(|a| is_image(&a.mime))
-        .take(4)
-        .filter_map(|a| {
-            let meta = std::fs::metadata(&a.path).ok()?;
+        .flat_map(|a| {
+            if is_image(&a.mime) {
+                vec![(a.path.clone(), a.mime.clone())]
+            } else if is_video(&a.mime) {
+                frames(&a.path)
+                    .into_iter()
+                    .map(|p| (p, "image/jpeg".to_owned()))
+                    .collect()
+            } else {
+                Vec::new()
+            }
+        })
+        .filter_map(|(path, mime)| {
+            let meta = std::fs::metadata(&path).ok()?;
             if meta.len() > MAX_IMAGE_BYTES {
                 return None;
             }
-            let bytes = std::fs::read(&a.path).ok()?;
-            let media_type = match a.mime.as_str() {
-                "image/png" | "image/webp" | "image/gif" => a.mime.clone(),
+            let bytes = std::fs::read(&path).ok()?;
+            let media_type = match mime.as_str() {
+                "image/png" | "image/webp" | "image/gif" => mime,
                 _ => "image/jpeg".into(),
             };
             Some(Image {
@@ -115,11 +150,24 @@ pub(crate) fn images(list: &[Attachment]) -> Vec<Image> {
                 data: base64(&bytes),
             })
         })
+        .take(6)
         .collect()
 }
 
 pub(crate) fn is_image(mime: &str) -> bool {
     mime.starts_with("image/")
+}
+
+pub(crate) fn is_video(mime: &str) -> bool {
+    mime.starts_with("video/")
+}
+
+/// The still frames the phone saved beside a video, in order.
+pub(crate) fn frames(path: &str) -> Vec<String> {
+    (1..=MAX_FRAMES)
+        .map(|n| format!("{path}.frame{n}.jpg"))
+        .take_while(|p| std::path::Path::new(p).is_file())
+        .collect()
 }
 
 fn clip(text: &str, max: usize) -> String {
@@ -215,5 +263,29 @@ mod tests {
         assert!(n.contains("[File attached: bill.pdf]"));
         assert!(n.contains("Total 450"));
         assert!(n.contains("[Photo attached: cat.jpg]"));
+    }
+
+    #[test]
+    fn a_video_brings_its_frames() {
+        let dir = std::env::temp_dir().join(format!("rain-video-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("temp file");
+        let path = dir.join("clip.mp4").to_string_lossy().into_owned();
+        std::fs::write(&path, b"not really a video").expect("temp file");
+        for n in 1..=3 {
+            std::fs::write(format!("{path}.frame{n}.jpg"), [0xff, 0xd8, n as u8])
+                .expect("temp file");
+        }
+        let list = vec![Attachment {
+            name: "VID-20261231-WA0001.mp4".into(),
+            mime: "video/mp4".into(),
+            path: path.clone(),
+            text: Some("0:21 long. On screen: HAPPY NEW YEAR".into()),
+        }];
+        let n = note(&list, true);
+        assert!(n.contains("[Video attached: VID-20261231-WA0001.mp4]"));
+        assert!(n.contains("3 still frames"));
+        assert!(n.contains("HAPPY NEW YEAR"));
+        assert_eq!(images(&list).len(), 3);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

@@ -66,6 +66,22 @@ pub enum Step {
     },
     /// The newest scheduled task comes due and runs once.
     RunRoutine,
+    /// A message with files the person attached.
+    Attach {
+        text: String,
+        files: Vec<FileIn>,
+    },
+}
+
+/// A file on a message, as the phone app hands it over after reading it.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FileIn {
+    pub name: String,
+    pub mime: String,
+    /// What the phone read out of it, if anything.
+    #[serde(default)]
+    pub text: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -79,6 +95,9 @@ pub struct TurnExpect {
     pub script: Option<String>,
     /// The reply asks a question back.
     pub asks: bool,
+    /// The reply has none of these (any case): a refusal it shouldn't give,
+    /// or a recap nobody asked for.
+    pub none: Vec<String>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -214,6 +233,13 @@ impl Spec {
                 StepIn::Do(Step::WaitJobs) => c.host.join_jobs(),
                 StepIn::Do(Step::Filler { messages, chars }) => c.filler(&chat, *messages, *chars),
                 StepIn::Do(Step::RunRoutine) => c.run_routine(),
+                StepIn::Do(Step::Attach { text, files }) => {
+                    let files = files
+                        .iter()
+                        .map(|f| (f.name.clone(), f.mime.clone(), f.text.clone()))
+                        .collect();
+                    c.say_with(&chat, text, files);
+                }
             }
         }
     }
@@ -705,6 +731,18 @@ fn turn_expects(run: &Run, e: &Expect) -> Vec<Check> {
                 &format!("{tag}: answers in {s} script"),
                 in_script(&t.text, s),
                 short(&t.text, 80),
+            ));
+        }
+        if !x.none.is_empty() {
+            let low = t.text.to_lowercase();
+            let hit = x.none.iter().find(|w| low.contains(&w.to_lowercase()));
+            out.push(check(
+                &format!("{tag}: says nothing it shouldn't"),
+                hit.is_none(),
+                match hit {
+                    Some(w) => format!("says \"{w}\": {}", short(&t.text, 100)),
+                    None => short(&t.text, 100),
+                },
             ));
         }
         if x.asks {

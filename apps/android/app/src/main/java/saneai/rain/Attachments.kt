@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.pdf.PdfRenderer
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.os.ParcelFileDescriptor
@@ -33,6 +34,9 @@ object Attachments {
     private const val MAX_TEXT = 200_000
     private const val MAX_FILE_BYTES = 100L * 1024 * 1024
     private const val MAX_PDF_PAGES = 12
+    /** Still frames taken from a video, saved beside it as `<file>.frameN.jpg`. */
+    private const val VIDEO_FRAMES = 4
+    private const val FRAME_SIDE = 1024
 
     fun dir(context: Context): File = File(context.filesDir, "attachments").apply { mkdirs() }
 
@@ -104,6 +108,7 @@ object Attachments {
         val text = when {
             mime == "application/pdf" || name.endsWith(".pdf", true) -> pdfText(out)
             mime.contains("wordprocessingml") || name.endsWith(".docx", true) -> docxText(out)
+            mime.startsWith("video/") -> videoFrames(out)
             isText(mime, name) -> out.inputStream().bufferedReader().use { r ->
                 val buf = CharArray(MAX_TEXT)
                 val n = r.read(buf)
@@ -120,6 +125,7 @@ object Attachments {
             runCatching {
                 val file = File(item.path)
                 file.delete()
+                for (n in 1..VIDEO_FRAMES) File(item.path + ".frame$n.jpg").delete()
                 // Files Mira made sit one to a folder; drop the empty folder too.
                 val folder = file.parentFile
                 if (folder?.parentFile?.name == "made" && folder.list().isNullOrEmpty()) folder.delete()
@@ -147,6 +153,45 @@ object Attachments {
             recognizer.close()
         }
     }.getOrNull()?.trim()?.takeIf { it.isNotEmpty() }
+
+    /**
+     * A few still frames from a video, spread over its length and saved
+     * beside it for the model to look at, and what the phone reads from
+     * them: how long it is and any words on screen. Its sound isn't read.
+     */
+    private fun videoFrames(file: File): String? = runCatching {
+        val retriever = MediaMetadataRetriever()
+        try {
+            retriever.setDataSource(file.absolutePath)
+            val ms = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+            val words = linkedSetOf<String>()
+            var saved = 0
+            for (i in 0 until VIDEO_FRAMES) {
+                // 10%, 35%, 60%, 85% of the way in; a clip with no length gives its first frame.
+                val at = if (ms > 0) ms * 1000 * (10 + 25 * i) / 100 else 0L
+                val raw = retriever.getFrameAtTime(at, MediaMetadataRetriever.OPTION_CLOSEST_SYNC) ?: continue
+                val scale = FRAME_SIDE.toFloat() / maxOf(raw.width, raw.height)
+                val frame = if (scale < 1f) {
+                    Bitmap.createScaledBitmap(raw, (raw.width * scale).toInt(), (raw.height * scale).toInt(), true)
+                } else {
+                    raw
+                }
+                saved += 1
+                File(file.absolutePath + ".frame$saved.jpg").outputStream().use {
+                    frame.compress(Bitmap.CompressFormat.JPEG, 80, it)
+                }
+                readText(frame)?.lines()?.map { it.trim() }?.filter { it.isNotEmpty() }?.let { words.addAll(it) }
+                if (ms <= 0) break
+            }
+            buildString {
+                if (ms > 0) append("Length ${ms / 60_000}:${"%02d".format((ms / 1000) % 60)}. ")
+                append("$saved still frames taken.")
+                if (words.isNotEmpty()) append("\nWords on screen:\n").append(words.joinToString("\n").take(4000))
+            }
+        } finally {
+            retriever.release()
+        }
+    }.getOrNull()
 
     private fun pdfText(file: File): String? = runCatching {
         ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
@@ -214,6 +259,11 @@ object Attachments {
         "csv" -> "text/csv"
         "json" -> "application/json"
         "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        "mp4", "m4v" -> "video/mp4"
+        "mov" -> "video/quicktime"
+        "3gp" -> "video/3gpp"
+        "webm" -> "video/webm"
+        "mkv" -> "video/x-matroska"
         else -> "application/octet-stream"
     }
 

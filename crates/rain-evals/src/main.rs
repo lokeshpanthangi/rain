@@ -176,6 +176,7 @@ impl Unit {
                             Some(t.clone())
                         }
                         specs::StepIn::Do(specs::Step::Twice { first, .. }) => Some(first.clone()),
+                        specs::StepIn::Do(specs::Step::Attach { text, .. }) => Some(text.clone()),
                         _ => None,
                     })
                     .unwrap_or_default();

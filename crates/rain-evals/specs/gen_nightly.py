@@ -455,6 +455,41 @@ for i, q in enumerate([
 ]):
     add("normal", f"{i}", [q], about="an everyday ask")
 
+# --- Attached files: say what a video or photo shows; no recap tacked on --------
+CANT = ["can't open", "cannot open", "can't play", "cannot play", "can't watch", "unable to open",
+        "not able to open", "youtube or instagram link"]
+
+
+def vid(name, words):
+    return {"name": name, "mime": "video/mp4", "text": words}
+
+
+for i, (pre, ask, f, want, none) in enumerate([
+    ([], "ye kya hai bhai", vid("VID-20261230-WA0011.mp4", "Length 0:41. 4 still frames taken.\nWords on screen:\n"
+     "TRAFFIC ALERT\nPVNR Expressway closed 11 PM to 5 AM\nTake Mehdipatnam route"),
+     ["expressway", "pvnr", "traffic", "closed", "band"], []),
+    ([], "explain this video", vid("reel_biryani.mp4", "Length 1:02. 4 still frames taken.\nWords on screen:\n"
+     "Hyderabadi chicken dum biryani\nMarinate 2 hours\nLayer rice 70% cooked\nDum 25 min on low flame"),
+     ["biryani"], []),
+    (["remind me on 2 jan at 9 to pay the maid", "remind me every sunday 8pm to plan the week"], "what's this about",
+     vid("VID-20261231-WA0007.mp4", "Length 0:30. 4 still frames taken.\nWords on screen:\nSchool reopens 6 January\n"
+     "Uniform check at gate"), ["school", "reopen", "january", "6 jan"], ["maid", "sunday", "plan the week", "reminder"]),
+    (["remind me tomorrow 7am to call mom"], "what does this say",
+     {"name": "IMG_2031.jpg", "mime": "image/jpeg", "text": "GHMC NOTICE\nWater supply off 1 Jan 6 AM to 2 PM\n"
+      "Gowlidoddy, Nanakramguda"}, ["water"], ["call mom", "reminder", "7 am", "7:00"]),
+    (["set a weekly check-in every friday 10 am"], "kya hai ye video",
+     vid("VID-20261231-WA0019.mp4", "Length 0:18. 4 still frames taken.\nWords on screen:\nSale 50% off\n"
+     "Sarath City Mall\n31 Dec to 2 Jan"), ["sale", "50", "sarath"], ["friday", "check-in", "check in"]),
+]):
+    t = len(pre)
+    add("chat", f"attach_{i}", pre + [{"do": "attach", "text": ask, "files": [f]}],
+        {"turns": [{"turn": t, "any": want, "none": CANT + none}]},
+        about="says what an attached file shows, and only that")
+add("chat", "attach_no_words", [{"do": "attach", "text": "what's in this clip",
+    "files": [vid("VID-20261229-WA0002.mp4", "Length 0:09. 0 still frames taken.")]}],
+    {"turns": [{"turn": 0, "none": ["youtube or instagram link", "can't play video", "cannot play video"]}]},
+    about="a clip the phone read nothing from: honest, no link suggestion")
+
 ids = [c["id"] for c in cases]
 assert len(ids) == len(set(ids)), "ids repeat"
 OUT.write_text("[\n" + ",\n".join(json.dumps(c, ensure_ascii=False) for c in cases) + "\n]\n")
